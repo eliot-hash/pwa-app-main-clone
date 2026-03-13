@@ -5,8 +5,6 @@ const WhitePage = () => (
     <p className="text-gray-600 max-w-md">
       Our service is currently undergoing scheduled maintenance. Please check back later.
     </p>
-
-    <div className="mt-8 text-xs text-gray-400">© 2024 App Service, Inc.</div>
   </div>
 );
 
