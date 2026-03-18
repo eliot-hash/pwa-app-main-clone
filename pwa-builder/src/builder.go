@@ -31,6 +31,17 @@ type Comment struct {
 	Text   string `json:"text"`
 }
 
+type CloakSegment struct {
+	Name string `json:"name"`
+	Geo  string `json:"geo"`
+}
+
+type CloakConfig struct {
+	ID       string         `json:"id"`
+	Name     string         `json:"name"`
+	Segments []CloakSegment `json:"segments"`
+}
+
 type AppConfig struct {
 	Name           string    `json:"name"`
 	Lang           string    `json:"lang"`
@@ -44,19 +55,20 @@ type AppConfig struct {
 	Author         string    `json:"author,omitempty"`
 	Rating         string    `json:"rating,omitempty"`
 
-	AdsText           string   `json:"adsText,omitempty"`
-	Category          string   `json:"category,omitempty"`
-	CategorySubtitle  string   `json:"categorySubtitle,omitempty"`
-	ReviewsCount      int      `json:"reviewsCount,omitempty"`
-	ReviewsCountLabel string   `json:"reviewsCountLabel,omitempty"`
-	AppSize           float64  `json:"appSize,omitempty"`
-	AppSizeLabel      string   `json:"appSizeLabel,omitempty"`
-	InstallCount      int      `json:"installCount,omitempty"`
-	InstallCountLabel string   `json:"installCountLabel,omitempty"`
-	AgeLimit          int      `json:"ageLimit,omitempty"`
-	AgeLimitLabel     string   `json:"ageLimitLabel,omitempty"`
-	IconUrl           string   `json:"iconUrl,omitempty"`
-	GalleryUrls       []string `json:"galleryUrls,omitempty"`
+	AdsText           string       `json:"adsText,omitempty"`
+	Category          string       `json:"category,omitempty"`
+	CategorySubtitle  string       `json:"categorySubtitle,omitempty"`
+	ReviewsCount      int          `json:"reviewsCount,omitempty"`
+	ReviewsCountLabel string       `json:"reviewsCountLabel,omitempty"`
+	AppSize           float64      `json:"appSize,omitempty"`
+	AppSizeLabel      string       `json:"appSizeLabel,omitempty"`
+	InstallCount      int          `json:"installCount,omitempty"`
+	InstallCountLabel string       `json:"installCountLabel,omitempty"`
+	AgeLimit          int          `json:"ageLimit,omitempty"`
+	AgeLimitLabel     string       `json:"ageLimitLabel,omitempty"`
+	IconUrl           string       `json:"iconUrl,omitempty"`
+	GalleryUrls       []string     `json:"galleryUrls,omitempty"`
+	Cloak             *CloakConfig `json:"cloak,omitempty"`
 }
 
 type copyJob struct {
@@ -210,6 +222,9 @@ func updatePWAData(filePath string, config *AppConfig) error {
 		configData["ageLimitLabel"] = config.AgeLimitLabel
 		configData["iconUrl"] = config.IconUrl
 		configData["galleryUrls"] = config.GalleryUrls
+		if config.Cloak != nil {
+			configData["cloak"] = config.Cloak
+		}
 	}
 
 	updatedData, err := json.MarshalIndent(configData, "", "  ")
@@ -314,6 +329,81 @@ func runBuild(reactAppPath string, traeficConfSrc string, domain string, config 
 	}
 	log.Printf("Traefic config copied successfully.")
 
+	nginxConfDest := path.Join(absLocalBuildDir, "dist/nginx.conf")
+	if err := generateNginxConfig(nginxConfDest, config); err != nil {
+		return "", errors.Wrapf(err, "failed to generate nginx.conf")
+	}
+	log.Printf("nginx.conf generated successfully.")
+
 	log.Printf("BUILD SUCCESS.Output dir: %s", absLocalBuildDir)
 	return absLocalBuildDir, nil
+}
+
+func generateNginxConfig(destPath string, config *AppConfig) error {
+	var allowedCountries []string
+	if config != nil && config.Cloak != nil {
+		for _, seg := range config.Cloak.Segments {
+			if seg.Geo != "" {
+				parts := strings.Split(seg.Geo, ",")
+				for _, p := range parts {
+					p = strings.TrimSpace(p)
+					if p != "" {
+						allowedCountries = append(allowedCountries, p)
+					}
+				}
+			}
+		}
+	}
+
+	hasCloak := config != nil && config.Cloak != nil
+
+	var sb strings.Builder
+	sb.WriteString("map $http_cf_ipcountry $allowed_country {\n")
+	sb.WriteString("    default " + func() string { if len(allowedCountries) > 0 { return "0" } else { return "1" } }() + ";\n")
+	for _, c := range allowedCountries {
+		sb.WriteString(fmt.Sprintf("    %s 1;\n", strings.ToUpper(c)))
+	}
+	sb.WriteString("}\n\n")
+
+	sb.WriteString("server {\n")
+	sb.WriteString("    listen 80;\n")
+	sb.WriteString("    server_name _;\n\n")
+	sb.WriteString("    root /usr/share/nginx/html;\n")
+	sb.WriteString("    index index.html;\n\n")
+
+	if hasCloak {
+		sb.WriteString("    location = /validate {\n")
+		sb.WriteString("        internal;\n")
+		sb.WriteString("        proxy_pass http://host.docker.internal:5100/check-bot-or-vpn;\n")
+		sb.WriteString("        proxy_pass_request_body off;\n")
+		sb.WriteString("        proxy_set_header Content-Length \"\";\n")
+		sb.WriteString("        proxy_set_header X-Original-URI $request_uri;\n")
+		sb.WriteString("    }\n\n")
+	}
+
+	sb.WriteString("    location / {\n")
+	if hasCloak {
+		sb.WriteString("        auth_request /validate;\n")
+		sb.WriteString("        error_page 403 = @forbidden;\n")
+	}
+
+	if len(allowedCountries) > 0 {
+		sb.WriteString("        if ($allowed_country = 0) {\n")
+		sb.WriteString("            return 404;\n")
+		sb.WriteString("        }\n")
+	}
+	sb.WriteString("        try_files $uri $uri/ /index.html;\n")
+	sb.WriteString("    }\n")
+
+	if hasCloak {
+		sb.WriteString("\n    location @forbidden {\n")
+		sb.WriteString("        return 403;\n")
+		sb.WriteString("    }\n")
+	}
+	sb.WriteString("}\n")
+
+	if err := os.WriteFile(destPath, []byte(sb.String()), 0644); err != nil {
+		return err
+	}
+	return nil
 }

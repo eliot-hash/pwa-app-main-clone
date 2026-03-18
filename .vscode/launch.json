@@ -162,6 +162,26 @@
                 "REDIS_HOST": "localhost",
                 "REDIS_PORT": "6379"
             }
+        },
+        {
+            "type": "node",
+            "request": "launch",
+            "name": "cloak-service",
+            "runtimeExecutable": "npm",
+            "runtimeArgs": [
+                "run",
+                "local"
+            ],
+            "cwd": "${workspaceFolder}/pwa-cloak-service",
+            "env": {
+                "DATABASE_URL": "postgresql://postgres:postgres@localhost:5432/pwa_db?schema=public",
+                "PROTO_DIR": "${workspaceFolder}/pwa-protos",
+                "REDIS_HOST": "localhost",
+                "REDIS_PORT": "6379",
+                "CLOAK_SERVICE_GRPC_PORT": "50058",
+                "CLOAK_HTTP_PORT": "5100",
+                "AUTH_SERVICE_GRPC_URL": "localhost:50051"
+            }
         }
     ]
 }

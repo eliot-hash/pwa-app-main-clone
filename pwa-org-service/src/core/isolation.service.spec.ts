@@ -119,7 +119,7 @@ describe('Multi-Tenant Isolation Security Tests', () => {
         await prisma.role.deleteMany({ where: { name: { not: SystemRoleName.PRODUCT_OWNER } } });
         await prisma.pwaDetails.deleteMany();
         await prisma.pwaVersion.deleteMany();
-        await prisma.flow.deleteMany();
+        await prisma.cloak.deleteMany();
         await prisma.pwaContent.deleteMany();
         await prisma.pwaEventsConfig.deleteMany();
         await prisma.pwaSession.deleteMany();

@@ -59,6 +59,7 @@ message CreateAppRequest {
     repeated string gallery_urls = 26;
     string destination_url = 27;
     string product_url = 28;
+    optional string cloak_id = 29;
 }
 
 message FindOneRequest {
@@ -110,6 +111,7 @@ message UpdateAppRequest {
     repeated string gallery_urls = 25;
     string destination_url = 26;
     string product_url = 27;
+    optional string cloak_id = 28;
 }
 
 message DeleteAppRequest {

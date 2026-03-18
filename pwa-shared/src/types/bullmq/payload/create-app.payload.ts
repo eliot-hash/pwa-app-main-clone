@@ -1,3 +1,29 @@
+export interface CloakBranchConfig {
+    platform?: string;
+    direction?: string;
+    redirectType?: string;
+    pwaId?: string | null;
+    finalUrl?: string | null;
+    prelanderId?: string | null;
+    internalLander?: boolean;
+    split?: any;
+    sticky?: any;
+    paramsTemplate?: any;
+    carryUtms?: boolean;
+}
+
+export interface CloakSegmentConfig {
+    name: string;
+    geo: string;
+    branches?: CloakBranchConfig[];
+}
+
+export interface CloakConfig {
+    id: string;
+    name: string;
+    segments: CloakSegmentConfig[];
+}
+
 export interface AppConfig {
     name: string;
     lang: string;
@@ -23,6 +49,7 @@ export interface AppConfig {
     ageLimitLabel?: string;
     iconUrl?: string;
     galleryUrls?: string[];
+    cloak?: CloakConfig | null;
 }
 
 export class CreateAppPayload {

@@ -7,11 +7,12 @@ import { GrpcAuthModule } from "../../../pwa-shared/src/modules/auth/grpc-auth.m
 import { GrpcAuthInterceptor } from "../../../pwa-shared/src";
 import { APP_INTERCEPTOR } from "@nestjs/core";
 import { ClientsModule, Transport } from "@nestjs/microservices";
-import { join } from "path";
+import { join, isAbsolute } from "path";
 import { IsPixelTokenExistsInterceptor } from "../common/interceptors/is-pxiel-token-exists.interceptor";
 
 
-const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), 'protos', 'auth.proto')
+const PROTO_DIR = process.env.PROTO_DIR ? (isAbsolute(process.env.PROTO_DIR) ? process.env.PROTO_DIR : join(process.cwd(), process.env.PROTO_DIR)) : join(process.cwd(), '..', 'pwa-protos');
+const AUTH_PROTO_DIR = join(PROTO_DIR, 'protos', 'auth.proto');
 @Module({
     imports: [
         GrpcAuthModule,
@@ -25,7 +26,7 @@ const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), 'protos', 'a
                     protoPath: AUTH_PROTO_DIR,
                     url: process.env.AUTH_SERVICE_GRPC_URL || 'localhost:50051',
                     loader: {
-                        includeDirs: [AUTH_PROTO_DIR],
+                        includeDirs: [join(PROTO_DIR, 'protos')],
                         keepCase: false,
                         longs: String,
                         enums: String,

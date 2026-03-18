@@ -126,3 +126,21 @@ export const domainManager: ClientProviderOptions = {
         },
     },
 };
+
+export const cloakClient: ClientProviderOptions = {
+    name: 'CLOAK_SERVICE_GRPC',
+    transport: Transport.GRPC,
+    options: {
+        package: 'cloak.v1',
+        protoPath: join(PROTOS_DIR, 'cloak.proto'),
+        url: process.env.CLOAK_SERVICE_GRPC_URL || 'localhost:50058',
+        loader: {
+            includeDirs: [PROTOS_DIR],
+            keepCase: false,
+            longs: String,
+            enums: String,
+            defaults: true,
+            oneofs: true,
+        },
+    },
+};

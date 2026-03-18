@@ -38,6 +38,27 @@ export class MemberService implements OnModuleInit {
         this.authService = this.authClient.getService<AuthServiceGrpc>('AuthService');
     }
 
+    async getMyProfile(user: UserPayload) {
+        const profile = await this.memberRepo.findById(user.id);
+        if (!profile) throw new BadRequestException('Profile not found');
+
+        const isTeamUser = !!profile.teamUser;
+        const contextSource = isTeamUser ? profile.teamUser : profile.campaignUser;
+
+        return {
+            id: profile.id,
+            email: profile.email,
+            username: profile.username,
+            role: contextSource?.role?.name || 'N/A',
+            roleId: contextSource?.roleId,
+            scope: profile.scope,
+            teamId: profile.teamUser?.teamId || null,
+            teamName: profile.teamUser?.team?.name || null,
+            campaignId: profile.campaignUser?.campaignId || profile.teamUser?.team?.campaignId || null,
+            campaignName: profile.campaignUser?.campaign?.name || null
+        };
+    }
+
     async findAll(pagination: PaginationQueryDto, filters: MemberFilterQueryDto, user: UserPayload) {
         const filtersWithScope = {
             ...filters,
@@ -91,13 +112,14 @@ export class MemberService implements OnModuleInit {
                 teamId: dto.teamId!
             }, user, true);
             return this.formatResponse({
-                ...member,
+                id: authUser.id,
+                user_id: authUser.id,
                 scope: ScopeType.TEAM,
-                team_id: dto.teamId,
+                team_id: dto.teamId!,
                 role: role.name,
                 roleId: role.id,
                 email: dto.email,
-                username: user.username,
+                username: authUser.username,
             });
         } catch (e) {
             await this.rollbackAuthUser(authUser.id);
@@ -160,12 +182,12 @@ export class MemberService implements OnModuleInit {
             const member = await this.campaignService.addMember(authUser.id, dto.campaignId!, parseInt(dto.roleId!));
             return this.formatResponse({
                 ...member,
-                user_id: user.id,
+                user_id: authUser.id,
                 scope: ScopeType.CAMPAIGN,
                 role: dto.roleId,
                 roleId: dto.roleId,
                 email: dto.email,
-                username: user.username,
+                username: authUser.username,
             });
         } catch (e) {
             await this.rollbackAuthUser(authUser.id);

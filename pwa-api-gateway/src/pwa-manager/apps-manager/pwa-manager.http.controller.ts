@@ -21,6 +21,7 @@ export class PwaManagerHttpController {
             properties: {
                 name: { type: 'string' },
                 domainId: { type: 'string' },
+                cloakId: { type: 'string' },
                 status: { type: 'string', enum: Object.values(PwaAppStatus) },
                 description: { type: 'string' },
                 comments: { type: 'string', example: '[]' },
@@ -70,6 +71,7 @@ export class PwaManagerHttpController {
             properties: {
                 name: { type: 'string' },
                 domainId: { type: 'string' },
+                cloakId: { type: 'string' },
                 status: { type: 'string', enum: Object.values(PwaAppStatus) },
                 description: { type: 'string' },
                 comments: { type: 'string' },

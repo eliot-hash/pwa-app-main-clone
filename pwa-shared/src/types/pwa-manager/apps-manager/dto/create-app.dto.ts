@@ -52,6 +52,11 @@ export class CreateAppDto {
     @IsNotEmpty()
     domainId!: string;
 
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    cloakId?: string;
+
     ownerId!: string;
 
     @ApiProperty({

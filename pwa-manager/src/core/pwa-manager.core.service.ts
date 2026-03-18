@@ -51,8 +51,12 @@ export class PwaManagerCoreService {
                 ageLimitLabel: data.ageLimitLabel,
                 iconUrl: (pwaApp as any).iconUrl || '',
                 galleryUrls: (pwaApp as any).galleryUrls || [],
+                cloak: pwaApp.selectedCloak ? this.mapCloakToConfig(pwaApp.selectedCloak) : null,
             }
         };
+
+        const builderPayloadStr = JSON.stringify(builderPayload, null, 2);
+        this.logger.log(`Dispatching to Builder plugin. Payload:\n${builderPayloadStr}`);
 
         await this.builderPub.createApp(builderPayload);
         return this.mapToResponse(pwaApp);
@@ -82,7 +86,7 @@ export class PwaManagerCoreService {
             const builderPayload = {
                 appId: updated.id,
                 domain: hostname,
-                config: this.mapToConfig(updated) 
+                config: this.mapToConfig(updated)
             };
 
             this.logger.log(`Triggering rebuild for app ${id} on domain ${hostname}`);
@@ -150,6 +154,41 @@ export class PwaManagerCoreService {
             ageLimitLabel: app.ageLimitLabel || '',
             iconUrl: app.iconUrl || '',
             galleryUrls: app.galleryUrls || [],
+            cloak: app.selectedCloak ? this.mapCloakToConfig(app.selectedCloak) : null,
+        };
+    }
+
+    private mapCloakToConfig(cloak: any) {
+        if (!cloak) return null;
+        return {
+            id: cloak.id,
+            name: cloak.name,
+            segments: cloak.segments?.map((s: any) => {
+                const geo = typeof s.geo === 'string' ? s.geo : (s.conditions?.geo || '');
+
+                const segment: any = {
+                    name: s.name,
+                    geo: geo
+                };
+
+                if (s.branches && s.branches.length > 0) {
+                    segment.branches = s.branches.map((b: any) => ({
+                        platform: b.platform,
+                        direction: b.direction,
+                        redirectType: b.redirectType,
+                        pwaId: b.pwaId,
+                        finalUrl: b.finalUrl,
+                        prelanderId: b.prelanderId,
+                        internalLander: b.internalLander,
+                        split: b.split,
+                        sticky: b.sticky,
+                        paramsTemplate: b.paramsTemplate,
+                        carryUtms: b.carryUtms
+                    }));
+                }
+
+                return segment;
+            }) || []
         };
     }
 

@@ -16,7 +16,14 @@ const appInclude = {
     team: { select: { id: true, name: true } },
     creatorCampaign: { select: { id: true, userProfileId: true, profile: { select: { username: true } } } },
     creatorTeam: { select: { id: true, userProfileId: true, profile: { select: { username: true } } } },
-    domains: true
+    domains: true,
+    selectedCloak: {
+        include: {
+            segments: {
+                include: { branches: true }
+            }
+        }
+    }
 } satisfies Prisma.PwaAppInclude;
 
 
@@ -90,6 +97,7 @@ export class PwaManagerRepository {
 
                     ownerId: data.ownerId,
                     campaignId: campaignId,
+                    cloakId: data.cloakId,
                     ...(teamId ? { teamId } : {}),
 
                     ...(campaignUserId ? { createdByCampaignUserId: campaignUserId } : {}),
@@ -308,7 +316,7 @@ export class PwaManagerRepository {
                 data: { pwaAppId: null }
             });
 
-            await tx.flow.updateMany({
+            await tx.cloak.updateMany({
                 where: { pwaAppId: id },
                 data: { pwaAppId: null }
             });

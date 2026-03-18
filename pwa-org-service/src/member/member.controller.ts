@@ -28,6 +28,11 @@ import { IsUserProfileExists } from '../common/pipes/is-user-profile-exists.pipe
 export class MemberGrpcController {
     constructor(private readonly service: MemberService) { }
 
+    @GrpcMethod('MemberService', 'GetMyProfile')
+    async getMyProfile(@Payload() data: any, @GrpcUser() user: UserPayload) {
+        return this.service.getMyProfile(user);
+    }
+
     @GrpcMethod('MemberService', 'CreateCampaignMember')
     @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN)
     @RequireGlobalAccess(ResourceType.USERS, AccessLevel.Manage)
