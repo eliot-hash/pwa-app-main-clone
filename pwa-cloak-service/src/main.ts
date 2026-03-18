@@ -15,8 +15,7 @@ async function bootstrap() {
   const grpcUrl = process.env.CLOAK_SERVICE_GRPC_URL || `0.0.0.0:${grpcPort}`;
   const httpPort = process.env.CLOAK_HTTP_PORT || 5100;
 
-  const BASE_PROTO_DIR = process.env.PROTO_DIR || join(process.cwd(), 'node_modules/@pwa/protos');
-  const PROTO_DIR = join(BASE_PROTO_DIR, 'protos');
+  const PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), 'protos');
 
   app.connectMicroservice<MicroserviceOptions>({
     transport: Transport.GRPC,

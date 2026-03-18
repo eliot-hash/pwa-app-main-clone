@@ -9,10 +9,8 @@ import { ClientsModule, Transport } from '@nestjs/microservices';
 import { join, isAbsolute } from 'path';
 import { ValidationModule } from '../validation/validation.module';
 
-const PROTO_DIR = process.env.PROTO_DIR
-    ? (isAbsolute(process.env.PROTO_DIR) ? process.env.PROTO_DIR : join(process.cwd(), process.env.PROTO_DIR))
-    : join(process.cwd(), '..', 'pwa-protos');
-const AUTH_PROTO_DIR = join(PROTO_DIR, 'protos', 'auth.proto');
+const PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), 'protos');
+const AUTH_PROTO_DIR = join(PROTO_DIR, 'auth.proto');
 
 @Module({
     imports: [
