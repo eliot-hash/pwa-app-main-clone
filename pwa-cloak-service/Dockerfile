@@ -5,44 +5,47 @@ RUN apk add --no-cache python3 make g++ libc6-compat
 FROM base AS deps
 WORKDIR /workspace
 
-COPY ./pwa-cloak-service/package*.json ./pwa-cloak-service/
-COPY ./pwa-shared/package*.json      ./pwa-shared/
-COPY ./pwa-protos/package*.json      ./pwa-protos/
-COPY ./pwa-prisma/package*.json      ./pwa-prisma/
-COPY ./pwa-logger/package*.json      ./pwa-logger/
+COPY ./pwa-cloak-service/package*.json      ./pwa-cloak-service/
+COPY ./pwa-prisma/package*.json             ./pwa-prisma/
+COPY ./pwa-shared/package*.json             ./pwa-shared/
+COPY ./pwa-protos/package*.json             ./pwa-protos/
 
 WORKDIR /workspace/pwa-cloak-service
-RUN npm ci --legacy-peer-deps && npm install -g @nestjs/cli
-
-WORKDIR /workspace/pwa-shared
-RUN npm ci --legacy-peer-deps
+RUN npm ci --legacy-peer-deps && npm i -g @nestjs/cli
 
 WORKDIR /workspace/pwa-prisma
 RUN npm ci --legacy-peer-deps
 
-WORKDIR /workspace/pwa-logger
+WORKDIR /workspace/pwa-shared
 RUN npm ci --legacy-peer-deps
 
 FROM deps AS build
 WORKDIR /workspace
 
-COPY ./pwa-cloak-service ./pwa-cloak-service
-COPY ./pwa-shared      ./pwa-shared/
-COPY ./pwa-protos      ./pwa-protos/
-COPY ./pwa-prisma      ./pwa-prisma/
-COPY ./pwa-logger      ./pwa-logger/
-COPY ./tsconfig.json ./tsconfig.json
+COPY ./pwa-cloak-service    ./pwa-cloak-service
+COPY ./pwa-prisma           ./pwa-prisma
+COPY ./pwa-shared           ./pwa-shared
+COPY ./pwa-protos           ./pwa-protos
+COPY ./tsconfig.json        ./tsconfig.json
+
+WORKDIR /workspace/pwa-prisma
+RUN npx prisma generate --schema=./prisma/schema.prisma
 
 WORKDIR /workspace/pwa-cloak-service
-RUN npm run build
+RUN mkdir -p ./prisma \
+    && cp ../pwa-prisma/prisma/schema.prisma ./prisma/schema.prisma
+RUN npx prisma generate --schema=./prisma/schema.prisma
+
+RUN mkdir -p ./protos \
+    && cp -r ../pwa-protos/protos/* ./protos/
+RUN npx nest build -p tsconfig.json
 
 FROM node:22-alpine AS runner
-WORKDIR /app
-ENV NODE_ENV=production
+WORKDIR /workspace/pwa-cloak-service
 
-COPY --from=build /workspace/pwa-cloak-service/dist ./dist
-COPY --from=build /workspace/pwa-cloak-service/package*.json ./
-RUN npm ci --omit=dev --legacy-peer-deps
-COPY --from=build /workspace/pwa-protos/protos ./protos
+COPY --from=build /workspace/pwa-cloak-service/dist         ./dist
+COPY --from=build /workspace/pwa-cloak-service/node_modules ./node_modules
+COPY ./pwa-cloak-service/package*.json ./
+COPY --from=build /workspace/pwa-cloak-service/protos ./protos
 
 CMD ["node", "dist/pwa-cloak-service/src/main.js"]
