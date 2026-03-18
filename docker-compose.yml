@@ -360,7 +360,7 @@ services:
         echo "Waiting for database to be ready..."
         sleep 5
         echo "Running Prisma migrations..."
-        npx prisma migrate deploy
+        npx prisma db push --accept-data-loss
         echo "Migrations completed successfully"
     restart: "on-failure"
     networks:
