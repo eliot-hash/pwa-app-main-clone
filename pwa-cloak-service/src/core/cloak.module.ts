@@ -9,8 +9,9 @@ import { ClientsModule, Transport } from '@nestjs/microservices';
 import { join, isAbsolute } from 'path';
 import { ValidationModule } from '../validation/validation.module';
 
-const PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), 'protos');
-const AUTH_PROTO_DIR = join(PROTO_DIR, 'auth.proto');
+const BASE_DIR = process.env.PROTO_DIR || process.cwd();
+const AUTH_PROTO_DIR = join(BASE_DIR, 'protos', 'auth.proto');
+const INCLUDE_DIR = join(BASE_DIR, 'protos');
 
 @Module({
     imports: [
@@ -27,7 +28,7 @@ const AUTH_PROTO_DIR = join(PROTO_DIR, 'auth.proto');
                     protoPath: AUTH_PROTO_DIR,
                     url: process.env.AUTH_SERVICE_GRPC_URL || 'localhost:50051',
                     loader: {
-                        includeDirs: [join(PROTO_DIR, 'protos')],
+                        includeDirs: [INCLUDE_DIR],
                         keepCase: false,
                         longs: String,
                         enums: String,
