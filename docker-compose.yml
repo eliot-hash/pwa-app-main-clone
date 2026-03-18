@@ -38,7 +38,7 @@ services:
       - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
       - REDIS_HOST=redis
       - REDIS_PORT=6379
-      - AUTH_ISSUER=https://pwaservice.space/
+      - AUTH_ISSUER=https://flexpwabeta.space/
       - AUTH_AUDIENCE=api
       - AUTH_ACCESS_TTL=900
       - AUTH_REFRESH_TTL=604800
@@ -134,7 +134,7 @@ services:
       - PWA_ORG_SERVICE_GRPC_URL=org-service:50056
       - PWA_DOMAIN_MANAGER_GRPC_URL=domain-manager:50057
       - AUTH_JWKS_URL=http://auth-service:4040/.well-known/jwks.json
-      - AUTH_ISSUER=https://pwaservice.space/
+      - AUTH_ISSUER=https://flexpwabeta.space/
       - AUTH_AUDIENCE=api
     depends_on:
       auth-service:
@@ -175,7 +175,7 @@ services:
       - AUTH_SERVICE_GRPC_URL=auth-service:50051
       - QUEUE_NAME=BUILD_QUEUE
       - QUEUE_PREFIX=pwa
-      - AUTH_ISSUER=https://pwaservice.space/
+      - AUTH_ISSUER=https://flexpwabeta.space/
       - AUTH_AUDIENCE=api
     depends_on:
       postgres:
@@ -208,7 +208,7 @@ services:
       - AUTH_SERVICE_GRPC_URL=auth-service:50051
       - QUEUE_NAME=BUILD_QUEUE
       - QUEUE_PREFIX=pwa
-      - AUTH_ISSUER=https://pwaservice.space/
+      - AUTH_ISSUER=https://flexpwabeta.space/
       - AUTH_AUDIENCE=api
     depends_on:
       postgres:
@@ -241,7 +241,7 @@ services:
       - AUTH_SERVICE_GRPC_URL=auth-service:50051
       - QUEUE_NAME=BUILD_QUEUE
       - QUEUE_PREFIX=pwa
-      - AUTH_ISSUER=https://pwaservice.space/
+      - AUTH_ISSUER=https://flexpwabeta.space/
       - AUTH_AUDIENCE=api
     depends_on:
       postgres:
@@ -288,39 +288,6 @@ services:
           cpus: "1.5"
           memory: "5g"
 
-  cloak-service:
-    build:
-      context: .
-      dockerfile: pwa-cloak-service/Dockerfile
-    container_name: cloak-service
-    env_file:
-      - ./.env
-    environment:
-      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
-      - REDIS_HOST=redis
-      - REDIS_PORT=6379
-      - CLOAK_SERVICE_GRPC_PORT=50058
-      - CLOAK_HTTP_PORT=5100
-      - AUTH_SERVICE_GRPC_URL=auth-service:50051
-      - PROTO_DIR=/app/pwa-protos
-    ports:
-      - "5100:5100"
-    depends_on:
-      postgres:
-        condition: service_healthy
-      prisma-migrator:
-        condition: service_completed_successfully
-      redis:
-        condition: service_healthy
-    restart: unless-stopped
-    networks:
-      - pwa-network
-    deploy:
-      resources:
-        limits:
-          cpus: "0.3"
-          memory: "0.6g"
-
   redis:
     image: redis:7-alpine
     container_name: redis
@@ -337,8 +304,6 @@ services:
       retries: 10
     networks:
       - pwa-network
-    ports:
-      - "6379:6379"
     deploy:
       resources:
         limits:
