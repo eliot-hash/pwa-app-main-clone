@@ -95,6 +95,14 @@ describe('Org System Integration Test (Campaign, Role, Team, Member)', () => {
         await prisma.accessProfile.deleteMany({
             where: { name: { not: 'Root Admin Profile' } }
         });
+        await prisma.pwaDetails.deleteMany();
+        await prisma.pwaVersion.deleteMany();
+        await prisma.cloak.deleteMany();
+        await prisma.pwaContent.deleteMany();
+        await prisma.pwaEventsConfig.deleteMany();
+        await prisma.pwaSession.deleteMany();
+        await prisma.eventLog.deleteMany();
+        await prisma.pwaApp.deleteMany();
         await prisma.campaign.deleteMany();
         await prisma.userProfile.deleteMany({
             where: { email: { in: [ownerEmail, memberEmail, 'new_lead@test.com', 'leadcre@test.com', 'leadupd@test.com', 'guard_lead@test.com', 'team_only_lead@test.com', 'both_scope_lead@test.com', 'auto_lead@test.com', 'regular_member@test.com', 'wo_lead@test.com', 'wo_new_lead@test.com', 'del_lead_guard@test.com'] } }

@@ -8,11 +8,6 @@ import { AccessLevel, ScopeType } from '../../../pwa-shared/src';
 import { UserPayload } from '../../../pwa-shared/src/types/auth/dto/user-payload.dto';
 import { RolePriority, SystemRoleName } from '../../../pwa-shared/src/types/org/roles/enums/role.enums';
 import { ForbiddenException } from '@nestjs/common';
-import { MemberModule } from '../member/member.module';
-import { CampaignModule } from '../campaign/campaign.module';
-import { RoleModule } from '../roles/role.module';
-import { TeamModule } from '../team/team.module';
-import { SharingModule } from '../sharing/sharing.module';
 import { join } from 'path';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { SharingService } from '../sharing/sharing.service';
@@ -65,7 +60,7 @@ describe('Multi-Tenant Isolation Security Tests', () => {
     } as any;
 
     beforeAll(async () => {
-        const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), 'protos');
+        const AUTH_PROTO_DIR = join(process.cwd(), '../pwa-protos/protos');
         const module: TestingModule = await Test.createTestingModule({
             imports: [
                 ClientsModule.register([
