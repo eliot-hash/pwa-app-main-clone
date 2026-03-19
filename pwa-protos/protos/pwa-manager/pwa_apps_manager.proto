@@ -163,6 +163,7 @@ message PwaAppResponse {
     string owner_id = 13;
     string owner_name = 14;
     string domain_id = 15;
+    optional string cloak_id = 16;
 }
 
 message ListAppsResponse {

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService, Prisma } from '../../../pwa-prisma/src';
+import { PrismaService, Prisma, PwaStatus } from '../../../pwa-prisma/src';
 import { CreateAppDto, UpdateAppDto, PaginationQueryDto, PwaAppStatus, PwaAppFiltersQueryDto } from '../../../pwa-shared/src';
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 import { ScopeType } from "../../../pwa-shared/src/types/org/roles/enums/scope.enum";
@@ -228,7 +228,7 @@ export class PwaManagerRepository {
                 where: { id },
                 data: {
                     name: data.name,
-                    status: data.status ? (data.status as unknown as PwaAppStatus) : PwaAppStatus.PUBLISHED,
+                    status: data.status ? (data.status as any) : PwaAppStatus.PUBLISHED,
                     mainLocale: data.lang,
                     destinationUrl: data.destinationUrl,
                     productUrl: data.productUrl,
@@ -253,6 +253,7 @@ export class PwaManagerRepository {
 
                     iconUrl: data.iconUrl,
                     galleryUrls: data.galleryUrls,
+                    cloakId: data.cloakId,
 
                     details: { update: { publicName: data.name } }
                 }
@@ -322,6 +323,13 @@ export class PwaManagerRepository {
             });
 
             return tx.pwaApp.delete({ where: { id } });
+        });
+    }
+
+    async updateStatus(id: string, status: PwaAppStatus) {
+        return this.prisma.pwaApp.update({
+            where: { id },
+            data: { status: status as unknown as PwaStatus }
         });
     }
 

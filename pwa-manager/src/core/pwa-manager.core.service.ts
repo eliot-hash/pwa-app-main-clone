@@ -19,6 +19,7 @@ export class PwaManagerCoreService {
         const pwaApp = await this.repo.createApp({
             ...data,
             ownerId: user.id,
+            status: 'building' as any,
         }, user.scope);
 
         const hostname = pwaApp.domains?.[0]?.hostname;
@@ -80,7 +81,10 @@ export class PwaManagerCoreService {
         const app = await this.repo.findOne(id);
         if (!app) throw new NotFoundException('App not found');
 
-        const updated = await this.repo.update(id, dto);
+        const updated = await this.repo.update(id, {
+            ...dto,
+            status: 'building' as any,
+        });
         const hostname = updated.domains?.[0]?.hostname;
         if (hostname) {
             const builderPayload = {
@@ -212,7 +216,8 @@ export class PwaManagerCoreService {
             destinationUrl: app.destinationUrl || '',
             productUrl: app.productUrl || '',
             ownerId: app.creatorCampaign?.userProfileId || app.creatorTeam?.userProfileId || '',
-            ownerName: app.creatorCampaign?.profile?.username || app.creatorTeam?.profile?.username || ''
+            ownerName: app.creatorCampaign?.profile?.username || app.creatorTeam?.profile?.username || '',
+            cloakId: app.cloakId,
         };
     }
 }

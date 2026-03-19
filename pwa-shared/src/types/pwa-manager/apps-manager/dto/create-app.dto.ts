@@ -169,6 +169,7 @@ export class CreateAppDto {
 
     @ApiProperty({ required: false })
     @IsOptional()
+    @Type(() => Number)
     @IsNumber()
     ageLimit?: number;
 

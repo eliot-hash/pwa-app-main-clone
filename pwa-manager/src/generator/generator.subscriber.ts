@@ -67,7 +67,10 @@ export class GeneratorSubscriber implements OnModuleInit {
             await this.commandClient.del(lockKey);
 
             this.logger.log(`Cleanup complete for ${appId}. Status: ${status}`);
-            if (status === 'ERROR') {
+            if (status === 'SUCCESS') {
+                await this.repo.updateStatus(appId, 'published' as any);
+                this.logger.log(`App ${appId} status updated to published`);
+            } else if (status === 'ERROR') {
                 this.logger.error(`Build failed for ${appId}: ${error}`);
             }
 
