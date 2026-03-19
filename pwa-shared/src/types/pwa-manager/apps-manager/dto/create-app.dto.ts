@@ -137,6 +137,7 @@ export class CreateAppDto {
 
     @ApiProperty({ required: false })
     @IsOptional()
+    @Type(() => Number)
     @IsNumber()
     reviewsCount?: number;
 
@@ -147,6 +148,7 @@ export class CreateAppDto {
 
     @ApiProperty({ required: false })
     @IsOptional()
+    @Type(() => Number)
     @IsNumber()
     appSize?: number;
 
