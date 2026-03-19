@@ -13,6 +13,7 @@ async function bootstrap() {
         AppModule,
         new FastifyAdapter({
             trustProxy: true,
+            ignoreTrailingSlash: true,
         }),
         { cors: false }
     );
