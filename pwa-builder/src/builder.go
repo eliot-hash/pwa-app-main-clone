@@ -374,7 +374,7 @@ func generateNginxConfig(destPath string, config *AppConfig) error {
 	if hasCloak {
 		sb.WriteString("    location = /validate {\n")
 		sb.WriteString("        internal;\n")
-		sb.WriteString("        proxy_pass http://pwa-cloak-service:5100/check-bot-or-vpn;\n")
+		sb.WriteString("        proxy_pass http://cloak-service:5100/check-bot-or-vpn;\n")
 		sb.WriteString("        proxy_pass_request_body off;\n")
 		sb.WriteString("        proxy_set_header Content-Length \"\";\n")
 		sb.WriteString("        proxy_set_header X-Original-URI $request_uri;\n")
