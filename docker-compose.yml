@@ -273,12 +273,6 @@ services:
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - WORKER_CONCURRENCY=10
-      - SFTP_HOST=72.60.247.106
-      - SFTP_USER=eliot
-      - SFTP_PASSWORD=Eliot_Password
-      - REACT_APP_PATH=./pwa_vite
-      - TRAEFIC_CONF_PATH=./docker/docker-compose.yaml
-      - REMOTE_BASE_DIR=/home/eliot/websites/apps
     depends_on:
       redis:
         condition: service_healthy

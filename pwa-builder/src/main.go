@@ -29,7 +29,7 @@ type Config struct {
 	RedisHost         string `env:"REDIS_HOST" envDefault:"localhost"`
 	RedisPort         string `env:"REDIS_PORT" envDefault:"6379"`
 	RedisPassword     string `env:"REDIS_PASSWORD" envDefault:""`
-	SftpHost          string `env:"SFTP_HOST" envDefault:"72.60.247.106"`
+	SftpHost          string `env:"SFTP_HOST" envDefault:"187.77.242.120"`
 	SftpUser          string `env:"SFTP_USER" envDefault:"eliot"`
 	SftpPassword      string `env:"SFTP_PASSWORD" envDefault:"Eliot_Password"`
 	RemoteBaseDir     string `env:"REMOTE_BASE_DIR" envDefault:"/home/eliot/websites/apps"`
