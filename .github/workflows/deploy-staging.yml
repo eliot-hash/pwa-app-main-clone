@@ -1,4 +1,4 @@
-name: Deploy Staging via Rsync & Docker Compose
+name: Deploy Staging via Rsync
 
 on:
   push:
@@ -37,18 +37,13 @@ jobs:
             docker compose -f docker-compose.ci.yml build --parallel
           docker compose -f docker-compose.ci.yml up -d postgres-test redis-test
           docker compose -f docker-compose.ci.yml up --abort-on-container-exit prisma-migrator-test
-
-          docker compose -f docker-compose.ci.yml up \
-            --no-color \
-            auth-tests event-handler-tests org-service-tests
+          docker compose -f docker-compose.ci.yml up --no-color auth-tests event-handler-tests org-service-tests
 
           FAILED=0
           for svc in auth-tests event-handler-tests org-service-tests; do
             CODE=$(docker compose -f docker-compose.ci.yml ps --all -q $svc | xargs docker inspect --format='{{.State.ExitCode}}' 2>/dev/null || echo "1")
-            echo "$svc exit code: $CODE"
             [ "$CODE" != "0" ] && FAILED=1
           done
-
           docker compose -f docker-compose.ci.yml down -v
           exit $FAILED
 
@@ -70,24 +65,27 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
-      - name: Sync repository via rsync
+      - name: Sync code (optimized)
         run: |
           rsync -avz --delete \
             --exclude='.git' \
             --exclude='.env' \
+            --exclude='**/node_modules/' \
+            --exclude='**/dist/' \
+            --exclude='**/build/' \
+            --exclude='**/coverage/' \
             --exclude='pwa-api-gateway/uploads' \
             -e "ssh -o StrictHostKeyChecking=no" \
             ./ \
             $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/
 
-      - name: Upload environment variables
+      - name: Upload .env
         env:
           POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
           POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           PGADMIN_DEFAULT_EMAIL: ${{ secrets.PGADMIN_DEFAULT_EMAIL }}
           PGADMIN_DEFAULT_PASSWORD: ${{ secrets.PGADMIN_DEFAULT_PASSWORD }}
-
           SFTP_HOST: ${{ secrets.SFTP_HOST }}
           SFTP_USER: ${{ secrets.SFTP_USER }}
           SFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
@@ -95,16 +93,13 @@ jobs:
           TRAEFIC_CONF_PATH: ${{ secrets.TRAEFIC_CONF_PATH }}
           REMOTE_BASE_DIR: ${{ secrets.REMOTE_BASE_DIR }}
         run: |
-          echo "*********** Uploading .env file to remote server ***********"
           ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "mkdir -p ~/pwa-app"
-
           cat > .env <<EOL
           POSTGRES_DB=${POSTGRES_DB}
           POSTGRES_USER=${POSTGRES_USER}
           POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
           PGADMIN_DEFAULT_EMAIL=${PGADMIN_DEFAULT_EMAIL}
           PGADMIN_DEFAULT_PASSWORD=${PGADMIN_DEFAULT_PASSWORD}
-
           SFTP_HOST=${SFTP_HOST}
           SFTP_USER=${SFTP_USER}
           SFTP_PASSWORD=${SFTP_PASSWORD}
@@ -112,51 +107,43 @@ jobs:
           TRAEFIC_CONF_PATH=${TRAEFIC_CONF_PATH}
           REMOTE_BASE_DIR=${REMOTE_BASE_DIR}
           EOL
-
           scp -o StrictHostKeyChecking=no .env $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/.env
 
-      - name: Deploy on remote server
+      - name: Deploy with FAST BUILD
         run: |
           ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST << 'EOF'
             set -e
             cd ~/pwa-app
 
-            echo "*********** Building Docker images ***********"
-            if ! docker compose -p pwa build --no-cache; then
-              echo "Build FAILED"
-              exit 1
-            fi
+            echo "BUILD with cache & parallel"
+            DOCKER_BUILDKIT=1 docker compose -p pwa build --parallel
 
-            echo "*********** Stopping Docker Compose ***********"
+            echo "Deploy"
             docker compose -p pwa down
+            docker compose -p pwa up -d --remove-orphans
 
-            echo "*********** Starting Docker Compose ***********"
-            docker compose -p pwa up -d --build --remove-orphans
-
-            echo "*********** Checking migrations status ***********"
+            echo "Check migrations (30s max)"
             for i in {1..30}; do
               STATUS=$(docker inspect pwa-prisma-migrator-1 --format='{{.State.Status}}' 2>/dev/null || echo "running")
-
               if [ "$STATUS" = "exited" ]; then
                 EXIT_CODE=$(docker inspect pwa-prisma-migrator-1 --format='{{.State.ExitCode}}')
                 if [ "$EXIT_CODE" -eq 0 ]; then
-                  echo "Migrations completed successfully"
+                  echo "Migrations OK"
                   break
                 else
-                  echo "Migrations FAILED with exit code $EXIT_CODE"
+                  echo "Migrations FAILED: $EXIT_CODE"
                   docker compose -p pwa logs prisma-migrator
                   exit 1
                 fi
               fi
-
-              [ $i -eq 30 ] && echo "Migrations timed out" && exit 1
-              echo "Waiting for migrations... ($i/30)"
-              sleep 2
+              [ $i -eq 30 ] && echo "Migrations timeout" && exit 1
+              sleep 1
             done
 
-            echo "*********** Cleaning up Docker resources ***********"
+            echo "Cleanup unused"
             docker image prune -f
             docker container prune -f
 
-            echo "Staging deployment completed successfully"
+            echo "Deploy COMPLETE: $(date)"
+            docker compose -p pwa ps
           EOF
