@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { Logger } from '@nestjs/common';
-import { EventType, LogStatus } from '.prisma/client';
+import { EventType, LogStatus } from '@prisma/client';
 import { EventHandlerCoreService } from './event-handler.core.service';
 import { EventHandlerRepository } from './event-handler.repository';
 import { PrismaService } from '../../../pwa-prisma/src';

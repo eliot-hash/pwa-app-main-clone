@@ -344,6 +344,8 @@ services:
         limits:
           cpus: "0.5"
           memory: "4g"
+    ports:
+      - "6379:6379"
 
   prisma-migrator:
     build:

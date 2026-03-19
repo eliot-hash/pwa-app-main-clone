@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js';
 import { PrismaService } from '../../../pwa-prisma/src';
-import { EventType } from '.prisma/client';
+import { EventType } from '@prisma/client';
 import { MarkFirstOpenInput, UpsertSessionInput } from '../common/types/repository.types';
 
 @Injectable()

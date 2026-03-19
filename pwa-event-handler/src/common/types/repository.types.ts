@@ -1,4 +1,4 @@
-import {EventType, LogStatus} from '.prisma/client';
+import {EventType, LogStatus} from '@prisma/client';
 
 export type UpsertSessionInput = {
     sessionId?: string;

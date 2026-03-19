@@ -7,8 +7,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { StripUserPipe } from '../../pwa-shared/src/common/pipes/strip-user.pipe';
 
 async function bootstrap() {
-    const PROTO_DIR_BASE = process.env.PROTO_DIR || join(process.cwd(), '..', 'pwa-protos');
-    const PROTO_DIR = join(PROTO_DIR_BASE, 'protos');
+    const PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), 'protos');
 
     const app = await NestFactory.createMicroservice<MicroserviceOptions>(
         PwaManagerModule,
