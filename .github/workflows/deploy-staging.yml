@@ -1,4 +1,4 @@
-name: Deploy Staging via Rsync & Docker Registry
+name: Deploy Staging via Rsync
 
 on:
   push:
@@ -10,7 +10,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  REGISTRY: ghcr.io/${{ github.repository }}
   DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
   DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
 
@@ -24,25 +23,18 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Login to GHCR
-        uses: docker/login-action@v3
+      - name: Cache Docker layers
+        uses: actions/cache@v4
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          path: /tmp/.buildx-cache
+          key: ${{ runner.os }}-buildx-${{ hashFiles('**/package-lock.json', '**/Dockerfile*') }}
+          restore-keys: |
+            ${{ runner.os }}-buildx-
 
-      - name: Build & test with cache
-        env:
-          DOCKER_BUILDKIT: 1
+      - name: Integration tests
         run: |
-          # Build & push с кэшем
-          docker buildx bake -f docker-compose.ci.yml \
-            --push \
-            --set "*.cache-from=type=gha" \
-            --set "*.cache-to=type=gha,mode=max" \
-            --set "*.*.tag=${{ env.REGISTRY }}:${{ github.sha }}"
-
-          # Тесты
+          COMPOSE_DOCKER_CLI_BUILD=1 DOCKER_BUILDKIT=1 \
+            docker compose -f docker-compose.ci.yml build --parallel
           docker compose -f docker-compose.ci.yml up -d postgres-test redis-test
           docker compose -f docker-compose.ci.yml up --abort-on-container-exit prisma-migrator-test
           docker compose -f docker-compose.ci.yml up --no-color auth-tests event-handler-tests org-service-tests
@@ -59,7 +51,6 @@ jobs:
         if: always()
         run: docker compose -f docker-compose.ci.yml down -v
 
-
   deploy:
     needs: test
     runs-on: ubuntu-latest
@@ -74,7 +65,7 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
-      - name: Sync source code
+      - name: Sync code (fast)
         run: |
           rsync -avz --delete \
             --exclude='.git' \
@@ -101,10 +92,8 @@ jobs:
           REACT_APP_PATH: ${{ secrets.REACT_APP_PATH }}
           TRAEFIC_CONF_PATH: ${{ secrets.TRAEFIC_CONF_PATH }}
           REMOTE_BASE_DIR: ${{ secrets.REMOTE_BASE_DIR }}
-          REGISTRY_TAG: ${{ env.REGISTRY }}:${{ github.sha }}
         run: |
           ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "mkdir -p ~/pwa-app"
-
           cat > .env <<EOL
           POSTGRES_DB=${POSTGRES_DB}
           POSTGRES_USER=${POSTGRES_USER}
@@ -117,41 +106,41 @@ jobs:
           REACT_APP_PATH=${REACT_APP_PATH}
           TRAEFIC_CONF_PATH=${TRAEFIC_CONF_PATH}
           REMOTE_BASE_DIR=${REMOTE_BASE_DIR}
-          REGISTRY_TAG=${REGISTRY_TAG}
           EOL
-
           scp -o StrictHostKeyChecking=no .env $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/.env
 
-      - name: Deploy via registry pull
-        env:
-          REGISTRY_TAG: ${{ env.REGISTRY }}:${{ github.sha }}
+      - name: FAST Deploy (NO BUILD)
         run: |
-          ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST << EOF
+          ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST << 'EOF'
             set -e
             cd ~/pwa-app
 
-            echo "*********** Pull images from registry ***********"
-            sed -i "s|image: .*|image: \${REGISTRY_TAG}|g" docker-compose.yml
+            echo "Pull latest images"
             docker compose -p pwa pull
 
-            echo "*********** Deploy ***********"
+            echo "Stop services"
             docker compose -p pwa down
+
+            echo "Start services"
             docker compose -p pwa up -d --remove-orphans
 
-            echo "*********** Wait for migrations ***********"
+            echo "Wait migrations (30s max)"
             for i in {1..30}; do
-              STATUS=\$(docker inspect pwa-prisma-migrator-1 --format='{{.State.Status}}' 2>/dev/null || echo "running")
-              if [ "\$STATUS" = "exited" ]; then
-                EXIT_CODE=\$(docker inspect pwa-prisma-migrator-1 --format='{{.State.ExitCode}}')
-                [ "\$EXIT_CODE" -eq 0 ] && break || { docker compose -p pwa logs prisma-migrator; exit 1; }
+              STATUS=$(docker inspect pwa-prisma-migrator-1 --format='{{.State.Status}}' 2>/dev/null || echo "running")
+              if [ "$STATUS" = "exited" ]; then
+                EXIT_CODE=$(docker inspect pwa-prisma-migrator-1 --format='{{.State.ExitCode}}')
+                [ "$EXIT_CODE" -eq 0 ] && echo "Migrations OK" && break
+                echo "Migrations failed: $EXIT_CODE"
+                docker compose -p pwa logs prisma-migrator
+                exit 1
               fi
-              [ \$i -eq 30 ] && echo "Migrations timed out" && exit 1
-              sleep 2
+              [ $i -eq 30 ] && echo "⏰ Migrations timeout" && exit 1
+              sleep 1
             done
 
-            echo "*********** Cleanup ***********"
+            echo "Cleanup"
             docker image prune -f
             docker container prune -f
 
-            echo "✅ Staging deployed: \${REGISTRY_TAG}"
+            echo "Deploy COMPLETE in $(date)"
           EOF
