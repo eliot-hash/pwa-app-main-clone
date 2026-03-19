@@ -88,7 +88,8 @@ const useEventTracker = () => {
     const currentURL = new URL(window.location.href);
     const { fbclId, pixelId } = parseURLParams(currentURL);
 
-    const IS_DEVELOPMENT = import.meta.env.MODE === "development";
+    const IS_DEVELOPMENT =
+      import.meta.env.MODE === "development" || import.meta.env.MODE === "staging";
 
     const trackerData = {
       pwaDomain: IS_DEVELOPMENT ? "pwaservice.site" : currentURL.host,

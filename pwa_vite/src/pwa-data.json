@@ -65,5 +65,17 @@
     "registration",
     "deposit",
     "purchase"
-  ]
+  ],
+
+  "cloak": {
+    "id": "c3a5afcf-4334-47c7-9e6d-9260e54ff776",
+    "name": "Geo Config 1773281768",
+
+    "segments": [
+      {
+        "name": "UA Segment",
+        "geo": "US"
+      }
+    ]
+  }
 }
