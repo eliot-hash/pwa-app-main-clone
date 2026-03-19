@@ -1,4 +1,4 @@
-name: Deploy Staging via Rsync & Docker Compose
+name: Deploy Staging via Rsync & Docker Registry
 
 on:
   push:
@@ -10,6 +10,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  REGISTRY: ghcr.io/${{ github.repository }}
   DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
   DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
 
@@ -23,17 +24,25 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build services with cache
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build & test with cache
         env:
           DOCKER_BUILDKIT: 1
         run: |
+          # Build & push с кэшем
           docker buildx bake -f docker-compose.ci.yml \
+            --push \
             --set "*.cache-from=type=gha" \
             --set "*.cache-to=type=gha,mode=max" \
-            --load
+            --set "*.*.tag=${{ env.REGISTRY }}:${{ github.sha }}"
 
-      - name: Integration tests
-        run: |
+          # Тесты
           docker compose -f docker-compose.ci.yml up -d postgres-test redis-test
           docker compose -f docker-compose.ci.yml up --abort-on-container-exit prisma-migrator-test
           docker compose -f docker-compose.ci.yml up --no-color auth-tests event-handler-tests org-service-tests
@@ -65,14 +74,15 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
-      - name: Sync repository via rsync
+      - name: Sync source code
         run: |
           rsync -avz --delete \
             --exclude='.git' \
             --exclude='.env' \
-            --exclude='node_modules' \
-            --exclude='dist' \
-            --exclude='build' \
+            --exclude='**/node_modules/' \
+            --exclude='**/dist/' \
+            --exclude='**/build/' \
+            --exclude='**/coverage/' \
             --exclude='pwa-api-gateway/uploads' \
             -e "ssh -o StrictHostKeyChecking=no" \
             ./ \
@@ -85,15 +95,14 @@ jobs:
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           PGADMIN_DEFAULT_EMAIL: ${{ secrets.PGADMIN_DEFAULT_EMAIL }}
           PGADMIN_DEFAULT_PASSWORD: ${{ secrets.PGADMIN_DEFAULT_PASSWORD }}
-
           SFTP_HOST: ${{ secrets.SFTP_HOST }}
           SFTP_USER: ${{ secrets.SFTP_USER }}
           SFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
           REACT_APP_PATH: ${{ secrets.REACT_APP_PATH }}
           TRAEFIC_CONF_PATH: ${{ secrets.TRAEFIC_CONF_PATH }}
           REMOTE_BASE_DIR: ${{ secrets.REMOTE_BASE_DIR }}
+          REGISTRY_TAG: ${{ env.REGISTRY }}:${{ github.sha }}
         run: |
-          echo "*********** Uploading .env file ***********"
           ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "mkdir -p ~/pwa-app"
 
           cat > .env <<EOL
@@ -102,56 +111,47 @@ jobs:
           POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
           PGADMIN_DEFAULT_EMAIL=${PGADMIN_DEFAULT_EMAIL}
           PGADMIN_DEFAULT_PASSWORD=${PGADMIN_DEFAULT_PASSWORD}
-                  
           SFTP_HOST=${SFTP_HOST}
           SFTP_USER=${SFTP_USER}
           SFTP_PASSWORD=${SFTP_PASSWORD}
           REACT_APP_PATH=${REACT_APP_PATH}
           TRAEFIC_CONF_PATH=${TRAEFIC_CONF_PATH}
           REMOTE_BASE_DIR=${REMOTE_BASE_DIR}
+          REGISTRY_TAG=${REGISTRY_TAG}
           EOL
 
           scp -o StrictHostKeyChecking=no .env $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/.env
 
-      - name: Deploy on remote server
+      - name: Deploy via registry pull
+        env:
+          REGISTRY_TAG: ${{ env.REGISTRY }}:${{ github.sha }}
         run: |
-          ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST << 'EOF'
-          set -e
-          cd ~/pwa-app
+          ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST << EOF
+            set -e
+            cd ~/pwa-app
 
-          echo "*********** Build images with cache ***********"
-          docker buildx create --use --driver=docker-container 2>/dev/null || true
-          docker buildx bake -f docker-compose.yml \
-            --set "*.cache-from=type=gha" \
-            --set "*.cache-to=type=gha,mode=max" \
-            --load
+            echo "*********** Pull images from registry ***********"
+            sed -i "s|image: .*|image: \${REGISTRY_TAG}|g" docker-compose.yml
+            docker compose -p pwa pull
 
-          echo "*********** Stop and redeploy ***********"
-          docker compose -p pwa down
-          docker compose -p pwa up -d --remove-orphans
+            echo "*********** Deploy ***********"
+            docker compose -p pwa down
+            docker compose -p pwa up -d --remove-orphans
 
-          echo "*********** Wait for migrations ***********"
-          for i in {1..30}; do
-            STATUS=$(docker inspect pwa-prisma-migrator-1 --format='{{.State.Status}}' 2>/dev/null || echo "running")
-            if [ "$STATUS" = "exited" ]; then
-              EXIT_CODE=$(docker inspect pwa-prisma-migrator-1 --format='{{.State.ExitCode}}')
-              if [ "$EXIT_CODE" -eq 0 ]; then
-                echo "Migrations completed successfully"
-                break
-              else
-                echo "Migrations FAILED with exit code $EXIT_CODE"
-                docker compose -p pwa logs prisma-migrator
-                exit 1
+            echo "*********** Wait for migrations ***********"
+            for i in {1..30}; do
+              STATUS=\$(docker inspect pwa-prisma-migrator-1 --format='{{.State.Status}}' 2>/dev/null || echo "running")
+              if [ "\$STATUS" = "exited" ]; then
+                EXIT_CODE=\$(docker inspect pwa-prisma-migrator-1 --format='{{.State.ExitCode}}')
+                [ "\$EXIT_CODE" -eq 0 ] && break || { docker compose -p pwa logs prisma-migrator; exit 1; }
               fi
-            fi
-            [ $i -eq 30 ] && echo "Migrations timed out" && exit 1
-            echo "Waiting for migrations... ($i/30)"
-            sleep 2
-          done
+              [ \$i -eq 30 ] && echo "Migrations timed out" && exit 1
+              sleep 2
+            done
 
-          echo "*********** Cleanup ***********"
-          docker image prune -f
-          docker container prune -f
+            echo "*********** Cleanup ***********"
+            docker image prune -f
+            docker container prune -f
 
-          echo "Staging deployment completed successfully"
+            echo "✅ Staging deployed: \${REGISTRY_TAG}"
           EOF
