@@ -65,7 +65,7 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
-      - name: Sync code (fast)
+      - name: Sync code (optimized)
         run: |
           rsync -avz --delete \
             --exclude='.git' \
@@ -109,38 +109,41 @@ jobs:
           EOL
           scp -o StrictHostKeyChecking=no .env $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/.env
 
-      - name: FAST Deploy (NO BUILD)
+      - name: Deploy with FAST BUILD
         run: |
           ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST << 'EOF'
             set -e
             cd ~/pwa-app
 
-            echo "Pull latest images"
-            docker compose -p pwa pull
+            echo "BUILD with cache & parallel"
+            DOCKER_BUILDKIT=1 docker compose -p pwa build --parallel
 
-            echo "Stop services"
+            echo "Deploy"
             docker compose -p pwa down
-
-            echo "Start services"
             docker compose -p pwa up -d --remove-orphans
 
-            echo "Wait migrations (30s max)"
+            echo "Check migrations (30s max)"
             for i in {1..30}; do
               STATUS=$(docker inspect pwa-prisma-migrator-1 --format='{{.State.Status}}' 2>/dev/null || echo "running")
               if [ "$STATUS" = "exited" ]; then
                 EXIT_CODE=$(docker inspect pwa-prisma-migrator-1 --format='{{.State.ExitCode}}')
-                [ "$EXIT_CODE" -eq 0 ] && echo "Migrations OK" && break
-                echo "Migrations failed: $EXIT_CODE"
-                docker compose -p pwa logs prisma-migrator
-                exit 1
+                if [ "$EXIT_CODE" -eq 0 ]; then
+                  echo "Migrations OK"
+                  break
+                else
+                  echo "Migrations FAILED: $EXIT_CODE"
+                  docker compose -p pwa logs prisma-migrator
+                  exit 1
+                fi
               fi
-              [ $i -eq 30 ] && echo "⏰ Migrations timeout" && exit 1
+              [ $i -eq 30 ] && echo "Migrations timeout" && exit 1
               sleep 1
             done
 
-            echo "Cleanup"
+            echo "Cleanup unused"
             docker image prune -f
             docker container prune -f
 
-            echo "Deploy COMPLETE in $(date)"
+            echo "Deploy COMPLETE: $(date)"
+            docker compose -p pwa ps
           EOF
