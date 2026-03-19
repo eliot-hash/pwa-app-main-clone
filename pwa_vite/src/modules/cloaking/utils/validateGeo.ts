@@ -5,7 +5,7 @@ export const validateGeo = async (config: CloackConfigData) => {
 
   try {
     const response = await fetch("https://ipapi.co/json/");
-    const data = await response.json();
+    const data = (await response.json()) as { country_code: string };
     const userCountry = data.country_code;
 
     return config.segments.some((segment) => segment.geo === userCountry);

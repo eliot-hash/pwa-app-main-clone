@@ -1,1 +1,1 @@
-export { default as WhitePage } from "./WhitePage";
+export { WhitePage } from "./WhitePage";
