@@ -340,70 +340,73 @@ func runBuild(reactAppPath string, traeficConfSrc string, domain string, config 
 }
 
 func generateNginxConfig(destPath string, config *AppConfig) error {
-	var allowedCountries []string
-	if config != nil && config.Cloak != nil {
-		for _, seg := range config.Cloak.Segments {
-			if seg.Geo != "" {
-				parts := strings.Split(seg.Geo, ",")
-				for _, p := range parts {
-					p = strings.TrimSpace(p)
-					if p != "" {
-						allowedCountries = append(allowedCountries, p)
-					}
-				}
-			}
-		}
-	}
+    var allowedCountries []string
+    if config != nil && config.Cloak != nil {
+        for _, seg := range config.Cloak.Segments {
+            if seg.Geo != "" {
+                parts := strings.Split(seg.Geo, ",")
+                for _, p := range parts {
+                    p = strings.TrimSpace(p)
+                    if p != "" {
+                        allowedCountries = append(allowedCountries, p)
+                    }
+                }
+            }
+        }
+    }
 
-	hasCloak := config != nil && config.Cloak != nil
+    hasCloak := config != nil && config.Cloak != nil
 
-	var sb strings.Builder
-	sb.WriteString("map $http_cf_ipcountry $allowed_country {\n")
-	sb.WriteString("    default " + func() string { if len(allowedCountries) > 0 { return "0" } else { return "1" } }() + ";\n")
-	for _, c := range allowedCountries {
-		sb.WriteString(fmt.Sprintf("    %s 1;\n", strings.ToUpper(c)))
-	}
-	sb.WriteString("}\n\n")
+    var sb strings.Builder
+    
+    sb.WriteString("map $http_cf_ipcountry $allowed_country {\n")
+    sb.WriteString("    default " + func() string { if len(allowedCountries) > 0 { return "0" } else { return "1" } }() + ";\n")
+    for _, c := range allowedCountries {
+        sb.WriteString(fmt.Sprintf("    %s 1;\n", strings.ToUpper(c)))
+    }
+    sb.WriteString("}\n\n")
 
-	sb.WriteString("server {\n")
-	sb.WriteString("    listen 80;\n")
-	sb.WriteString("    server_name _;\n\n")
-	sb.WriteString("    root /usr/share/nginx/html;\n")
-	sb.WriteString("    index index.html;\n\n")
+    sb.WriteString("server {\n")
+    sb.WriteString("    listen 80;\n")
+    sb.WriteString("    server_name _;\n\n")
+    sb.WriteString("    root /usr/share/nginx/html;\n")
+    sb.WriteString("    index index.html;\n\n")
+    sb.WriteString("    access_log /dev/stdout;\n")
+    sb.WriteString("    error_log /dev/stderr debug;\n\n")
 
-	if hasCloak {
-		sb.WriteString("    location = /validate {\n")
-		sb.WriteString("        internal;\n")
-		sb.WriteString("        proxy_pass http://cloak-service:5100/check-bot-or-vpn;\n")
-		sb.WriteString("        proxy_pass_request_body off;\n")
-		sb.WriteString("        proxy_set_header Content-Length \"\";\n")
-		sb.WriteString("        proxy_set_header X-Original-URI $request_uri;\n")
-		sb.WriteString("    }\n\n")
-	}
+    if hasCloak {
+        sb.WriteString("    location = /validate {\n")
+        sb.WriteString("        internal;\n")
+        sb.WriteString("        proxy_pass http://cloak-service:5100/check-bot-or-vpn;\n")
+        sb.WriteString("        proxy_pass_request_body off;\n")
+        sb.WriteString("        proxy_set_header Content-Length \"\";\n")
+        sb.WriteString("        proxy_set_header X-Original-URI $request_uri;\n")
+        sb.WriteString("    }\n\n")
+    }
 
-	sb.WriteString("    location / {\n")
-	if hasCloak {
-		sb.WriteString("        auth_request /validate;\n")
-		sb.WriteString("        error_page 403 = @forbidden;\n")
-	}
+    sb.WriteString("    location / {\n")
+    if hasCloak {
+        sb.WriteString("        auth_request /validate;\n")
+        sb.WriteString("        error_page 403 = @forbidden;\n")
+    }
 
-	if len(allowedCountries) > 0 {
-		sb.WriteString("        if ($allowed_country = 0) {\n")
-		sb.WriteString("            return 404;\n")
-		sb.WriteString("        }\n")
-	}
-	sb.WriteString("        try_files $uri $uri/ /index.html;\n")
-	sb.WriteString("    }\n")
+    if len(allowedCountries) > 0 {
+        sb.WriteString("        if ($allowed_country = 0) {\n")
+        sb.WriteString("            return 404 \"Not Found (Geo Blocked)\";\n")
+        sb.WriteString("        }\n")
+    }
+    sb.WriteString("        try_files $uri $uri/ /index.html;\n")
+    sb.WriteString("    }\n")
 
-	if hasCloak {
-		sb.WriteString("\n    location @forbidden {\n")
-		sb.WriteString("        return 403;\n")
-		sb.WriteString("    }\n")
-	}
-	sb.WriteString("}\n")
+    if hasCloak {
+        sb.WriteString("\n    location @forbidden {\n")
+        sb.WriteString("        return 403 \"Forbidden by Cloak\";\n")
+        sb.WriteString("    }\n")
+    }
+    sb.WriteString("}\n")
 
-	if err := os.WriteFile(destPath, []byte(sb.String()), 0644); err != nil {
-		return err
-	}
-	return nil
+    if err := os.WriteFile(destPath, []byte(sb.String()), 0644); err != nil {
+        return err
+    }
+    return nil
 }
