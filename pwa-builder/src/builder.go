@@ -384,17 +384,17 @@ func generateNginxConfig(destPath string, config *AppConfig) error {
         sb.WriteString("    }\n\n")
     }
 
+    if len(allowedCountries) > 0 {
+        sb.WriteString("    if ($allowed_country = 0) {\n")
+        sb.WriteString("        rewrite ^ /bakery.html break;\n")
+        sb.WriteString("    }\n")
+    }
     sb.WriteString("    location / {\n")
     if hasCloak {
         sb.WriteString("        auth_request /validate;\n")
         sb.WriteString("        error_page 403 = @forbidden;\n")
     }
 
-    if len(allowedCountries) > 0 {
-        sb.WriteString("        if ($allowed_country = 0) {\n")
-        sb.WriteString("            return 404;\n")
-        sb.WriteString("        }\n")
-    }
     sb.WriteString("        try_files $uri $uri/ /index.html;\n")
     sb.WriteString("    }\n")
 
@@ -408,5 +408,43 @@ func generateNginxConfig(destPath string, config *AppConfig) error {
     if err := os.WriteFile(destPath, []byte(sb.String()), 0644); err != nil {
         return err
     }
+
+    bakeryPath := filepath.Join(filepath.Dir(destPath), "bakery.html")
+    bakeryHTML := `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>French Bakery Artisan</title>
+    <style>
+        body { margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; background-color: #f8f4f0; font-family: 'Georgia', serif; color: #4a3427; text-align: center; padding: 20px; box-sizing: border-box; }
+        .container { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); max-width: 600px; width: 100%; }
+        img { max-width: 100%; border-radius: 8px; margin-bottom: 25px; }
+        h1 { font-size: 2.2rem; margin: 0 0 15px; color: #6d4c41; }
+        p { font-size: 1.1rem; margin: 0 0 25px; line-height: 1.6; }
+        .info { border-top: 1px dashed #d7ccc8; padding-top: 25px; text-align: left; display: inline-block; }
+        .info-item { margin-bottom: 12px; font-size: 0.95rem; display: flex; align-items: flex-start; }
+        .info-item b { width: 100px; display: inline-block; color: #8d6e63; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <img src="https://lh3.googleusercontent.com/gg-dl/AOI_d_-s6X3ghQHSlpZv3x25wfFEor2pq5jhvVRsrFujykCJCM_q2KwWjDer_ZVdbIrQkYGnrQAgtkehCh9I_PnAg54gngMcOuWcQi8FmUWcdwb3NgEjX_r97QoBliP68e7M6huQsdhUgVH_AnM2FGJ7Q-mYiIe3S3pCM1orTlo26CXZjcGr=s1024-rj" alt="French Bakery">
+        <h1>Boulangerie Artisanale</h1>
+        <p>Welcome to our bakery! Unfortunately, delivery to your region is currently unavailable, but we are always happy to see you at our location in Paris.</p>
+        
+        <div class="info">
+            <div class="info-item"><b>Address:</b> 12 Rue de la Paix, 75002 Paris, France</div>
+            <div class="info-item"><b>Phone:</b> +33 1 42 61 54 63</div>
+            <div class="info-item"><b>Hours:</b> Mon-Sat: 07:00 - 20:00, Sun: 08:00 - 13:00</div>
+            <div class="info-item"><b>Email:</b> hello@boulangerie-artisanale.fr</div>
+        </div>
+    </div>
+</body>
+</html>`
+    if err := os.WriteFile(bakeryPath, []byte(bakeryHTML), 0644); err != nil {
+        return err
+    }
+
     return nil
 }
