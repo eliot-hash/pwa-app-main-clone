@@ -36,11 +36,12 @@ export class CloakService {
 
     async createCloak(data: any, user: UserPayload) {
         try {
+            this.validateSegments(data);
             return await this.repo.create(data, user);
         } catch (error: any) {
             this.logger.error(`Failed creating cloak: ${error.message}`);
             throw new RpcException({
-                code: grpc.status.INTERNAL,
+                code: error instanceof RpcException ? (error as any).getError().code : grpc.status.INTERNAL,
                 message: error.message
             });
         }
@@ -48,12 +49,37 @@ export class CloakService {
 
     async updateCloak(data: any, user: UserPayload) {
         try {
+            this.validateSegments(data);
             return await this.repo.update(data.id, data, user);
         } catch (error: any) {
             this.logger.error(`Failed updating cloak: ${error.message}`);
             throw new RpcException({
-                code: grpc.status.INTERNAL,
+                code: error instanceof RpcException ? (error as any).getError().code : grpc.status.INTERNAL,
                 message: error.message
+            });
+        }
+    }
+
+    private validateSegments(data: any) {
+        const segmentsJson = data.segmentsJson ?? data.segments_json;
+        if (!segmentsJson || segmentsJson === "") return;
+
+        let segments: any[];
+        try {
+            segments = JSON.parse(segmentsJson);
+        } catch (e) {
+            return; // Repository will handle malformed JSON
+        }
+
+        const geos = segments
+            .map(s => typeof s.geo === 'string' ? s.geo : (s.conditions?.geo || ''))
+            .filter(g => g !== "");
+
+        const uniqueGeos = new Set(geos);
+        if (uniqueGeos.size !== geos.length) {
+            throw new RpcException({
+                code: grpc.status.INVALID_ARGUMENT,
+                message: "Each segment must have a unique region (geo)."
             });
         }
     }

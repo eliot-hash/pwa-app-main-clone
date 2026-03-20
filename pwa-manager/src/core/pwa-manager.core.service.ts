@@ -25,6 +25,7 @@ export class PwaManagerCoreService {
         const hostname = pwaApp.domains?.[0]?.hostname;
         const builderPayload = {
             appId: pwaApp.id,
+            domainId: data.domainId,
             domain: hostname || 'unknown',
             config: {
                 name: data.name,
@@ -89,6 +90,7 @@ export class PwaManagerCoreService {
         if (hostname) {
             const builderPayload = {
                 appId: updated.id,
+                domainId: updated.domainId,
                 domain: hostname,
                 config: this.mapToConfig(updated)
             };

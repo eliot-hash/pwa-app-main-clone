@@ -54,6 +54,7 @@ export interface AppConfig {
 
 export class CreateAppPayload {
     domain!: string;
+    domainId?: string;
     appId?: string;
     config?: AppConfig;
 }
