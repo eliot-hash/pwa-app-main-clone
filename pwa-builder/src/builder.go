@@ -392,7 +392,7 @@ func generateNginxConfig(destPath string, config *AppConfig) error {
 
     if len(allowedCountries) > 0 {
         sb.WriteString("        if ($allowed_country = 0) {\n")
-        sb.WriteString("            return 404 \"Not Found (Geo Blocked)\";\n")
+        sb.WriteString("            return 404;\n")
         sb.WriteString("        }\n")
     }
     sb.WriteString("        try_files $uri $uri/ /index.html;\n")
