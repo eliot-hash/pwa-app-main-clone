@@ -97,7 +97,7 @@ export class PwaManagerRepository {
 
                     ownerId: data.ownerId,
                     campaignId: campaignId,
-                    cloakId: data.cloakId,
+                    cloakId: data.cloakId || null,
                     ...(teamId ? { teamId } : {}),
 
                     ...(campaignUserId ? { createdByCampaignUserId: campaignUserId } : {}),
@@ -253,7 +253,7 @@ export class PwaManagerRepository {
 
                     iconUrl: data.iconUrl,
                     galleryUrls: data.galleryUrls,
-                    cloakId: data.cloakId,
+                    cloakId: data.cloakId || null,
 
                     details: { update: { publicName: data.name } }
                 }
