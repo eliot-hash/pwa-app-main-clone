@@ -18,12 +18,13 @@ const usePWAInstall = () => {
     window.deferredPrompt || null
   );
   const [isInstalled, setIsInstalled] = useState<boolean>(getIsInstalled());
-  const { isInstalling, progress, startProgress } = useInstallProgress();
+  const { isInstalling, startProgress, stopProgress } = useInstallProgress();
 
   const handleAppInstalled = useCallback(() => {
+    stopProgress();
     setIsInstalled(true);
     localStorage.setItem(PWA_INSTALLED_KEY, "true");
-  }, []);
+  }, [stopProgress]);
 
   useEffect(() => {
     const handleBeforeInstall = (event: Event) => {
@@ -56,12 +57,6 @@ const usePWAInstall = () => {
     };
   }, [handleAppInstalled]);
 
-  useEffect(() => {
-    if (!isInstalling && progress >= 100) {
-      handleAppInstalled();
-    }
-  }, [isInstalling, progress, handleAppInstalled]);
-
   const promptInstall = useCallback(async () => {
     const promptEvent = deferredPrompt || window.deferredPrompt;
     if (!promptEvent) return false;
@@ -69,22 +64,24 @@ const usePWAInstall = () => {
     try {
       await promptEvent.prompt();
       const { outcome } = await promptEvent.userChoice;
+
       if (outcome === "accepted") {
         startProgress();
         setDeferredPrompt(null);
         window.deferredPrompt = null;
+
         return true;
       }
     } catch (error) {
       console.error("PWA Install Error:", error);
     }
+
     return false;
   }, [deferredPrompt, startProgress]);
 
   return {
     promptInstall,
     isInstalling,
-    progress,
     isInstalled,
   };
 };

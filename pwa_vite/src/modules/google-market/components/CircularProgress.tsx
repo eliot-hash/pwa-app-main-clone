@@ -1,24 +1,21 @@
 interface CircularProgressProps {
-  progress: number;
   strokeWidth?: number;
   strokeColor?: string;
   trackColor?: string;
 }
 
 const CircularProgress = ({
-  progress = 0,
   strokeWidth = 4,
   strokeColor = "#007a55",
   trackColor = "#E5E7EB",
 }: CircularProgressProps) => {
   const radius = 50 - strokeWidth / 2;
   const circumference = 2 * Math.PI * radius;
-  const clamped = Math.max(0, Math.min(100, progress));
-  const offset = circumference * (1 - clamped / 100);
+  const offset = circumference * 0.75;
 
   return (
     <div className="absolute inset-0 inline-flex items-center justify-center z-[20]">
-      <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+      <svg className="w-full h-full transform animate-spin" viewBox="0 0 100 100">
         <defs>
           <linearGradient id="grad" x1="0%" x2="100%">
             <stop offset="0%" stopColor={strokeColor} />
@@ -47,7 +44,6 @@ const CircularProgress = ({
           fill="none"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
-          style={{ transition: "stroke-dashoffset 500ms ease, stroke 300ms ease" }}
         />
       </svg>
     </div>

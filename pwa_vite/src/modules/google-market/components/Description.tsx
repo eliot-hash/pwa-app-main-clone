@@ -14,7 +14,7 @@ import SmartImage from "./SmartImage";
 import PWAInstallContainer from "../../pwa-installation/components/PWAInstallContainer";
 
 const Description = () => {
-  const { isInstalling, progress } = usePWAInstallContext();
+  const { isInstalling } = usePWAInstallContext();
 
   const scale = isInstalling ? 0.5 : 1;
 
@@ -31,7 +31,7 @@ const Description = () => {
             )}
           >
             <div className="relative w-full h-full">
-              {isInstalling && <CircularProgress progress={progress} />}
+              {isInstalling && <CircularProgress />}
 
               <SmartImage
                 src={getPWAData("iconUrl")}
