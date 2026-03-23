@@ -38,7 +38,7 @@ services:
       - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
       - REDIS_HOST=redis
       - REDIS_PORT=6379
-      - AUTH_ISSUER=https://pwaservice.space/
+      - AUTH_ISSUER=https://flexpwabeta.space/
       - AUTH_AUDIENCE=api
       - AUTH_ACCESS_TTL=900
       - AUTH_REFRESH_TTL=604800
@@ -133,15 +133,18 @@ services:
       - PWA_MANAGER_GRPC_URL=pwa-manager:50055
       - PWA_ORG_SERVICE_GRPC_URL=org-service:50056
       - PWA_DOMAIN_MANAGER_GRPC_URL=domain-manager:50057
+      - CLOAK_SERVICE_GRPC_URL=cloak-service:50058
       - AUTH_JWKS_URL=http://auth-service:4040/.well-known/jwks.json
-      - AUTH_ISSUER=https://pwaservice.space/
+      - AUTH_ISSUER=https://flexpwabeta.space/
       - AUTH_AUDIENCE=api
     depends_on:
       auth-service:
         condition: service_started
+      cloak-service:
+        condition: service_started
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.api-gateway.rule=Host(`pwaservice.space`)"
+      - "traefik.http.routers.api-gateway.rule=Host(`flexpwabeta.space`)"
       - "traefik.http.routers.api-gateway.entrypoints=web"
       - "traefik.http.services.api-gateway.loadbalancer.server.port=3000"
       - "traefik.http.middlewares.api-cors.headers.accesscontrolallowmethods=GET,POST,PUT,PATCH,DELETE,OPTIONS"
@@ -158,7 +161,7 @@ services:
           cpus: "0.25"
           memory: "0.6g"
     volumes:
-      - /home/pwa/pwa-app/pwa-api-gateway/uploads:/app/uploads
+      - ./pwa-api-gateway/uploads:/app/uploads
 
   pwa-manager:
     build:
@@ -175,7 +178,7 @@ services:
       - AUTH_SERVICE_GRPC_URL=auth-service:50051
       - QUEUE_NAME=BUILD_QUEUE
       - QUEUE_PREFIX=pwa
-      - AUTH_ISSUER=https://pwaservice.space/
+      - AUTH_ISSUER=https://flexpwabeta.space/
       - AUTH_AUDIENCE=api
     depends_on:
       postgres:
@@ -208,7 +211,7 @@ services:
       - AUTH_SERVICE_GRPC_URL=auth-service:50051
       - QUEUE_NAME=BUILD_QUEUE
       - QUEUE_PREFIX=pwa
-      - AUTH_ISSUER=https://pwaservice.space/
+      - AUTH_ISSUER=https://flexpwabeta.space/
       - AUTH_AUDIENCE=api
     depends_on:
       postgres:
@@ -241,7 +244,7 @@ services:
       - AUTH_SERVICE_GRPC_URL=auth-service:50051
       - QUEUE_NAME=BUILD_QUEUE
       - QUEUE_PREFIX=pwa
-      - AUTH_ISSUER=https://pwaservice.space/
+      - AUTH_ISSUER=https://flexpwabeta.space/
       - AUTH_AUDIENCE=api
     depends_on:
       postgres:
@@ -270,12 +273,6 @@ services:
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - WORKER_CONCURRENCY=10
-      - SFTP_HOST=72.60.247.106
-      - SFTP_USER=eliot
-      - SFTP_PASSWORD=Eliot_Password
-      - REACT_APP_PATH=./pwa_vite
-      - TRAEFIC_CONF_PATH=./docker/docker-compose.yaml
-      - REMOTE_BASE_DIR=/home/eliot/websites/apps
     depends_on:
       redis:
         condition: service_healthy
@@ -287,6 +284,38 @@ services:
         limits:
           cpus: "1.5"
           memory: "5g"
+
+  cloak-service:
+    build:
+      context: .
+      dockerfile: pwa-cloak-service/Dockerfile
+    container_name: cloak-service
+    env_file:
+      - ./.env
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - CLOAK_SERVICE_GRPC_URL=cloak-service:50058
+      - CLOAK_HTTP_PORT=5100
+      - AUTH_SERVICE_GRPC_URL=auth-service:50051
+    ports:
+      - "5100:5100"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      prisma-migrator:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - pwa-network
+    deploy:
+      resources:
+        limits:
+          cpus: "0.3"
+          memory: "0.6g"
 
   redis:
     image: redis:7-alpine
@@ -309,6 +338,8 @@ services:
         limits:
           cpus: "0.5"
           memory: "4g"
+    ports:
+      - "6379:6379"
 
   prisma-migrator:
     build:
@@ -325,7 +356,7 @@ services:
         echo "Waiting for database to be ready..."
         sleep 5
         echo "Running Prisma migrations..."
-        npx prisma migrate deploy
+        npx prisma db push --accept-data-loss
         echo "Migrations completed successfully"
     restart: "on-failure"
     networks:

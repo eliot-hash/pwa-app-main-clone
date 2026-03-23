@@ -52,14 +52,14 @@ export class CreateAppDto {
     @IsNotEmpty()
     domainId!: string;
 
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    cloakId?: string;
+
     ownerId!: string;
 
-    @ApiProperty({
-        enum: PwaAppStatus,
-        description: 'Статус додатку',
-        example: PwaAppStatus.DRAFT
-    })
-    @IsNotEmpty()
+    @IsOptional()
     status!: PwaAppStatus;
 
     @ApiProperty({ required: false })
@@ -132,6 +132,7 @@ export class CreateAppDto {
 
     @ApiProperty({ required: false })
     @IsOptional()
+    @Type(() => Number)
     @IsNumber()
     reviewsCount?: number;
 
@@ -142,6 +143,7 @@ export class CreateAppDto {
 
     @ApiProperty({ required: false })
     @IsOptional()
+    @Type(() => Number)
     @IsNumber()
     appSize?: number;
 
@@ -162,6 +164,7 @@ export class CreateAppDto {
 
     @ApiProperty({ required: false })
     @IsOptional()
+    @Type(() => Number)
     @IsNumber()
     ageLimit?: number;
 

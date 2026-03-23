@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import axios, { AxiosError } from 'axios';
-import { EventType, LogStatus } from '.prisma/client';
+import { EventType, LogStatus } from '@prisma/client';
 import { EventHandlerRepository } from './event-handler.repository';
 import { EventLogProducer } from "../queues/event-log.producer";
 import {

@@ -20,7 +20,7 @@ export class MemberHttpController {
     @Get('me')
     @ApiOperation({ summary: 'Get current user profile details' })
     async getMyProfile(@Req() req: any) {
-        return this.client.getMyProfile(req.user.id);
+        return this.client.getMyProfile(req.user.id, buildGrpcMetadata(req));
     }
 
     @Get()

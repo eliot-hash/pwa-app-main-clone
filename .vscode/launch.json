@@ -61,7 +61,7 @@
                 "PWA_MANAGER_GRPC_URL": "localhost:50055",
                 "QUEUE_NAME": "BUILD_QUEUE",
                 "QUEUE_PREFIX": "pwa",
-                "AUTH_ISSUER": "https://pwaservice.space/",
+                "AUTH_ISSUER": "https://flexpwabeta.space/",
                 "AUTH_AUDIENCE": "api"
             }
         },

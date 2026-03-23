@@ -1,0 +1,55 @@
+{
+    "compilerOptions": {
+        "module": "commonjs",
+        "target": "es2020",
+        "esModuleInterop": true,
+        "experimentalDecorators": true,
+        "emitDecoratorMetadata": true,
+        "strict": true,
+        "skipLibCheck": true,
+        "forceConsistentCasingInFileNames": true,
+        "moduleResolution": "node",
+        "outDir": "./dist-test",
+        "types": [
+            "jest",
+            "node"
+        ],
+        "baseUrl": "./",
+        "paths": {
+            "@pwa/prisma": [
+                "../pwa-prisma/src"
+            ],
+            "@pwa/prisma/*": [
+                "../pwa-prisma/src/*"
+            ],
+            "@pwa/protos": [
+                "../pwa-protos/src"
+            ],
+            "@pwa/protos/*": [
+                "../pwa-protos/src/*"
+            ],
+            "@pwa/shared": [
+                "../pwa-shared/src"
+            ],
+            "@pwa/shared/*": [
+                "../pwa-shared/src/*"
+            ],
+            "@pwa/logger": [
+                "../pwa-logger/src"
+            ],
+            "@pwa/logger/*": [
+                "../pwa-logger/src/*"
+            ]
+        },
+        "strictPropertyInitialization": false
+    },
+    "include": [
+        "src/**/*.spec.ts",
+        "src/**/*.d.ts",
+        "test/**/*.spec.ts"
+    ],
+    "exclude": [
+        "node_modules",
+        "dist"
+    ]
+}

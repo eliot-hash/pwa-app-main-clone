@@ -10,7 +10,7 @@ import {
 } from "../../../../pwa-shared/src";
 
 interface IMemberGrpcService {
-    GetMyProfile(data: { id: string }, md?: Metadata): Observable<any>;
+    GetMyProfile(data: {}, md?: Metadata): Observable<any>;
     FindAll(data: { pagination: PaginationQueryDto, filters: MemberFilterQueryDto }, md?: Metadata): Observable<any>;
     CreateCampaignMember(data: CreateCampaignMemberDto, md?: Metadata): Observable<any>;
     CreateTeamLead(data: CreateTeamMemberDto, md?: Metadata): Observable<any>;
@@ -30,7 +30,7 @@ export class MemberGrpcClient implements OnModuleInit {
     }
 
     async getMyProfile(id: string, metadata?: Metadata) {
-        return lastValueFrom(this.svc.GetMyProfile({ id }, metadata));
+        return lastValueFrom(this.svc.GetMyProfile({}, metadata));
     }
 
     async findAll(pagination: PaginationQueryDto, filters: MemberFilterQueryDto, metadata?: Metadata) {

@@ -14,7 +14,8 @@ export class JwtAuthGuard implements CanActivate {
 
         const token = auth.slice(7);
         try {
-            await jwtVerify(token, JWKS, { issuer: ISS, audience: AUD, algorithms: ['RS256'] });
+            const { payload } = await jwtVerify(token, JWKS, { issuer: ISS, audience: AUD, algorithms: ['RS256'] });
+            req.user = { id: payload.sub, ...payload };
             return true;
         } catch (e: any) {
             throw new UnauthorizedException('Invalid or expired access token');

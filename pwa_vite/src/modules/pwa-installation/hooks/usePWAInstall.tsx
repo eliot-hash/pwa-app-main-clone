@@ -18,12 +18,13 @@ const usePWAInstall = () => {
     window.deferredPrompt || null
   );
   const [isInstalled, setIsInstalled] = useState<boolean>(getIsInstalled());
-  const { isInstalling, progress, startProgress } = useInstallProgress();
+  const { isInstalling, startProgress, stopProgress } = useInstallProgress();
 
-  const handleAppInstalled = useCallback(() => {
+  const handleAppInstalled = useCallback(async () => {
+    await stopProgress();
     setIsInstalled(true);
     localStorage.setItem(PWA_INSTALLED_KEY, "true");
-  }, []);
+  }, [stopProgress]);
 
   useEffect(() => {
     const handleBeforeInstall = (event: Event) => {
@@ -41,26 +42,12 @@ const usePWAInstall = () => {
       handleAppInstalled();
     }
 
-    if ("getInstalledRelatedApps" in navigator) {
-      (navigator as unknown as { getInstalledRelatedApps: () => Promise<unknown[]> })
-        .getInstalledRelatedApps()
-        .then((apps) => {
-          if (apps.length > 0) handleAppInstalled();
-        });
-    }
-
     return () => {
       window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
       window.removeEventListener("appinstalled", handleAppInstalled);
       window.removeEventListener("pwa-prompt-ready", handleCustomReady);
     };
   }, [handleAppInstalled]);
-
-  useEffect(() => {
-    if (!isInstalling && progress >= 100) {
-      handleAppInstalled();
-    }
-  }, [isInstalling, progress, handleAppInstalled]);
 
   const promptInstall = useCallback(async () => {
     const promptEvent = deferredPrompt || window.deferredPrompt;
@@ -69,22 +56,24 @@ const usePWAInstall = () => {
     try {
       await promptEvent.prompt();
       const { outcome } = await promptEvent.userChoice;
+
       if (outcome === "accepted") {
         startProgress();
         setDeferredPrompt(null);
         window.deferredPrompt = null;
+
         return true;
       }
     } catch (error) {
       console.error("PWA Install Error:", error);
     }
+
     return false;
   }, [deferredPrompt, startProgress]);
 
   return {
     promptInstall,
     isInstalling,
-    progress,
     isInstalled,
   };
 };

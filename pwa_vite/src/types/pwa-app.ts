@@ -1,5 +1,8 @@
-export type StatusType = "draft" | "published" | "archived";
-export type EventType = "page_view" | "registration" | "deposit";
+import type { CloackConfigData } from "../modules/cloaking";
+
+export type ApplicayionStatusType = "draft" | "published" | "archived";
+
+export type ApplicationEventsType = "page_view" | "registration" | "deposit";
 
 export interface Comment {
   author: string;
@@ -12,7 +15,7 @@ export interface LabelItem {
 
 export interface PwaAppData {
   domainId: string;
-  status: StatusType;
+  status: ApplicayionStatusType;
   lang: string;
 
   destinationUrl: string;
@@ -45,5 +48,8 @@ export interface PwaAppData {
   comments: Comment[];
   terms: LabelItem[];
   tags: LabelItem[];
-  events: EventType[];
+
+  events: ApplicationEventsType[];
+
+  cloak: CloackConfigData;
 }

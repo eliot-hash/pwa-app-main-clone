@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService, Prisma } from '../../../pwa-prisma/src';
+import { PrismaService, Prisma, PwaStatus } from '../../../pwa-prisma/src';
 import { CreateAppDto, UpdateAppDto, PaginationQueryDto, PwaAppStatus, PwaAppFiltersQueryDto } from '../../../pwa-shared/src';
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 import { ScopeType } from "../../../pwa-shared/src/types/org/roles/enums/scope.enum";
@@ -16,7 +16,14 @@ const appInclude = {
     team: { select: { id: true, name: true } },
     creatorCampaign: { select: { id: true, userProfileId: true, profile: { select: { username: true } } } },
     creatorTeam: { select: { id: true, userProfileId: true, profile: { select: { username: true } } } },
-    domains: true
+    domains: true,
+    selectedCloak: {
+        include: {
+            segments: {
+                include: { branches: true }
+            }
+        }
+    }
 } satisfies Prisma.PwaAppInclude;
 
 
@@ -90,6 +97,7 @@ export class PwaManagerRepository {
 
                     ownerId: data.ownerId,
                     campaignId: campaignId,
+                    cloakId: data.cloakId,
                     ...(teamId ? { teamId } : {}),
 
                     ...(campaignUserId ? { createdByCampaignUserId: campaignUserId } : {}),
@@ -220,7 +228,7 @@ export class PwaManagerRepository {
                 where: { id },
                 data: {
                     name: data.name,
-                    status: data.status ? (data.status as unknown as PwaAppStatus) : PwaAppStatus.PUBLISHED,
+                    status: data.status ? (data.status as any) : PwaAppStatus.PUBLISHED,
                     mainLocale: data.lang,
                     destinationUrl: data.destinationUrl,
                     productUrl: data.productUrl,
@@ -245,6 +253,7 @@ export class PwaManagerRepository {
 
                     iconUrl: data.iconUrl,
                     galleryUrls: data.galleryUrls,
+                    cloakId: data.cloakId,
 
                     details: { update: { publicName: data.name } }
                 }
@@ -308,12 +317,19 @@ export class PwaManagerRepository {
                 data: { pwaAppId: null }
             });
 
-            await tx.flow.updateMany({
+            await tx.cloak.updateMany({
                 where: { pwaAppId: id },
                 data: { pwaAppId: null }
             });
 
             return tx.pwaApp.delete({ where: { id } });
+        });
+    }
+
+    async updateStatus(id: string, status: PwaAppStatus) {
+        return this.prisma.pwaApp.update({
+            where: { id },
+            data: { status: status as unknown as PwaStatus }
         });
     }
 

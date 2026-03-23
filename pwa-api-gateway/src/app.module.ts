@@ -6,8 +6,11 @@ import {
     orgClient,
     eventHandlerClient,
     pixelTokenManager,
-    domainManager
+    domainManager,
+    cloakClient
 } from './common/grpc.factory';
+import { CloakHttpController } from './cloak/cloak.http.controller';
+import { CloakGrpcClient } from './cloak/cloak.grpc.client';
 import { AuthHttpController } from './auth/auth.http.controller';
 import { AuthGrpcClient } from './auth/auth.grpc.client';
 import { ClientIpMiddleware } from "./common/middlewares/client-ip.middleware";
@@ -29,10 +32,11 @@ import { TeamGrpcClient } from "./org/team/team.grpc.client";
 import { SharingGrpcClient } from "./org/sharing/sharing.grpc.client";
 import { DomainHttpController } from "./domain-manager/domain-manager.http.controller";
 import { DomainGrpcClient } from "./domain-manager/domain-manager.grpc.client";
+import { CloakModule } from './cloak/cloak.module';
 
 @Module({
     imports: [
-        ClientsModule.register([authClient, eventHandlerClient, appsManager, pixelTokenManager, orgClient, domainManager]),
+        ClientsModule.register([authClient, eventHandlerClient, appsManager, pixelTokenManager, orgClient, domainManager, cloakClient]),
     ],
     controllers: [
         AuthHttpController,
@@ -44,7 +48,8 @@ import { DomainGrpcClient } from "./domain-manager/domain-manager.grpc.client";
         RoleHttpController,
         TeamHttpController,
         SharingHttpController,
-        DomainHttpController
+        DomainHttpController,
+        CloakHttpController
     ],
     providers: [
         AuthGrpcClient,
@@ -57,6 +62,7 @@ import { DomainGrpcClient } from "./domain-manager/domain-manager.grpc.client";
         TeamGrpcClient,
         DomainGrpcClient,
         SharingGrpcClient,
+        CloakGrpcClient
     ],
 })
 export class AppModule implements NestModule {

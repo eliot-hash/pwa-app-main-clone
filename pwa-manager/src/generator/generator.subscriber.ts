@@ -53,6 +53,11 @@ export class GeneratorSubscriber implements OnModuleInit {
         const { appId, status, error } = statusPayload;
         this.logger.log(`Received build status for ${appId}: ${status}`);
 
+        if (status !== 'SUCCESS' && status !== 'ERROR') {
+            this.logger.log(`Intermediate status for ${appId}: ${status}. Skipping cleanup.`);
+            return;
+        }
+
         try {
             const originalJobJSON = await this.commandClient.hget(this.PENDING_BUILDS_KEY, appId);
 
@@ -67,8 +72,16 @@ export class GeneratorSubscriber implements OnModuleInit {
             await this.commandClient.del(lockKey);
 
             this.logger.log(`Cleanup complete for ${appId}. Status: ${status}`);
-            if (status === 'ERROR') {
+            if (status === 'SUCCESS') {
+                await this.repo.updateStatus(appId, 'published' as any);
+                this.logger.log(`App ${appId} status updated to published`);
+            } else if (status === 'ERROR') {
+                await this.repo.updateStatus(appId, 'draft' as any);
                 this.logger.error(`Build failed for ${appId}: ${error}`);
+                if (originalJob.domainId) {
+                    await this.repo.setDomainActive(originalJob.domainId);
+                    this.logger.log(`Domain ${originalJob.domainId} reactivated after build failure.`);
+                }
             }
 
         } catch (error) {

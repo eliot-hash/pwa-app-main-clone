@@ -31,6 +31,17 @@ type Comment struct {
 	Text   string `json:"text"`
 }
 
+type CloakSegment struct {
+	Name string `json:"name"`
+	Geo  string `json:"geo"`
+}
+
+type CloakConfig struct {
+	ID       string         `json:"id"`
+	Name     string         `json:"name"`
+	Segments []CloakSegment `json:"segments"`
+}
+
 type AppConfig struct {
 	Name           string    `json:"name"`
 	Lang           string    `json:"lang"`
@@ -44,19 +55,20 @@ type AppConfig struct {
 	Author         string    `json:"author,omitempty"`
 	Rating         string    `json:"rating,omitempty"`
 
-	AdsText           string   `json:"adsText,omitempty"`
-	Category          string   `json:"category,omitempty"`
-	CategorySubtitle  string   `json:"categorySubtitle,omitempty"`
-	ReviewsCount      int      `json:"reviewsCount,omitempty"`
-	ReviewsCountLabel string   `json:"reviewsCountLabel,omitempty"`
-	AppSize           float64  `json:"appSize,omitempty"`
-	AppSizeLabel      string   `json:"appSizeLabel,omitempty"`
-	InstallCount      int      `json:"installCount,omitempty"`
-	InstallCountLabel string   `json:"installCountLabel,omitempty"`
-	AgeLimit          int      `json:"ageLimit,omitempty"`
-	AgeLimitLabel     string   `json:"ageLimitLabel,omitempty"`
-	IconUrl           string   `json:"iconUrl,omitempty"`
-	GalleryUrls       []string `json:"galleryUrls,omitempty"`
+	AdsText           string       `json:"adsText,omitempty"`
+	Category          string       `json:"category,omitempty"`
+	CategorySubtitle  string       `json:"categorySubtitle,omitempty"`
+	ReviewsCount      int          `json:"reviewsCount,omitempty"`
+	ReviewsCountLabel string       `json:"reviewsCountLabel,omitempty"`
+	AppSize           float64      `json:"appSize,omitempty"`
+	AppSizeLabel      string       `json:"appSizeLabel,omitempty"`
+	InstallCount      int          `json:"installCount,omitempty"`
+	InstallCountLabel string       `json:"installCountLabel,omitempty"`
+	AgeLimit          int          `json:"ageLimit,omitempty"`
+	AgeLimitLabel     string       `json:"ageLimitLabel,omitempty"`
+	IconUrl           string       `json:"iconUrl,omitempty"`
+	GalleryUrls       []string     `json:"galleryUrls,omitempty"`
+	Cloak             *CloakConfig `json:"cloak,omitempty"`
 }
 
 type copyJob struct {
@@ -210,6 +222,9 @@ func updatePWAData(filePath string, config *AppConfig) error {
 		configData["ageLimitLabel"] = config.AgeLimitLabel
 		configData["iconUrl"] = config.IconUrl
 		configData["galleryUrls"] = config.GalleryUrls
+		if config.Cloak != nil {
+			configData["cloak"] = config.Cloak
+		}
 	}
 
 	updatedData, err := json.MarshalIndent(configData, "", "  ")
@@ -314,6 +329,130 @@ func runBuild(reactAppPath string, traeficConfSrc string, domain string, config 
 	}
 	log.Printf("Traefic config copied successfully.")
 
+	nginxConfDest := path.Join(absLocalBuildDir, "dist/nginx.conf")
+	if err := generateNginxConfig(nginxConfDest, config); err != nil {
+		return "", errors.Wrapf(err, "failed to generate nginx.conf")
+	}
+	log.Printf("nginx.conf generated successfully.")
+
 	log.Printf("BUILD SUCCESS.Output dir: %s", absLocalBuildDir)
 	return absLocalBuildDir, nil
+}
+
+func generateNginxConfig(destPath string, config *AppConfig) error {
+    var allowedCountries []string
+    if config != nil && config.Cloak != nil {
+        for _, seg := range config.Cloak.Segments {
+            if seg.Geo != "" {
+                parts := strings.Split(seg.Geo, ",")
+                for _, p := range parts {
+                    p = strings.TrimSpace(p)
+                    if p != "" {
+                        allowedCountries = append(allowedCountries, p)
+                    }
+                }
+            }
+        }
+    }
+
+    hasCloak := config != nil && config.Cloak != nil
+
+    var sb strings.Builder
+    
+    sb.WriteString("map $http_cf_ipcountry $allowed_country {\n")
+    sb.WriteString("    default " + func() string { if len(allowedCountries) > 0 { return "0" } else { return "1" } }() + ";\n")
+    for _, c := range allowedCountries {
+        sb.WriteString(fmt.Sprintf("    %s 1;\n", strings.ToUpper(c)))
+    }
+    sb.WriteString("}\n\n")
+
+    sb.WriteString("server {\n")
+    sb.WriteString("    listen 80;\n")
+    sb.WriteString("    server_name _;\n\n")
+    sb.WriteString("    root /usr/share/nginx/html;\n")
+    sb.WriteString("    index index.html;\n\n")
+    sb.WriteString("    access_log /dev/stdout;\n")
+    sb.WriteString("    error_log /dev/stderr debug;\n\n")
+    sb.WriteString("    # Docker DNS resolver\n")
+    sb.WriteString("    resolver 127.0.0.11 valid=30s;\n\n")
+
+    if hasCloak {
+        sb.WriteString("    location = /validate {\n")
+        sb.WriteString("        internal;\n")
+        sb.WriteString("        proxy_pass http://cloak-service:5100/check-bot-or-vpn;\n")
+        sb.WriteString("        proxy_pass_request_body off;\n")
+        sb.WriteString("        proxy_set_header Content-Length \"\";\n")
+        sb.WriteString("        proxy_set_header X-Original-URI $request_uri;\n")
+        sb.WriteString("        proxy_set_header X-Real-IP $remote_addr;\n")
+        sb.WriteString("        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n")
+        sb.WriteString("        proxy_method GET;\n")
+        sb.WriteString("        proxy_connect_timeout 2s;\n")
+        sb.WriteString("        proxy_read_timeout 2s;\n")
+        sb.WriteString("    }\n\n")
+    }
+
+    sb.WriteString("    location / {\n")
+    if len(allowedCountries) > 0 {
+        sb.WriteString("        if ($allowed_country = 0) {\n")
+        sb.WriteString("            rewrite ^ /bakery.html break;\n")
+        sb.WriteString("        }\n")
+    }
+    if hasCloak {
+        sb.WriteString("        auth_request /validate;\n")
+        sb.WriteString("        error_page 403 = @forbidden;\n")
+    }
+
+    sb.WriteString("        try_files $uri $uri/ /index.html =404;\n")
+    sb.WriteString("    }\n")
+
+    sb.WriteString("\n    location = /bakery.html {\n")
+    sb.WriteString("        try_files $uri =404;\n")
+    sb.WriteString("    }\n")
+
+    if hasCloak {
+        sb.WriteString("\n    location @forbidden {\n")
+        sb.WriteString("        return 403 \"Forbidden by Cloak\";\n")
+        sb.WriteString("    }\n")
+    }
+    sb.WriteString("}\n")
+
+    if err := os.WriteFile(destPath, []byte(sb.String()), 0644); err != nil {
+        return err
+    }
+
+    bakeryPath := filepath.Join(filepath.Dir(destPath), "bakery.html")
+    bakeryHTML := `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>French Bakery Artisan</title>
+    <style>
+        body { margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; background-color: #f8f4f0; font-family: 'Georgia', serif; color: #4a3427; text-align: center; padding: 20px; box-sizing: border-box; }
+        .container { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); max-width: 600px; width: 100%; }
+        h1 { font-size: 2.2rem; margin: 0 0 15px; color: #6d4c41; }
+        p { font-size: 1.1rem; margin: 0 0 25px; line-height: 1.6; }
+        .info { border-top: 1px dashed #d7ccc8; padding-top: 25px; text-align: left; display: inline-block; }
+        .info-item { margin-bottom: 12px; font-size: 0.95rem; display: flex; align-items: flex-start; }
+        .info-item b { width: 100px; display: inline-block; color: #8d6e63; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Boulangerie Artisanale</h1>
+        <p>Welcome to our bakery! Unfortunately, delivery to your region is currently unavailable, but we are always happy to see you at our location in Paris.</p>
+        <div class="info">
+            <div class="info-item"><b>Address:</b> 12 Rue de la Paix, 75002 Paris, France</div>
+            <div class="info-item"><b>Phone:</b> +33 1 42 61 54 63</div>
+            <div class="info-item"><b>Hours:</b> Mon-Sat: 07:00 - 20:00, Sun: 08:00 - 13:00</div>
+            <div class="info-item"><b>Email:</b> hello@boulangerie-artisanale.fr</div>
+        </div>
+    </div>
+</body>
+</html>`
+    if err := os.WriteFile(bakeryPath, []byte(bakeryHTML), 0644); err != nil {
+        return err
+    }
+
+    return nil
 }

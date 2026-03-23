@@ -5,6 +5,9 @@ export * from './types/auth/dto/confirm-email.dto';
 export * from './types/auth/dto/request-restore-password.dto';
 export * from './types/auth/dto/restore-password.dto';
 export * from './modules/auth/interceptors/grpc-auth.interceptor';
+export * from './modules/auth/grpc-auth.module';
+export * from './modules/auth/decorators/grpc-user.decorator';
+export * from './types/auth/dto/user-payload.dto';
 
 export * from './types/event-handler/dto/view-content.dto';
 export * from './types/event-handler/dto/prepare-install-link.dto';
@@ -21,6 +24,7 @@ export * from './types/pwa-manager/apps-manager/dto/create-app.dto';
 export * from './types/pwa-manager/apps-manager/dto/update-app.dto';
 export * from './types/pwa-manager/apps-manager/dto/filters-query.dto';
 export * from './types/pwa-manager/apps-manager/enum/pwa-status.enum';
+export * from './types/cloak-manager';
 export * from './types/pwa-manager/pixel-token-manager/dto/create-pixel-token.dto';
 export * from './types/pwa-manager/pixel-token-manager/dto/update-pixel-token.dto';
 export * from './types/pwa-manager/pixel-token-manager/dto/filters-query.dto';

@@ -11,11 +11,12 @@ import {
 import { GrpcAuthModule } from "../../../pwa-shared/src/modules/auth/grpc-auth.module";
 import { PixelTokenModule } from "../pixel-token-manager/pixel-token.module";
 import { ClientsModule, Transport } from "@nestjs/microservices";
-import { join } from "path";
+import { join, isAbsolute } from "path";
 import { IsDomainExists } from "../common/pipes/is-domain-exists.pipe";
 
 
-const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), 'protos', 'auth.proto')
+const PROTO_DIR = process.env.PROTO_DIR || process.cwd();
+const AUTH_PROTO_DIR = join(PROTO_DIR, 'protos', 'auth.proto');
 @Module({
     imports: [PrismaModule, GeneratorPubSubModule, GrpcAuthModule, PixelTokenModule, ClientsModule.register([
         {
@@ -26,7 +27,7 @@ const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), 'protos', 'a
                 protoPath: AUTH_PROTO_DIR,
                 url: process.env.AUTH_SERVICE_GRPC_URL || 'localhost:50051',
                 loader: {
-                    includeDirs: [AUTH_PROTO_DIR],
+                    includeDirs: [join(PROTO_DIR, 'protos')],
                     keepCase: false,
                     longs: String,
                     enums: String,

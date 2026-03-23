@@ -88,16 +88,19 @@ const useEventTracker = () => {
     const currentURL = new URL(window.location.href);
     const { fbclId, pixelId } = parseURLParams(currentURL);
 
-    const IS_DEVELOPMENT = import.meta.env.MODE === "development";
+    const isDevelopment =
+      import.meta.env.MODE === "development" || import.meta.env.MODE === "staging";
+
+    const fallbackDomain = "pwaservice.site";
 
     const trackerData = {
-      pwaDomain: IS_DEVELOPMENT ? "pwaservice.site" : currentURL.host,
-      landingUrl: IS_DEVELOPMENT
-        ? "https://pwaservice.site/?pixel_id=317293515356&fbclid=XYZ123&utm_source=facebook&sub1=aff1&offer_id=777"
+      pwaDomain: isDevelopment ? fallbackDomain : currentURL.host,
+
+      landingUrl: isDevelopment
+        ? currentURL.href.replace(currentURL.origin, `https://${fallbackDomain}`)
         : currentURL.href,
-      queryStringRaw: IS_DEVELOPMENT
-        ? "pixel_id=317293515356&fbclid=XYZ123&utm_source=facebook&sub1=aff1&offer_id=777"
-        : currentURL.search.slice(1),
+
+      queryStringRaw: currentURL.search.slice(1),
     };
 
     updateState((prev) => ({

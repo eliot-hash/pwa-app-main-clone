@@ -97,6 +97,30 @@ export class MemberRepository {
         return { items, total };
     }
 
+    async findById(id: string) {
+        return this.prisma.userProfile.findUnique({
+            where: { id },
+            include: {
+                campaignUser: {
+                    include: {
+                        role: true,
+                        campaign: { select: { id: true, name: true } }
+                    }
+                },
+                teamUser: {
+                    include: {
+                        role: true,
+                        team: {
+                            include: {
+                                campaign: { select: { name: true, id: true } }
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
     private getPaginationParams(pagination?: PaginationQueryDto) {
         return {
             take: Number(pagination?.limit) || 10,

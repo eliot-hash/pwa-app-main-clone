@@ -1,42 +1,32 @@
-import { useState, useEffect } from "react";
+import { useState, useRef, useCallback } from "react";
 
-const DEFAULT_INSTALL_PROGRESS_DURATION = 5 * 1000; // 5 sec
+export const ANIMATION_DURATION_IN_MS = 7 * 1000;
 
-const useInstallProgress = (duration: number = DEFAULT_INSTALL_PROGRESS_DURATION) => {
-  const [progress, setProgress] = useState<number>(0);
+const useInstallProgress = () => {
   const [isInstalling, setIsInstalling] = useState<boolean>(false);
+  const isInitiatedRef = useRef<boolean>(false);
 
-  const startProgress = () => {
-    if (isInstalling) return;
-
+  const startProgress = useCallback(() => {
+    isInitiatedRef.current = true;
     setIsInstalling(true);
-    setProgress(0);
-  };
+  }, []);
 
-  useEffect(() => {
-    if (!isInstalling) return;
+  const stopProgress = useCallback(async () => {
+    const delay = isInitiatedRef.current ? ANIMATION_DURATION_IN_MS : 0;
 
-    const startTime = Date.now();
-
-    const interval = setInterval(() => {
-      const elapsed = Date.now() - startTime;
-      const newProgress = Math.min((elapsed / duration) * 100, 100);
-
-      setProgress(newProgress);
-
-      if (newProgress >= 100) {
-        clearInterval(interval);
+    return new Promise<void>((resolve) => {
+      setTimeout(() => {
         setIsInstalling(false);
-      }
-    }, 16);
-
-    return () => clearInterval(interval);
-  }, [isInstalling, duration]);
+        isInitiatedRef.current = false;
+        resolve();
+      }, delay);
+    });
+  }, []);
 
   return {
-    progress,
     isInstalling,
     startProgress,
+    stopProgress,
   };
 };
 
