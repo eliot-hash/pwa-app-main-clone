@@ -59,6 +59,9 @@ export class CreateAppDto {
 
     ownerId!: string;
 
+    @IsOptional()
+    status!: PwaAppStatus;
+
     @ApiProperty({ required: false })
     @IsOptional()
     @IsString()
