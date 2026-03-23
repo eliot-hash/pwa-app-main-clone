@@ -20,8 +20,8 @@ const usePWAInstall = () => {
   const [isInstalled, setIsInstalled] = useState<boolean>(getIsInstalled());
   const { isInstalling, startProgress, stopProgress } = useInstallProgress();
 
-  const handleAppInstalled = useCallback(() => {
-    stopProgress();
+  const handleAppInstalled = useCallback(async () => {
+    await stopProgress();
     setIsInstalled(true);
     localStorage.setItem(PWA_INSTALLED_KEY, "true");
   }, [stopProgress]);
@@ -40,14 +40,6 @@ const usePWAInstall = () => {
 
     if (window.matchMedia("(display-mode: standalone)").matches) {
       handleAppInstalled();
-    }
-
-    if ("getInstalledRelatedApps" in navigator) {
-      (navigator as unknown as { getInstalledRelatedApps: () => Promise<unknown[]> })
-        .getInstalledRelatedApps()
-        .then((apps) => {
-          if (apps.length > 0) handleAppInstalled();
-        });
     }
 
     return () => {
