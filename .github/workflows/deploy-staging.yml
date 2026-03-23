@@ -92,6 +92,7 @@ jobs:
           REACT_APP_PATH: ${{ secrets.REACT_APP_PATH }}
           TRAEFIC_CONF_PATH: ${{ secrets.TRAEFIC_CONF_PATH }}
           REMOTE_BASE_DIR: ${{ secrets.REMOTE_BASE_DIR }}
+          DNS: ${{ secrets.DNS }}
         run: |
           ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "mkdir -p ~/pwa-app"
           cat > .env <<EOL
@@ -106,6 +107,7 @@ jobs:
           REACT_APP_PATH=${REACT_APP_PATH}
           TRAEFIC_CONF_PATH=${TRAEFIC_CONF_PATH}
           REMOTE_BASE_DIR=${REMOTE_BASE_DIR}
+          DNS=${DNS}
           EOL
           scp -o StrictHostKeyChecking=no .env $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/.env
 
@@ -122,8 +124,8 @@ jobs:
             docker compose -p pwa down
             docker compose -p pwa up -d --remove-orphans
 
-            echo "Check migrations (30s max)"
-            for i in {1..30}; do
+            echo "Check migrations (50s max)"
+            for i in {1..50}; do
               STATUS=$(docker inspect pwa-prisma-migrator-1 --format='{{.State.Status}}' 2>/dev/null || echo "running")
               if [ "$STATUS" = "exited" ]; then
                 EXIT_CODE=$(docker inspect pwa-prisma-migrator-1 --format='{{.State.ExitCode}}')
@@ -136,7 +138,7 @@ jobs:
                   exit 1
                 fi
               fi
-              [ $i -eq 30 ] && echo "Migrations timeout" && exit 1
+              [ $i -eq 50 ] && echo "Migrations timeout" && exit 1
               sleep 1
             done
 
