@@ -59,14 +59,6 @@ export class CreateAppDto {
 
     ownerId!: string;
 
-    @ApiProperty({
-        enum: PwaAppStatus,
-        description: 'Статус додатку',
-        example: PwaAppStatus.DRAFT
-    })
-    @IsNotEmpty()
-    status!: PwaAppStatus;
-
     @ApiProperty({ required: false })
     @IsOptional()
     @IsString()
