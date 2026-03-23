@@ -4,6 +4,7 @@ import { usePWAInstallContext } from "../context/PWAInstallContext";
 
 import { getQueryTail } from "../../../modules/event-tracking";
 import { redirectFromWebView } from "../../../helpers/redirectFromWebView";
+import { isAndroidDevice } from "../../../helpers/device";
 
 import { InstallButton } from "../../../modules/google-market";
 
@@ -18,40 +19,32 @@ const PWAInstallContainer = () => {
     });
   }, []);
 
-  const handleInstall = () => (isWebView ? redirectFromWebView() : promptInstall());
+  const handleInstall = async () => {
+    if (isWebView) {
+      redirectFromWebView();
+      return;
+    }
+
+    const success = await promptInstall();
+
+    // Fallback: if we couldn't show the install prompt
+    // We check for Android explicitly, OR devices spoofing Linux desktop (like Xiaomi pads in desktop mode) with touch screens
+    if (!success && isAndroidDevice()) {
+      redirectFromWebView();
+    }
+  };
 
   const handleOpenPWA = () => appUrl && window.open(appUrl, "_blank", "noopener");
 
-  const DebugInfo = () => (
-    <div className="absolute bottom-0 text-[10px] opacity-30 mt-4 text-center break-all px-2 w-full pb-2">
-      UA: {navigator.userAgent} | isWV: {isWebView ? "yes" : "no"}
-    </div>
-  );
-
   if (isInstalling) {
-    return (
-      <>
-        <div className="h-9 xl:h-11 sm:max-w-[160px] xl:max-w-[200px] w-full mt-6 md:mt-10" />
-        <DebugInfo />
-      </>
-    );
+    return <div className="h-9 xl:h-11 sm:max-w-[160px] xl:max-w-[200px] w-full mt-6 md:mt-10" />;
   }
 
   if (isInstalled) {
-    return (
-      <>
-        <InstallButton label="Open" onClick={handleOpenPWA} />
-        <DebugInfo />
-      </>
-    );
+    return <InstallButton label="Open" onClick={handleOpenPWA} />;
   }
 
-  return (
-    <>
-      <InstallButton label="Install" onClick={handleInstall} />
-      <DebugInfo />
-    </>
-  );
+  return <InstallButton label="Install" onClick={handleInstall} />;
 };
 
 export default PWAInstallContainer;
