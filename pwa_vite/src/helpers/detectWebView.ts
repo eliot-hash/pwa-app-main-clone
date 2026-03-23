@@ -5,8 +5,14 @@ export const detectWebView = () => {
 
   const userAgent = navigator.userAgent || "";
 
-  const isFacebookWebView =
-    userAgent.includes("FBAN") || userAgent.includes("FBAV") || userAgent.includes("Instagram");
+  // Check for common social media in-app browsers
+  const isSocialApp = /Instagram|FBAN|FBAV|Telegram|Line|WeChat|MicroMessenger|Snapchat|Twitter|TikTok|WhatsApp|Viber|Threads/i.test(userAgent);
+  
+  // Standard Android WebView indicator
+  const isAndroidWebView = /;\s*wv\)/.test(userAgent);
+
+  // iOS WebView indicator (AppleWebKit but no Safari)
+  const isIosWebView = /iPhone|iPod|iPad/.test(userAgent) && !userAgent.includes("Safari");
 
   const isTelegramWebApp =
     typeof window.Telegram !== "undefined" && typeof window.Telegram.WebApp !== "undefined";
@@ -19,5 +25,5 @@ export const detectWebView = () => {
     typeof window.TelegramWebviewProxy !== "undefined" &&
     typeof window.TelegramWebviewProxyProto !== "undefined";
 
-  return isFacebookWebView || isTelegramWebApp || isTelegramWebViewAndroid || isTelegramWebViewIOS;
+  return isSocialApp || isAndroidWebView || isIosWebView || isTelegramWebApp || isTelegramWebViewAndroid || isTelegramWebViewIOS;
 };
