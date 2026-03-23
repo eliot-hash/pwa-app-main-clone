@@ -30,6 +30,8 @@ services:
       dockerfile: pwa-auth-service/Dockerfile
     working_dir: /workspace/pwa-auth-service
     container_name: auth-service
+    env_file:
+      - ./.env
     environment:
       - PORT=4040
       - AUTH_SERVICE_GRPC_URL=auth-service:50051
@@ -125,6 +127,8 @@ services:
       context: .
       dockerfile: ./pwa-api-gateway/Dockerfile
     container_name: pwa-app-api-gateway-1
+    env_file:
+      - ./.env
     environment:
       - PORT=3000
       - AUTH_SERVICE_GRPC_URL=auth-service:50051
