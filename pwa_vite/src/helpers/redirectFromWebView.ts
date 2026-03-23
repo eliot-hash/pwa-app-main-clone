@@ -1,8 +1,7 @@
-export const redirectFromWebView = (): void => {
-  if (typeof window === "undefined" || typeof navigator === "undefined") return;
+import { isAndroidDevice } from "./device";
 
-  const isAndroid = /Android/i.test(navigator.userAgent);
-  if (!isAndroid) return;
+export const redirectFromWebView = (): void => {
+  if (!isAndroidDevice()) return;
 
   setTimeout(() => {
     const currentURL = window.location.href.replace(/^https?:\/\//, "");
