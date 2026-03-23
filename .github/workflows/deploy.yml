@@ -114,11 +114,11 @@ jobs:
             cd ~/pwa-app
 
             echo "BUILD with cache & parallel"
-            DOCKER_BUILDKIT=1 docker compose -p pwa build --parallel
+            DOCKER_BUILDKIT=1 docker compose build --parallel
 
             echo "Deploy"
-            docker compose -p pwa down
-            docker compose -p pwa up -d --remove-orphans
+            docker compose down
+            docker compose up -d --remove-orphans
 
             echo "Check migrations (30s max)"
             for i in {1..30}; do
@@ -130,7 +130,7 @@ jobs:
                   break
                 else
                   echo "Migrations FAILED: $EXIT_CODE"
-                  docker compose -p pwa logs prisma-migrator
+                  docker compose logs prisma-migrator
                   exit 1
                 fi
               fi
@@ -143,5 +143,5 @@ jobs:
             docker container prune -f
 
             echo "Deploy COMPLETE: $(date)"
-            docker compose -p pwa ps
+            docker compose ps
           EOF
