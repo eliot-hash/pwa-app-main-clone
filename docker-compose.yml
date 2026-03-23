@@ -30,6 +30,8 @@ services:
       dockerfile: pwa-auth-service/Dockerfile
     working_dir: /workspace/pwa-auth-service
     container_name: auth-service
+    env_file:
+      - ./.env
     environment:
       - PORT=4040
       - AUTH_SERVICE_GRPC_URL=auth-service:50051
@@ -38,7 +40,6 @@ services:
       - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
       - REDIS_HOST=redis
       - REDIS_PORT=6379
-      - AUTH_ISSUER=https://flexpwabeta.space/
       - AUTH_AUDIENCE=api
       - AUTH_ACCESS_TTL=900
       - AUTH_REFRESH_TTL=604800
@@ -126,6 +127,8 @@ services:
       context: .
       dockerfile: ./pwa-api-gateway/Dockerfile
     container_name: pwa-app-api-gateway-1
+    env_file:
+      - ./.env
     environment:
       - PORT=3000
       - AUTH_SERVICE_GRPC_URL=auth-service:50051
@@ -135,7 +138,6 @@ services:
       - PWA_DOMAIN_MANAGER_GRPC_URL=domain-manager:50057
       - CLOAK_SERVICE_GRPC_URL=cloak-service:50058
       - AUTH_JWKS_URL=http://auth-service:4040/.well-known/jwks.json
-      - AUTH_ISSUER=https://flexpwabeta.space/
       - AUTH_AUDIENCE=api
     depends_on:
       auth-service:
@@ -144,7 +146,7 @@ services:
         condition: service_started
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.api-gateway.rule=Host(`flexpwabeta.space`)"
+      - "traefik.http.routers.api-gateway.rule=Host(`${DNS}`)"
       - "traefik.http.routers.api-gateway.entrypoints=web"
       - "traefik.http.services.api-gateway.loadbalancer.server.port=3000"
       - "traefik.http.middlewares.api-cors.headers.accesscontrolallowmethods=GET,POST,PUT,PATCH,DELETE,OPTIONS"
@@ -178,7 +180,6 @@ services:
       - AUTH_SERVICE_GRPC_URL=auth-service:50051
       - QUEUE_NAME=BUILD_QUEUE
       - QUEUE_PREFIX=pwa
-      - AUTH_ISSUER=https://flexpwabeta.space/
       - AUTH_AUDIENCE=api
     depends_on:
       postgres:
@@ -211,7 +212,6 @@ services:
       - AUTH_SERVICE_GRPC_URL=auth-service:50051
       - QUEUE_NAME=BUILD_QUEUE
       - QUEUE_PREFIX=pwa
-      - AUTH_ISSUER=https://flexpwabeta.space/
       - AUTH_AUDIENCE=api
     depends_on:
       postgres:
@@ -244,7 +244,6 @@ services:
       - AUTH_SERVICE_GRPC_URL=auth-service:50051
       - QUEUE_NAME=BUILD_QUEUE
       - QUEUE_PREFIX=pwa
-      - AUTH_ISSUER=https://flexpwabeta.space/
       - AUTH_AUDIENCE=api
     depends_on:
       postgres:
