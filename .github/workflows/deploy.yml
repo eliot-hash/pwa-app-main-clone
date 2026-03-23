@@ -116,6 +116,7 @@ jobs:
           REACT_APP_PATH: ${{ secrets.REACT_APP_PATH }}
           TRAEFIC_CONF_PATH: ${{ secrets.TRAEFIC_CONF_PATH }}
           REMOTE_BASE_DIR: ${{ secrets.REMOTE_BASE_DIR }}
+          AUTH_ISSUER: ${{ secrets.AUTH_ISSUER }}
         run: |
           echo "*********** Uploading .env file to remote server ***********"
           ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "mkdir -p ~/pwa-app"
@@ -135,6 +136,7 @@ jobs:
           REACT_APP_PATH=${REACT_APP_PATH}
           TRAEFIC_CONF_PATH=${TRAEFIC_CONF_PATH}
           REMOTE_BASE_DIR=${REMOTE_BASE_DIR}
+          AUTH_ISSUER=${AUTH_ISSUER}
           EOL
 
 
