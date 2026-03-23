@@ -53,6 +53,11 @@ export class GeneratorSubscriber implements OnModuleInit {
         const { appId, status, error } = statusPayload;
         this.logger.log(`Received build status for ${appId}: ${status}`);
 
+        if (status !== 'SUCCESS' && status !== 'ERROR') {
+            this.logger.log(`Intermediate status for ${appId}: ${status}. Skipping cleanup.`);
+            return;
+        }
+
         try {
             const originalJobJSON = await this.commandClient.hget(this.PENDING_BUILDS_KEY, appId);
 
