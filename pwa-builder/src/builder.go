@@ -373,6 +373,8 @@ func generateNginxConfig(destPath string, config *AppConfig) error {
     sb.WriteString("    index index.html;\n\n")
     sb.WriteString("    access_log /dev/stdout;\n")
     sb.WriteString("    error_log /dev/stderr debug;\n\n")
+    sb.WriteString("    # Docker DNS resolver\n")
+    sb.WriteString("    resolver 127.0.0.11 valid=30s;\n\n")
 
     if hasCloak {
         sb.WriteString("    location = /validate {\n")
@@ -381,21 +383,30 @@ func generateNginxConfig(destPath string, config *AppConfig) error {
         sb.WriteString("        proxy_pass_request_body off;\n")
         sb.WriteString("        proxy_set_header Content-Length \"\";\n")
         sb.WriteString("        proxy_set_header X-Original-URI $request_uri;\n")
+        sb.WriteString("        proxy_set_header X-Real-IP $remote_addr;\n")
+        sb.WriteString("        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n")
+        sb.WriteString("        proxy_method GET;\n")
+        sb.WriteString("        proxy_connect_timeout 2s;\n")
+        sb.WriteString("        proxy_read_timeout 2s;\n")
         sb.WriteString("    }\n\n")
     }
 
-    if len(allowedCountries) > 0 {
-        sb.WriteString("    if ($allowed_country = 0) {\n")
-        sb.WriteString("        rewrite ^ /bakery.html break;\n")
-        sb.WriteString("    }\n")
-    }
     sb.WriteString("    location / {\n")
+    if len(allowedCountries) > 0 {
+        sb.WriteString("        if ($allowed_country = 0) {\n")
+        sb.WriteString("            rewrite ^ /bakery.html break;\n")
+        sb.WriteString("        }\n")
+    }
     if hasCloak {
         sb.WriteString("        auth_request /validate;\n")
         sb.WriteString("        error_page 403 = @forbidden;\n")
     }
 
-    sb.WriteString("        try_files $uri $uri/ /index.html;\n")
+    sb.WriteString("        try_files $uri $uri/ /index.html =404;\n")
+    sb.WriteString("    }\n")
+
+    sb.WriteString("\n    location = /bakery.html {\n")
+    sb.WriteString("        try_files $uri =404;\n")
     sb.WriteString("    }\n")
 
     if hasCloak {
