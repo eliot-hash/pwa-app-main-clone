@@ -222,6 +222,7 @@ export class PwaManagerCoreService {
             ownerId: app.creatorCampaign?.userProfileId || app.creatorTeam?.userProfileId || '',
             ownerName: app.creatorCampaign?.profile?.username || app.creatorTeam?.profile?.username || '',
             cloakId: app.cloakId,
+            geos: app.geos || [],
         };
     }
 }
