@@ -122,11 +122,11 @@ jobs:
             docker compose down
             docker compose up -d --remove-orphans
 
-            echo "Check migrations (50s max)"
-            for i in {1..50}; do
-              STATUS=$(docker inspect pwa-prisma-migrator-1 --format='{{.State.Status}}' 2>/dev/null || echo "running")
+            echo "Check migrations (30s max)"
+            for i in {1..30}; do
+              STATUS=$(docker inspect pwa-app-prisma-migrator-1 --format='{{.State.Status}}' 2>/dev/null || echo "running")
               if [ "$STATUS" = "exited" ]; then
-                EXIT_CODE=$(docker inspect pwa-prisma-migrator-1 --format='{{.State.ExitCode}}')
+                EXIT_CODE=$(docker inspect pwa-app-prisma-migrator-1 --format='{{.State.ExitCode}}')
                 if [ "$EXIT_CODE" -eq 0 ]; then
                   echo "Migrations OK"
                   break
@@ -136,7 +136,7 @@ jobs:
                   exit 1
                 fi
               fi
-              [ $i -eq 50 ] && echo "Migrations timeout" && exit 1
+              [ $i -eq 30 ] && echo "Migrations timeout" && exit 1
               sleep 1
             done
 
