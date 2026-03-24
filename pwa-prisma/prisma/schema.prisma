@@ -228,6 +228,7 @@ model PwaApp {
   category                String?           @map("category")
   categorySubtitle        String?           @map("category_subtitle")
   galleryUrls             String[]          @map("gallery_urls")
+  geos                    String[]          @default([]) @map("geos")
   iconUrl                 String?           @map("icon_url")
   installCountLabel       String?           @map("install_count_label")
   reviewsCount            Int?              @map("reviews_count")

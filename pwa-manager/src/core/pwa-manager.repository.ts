@@ -103,6 +103,8 @@ export class PwaManagerRepository {
                     ...(campaignUserId ? { createdByCampaignUserId: campaignUserId } : {}),
                     ...(teamUserId ? { createdByTeamUserId: teamUserId } : {}),
 
+                    geos: data.geos || [],
+
                     details: { create: { publicName: data.name } },
                     contents: {
                         create: {
@@ -254,6 +256,7 @@ export class PwaManagerRepository {
                     iconUrl: data.iconUrl,
                     galleryUrls: data.galleryUrls,
                     cloakId: data.cloakId || null,
+                    geos: data.geos,
 
                     details: { update: { publicName: data.name } }
                 }

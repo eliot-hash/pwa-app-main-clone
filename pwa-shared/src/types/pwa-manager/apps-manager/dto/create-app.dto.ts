@@ -182,4 +182,10 @@ export class CreateAppDto {
     @IsOptional()
     @IsString({ each: true })
     galleryUrls?: string[];
+
+    @ApiProperty({ required: false, type: [String] })
+    @IsOptional()
+    @IsArray()
+    @IsString({ each: true })
+    geos?: string[];
 }

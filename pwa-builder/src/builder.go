@@ -68,6 +68,7 @@ type AppConfig struct {
 	AgeLimitLabel     string       `json:"ageLimitLabel,omitempty"`
 	IconUrl           string       `json:"iconUrl,omitempty"`
 	GalleryUrls       []string     `json:"galleryUrls,omitempty"`
+	Geos              []string     `json:"geos,omitempty"`
 	Cloak             *CloakConfig `json:"cloak,omitempty"`
 }
 
@@ -357,12 +358,17 @@ func generateNginxConfig(destPath string, config *AppConfig) error {
 
     hasCloak := config != nil && config.Cloak != nil
 
+    geoList := allowedCountries
+    if len(geoList) == 0 && config != nil && len(config.Geos) > 0 {
+        geoList = config.Geos
+    }
+
     var sb strings.Builder
     
     sb.WriteString("map $http_cf_ipcountry $allowed_country {\n")
-    sb.WriteString("    default " + func() string { if len(allowedCountries) > 0 { return "0" } else { return "1" } }() + ";\n")
-    for _, c := range allowedCountries {
-        sb.WriteString(fmt.Sprintf("    %s 1;\n", strings.ToUpper(c)))
+    sb.WriteString("    default " + func() string { if len(geoList) > 0 { return "0" } else { return "1" } }() + ";\n")
+    for _, c := range geoList {
+        sb.WriteString(fmt.Sprintf("    %s 1;\n", strings.ToUpper(strings.TrimSpace(c))))
     }
     sb.WriteString("}\n\n")
 
@@ -392,7 +398,7 @@ func generateNginxConfig(destPath string, config *AppConfig) error {
     }
 
     sb.WriteString("    location / {\n")
-    if len(allowedCountries) > 0 {
+    if len(geoList) > 0 {
         sb.WriteString("        if ($allowed_country = 0) {\n")
         sb.WriteString("            rewrite ^ /bakery.html break;\n")
         sb.WriteString("        }\n")
