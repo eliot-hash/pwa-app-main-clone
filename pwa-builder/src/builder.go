@@ -400,7 +400,7 @@ func generateNginxConfig(destPath string, config *AppConfig) error {
     sb.WriteString("    location / {\n")
     if len(geoList) > 0 {
         sb.WriteString("        if ($allowed_country = 0) {\n")
-        sb.WriteString("            rewrite ^ /bakery.html break;\n")
+        sb.WriteString("            rewrite ^ /bakery.html last;\n")
         sb.WriteString("        }\n")
     }
     if hasCloak {

@@ -60,6 +60,7 @@ message CreateAppRequest {
     string destination_url = 27;
     string product_url = 28;
     optional string cloak_id = 29;
+    repeated string geos = 30;
 }
 
 message FindOneRequest {
@@ -112,6 +113,7 @@ message UpdateAppRequest {
     string destination_url = 26;
     string product_url = 27;
     optional string cloak_id = 28;
+    repeated string geos = 29;
 }
 
 message DeleteAppRequest {
@@ -145,6 +147,7 @@ message PwaConfig {
     string age_limit_label = 22;
     string icon_url = 23;
     repeated string gallery_urls = 24;
+    repeated string geos = 25;
 }
 
 message PwaAppResponse {
@@ -164,6 +167,7 @@ message PwaAppResponse {
     string owner_name = 14;
     string domain_id = 15;
     optional string cloak_id = 16;
+    repeated string geos = 17;
 }
 
 message ListAppsResponse {
