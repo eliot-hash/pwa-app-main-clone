@@ -97,11 +97,13 @@ export class PwaManagerRepository {
 
                     ownerId: data.ownerId,
                     campaignId: campaignId,
-                    cloakId: data.cloakId,
+                    cloakId: data.cloakId || null,
                     ...(teamId ? { teamId } : {}),
 
                     ...(campaignUserId ? { createdByCampaignUserId: campaignUserId } : {}),
                     ...(teamUserId ? { createdByTeamUserId: teamUserId } : {}),
+
+                    geos: data.geos || [],
 
                     details: { create: { publicName: data.name } },
                     contents: {
@@ -253,7 +255,8 @@ export class PwaManagerRepository {
 
                     iconUrl: data.iconUrl,
                     galleryUrls: data.galleryUrls,
-                    cloakId: data.cloakId,
+                    cloakId: data.cloakId || null,
+                    geos: data.geos,
 
                     details: { update: { publicName: data.name } }
                 }

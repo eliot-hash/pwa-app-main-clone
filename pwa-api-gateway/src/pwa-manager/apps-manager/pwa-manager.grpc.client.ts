@@ -104,6 +104,20 @@ export class PwaManagerGrpcClient implements OnModuleInit {
             dto.events = [];
         }
 
+        if (typeof dto.geos === 'string') {
+            if (dto.geos.startsWith('[') && dto.geos.endsWith(']')) {
+                try {
+                    dto.geos = JSON.parse(dto.geos);
+                } catch (e) {
+                    dto.geos = [];
+                }
+            } else {
+                dto.geos = dto.geos.split(',').map((g: string) => g.trim()).filter(Boolean);
+            }
+        } else if (!dto.geos) {
+            dto.geos = [];
+        }
+
         if (dto.events.length === 0) {
             dto.events = ['reg', 'dep', 'sub', 'redep'];
         }

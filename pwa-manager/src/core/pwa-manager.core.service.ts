@@ -53,6 +53,7 @@ export class PwaManagerCoreService {
                 ageLimitLabel: data.ageLimitLabel,
                 iconUrl: (pwaApp as any).iconUrl || '',
                 galleryUrls: (pwaApp as any).galleryUrls || [],
+                geos: data.geos || [],
                 cloak: pwaApp.selectedCloak ? this.mapCloakToConfig(pwaApp.selectedCloak) : null,
             }
         };
@@ -160,6 +161,7 @@ export class PwaManagerCoreService {
             ageLimitLabel: app.ageLimitLabel || '',
             iconUrl: app.iconUrl || '',
             galleryUrls: app.galleryUrls || [],
+            geos: app.geos || [],
             cloak: app.selectedCloak ? this.mapCloakToConfig(app.selectedCloak) : null,
         };
     }
@@ -220,6 +222,7 @@ export class PwaManagerCoreService {
             ownerId: app.creatorCampaign?.userProfileId || app.creatorTeam?.userProfileId || '',
             ownerName: app.creatorCampaign?.profile?.username || app.creatorTeam?.profile?.username || '',
             cloakId: app.cloakId,
+            geos: app.geos || [],
         };
     }
 }
