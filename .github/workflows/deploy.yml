@@ -91,8 +91,6 @@ jobs:
           TRAEFIC_CONF_PATH: ${{ secrets.TRAEFIC_CONF_PATH }}
           REMOTE_BASE_DIR: ${{ secrets.REMOTE_BASE_DIR }}
           DNS: ${{ secrets.DNS }}
-          NEXT_PUBLIC_COMMENTS_API_BASE_URL: ${{ secrets.NEXT_PUBLIC_COMMENTS_API_BASE_URL }}
-          NEXT_PUBLIC_COMMENTS_API_ID: ${{ secrets.NEXT_PUBLIC_COMMENTS_API_ID }}
         run: |
           ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "mkdir -p ~/pwa-app"
           cat > .env <<EOL
@@ -108,8 +106,6 @@ jobs:
           TRAEFIC_CONF_PATH=${TRAEFIC_CONF_PATH}
           REMOTE_BASE_DIR=${REMOTE_BASE_DIR}
           DNS=${DNS}
-          NEXT_PUBLIC_COMMENTS_API_BASE_URL=${NEXT_PUBLIC_COMMENTS_API_BASE_URL}
-          NEXT_PUBLIC_COMMENTS_API_ID=${NEXT_PUBLIC_COMMENTS_API_ID}
           EOL
           scp -o StrictHostKeyChecking=no .env $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/.env
 
