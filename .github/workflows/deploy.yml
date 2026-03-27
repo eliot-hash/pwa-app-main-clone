@@ -257,6 +257,7 @@ jobs:
             echo "*********** Cleaning up Docker resources ***********"
             docker image prune -f
             docker container prune -f
-              
+            docker builder prune -f
+            
             echo "Deployment completed successfully"
           EOF

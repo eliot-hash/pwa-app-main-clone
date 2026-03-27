@@ -145,7 +145,8 @@ jobs:
             echo "Cleanup unused"
             docker image prune -f
             docker container prune -f
-
+            docker builder prune -f
+            
             echo "Deploy COMPLETE: $(date)"
             docker compose ps
           EOF
