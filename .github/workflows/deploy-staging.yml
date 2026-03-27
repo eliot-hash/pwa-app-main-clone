@@ -146,7 +146,8 @@ jobs:
             docker image prune -f
             docker container prune -f
             docker builder prune -f
-            
+            docker buildx prune -f
+
             echo "Deploy COMPLETE: $(date)"
             docker compose ps
           EOF
