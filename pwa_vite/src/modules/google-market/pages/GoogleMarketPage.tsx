@@ -14,7 +14,7 @@ import DataSafetyList from "../components/DataSafetyList";
 const ImageSlider = lazy(() => import("../components/ImageSlider"));
 const ExpandedGallery = lazy(() => import("../components/ExpandedGallery"));
 const Reviews = lazy(() => import("../components/Reviews"));
-const Comments = lazy(() => import("../components/Comments"));
+const CommentsList = lazy(() => import("../components/comments/CommentsList"));
 
 const GoogleMarketPage = () => {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
@@ -70,7 +70,7 @@ const GoogleMarketPage = () => {
       </SectionContainer>
 
       <Suspense fallback={null}>
-        <Comments />
+        <CommentsList />
       </Suspense>
     </main>
   );

@@ -36,12 +36,131 @@
   "ageLimitLabel": "+",
 
   "comments": [
-    { "author": "John Doe", "text": "Great app, works perfectly!" },
-    { "author": "Jane Smith", "text": "Very intuitive interface and fast loading." },
-    { "author": "Alex Rivera", "text": "Best in its category, highly recommend for beginners." },
-    { "author": "Michael K.", "text": "Good performance, but I would like to see more themes." },
-    { "author": "Sarah Brown", "text": "Customer support helped me within 5 minutes. 5 stars!" },
-    { "author": "Dmitry V.", "text": "Everything is fine, waiting for the next update." }
+    {
+      "full_name": "Sarah Miller",
+      "date": "2026-03-28",
+      "rating": 5,
+      "description": "Love it 🔥🔥🔥"
+    },
+
+    {
+      "full_name": "David Chen",
+      "date": "2026-03-25",
+      "rating": 4.5,
+      "description": "Great app, everything works. Just wish the casino games were a bit easier to find sometimes."
+    },
+
+    {
+      "full_name": "Jessica White",
+      "date": "2026-03-20",
+      "rating": 5,
+      "description": "So good 😍😍"
+    },
+
+    {
+      "full_name": "Michael Brown",
+      "date": "2026-03-18",
+      "rating": 4.8,
+      "description": "Really enjoying this app. The betting options are excellent and the casino side is fun too. Sometimes a small lag but nothing major."
+    },
+
+    {
+      "full_name": "Emily Davis",
+      "date": "2026-03-15",
+      "rating": 5,
+      "description": "Best app ever!!"
+    },
+
+    {
+      "full_name": "Chris Green",
+      "date": "2026-03-12",
+      "rating": 4.2,
+      "description": "Pretty solid app. The interface could be a little bit clearer for new users, but once you get the hang of it, it's good."
+    },
+
+    {
+      "full_name": "Amanda Rodriguez",
+      "date": "2026-03-10",
+      "rating": 5,
+      "description": "Totally hooked! 👍"
+    },
+
+    {
+      "full_name": "Daniel Wilson",
+      "date": "2026-03-07",
+      "rating": 4.9,
+      "description": "Works perfectly for me. Fast and reliable for both sports and slots."
+    },
+
+    {
+      "full_name": "Sophia Lee",
+      "date": "2026-03-05",
+      "rating": 5,
+      "description": "Amazing!"
+    },
+
+    {
+      "full_name": "James Taylor",
+      "date": "2026-03-02",
+      "rating": 4.7,
+      "description": "Good selection of games and sports. Registration was a bit long but worth it in the end."
+    },
+
+    {
+      "full_name": "Olivia Moore",
+      "date": "2026-02-29",
+      "rating": 5,
+      "description": "Five stars!!"
+    },
+
+    {
+      "full_name": "William Johnson",
+      "date": "2026-02-27",
+      "rating": 4.6,
+      "description": "I like the combo of betting and casino. Makes it super convenient. Sometimes the navigation feels a little clunky but it's okay."
+    },
+
+    {
+      "full_name": "Isabella Garcia",
+      "date": "2026-02-24",
+      "rating": 5,
+      "description": "Excelente app, muy fácil de usar."
+    },
+
+    {
+      "full_name": "Ethan Martinez",
+      "date": "2026-02-22",
+      "rating": 3.8,
+      "description": "It's decent. Some of the buttons are a bit small on my phone and can be hard to tap. Otherwise, it functions."
+    },
+
+    {
+      "full_name": "Mia Clark",
+      "date": "2026-02-20",
+      "rating": 5,
+      "description": "Me encanta! ❤️"
+    },
+
+    {
+      "full_name": "Noah Lewis",
+      "date": "2026-02-18",
+      "rating": 4.3,
+      "description": "Good for a quick bet or a few spins. Sometimes the loading screens take a beat longer than I'd like, but not always."
+    },
+
+    {
+      "full_name": "Chloe Hall",
+      "date": "2026-02-16",
+      "rating": 5,
+      "description": "Great experience!"
+    },
+
+    {
+      "full_name": "Liam King",
+      "date": "2026-02-14",
+      "rating": 4.9,
+      "description": "The best iGaming app out there. Everything is smooth and I've had no issues at all. Highly recommend it to anyone looking for a good platform."
+    }
   ],
 
   "terms": [
