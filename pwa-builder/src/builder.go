@@ -29,6 +29,8 @@ type Tag struct {
 type Comment struct {
 	Author string `json:"author"`
 	Text   string `json:"text"`
+	Rating int    `json:"rating"`
+	Date   string `json:"date"`
 }
 
 type CloakSegment struct {

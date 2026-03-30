@@ -115,7 +115,7 @@ export class PwaManagerRepository {
                     },
                     tags: { create: data.tags.map(t => ({ text: t.text })) },
                     terms: { create: data.terms.map(t => ({ text: t.text })) },
-                    comments: { create: data.comments.map(c => ({ author: c.author, text: c.text })) },
+                    comments: { create: data.comments.map(c => ({ author: c.author, text: c.text, rating: c.rating, date: c.date })) },
                     eventsProfile: { create: eventsConfig }
                 },
                 include: appInclude
@@ -279,7 +279,7 @@ export class PwaManagerRepository {
             }
             if (data.comments) {
                 await tx.pwaComment.deleteMany({ where: { pwaAppId: id } });
-                await tx.pwaComment.createMany({ data: data.comments.map(c => ({ pwaAppId: id, author: c.author, text: c.text })) });
+                await tx.pwaComment.createMany({ data: data.comments.map(c => ({ pwaAppId: id, author: c.author, text: c.text, rating: c.rating, date: c.date })) });
             }
 
             if (data.events) {

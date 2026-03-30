@@ -34,10 +34,23 @@ export class CommentDto {
     @IsNotEmpty()
     author!: string;
 
-    @ApiProperty({ example: 'Потрібно змінити логотип', description: 'Текст коментаря' })
+    @ApiProperty({
+        example: "Потрібно змінити логотип",
+        description: "Текст коментаря",
+    })
     @IsString()
     @IsNotEmpty()
     text!: string;
+
+    @ApiProperty({ example: 5, description: "Рейтинг" })
+    @IsOptional()
+    @IsNumber()
+    rating!: number;
+
+    @ApiProperty({ example: "2022-01-01", description: "Дата" })
+    @IsOptional()
+    @IsString()
+    date!: string;
 }
 
 export class CreateAppDto {
