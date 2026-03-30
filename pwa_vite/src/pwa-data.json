@@ -37,129 +37,129 @@
 
   "comments": [
     {
-      "full_name": "Sarah Miller",
+      "author": "Sarah Miller",
       "date": "2026-03-28",
       "rating": 5,
-      "description": "Love it 🔥🔥🔥"
+      "text": "Love it 🔥🔥🔥"
     },
 
     {
-      "full_name": "David Chen",
+      "author": "David Chen",
       "date": "2026-03-25",
       "rating": 4.5,
-      "description": "Great app, everything works. Just wish the casino games were a bit easier to find sometimes."
+      "text": "Great app, everything works. Just wish the casino games were a bit easier to find sometimes."
     },
 
     {
-      "full_name": "Jessica White",
+      "author": "Jessica White",
       "date": "2026-03-20",
       "rating": 5,
-      "description": "So good 😍😍"
+      "text": "So good 😍😍"
     },
 
     {
-      "full_name": "Michael Brown",
+      "author": "Michael Brown",
       "date": "2026-03-18",
       "rating": 4.8,
-      "description": "Really enjoying this app. The betting options are excellent and the casino side is fun too. Sometimes a small lag but nothing major."
+      "text": "Really enjoying this app. The betting options are excellent and the casino side is fun too. Sometimes a small lag but nothing major."
     },
 
     {
-      "full_name": "Emily Davis",
+      "author": "Emily Davis",
       "date": "2026-03-15",
       "rating": 5,
-      "description": "Best app ever!!"
+      "text": "Best app ever!!"
     },
 
     {
-      "full_name": "Chris Green",
+      "author": "Chris Green",
       "date": "2026-03-12",
       "rating": 4.2,
-      "description": "Pretty solid app. The interface could be a little bit clearer for new users, but once you get the hang of it, it's good."
+      "text": "Pretty solid app. The interface could be a little bit clearer for new users, but once you get the hang of it, it's good."
     },
 
     {
-      "full_name": "Amanda Rodriguez",
+      "author": "Amanda Rodriguez",
       "date": "2026-03-10",
       "rating": 5,
-      "description": "Totally hooked! 👍"
+      "text": "Totally hooked! 👍"
     },
 
     {
-      "full_name": "Daniel Wilson",
+      "author": "Daniel Wilson",
       "date": "2026-03-07",
       "rating": 4.9,
-      "description": "Works perfectly for me. Fast and reliable for both sports and slots."
+      "text": "Works perfectly for me. Fast and reliable for both sports and slots."
     },
 
     {
-      "full_name": "Sophia Lee",
+      "author": "Sophia Lee",
       "date": "2026-03-05",
       "rating": 5,
-      "description": "Amazing!"
+      "text": "Amazing!"
     },
 
     {
-      "full_name": "James Taylor",
+      "author": "James Taylor",
       "date": "2026-03-02",
       "rating": 4.7,
-      "description": "Good selection of games and sports. Registration was a bit long but worth it in the end."
+      "text": "Good selection of games and sports. Registration was a bit long but worth it in the end."
     },
 
     {
-      "full_name": "Olivia Moore",
+      "author": "Olivia Moore",
       "date": "2026-02-29",
       "rating": 5,
-      "description": "Five stars!!"
+      "text": "Five stars!!"
     },
 
     {
-      "full_name": "William Johnson",
+      "author": "William Johnson",
       "date": "2026-02-27",
       "rating": 4.6,
-      "description": "I like the combo of betting and casino. Makes it super convenient. Sometimes the navigation feels a little clunky but it's okay."
+      "text": "I like the combo of betting and casino. Makes it super convenient. Sometimes the navigation feels a little clunky but it's okay."
     },
 
     {
-      "full_name": "Isabella Garcia",
+      "author": "Isabella Garcia",
       "date": "2026-02-24",
       "rating": 5,
-      "description": "Excelente app, muy fácil de usar."
+      "text": "Excelente app, muy fácil de usar."
     },
 
     {
-      "full_name": "Ethan Martinez",
+      "author": "Ethan Martinez",
       "date": "2026-02-22",
       "rating": 3.8,
-      "description": "It's decent. Some of the buttons are a bit small on my phone and can be hard to tap. Otherwise, it functions."
+      "text": "It's decent. Some of the buttons are a bit small on my phone and can be hard to tap. Otherwise, it functions."
     },
 
     {
-      "full_name": "Mia Clark",
+      "author": "Mia Clark",
       "date": "2026-02-20",
       "rating": 5,
-      "description": "Me encanta! ❤️"
+      "text": "Me encanta! ❤️"
     },
 
     {
-      "full_name": "Noah Lewis",
+      "author": "Noah Lewis",
       "date": "2026-02-18",
       "rating": 4.3,
-      "description": "Good for a quick bet or a few spins. Sometimes the loading screens take a beat longer than I'd like, but not always."
+      "text": "Good for a quick bet or a few spins. Sometimes the loading screens take a beat longer than I'd like, but not always."
     },
 
     {
-      "full_name": "Chloe Hall",
+      "author": "Chloe Hall",
       "date": "2026-02-16",
       "rating": 5,
-      "description": "Great experience!"
+      "text": "Great experience!"
     },
 
     {
-      "full_name": "Liam King",
+      "author": "Liam King",
       "date": "2026-02-14",
       "rating": 4.9,
-      "description": "The best iGaming app out there. Everything is smooth and I've had no issues at all. Highly recommend it to anyone looking for a good platform."
+      "text": "The best iGaming app out there. Everything is smooth and I've had no issues at all. Highly recommend it to anyone looking for a good platform."
     }
   ],
 
