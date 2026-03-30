@@ -5,8 +5,8 @@ export type ApplicayionStatusType = "draft" | "published" | "archived";
 export type ApplicationEventsType = "page_view" | "registration" | "deposit";
 
 export interface Comment {
-  full_name: string;
-  description: string;
+  author: string;
+  text: string;
   rating: number;
   date: string;
 }
