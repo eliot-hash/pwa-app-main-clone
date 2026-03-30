@@ -35,21 +35,33 @@ jobs:
         run: |
           COMPOSE_DOCKER_CLI_BUILD=1 DOCKER_BUILDKIT=1 \
             docker compose -f docker-compose.ci.yml build --parallel
+
           docker compose -f docker-compose.ci.yml up -d postgres-test redis-test
           docker compose -f docker-compose.ci.yml up --abort-on-container-exit prisma-migrator-test
           docker compose -f docker-compose.ci.yml up --no-color auth-tests event-handler-tests org-service-tests
 
           FAILED=0
           for svc in auth-tests event-handler-tests org-service-tests; do
-            CODE=$(docker compose -f docker-compose.ci.yml ps --all -q $svc | xargs docker inspect --format='{{.State.ExitCode}}' 2>/dev/null || echo "1")
+            CODE=$(docker compose -f docker-compose.ci.yml ps --all -q $svc \
+              | xargs docker inspect --format='{{.State.ExitCode}}' 2>/dev/null || echo "1")
             [ "$CODE" != "0" ] && FAILED=1
           done
+
           docker compose -f docker-compose.ci.yml down -v
           exit $FAILED
 
-      - name: Cleanup
+      - name: Cleanup runner
         if: always()
-        run: docker compose -f docker-compose.ci.yml down -v
+        run: |
+          docker compose -f docker-compose.ci.yml down -v --remove-orphans 2>/dev/null || true
+
+          rm -rf /tmp/.buildx-cache
+          mv /tmp/.buildx-cache-new /tmp/.buildx-cache 2>/dev/null || true
+
+          docker image prune -a -f --filter "until=1h"
+          docker container prune -f
+          docker builder prune -f --keep-storage 5g
+          docker volume prune -f
 
   deploy:
     needs: test
@@ -65,7 +77,7 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
-      - name: Sync code (optimized)
+      - name: Sync code
         run: |
           rsync -avz --delete \
             --exclude='.git' \
@@ -109,26 +121,40 @@ jobs:
           REMOTE_BASE_DIR=${REMOTE_BASE_DIR}
           DNS=${DNS}
           EOL
+
           scp -o StrictHostKeyChecking=no .env $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/.env
 
-      - name: Deploy with FAST BUILD
+      - name: Deploy
         run: |
           ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST << 'EOF'
             set -e
             cd ~/pwa-app
 
-            echo "BUILD with cache & parallel"
+            echo "=== Disk before build ==="
+            df -h /
+            docker system df
+
+            USAGE=$(df / | awk 'NR==2 {print $5}' | tr -d '%')
+            if [ "$USAGE" -gt 70 ]; then
+              echo "Disk ${USAGE}% — pre-build cleanup"
+              docker image prune -a -f --filter "until=24h"
+              docker builder prune -f
+            fi
+
+            echo "=== Build ==="
             DOCKER_BUILDKIT=1 docker compose build --parallel
 
-            echo "Deploy"
+            echo "=== Deploy ==="
             docker compose down
             docker compose up -d --remove-orphans
 
-            echo "Check migrations (30s max)"
+            echo "=== Migrations (30s max) ==="
             for i in {1..30}; do
-              STATUS=$(docker inspect pwa-app-prisma-migrator-1 --format='{{.State.Status}}' 2>/dev/null || echo "running")
+              STATUS=$(docker inspect pwa-app-prisma-migrator-1 \
+                --format='{{.State.Status}}' 2>/dev/null || echo "running")
               if [ "$STATUS" = "exited" ]; then
-                EXIT_CODE=$(docker inspect pwa-app-prisma-migrator-1 --format='{{.State.ExitCode}}')
+                EXIT_CODE=$(docker inspect pwa-app-prisma-migrator-1 \
+                  --format='{{.State.ExitCode}}')
                 if [ "$EXIT_CODE" -eq 0 ]; then
                   echo "Migrations OK"
                   break
@@ -142,12 +168,18 @@ jobs:
               sleep 1
             done
 
-            echo "Cleanup unused"
-            docker image prune -f
+            echo "=== Cleanup ==="
+            docker image prune -a -f --filter "until=48h"
             docker container prune -f
-            docker builder prune -f
-            docker buildx prune -f
-            
-            echo "Deploy COMPLETE: $(date)"
+            docker builder prune -f --keep-storage 5g
+            docker buildx prune -f --keep-storage 5g
+            docker volume prune -f
+            docker network prune -f
+
+            echo "=== Disk after cleanup ==="
+            df -h /
+            docker system df
+
+            echo "=== Deploy COMPLETE: $(date) ==="
             docker compose ps
           EOF
