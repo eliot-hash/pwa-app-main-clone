@@ -150,7 +150,7 @@ jobs:
             fi
 
             echo "=== Build ==="
-            DOCKER_BUILDKIT=1 docker compose build --parallel
+            docker compose build --parallel
 
             echo "=== Deploy ==="
             docker compose down
