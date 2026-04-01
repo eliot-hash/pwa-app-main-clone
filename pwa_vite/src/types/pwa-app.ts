@@ -7,6 +7,8 @@ export type ApplicationEventsType = "page_view" | "registration" | "deposit";
 export interface Comment {
   author: string;
   text: string;
+  rating: number;
+  date: string;
 }
 
 export interface LabelItem {

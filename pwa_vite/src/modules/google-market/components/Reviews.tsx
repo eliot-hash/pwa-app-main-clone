@@ -5,7 +5,7 @@ import { reviews } from "../constants";
 import { classNames } from "../../../utils/classNames";
 import { getPWAData } from "../../../helpers/getPWAData";
 
-import Stars from "./Stars";
+import Stars from "./comments/Stars";
 
 const Reviews = memo(() => {
   const { percentA, percentB, percentC, percentD, percentE } = reviews;
@@ -16,7 +16,11 @@ const Reviews = memo(() => {
       <div className="w-full flex items-center gap-10">
         <div className="h-full flex flex-col items-center gap-2">
           <span className="text-6xl font-medium text-[#202124]">{getPWAData("rating")}</span>
-          <Stars size={14} className="gap-0.5 text-[#3B8562]" />
+          <Stars
+            size={14}
+            className="gap-0.5 text-[#3B8562]"
+            rating={Number(getPWAData("rating"))}
+          />
         </div>
 
         <div className={classNames("w-full h-full", "flex flex-col justify-end gap-3")}>

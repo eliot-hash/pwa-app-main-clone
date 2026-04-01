@@ -18,6 +18,14 @@ jobs:
     runs-on: ubuntu-latest
     environment: staging
     steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /usr/local/lib/android
+          sudo rm -rf /opt/ghc
+          sudo rm -rf /opt/hostedtoolcache/CodeQL
+          df -h /
+          
       - uses: actions/checkout@v4
 
       - name: Set up Docker Buildx
@@ -34,22 +42,34 @@ jobs:
       - name: Integration tests
         run: |
           COMPOSE_DOCKER_CLI_BUILD=1 DOCKER_BUILDKIT=1 \
-            docker compose -f docker-compose.ci.yml build --parallel
+            docker compose -f docker-compose.ci.yml build --parallel --no-cache
+
           docker compose -f docker-compose.ci.yml up -d postgres-test redis-test
           docker compose -f docker-compose.ci.yml up --abort-on-container-exit prisma-migrator-test
           docker compose -f docker-compose.ci.yml up --no-color auth-tests event-handler-tests org-service-tests
 
           FAILED=0
           for svc in auth-tests event-handler-tests org-service-tests; do
-            CODE=$(docker compose -f docker-compose.ci.yml ps --all -q $svc | xargs docker inspect --format='{{.State.ExitCode}}' 2>/dev/null || echo "1")
+            CODE=$(docker compose -f docker-compose.ci.yml ps --all -q $svc \
+              | xargs docker inspect --format='{{.State.ExitCode}}' 2>/dev/null || echo "1")
             [ "$CODE" != "0" ] && FAILED=1
           done
+
           docker compose -f docker-compose.ci.yml down -v
           exit $FAILED
 
-      - name: Cleanup
+      - name: Cleanup runner
         if: always()
-        run: docker compose -f docker-compose.ci.yml down -v
+        run: |
+          docker compose -f docker-compose.ci.yml down -v --remove-orphans 2>/dev/null || true
+
+          rm -rf /tmp/.buildx-cache
+          mv /tmp/.buildx-cache-new /tmp/.buildx-cache 2>/dev/null || true
+
+          docker image prune -a -f --filter "until=1h"
+          docker container prune -f
+          docker builder prune -f --keep-storage 5g
+          docker volume prune -f
 
   deploy:
     needs: test
@@ -65,7 +85,7 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
-      - name: Sync code (optimized)
+      - name: Sync code
         run: |
           rsync -avz --delete \
             --exclude='.git' \
@@ -109,9 +129,10 @@ jobs:
           REMOTE_BASE_DIR=${REMOTE_BASE_DIR}
           DNS=${DNS}
           EOL
+
           scp -o StrictHostKeyChecking=no .env $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/.env
 
-      - name: Deploy with FAST BUILD
+      - name: Deploy
         run: |
           ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST << 'EOF'
             set -e
@@ -124,7 +145,11 @@ jobs:
             docker compose down
             docker compose up -d --remove-orphans
 
-            echo "Check migrations (30s max)"
+            echo "=== Deploy ==="
+            docker compose down
+            docker compose up -d --remove-orphans
+
+            echo "=== Migrations (30s max) ==="
             for i in {1..30}; do
               STATUS=$(docker inspect pwa-app-prisma-migrator-1 --format='{{.State.Status}}' 2>/dev/null || echo "running")
               if [ "$STATUS" = "exited" ]; then
@@ -142,8 +167,8 @@ jobs:
               sleep 1
             done
 
-            echo "Cleanup unused"
-            docker image prune -f
+            echo "=== Cleanup ==="
+            docker image prune -a -f --filter "until=48h"
             docker container prune -f
             docker builder prune -f
             docker buildx prune -f

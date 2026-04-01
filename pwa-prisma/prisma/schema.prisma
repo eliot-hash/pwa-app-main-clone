@@ -306,6 +306,8 @@ model PwaComment {
   id       String @id @default(uuid())
   author   String
   text     String
+  rating   Int?
+  date     String?
   pwaAppId String @map("pwa_app_id")
   pwaApp   PwaApp @relation(fields: [pwaAppId], references: [id], onDelete: Cascade)
 

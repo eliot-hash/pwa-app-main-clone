@@ -24,6 +24,8 @@ message PwaTerm {
 message PwaComment {
     string author = 1;
     string text = 2;
+    int32 rating = 3;
+    string date = 4;
 }
 
 // --- Requests ---
