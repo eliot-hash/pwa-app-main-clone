@@ -359,6 +359,13 @@ func generateNginxConfig(destPath string, config *AppConfig) error {
     }
 
     hasCloak := config != nil && config.Cloak != nil
+    if config == nil {
+        log.Printf("DEBUG generateNginxConfig: config is NIL")
+    } else if config.Cloak == nil {
+        log.Printf("DEBUG generateNginxConfig: config.Cloak is NIL (Cloak deactivated or missing in payload for domain)")
+    } else {
+        log.Printf("DEBUG generateNginxConfig: Cloak is present! Segments count: %d", len(config.Cloak.Segments))
+    }
 
     geoList := allowedCountries
     if len(geoList) == 0 && config != nil && len(config.Geos) > 0 {
@@ -379,7 +386,11 @@ func generateNginxConfig(destPath string, config *AppConfig) error {
     sb.WriteString("    server_name _;\n\n")
     sb.WriteString("    root /usr/share/nginx/html;\n")
     sb.WriteString("    index index.html;\n\n")
-    sb.WriteString("    access_log /dev/stdout;\n")
+    sb.WriteString("    sb.WriteString("    log_format custom_debug '$remote_addr - $remote_user [$time_local] ' \n")
+    sb.WriteString("                           '\"$request\" $status $body_bytes_sent ' \n")
+    sb.WriteString("                           '\"$http_referer\" \"$http_user_agent\" ' \n")
+    sb.WriteString("                           'Geo: $http_cf_ipcountry Allowed: $allowed_country';\n\n")
+    sb.WriteString("    access_log /dev/stdout custom_debug;\n")
     sb.WriteString("    error_log /dev/stderr debug;\n\n")
     sb.WriteString("    # Docker DNS resolver\n")
     sb.WriteString("    resolver 127.0.0.11 valid=30s;\n\n")
