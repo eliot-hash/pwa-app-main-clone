@@ -30,7 +30,7 @@ message User {
   string scope      = 4;
   string context_id = 5;
   shared.GlobalRules access = 6;
-  int64 tg_id = 7;
+  optional int64 tg_id = 7;
 }
 
 message ValidateTokenRequest {
