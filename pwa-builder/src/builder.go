@@ -358,7 +358,7 @@ func generateNginxConfig(destPath string, config *AppConfig) error {
         }
     }
 
-    hasCloak := config != nil && config.Cloak != nil
+    hasCloak := config != nil && (config.Cloak != nil || len(config.Geos) > 0)
     if config == nil {
         log.Printf("DEBUG generateNginxConfig: config is NIL")
     } else if config.Cloak == nil {
