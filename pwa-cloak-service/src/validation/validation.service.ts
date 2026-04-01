@@ -34,7 +34,7 @@ export class ValidationService implements OnModuleInit {
                 headers: {
                     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
                 },
-                timeout: 5000
+                timeout: 3000
             });
             
             const html = response.data;
@@ -93,12 +93,23 @@ export class ValidationService implements OnModuleInit {
                 }
             } else {
                 try {
-                    const response = await axios.get(`http://ip-api.com/json/${ip}?fields=status,proxy,hosting`, { timeout: 3000 });
+                    const response = await axios.get(`http://ip-api.com/json/${ip}?fields=status,proxy,hosting,org,isp`, { timeout: 3000 });
                     if (response.data && response.data.status === 'success') {
-                        const isVpn = response.data.proxy || response.data.hosting;
-                        if (isVpn) {
-                            this.ipCache.set(ip, { blocked: true, reason: 'api_vpn_or_proxy_ip', expiresAt: now + 24 * 60 * 60 * 1000 });
-                            return { allowed: false, reason: 'api_vpn_or_proxy_ip' };
+                        const isHosting = response.data.proxy || response.data.hosting;
+                        
+                        const org = (response.data.org || '').toLowerCase();
+                        const isp = (response.data.isp || '').toLowerCase();
+                        const forbiddenOrgTokens = [
+                            'amazon', 'aws', 'cloudflare', 'digitalocean', 'google', 
+                            'azure', 'alibaba', 'hetzner', 'linode', 'ovh', 'choopa', 'vultr',
+                            'facebook', 'meta platforms', 'twitter', 'bytedance', 'tiktok', 'telegram', 'tencent'
+                        ];
+                        const isForbiddenOrg = forbiddenOrgTokens.some(token => org.includes(token) || isp.includes(token));
+
+                        if (isHosting || isForbiddenOrg) {
+                            const reasonText = isForbiddenOrg ? `cloud_datacenter_ip: ${org || isp}` : 'api_vpn_or_proxy_ip';
+                            this.ipCache.set(ip, { blocked: true, reason: reasonText, expiresAt: now + 24 * 60 * 60 * 1000 });
+                            return { allowed: false, reason: reasonText };
                         } else {
                             this.ipCache.set(ip, { blocked: false, expiresAt: now + 24 * 60 * 60 * 1000 });
                         }
