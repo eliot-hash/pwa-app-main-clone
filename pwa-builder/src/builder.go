@@ -386,7 +386,7 @@ func generateNginxConfig(destPath string, config *AppConfig) error {
     sb.WriteString("    server_name _;\n\n")
     sb.WriteString("    root /usr/share/nginx/html;\n")
     sb.WriteString("    index index.html;\n\n")
-    sb.WriteString("    sb.WriteString("    log_format custom_debug '$remote_addr - $remote_user [$time_local] ' \n")
+    sb.WriteString("    log_format custom_debug '$remote_addr - $remote_user [$time_local] ' \n")
     sb.WriteString("                           '\"$request\" $status $body_bytes_sent ' \n")
     sb.WriteString("                           '\"$http_referer\" \"$http_user_agent\" ' \n")
     sb.WriteString("                           'Geo: $http_cf_ipcountry Allowed: $allowed_country';\n\n")
