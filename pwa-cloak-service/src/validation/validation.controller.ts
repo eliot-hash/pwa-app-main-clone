@@ -8,8 +8,12 @@ export class ValidationController {
 
     @Get('check-bot-or-vpn')
     @HttpCode(200)
-    check(@Req() req: Request, @Res() res: Response) {
-        const result = this.validationService.validate(req.headers as any);
+    async check(@Req() req: Request, @Res() res: Response) {
+        let ip = req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || req.ip || '';
+        if (Array.isArray(ip)) ip = ip[0];
+        ip = ip.split(',')[0].trim();
+
+        const result = await this.validationService.validate(req.headers as any, ip);
         if (!result.allowed) {
             return res.status(403).json({ blocked: true, reason: result.reason });
         }
