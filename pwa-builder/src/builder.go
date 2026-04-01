@@ -374,6 +374,10 @@ func generateNginxConfig(destPath string, config *AppConfig) error {
 
     var sb strings.Builder
     
+    sb.WriteString("log_format custom_debug '$remote_addr - $remote_user [$time_local] \"$request\" ' \n")
+    sb.WriteString("                       '$status $body_bytes_sent \"$http_referer\" \"$http_user_agent\" ' \n")
+    sb.WriteString("                       'Geo: $http_cf_ipcountry Allowed: $allowed_country';\n\n")
+
     sb.WriteString("map $http_cf_ipcountry $allowed_country {\n")
     sb.WriteString("    default " + func() string { if len(geoList) > 0 { return "0" } else { return "1" } }() + ";\n")
     for _, c := range geoList {
@@ -386,10 +390,6 @@ func generateNginxConfig(destPath string, config *AppConfig) error {
     sb.WriteString("    server_name _;\n\n")
     sb.WriteString("    root /usr/share/nginx/html;\n")
     sb.WriteString("    index index.html;\n\n")
-    sb.WriteString("    log_format custom_debug '$remote_addr - $remote_user [$time_local] ' \n")
-    sb.WriteString("                           '\"$request\" $status $body_bytes_sent ' \n")
-    sb.WriteString("                           '\"$http_referer\" \"$http_user_agent\" ' \n")
-    sb.WriteString("                           'Geo: $http_cf_ipcountry Allowed: $allowed_country';\n\n")
     sb.WriteString("    access_log /dev/stdout custom_debug;\n")
     sb.WriteString("    error_log /dev/stderr debug;\n\n")
     sb.WriteString("    # Docker DNS resolver\n")
