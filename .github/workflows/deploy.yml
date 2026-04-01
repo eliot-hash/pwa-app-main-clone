@@ -259,6 +259,6 @@ jobs:
             docker container prune -f
             docker builder prune -f
             docker buildx prune -f
-                        
+            
             echo "Deployment completed successfully"
           EOF

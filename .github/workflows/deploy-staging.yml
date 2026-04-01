@@ -138,19 +138,12 @@ jobs:
             set -e
             cd ~/pwa-app
 
-            echo "=== Disk before build ==="
-            df -h /
-            docker system df
+            echo "BUILD with cache & parallel"
+            DOCKER_BUILDKIT=1 docker compose build --parallel
 
-            USAGE=$(df / | awk 'NR==2 {print $5}' | tr -d '%')
-            if [ "$USAGE" -gt 70 ]; then
-              echo "Disk ${USAGE}% — pre-build cleanup"
-              docker image prune -a -f --filter "until=24h"
-              docker builder prune -f
-            fi
-
-            echo "=== Build ==="
-            docker compose build --parallel
+            echo "Deploy"
+            docker compose down
+            docker compose up -d --remove-orphans
 
             echo "=== Deploy ==="
             docker compose down
@@ -158,11 +151,9 @@ jobs:
 
             echo "=== Migrations (30s max) ==="
             for i in {1..30}; do
-              STATUS=$(docker inspect pwa-app-prisma-migrator-1 \
-                --format='{{.State.Status}}' 2>/dev/null || echo "running")
+              STATUS=$(docker inspect pwa-app-prisma-migrator-1 --format='{{.State.Status}}' 2>/dev/null || echo "running")
               if [ "$STATUS" = "exited" ]; then
-                EXIT_CODE=$(docker inspect pwa-app-prisma-migrator-1 \
-                  --format='{{.State.ExitCode}}')
+                EXIT_CODE=$(docker inspect pwa-app-prisma-migrator-1 --format='{{.State.ExitCode}}')
                 if [ "$EXIT_CODE" -eq 0 ]; then
                   echo "Migrations OK"
                   break
@@ -179,15 +170,9 @@ jobs:
             echo "=== Cleanup ==="
             docker image prune -a -f --filter "until=48h"
             docker container prune -f
-            docker builder prune -f --keep-storage 5g
-            docker buildx prune -f --keep-storage 5g
-            docker volume prune -f
-            docker network prune -f
+            docker builder prune -f
+            docker buildx prune -f
 
-            echo "=== Disk after cleanup ==="
-            df -h /
-            docker system df
-
-            echo "=== Deploy COMPLETE: $(date) ==="
+            echo "Deploy COMPLETE: $(date)"
             docker compose ps
           EOF
