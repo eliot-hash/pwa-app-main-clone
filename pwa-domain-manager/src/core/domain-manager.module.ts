@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { ConfigModule } from "@nestjs/config";
 import { DomainManagerService } from "./domain-manager.service";
 import { DomainManagerRepository } from "./domain-manager.repository";
 import { DomainManagerGrpcController } from "./domain-manager.grpc.controller";
@@ -11,6 +12,7 @@ const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
 @Module({
   imports: [
     PrismaModule,
+    ConfigModule.forRoot({ isGlobal: true }),
     ClientsModule.register([
       {
         name: "AUTH_PACKAGE",

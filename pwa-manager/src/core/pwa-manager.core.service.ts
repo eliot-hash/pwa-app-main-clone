@@ -163,8 +163,12 @@ export class PwaManagerCoreService {
       tags: app.tags?.map((t: any) => ({ text: t.text })) || [],
       terms: app.terms?.map((t: any) => ({ text: t.text })) || [],
       comments:
-        app.comments?.map((c: any) => ({ author: c.author, text: c.text })) ||
-        [],
+        app.comments?.map((c: any) => ({
+          author: c.author,
+          text: c.text,
+          rating: Number(c.rating) || 0,
+          date: c.date || "",
+        })) || [],
       events: this.mapProfileToEvents(app.eventsProfile),
       destinationUrl: app.destinationUrl || "",
       productUrl: app.productUrl || "",
