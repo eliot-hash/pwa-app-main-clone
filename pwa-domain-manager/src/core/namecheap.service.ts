@@ -95,49 +95,53 @@ export class NamecheapService {
   }
 
 
-  async purchaseDomain(hostname: string): Promise<void> {
+  async purchaseDomain(hostname: string, nameservers?: string[]): Promise<void> {
     const years = '1';
 
-    const params = {
+    const params: any = {
       DomainName: hostname,
       Years: years,
-      RegistrantFirstName: 'John',
-      RegistrantLastName: 'Doe',
-      RegistrantAddress1: '123 Fake Street',
-      RegistrantCity: 'New York',
-      RegistrantStateProvince: 'NY',
-      RegistrantPostalCode: '10001',
-      RegistrantCountry: 'US',
-      RegistrantPhone: '+1.5555555555',
-      RegistrantEmailAddress: 'admin@example.com',
-      TechFirstName: 'John',
-      TechLastName: 'Doe',
-      TechAddress1: '123 Fake Street',
-      TechCity: 'New York',
-      TechStateProvince: 'NY',
-      TechPostalCode: '10001',
-      TechCountry: 'US',
-      TechPhone: '+1.5555555555',
-      TechEmailAddress: 'admin@example.com',
-      AdminFirstName: 'John',
-      AdminLastName: 'Doe',
-      AdminAddress1: '123 Fake Street',
-      AdminCity: 'New York',
-      AdminStateProvince: 'NY',
-      AdminPostalCode: '10001',
-      AdminCountry: 'US',
-      AdminPhone: '+1.5555555555',
-      AdminEmailAddress: 'admin@example.com',
-      AuxBillingFirstName: 'John',
-      AuxBillingLastName: 'Doe',
-      AuxBillingAddress1: '123 Fake Street',
-      AuxBillingCity: 'New York',
-      AuxBillingStateProvince: 'NY',
-      AuxBillingPostalCode: '10001',
-      AuxBillingCountry: 'US',
-      AuxBillingPhone: '+1.5555555555',
-      AuxBillingEmailAddress: 'admin@example.com',
+      RegistrantFirstName: 'Ivan',
+      RegistrantLastName: 'M1ran',
+      RegistrantAddress1: 'Main Street 1',
+      RegistrantCity: 'Kyiv',
+      RegistrantStateProvince: 'Kyiv',
+      RegistrantPostalCode: '01001',
+      RegistrantCountry: 'UA',
+      RegistrantPhone: '+380.999999999',
+      RegistrantEmailAddress: 'ivan@pwaservice.site',
+      TechFirstName: 'Ivan',
+      TechLastName: 'M1ran',
+      TechAddress1: 'Main Street 1',
+      TechCity: 'Kyiv',
+      TechStateProvince: 'Kyiv',
+      TechPostalCode: '01001',
+      TechCountry: 'UA',
+      TechPhone: '+380.999999999',
+      TechEmailAddress: 'ivan@pwaservice.site',
+      AdminFirstName: 'Ivan',
+      AdminLastName: 'M1ran',
+      AdminAddress1: 'Main Street 1',
+      AdminCity: 'Kyiv',
+      AdminStateProvince: 'Kyiv',
+      AdminPostalCode: '01001',
+      AdminCountry: 'UA',
+      AdminPhone: '+380.999999999',
+      AdminEmailAddress: 'ivan@pwaservice.site',
+      AuxBillingFirstName: 'Ivan',
+      AuxBillingLastName: 'M1ran',
+      AuxBillingAddress1: 'Main Street 1',
+      AuxBillingCity: 'Kyiv',
+      AuxBillingStateProvince: 'Kyiv',
+      AuxBillingPostalCode: '01001',
+      AuxBillingCountry: 'UA',
+      AuxBillingPhone: '+380.999999999',
+      AuxBillingEmailAddress: 'ivan@pwaservice.site',
     };
+
+    if (nameservers && nameservers.length > 0) {
+      params.Nameservers = nameservers.join(',');
+    }
 
     await this.executeCommand('namecheap.domains.create', params);
     this.logger.log(`Purchase request for domain ${hostname} sent to Namecheap.`);

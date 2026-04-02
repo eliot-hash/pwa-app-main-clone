@@ -13,5 +13,5 @@
     "skipLibCheck": true,
     "strictPropertyInitialization": false
   },
-  "exclude": ["../pwa-domain-manager/node_modules", "dist", "test", "**/*.spec.ts", "**/*.test.ts"]
+  "exclude": ["../pwa-domain-manager/node_modules", "dist", "test", "**/app.spec.ts"]
 }

@@ -41,11 +41,13 @@ export class DomainManagerService {
 
   async purchaseDomain(dto: PurchaseDomainDto) {
     try {
-      await this.namecheapService.purchaseDomain(dto.hostname);
-      await this.namecheapService.setCustomNameservers(dto.hostname, ['ns1.mock.com', 'ns2.mock.com']);
+      const nameservers = ['gracie.ns.cloudflare.com', 'shane.ns.cloudflare.com'];
+      await this.namecheapService.purchaseDomain(dto.hostname, nameservers);
       return await this.repository.create({
         hostname: dto.hostname,
         status: "active",
+        pwaApp: dto.pwaAppId ? { connect: { id: dto.pwaAppId } } : undefined,
+        owner: dto.ownerId ? { connect: { id: dto.ownerId } } : undefined,
       });
     } catch (error) {
        throw error;
