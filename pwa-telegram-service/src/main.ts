@@ -4,9 +4,7 @@ import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { join } from 'path';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-
-  const grpcApp = app.connectMicroservice<MicroserviceOptions>({
+  const app = await NestFactory.createMicroservice<MicroserviceOptions>(AppModule, {
     transport: Transport.GRPC,
     options: {
       package: 'telegram.v1',
@@ -23,7 +21,6 @@ async function bootstrap() {
     },
   });
 
-  await grpcApp.listen();
-  await app.listen(process.env.PORT || 4045);
+  await app.listen();
 }
 bootstrap();
