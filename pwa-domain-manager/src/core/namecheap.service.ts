@@ -1,5 +1,6 @@
 import { Injectable, Logger, HttpException, HttpStatus } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { XMLParser } from 'fast-xml-parser';
 
 @Injectable()
 export class NamecheapService {
@@ -41,7 +42,6 @@ export class NamecheapService {
       const response = await fetch(url.toString(), { method: 'POST' });
       const text = await response.text();
 
-      const { XMLParser } = require('fast-xml-parser');
       const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '_' });
       const jsonObj = parser.parse(text);
 

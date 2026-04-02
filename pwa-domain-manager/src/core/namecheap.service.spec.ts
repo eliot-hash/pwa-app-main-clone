@@ -1,10 +1,12 @@
+import * as dotenv from 'dotenv';
+import * as path from 'path';
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import { NamecheapService } from './namecheap.service';
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
+
 
 function makeSandboxConfig(overrides: Record<string, string> = {}) {
     return {
@@ -21,10 +23,6 @@ function makeSandboxConfig(overrides: Record<string, string> = {}) {
     };
 }
 
-// ---------------------------------------------------------------------------
-// Unit tests — purchase is always mocked (real purchase costs money)
-// ---------------------------------------------------------------------------
-
 describe('NamecheapService — unit (mocked fetch)', () => {
     let service: NamecheapService;
 
@@ -40,8 +38,6 @@ describe('NamecheapService — unit (mocked fetch)', () => {
     });
 
     afterEach(() => jest.restoreAllMocks());
-
-    // -- purchaseDomain ------------------------------------------------------
 
     it('purchaseDomain: calls namecheap.domains.create and setCustomNameservers', async () => {
         const executeCommand = jest
@@ -60,11 +56,10 @@ describe('NamecheapService — unit (mocked fetch)', () => {
         );
     });
 
-    // -- checkDomain ---------------------------------------------------------
-
     it('checkDomain: returns available=true and a numeric price', async () => {
         jest.spyOn(service as any, 'executeCommand').mockImplementation(
-            async (cmd: string) => {
+            async (...args: unknown[]) => {
+                const cmd = args[0] as string;
                 if (cmd === 'namecheap.domains.check') {
                     return { DomainCheckResult: { _Available: 'true', _Domain: 'available-domain.com' } };
                 }
@@ -95,7 +90,8 @@ describe('NamecheapService — unit (mocked fetch)', () => {
 
     it('checkDomain: returns available=false when domain is taken', async () => {
         jest.spyOn(service as any, 'executeCommand').mockImplementation(
-            async (cmd: string) => {
+            async (...args: unknown[]) => {
+                const cmd = args[0] as string;
                 if (cmd === 'namecheap.domains.check') {
                     return { DomainCheckResult: { _Available: 'false' } };
                 }
@@ -114,7 +110,6 @@ describe('NamecheapService — unit (mocked fetch)', () => {
         expect(result.price).toBe(0);
     });
 
-    // -- setCustomNameservers ------------------------------------------------
 
     it('setCustomNameservers: splits hostname into SLD + TLD correctly', async () => {
         const executeCommand = jest
@@ -134,14 +129,11 @@ describe('NamecheapService — unit (mocked fetch)', () => {
     });
 });
 
-// ---------------------------------------------------------------------------
-// Integration tests — real Namecheap Sandbox API calls
-// Only run when NAMECHEAP_API_USER + NAMECHEAP_API_KEY are set in env
-// ---------------------------------------------------------------------------
+
 
 const INTEGRATION = process.env.NAMECHEAP_API_USER && process.env.NAMECHEAP_API_KEY;
 
-// eslint-disable-next-line jest/no-conditional-describe
+
 (INTEGRATION ? describe : describe.skip)(
     'NamecheapService — integration (sandbox API)',
     () => {
@@ -161,7 +153,6 @@ const INTEGRATION = process.env.NAMECHEAP_API_USER && process.env.NAMECHEAP_API_
         it(
             'checkDomain: returns a real availability + price for a common domain',
             async () => {
-                // Use a very unlikely but syntactically valid domain
                 const hostname = `pwa-integ-test-${Date.now()}.com`;
                 const result = await service.checkDomain(hostname);
 
@@ -169,15 +160,11 @@ const INTEGRATION = process.env.NAMECHEAP_API_USER && process.env.NAMECHEAP_API_
 
                 expect(result.hostname).toBe(hostname);
                 expect(typeof result.available).toBe('boolean');
-                // In sandbox, pricing may return 0 — just check the type
                 expect(typeof result.price).toBe('number');
                 expect(result.currency).toMatch(/^[A-Z]{3}$/);
                 expect(result.period).toBe('1 year');
             },
-            15_000, // allow 15s for real HTTP
+            15_000,
         );
-
-        // purchaseDomain is intentionally NOT tested against real Sandbox to
-        // avoid accidentally registering domains. Use the mock test above.
     },
 );
