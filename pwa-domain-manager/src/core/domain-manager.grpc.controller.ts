@@ -1,49 +1,66 @@
-import {Controller, UseInterceptors} from '@nestjs/common';
-import { GrpcMethod, Payload } from '@nestjs/microservices';
-import { DomainManagerService } from './domain-manager.service';
+import { Controller, UseInterceptors } from "@nestjs/common";
+import { GrpcMethod, Payload } from "@nestjs/microservices";
+import { DomainManagerService } from "./domain-manager.service";
 import {
-    PaginationQueryDto,
-    DomainFilterQueryDto,
-    GrpcAuthInterceptor,
-    ScopeType,
-    UpdateDomainDto
+  PaginationQueryDto,
+  DomainFilterQueryDto,
+  GrpcAuthInterceptor,
+  ScopeType,
+  UpdateDomainDto,
+  PurchaseDomainDto,
 } from "../../../pwa-shared/src";
-import {ScopeInterceptor} from "../../../pwa-shared/src/common/interceptors/scope.interceptor";
-import {AllowedScopes} from "../../../pwa-shared/src/common/decorators/check-scope.decorator";
-import {UserPayload} from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
-import {GrpcUser} from "../../../pwa-shared/src/modules/auth/decorators/grpc-user.decorator";
-
+import { ScopeInterceptor } from "../../../pwa-shared/src/common/interceptors/scope.interceptor";
+import { AllowedScopes } from "../../../pwa-shared/src/common/decorators/check-scope.decorator";
+import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
+import { GrpcUser } from "../../../pwa-shared/src/modules/auth/decorators/grpc-user.decorator";
 
 @Controller()
 @UseInterceptors(GrpcAuthInterceptor, ScopeInterceptor)
 export class DomainManagerGrpcController {
-    constructor(private readonly service: DomainManagerService) {}
+  constructor(private readonly service: DomainManagerService) {}
 
-    @AllowedScopes(ScopeType.SYSTEM)
-    @GrpcMethod('DomainService', 'Create')
-    async create(@Payload() data: any) {
-        return this.service.create(data);
-    }
+  @AllowedScopes(ScopeType.SYSTEM)
+  @GrpcMethod("DomainService", "Create")
+  async create(@Payload() data: any) {
+    return this.service.create(data);
+  }
 
-    @GrpcMethod('DomainService', 'FindAll')
-    async findAll(@Payload() { pagination, filters }: { pagination: PaginationQueryDto, filters: DomainFilterQueryDto }, @GrpcUser() user: UserPayload) {
-        return this.service.findAll(pagination, filters, user.scope);
-    }
+  @GrpcMethod("DomainService", "PurchaseDomain")
+  async purchaseDomain(@Payload() data: PurchaseDomainDto) {
+    return this.service.purchaseDomain(data);
+  }
 
-    @GrpcMethod('DomainService', 'FindOne')
-    async findOne(@Payload() data: { id: string }) {
-        return this.service.findOne(data.id);
-    }
+  @GrpcMethod("DomainService", "CheckDomain")
+  async checkDomain(@Payload() data: { hostname: string }) {
+    return this.service.checkDomain(data.hostname);
+  }
 
-    @AllowedScopes(ScopeType.SYSTEM)
-    @GrpcMethod('DomainService', 'Update')
-    async update(@Payload() data: UpdateDomainDto) {
-        return this.service.update(data.id, data);
-    }
+  @GrpcMethod("DomainService", "FindAll")
+  async findAll(
+    @Payload()
+    {
+      pagination,
+      filters,
+    }: { pagination: PaginationQueryDto; filters: DomainFilterQueryDto },
+    @GrpcUser() user: UserPayload,
+  ) {
+    return this.service.findAll(pagination, filters, user.scope);
+  }
 
-    @AllowedScopes(ScopeType.SYSTEM)
-    @GrpcMethod('DomainService', 'Remove')
-    async remove(@Payload() data: { id: string }) {
-        return this.service.remove(data.id);
-    }
+  @GrpcMethod("DomainService", "FindOne")
+  async findOne(@Payload() data: { id: string }) {
+    return this.service.findOne(data.id);
+  }
+
+  @AllowedScopes(ScopeType.SYSTEM)
+  @GrpcMethod("DomainService", "Update")
+  async update(@Payload() data: UpdateDomainDto) {
+    return this.service.update(data.id, data);
+  }
+
+  @AllowedScopes(ScopeType.SYSTEM)
+  @GrpcMethod("DomainService", "Remove")
+  async remove(@Payload() data: { id: string }) {
+    return this.service.remove(data.id);
+  }
 }

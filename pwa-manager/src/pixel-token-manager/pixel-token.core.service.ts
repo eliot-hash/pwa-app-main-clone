@@ -1,51 +1,63 @@
-import { Injectable } from '@nestjs/common';
-import { RpcException } from '@nestjs/microservices';
+import { Injectable } from "@nestjs/common";
+import { RpcException } from "@nestjs/microservices";
 import {
-    CreatePixelTokenDto, PaginationQueryDto, PixelTokenFiltersQueryDto, UpdatePixelTokenDto
+  CreatePixelTokenDto,
+  PaginationQueryDto,
+  PixelTokenFiltersQueryDto,
+  UpdatePixelTokenDto,
 } from "../../../pwa-shared/src";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 import { PixelTokenRepository } from "./pixel-token.repository";
 
-
 @Injectable()
 export class PixelTokenService {
-    constructor(private readonly repository: PixelTokenRepository) { }
+  constructor(private readonly repository: PixelTokenRepository) {}
 
-    async create(dto: CreatePixelTokenDto, user: UserPayload) {
-        const membership = await this.repository.findUserMembership(user.id);
+  async create(dto: CreatePixelTokenDto, user: UserPayload) {
+    const membership = await this.repository.findUserMembership(user.id);
 
-        if (!membership.campaignId && !membership.teamId) {
-            throw new RpcException({ code: 9, message: 'User does not belong to any campaign or team' });
-        }
-
-        return this.repository.create({
-            ...dto,
-            ownerId: user.id,
-            campaignId: membership.campaignId || undefined,
-            teamId: membership.teamId || undefined,
-        });
+    if (!membership.campaignId && !membership.teamId) {
+      throw new RpcException({
+        code: 9,
+        message: "User does not belong to any campaign or team",
+      });
     }
 
-    async findAll(pagination: PaginationQueryDto, filters: PixelTokenFiltersQueryDto, user: UserPayload) {
-        const { items, total } = await this.repository.findAll(pagination, filters, user);
-        return { pixelTokens: items, total };
-    }
+    return this.repository.create({
+      ...dto,
+      ownerId: user.id,
+      campaignId: membership.campaignId || undefined,
+      teamId: membership.teamId || undefined,
+    });
+  }
 
-    async findOne(id: string) {
-        return await this.repository.findOne(id);
-    }
+  async findAll(
+    pagination: PaginationQueryDto,
+    filters: PixelTokenFiltersQueryDto,
+    user: UserPayload,
+  ) {
+    const { items, total } = await this.repository.findAll(
+      pagination,
+      filters,
+      user,
+    );
+    return { pixelTokens: items, total };
+  }
 
-    async update(dto: UpdatePixelTokenDto) {
-        return await this.repository.update({
-            id: dto.id,
-            token: dto.token,
-            description: dto.description,
-        });
-    }
+  async findOne(id: string) {
+    return await this.repository.findOne(id);
+  }
 
-    async remove(id: string) {
-        const deleted = await this.repository.delete(id);
-        return { success: !!deleted, id: deleted.id };
-    }
+  async update(dto: UpdatePixelTokenDto) {
+    return await this.repository.update({
+      id: dto.id,
+      token: dto.token,
+      description: dto.description,
+    });
+  }
 
+  async remove(id: string) {
+    const deleted = await this.repository.delete(id);
+    return { success: !!deleted, id: deleted.id };
+  }
 }

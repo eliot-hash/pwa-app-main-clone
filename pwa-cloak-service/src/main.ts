@@ -1,12 +1,12 @@
-import { NestFactory } from '@nestjs/core';
-import { MicroserviceOptions, Transport } from '@nestjs/microservices';
-import { join } from 'path';
-import { Logger } from '@nestjs/common';
-import { CloakModule } from './core/cloak.module';
-import helmet from 'helmet';
+import { NestFactory } from "@nestjs/core";
+import { MicroserviceOptions, Transport } from "@nestjs/microservices";
+import { join } from "path";
+import { Logger } from "@nestjs/common";
+import { CloakModule } from "./core/cloak.module";
+import helmet from "helmet";
 
 async function bootstrap() {
-  const logger = new Logger('Cloak-Service Main');
+  const logger = new Logger("Cloak-Service Main");
 
   const app = await NestFactory.create(CloakModule);
   app.use(helmet());
@@ -15,13 +15,13 @@ async function bootstrap() {
   const grpcUrl = process.env.CLOAK_SERVICE_GRPC_URL || `0.0.0.0:${grpcPort}`;
   const httpPort = process.env.CLOAK_HTTP_PORT || 5100;
 
-  const PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), 'protos');
+  const PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
 
   app.connectMicroservice<MicroserviceOptions>({
     transport: Transport.GRPC,
     options: {
-      package: 'cloak.v1',
-      protoPath: join(PROTO_DIR, 'cloak.proto'),
+      package: "cloak.v1",
+      protoPath: join(PROTO_DIR, "cloak.proto"),
       url: grpcUrl,
       loader: {
         includeDirs: [PROTO_DIR],

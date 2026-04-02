@@ -36,9 +36,9 @@ export class ValidationService implements OnModuleInit {
                 },
                 timeout: 3000
             });
-            
+
             const html = response.data;
-            const regex = /<td class="useragent">\s*<a href="[^"]+">([^<]+)<\/a>/g;
+            const regex = /<td class="useragent">\s*<a href="[^"]+">([ ^<]+)<\/a>/g;
             let match;
             let count = 0;
             while ((match = regex.exec(html)) !== null) {
@@ -96,11 +96,11 @@ export class ValidationService implements OnModuleInit {
                     const response = await axios.get(`http://ip-api.com/json/${ip}?fields=status,proxy,hosting,org,isp`, { timeout: 3000 });
                     if (response.data && response.data.status === 'success') {
                         const isHosting = response.data.proxy || response.data.hosting;
-                        
+
                         const org = (response.data.org || '').toLowerCase();
                         const isp = (response.data.isp || '').toLowerCase();
                         const forbiddenOrgTokens = [
-                            'amazon', 'aws', 'cloudflare', 'digitalocean', 'google', 
+                            'amazon', 'aws', 'cloudflare', 'digitalocean', 'google',
                             'azure', 'alibaba', 'hetzner', 'linode', 'ovh', 'choopa', 'vultr',
                             'facebook', 'meta platforms', 'twitter', 'bytedance', 'tiktok', 'telegram', 'tencent'
                         ];

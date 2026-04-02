@@ -1,5 +1,5 @@
 export enum CloakDirection {
-    PWA = 'PWA',
-    LINK = 'LINK',
-    APP = 'APP',
+  PWA = "PWA",
+  LINK = "LINK",
+  APP = "APP",
 }
