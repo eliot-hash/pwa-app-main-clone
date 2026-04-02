@@ -75,7 +75,7 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     environment: staging
-
+    
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -85,7 +85,7 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
-      - name: Sync code
+      - name: Sync code (optimized)
         run: |
           rsync -avz --delete \
             --exclude='.git' \
@@ -129,10 +129,9 @@ jobs:
           REMOTE_BASE_DIR=${REMOTE_BASE_DIR}
           DNS=${DNS}
           EOL
-
           scp -o StrictHostKeyChecking=no .env $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/.env
 
-      - name: Deploy
+      - name: Deploy with FAST BUILD
         run: |
           ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST << 'EOF'
             set -e
@@ -145,11 +144,7 @@ jobs:
             docker compose down
             docker compose up -d --remove-orphans
 
-            echo "=== Deploy ==="
-            docker compose down
-            docker compose up -d --remove-orphans
-
-            echo "=== Migrations (30s max) ==="
+            echo "Check migrations (30s max)"
             for i in {1..30}; do
               STATUS=$(docker inspect pwa-app-prisma-migrator-1 --format='{{.State.Status}}' 2>/dev/null || echo "running")
               if [ "$STATUS" = "exited" ]; then
@@ -167,8 +162,8 @@ jobs:
               sleep 1
             done
 
-            echo "=== Cleanup ==="
-            docker image prune -a -f --filter "until=48h"
+            echo "Cleanup unused"
+            docker image prune -f
             docker container prune -f
             docker builder prune -f
             docker buildx prune -f
