@@ -142,7 +142,7 @@ export class PwaManagerCoreService {
             lang: app.mainLocale || 'en',
             tags: app.tags?.map((t: any) => ({ text: t.text })) || [],
             terms: app.terms?.map((t: any) => ({ text: t.text })) || [],
-            comments: app.comments?.map((c: any) => ({ author: c.author, text: c.text })) || [],
+            comments: app.comments?.map((c: any) => ({ author: c.author, text: c.text, rating: c.rating, date: c.date })) || [],
             events: this.mapProfileToEvents(app.eventsProfile),
             destinationUrl: app.destinationUrl || '',
             productUrl: app.productUrl || '',

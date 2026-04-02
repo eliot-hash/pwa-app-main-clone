@@ -90,6 +90,14 @@ export class PwaManagerGrpcClient implements OnModuleInit {
             }
         }
 
+        // Coerce comment rating to number (multipart sends strings)
+        if (Array.isArray(dto.comments)) {
+            dto.comments = dto.comments.map((c: any) => ({
+                ...c,
+                rating: c.rating !== undefined && c.rating !== null && c.rating !== '' ? Number(c.rating) : undefined,
+            }));
+        }
+
         if (typeof dto.events === 'string') {
             if (dto.events.startsWith('[') && dto.events.endsWith(']')) {
                 try {
