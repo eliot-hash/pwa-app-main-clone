@@ -118,9 +118,7 @@ export class PwaManagerRepository {
           cloakId: data.cloakId || null,
           ...(teamId ? { teamId } : {}),
 
-          ...(campaignUserId
-            ? { createdByCampaignUserId: campaignUserId }
-            : {}),
+          ...(campaignUserId ? { createdByCampaignUserId: campaignUserId } : {}),
           ...(teamUserId ? { createdByTeamUserId: teamUserId } : {}),
 
           geos: data.geos || [],
@@ -139,6 +137,8 @@ export class PwaManagerRepository {
             create: data.comments.map((c) => ({
               author: c.author,
               text: c.text,
+              rating: c.rating,
+              date: c.date,
             })),
           },
           eventsProfile: { create: eventsConfig },
@@ -203,13 +203,7 @@ export class PwaManagerRepository {
           where.OR = [
             { teamId: user.contextId, ownerId: user.id },
             ...(team
-              ? [
-                  {
-                    campaignId: team.campaignId,
-                    teamId: null,
-                    ownerId: user.id,
-                  },
-                ]
+              ? [{ campaignId: team.campaignId, teamId: null, ownerId: user.id }]
               : []),
           ];
         }
@@ -297,21 +291,8 @@ export class PwaManagerRepository {
           installCount: data.installCount,
           installCountLabel: data.installCountLabel,
 
-                    details: { create: { publicName: data.name } },
-                    contents: {
-                        create: {
-                            locale: data.lang,
-                            title: data.name,
-                            description: data.description
-                        }
-                    },
-                    tags: { create: data.tags.map(t => ({ text: t.text })) },
-                    terms: { create: data.terms.map(t => ({ text: t.text })) },
-                    comments: { create: data.comments.map(c => ({ author: c.author, text: c.text, rating: c.rating, date: c.date })) },
-                    eventsProfile: { create: eventsConfig }
-                },
-                include: appInclude
-            });
+          reviewsCount: data.reviewsCount,
+          reviewsCountLabel: data.reviewsCountLabel,
 
           appSize: data.appSize,
           appSizeLabel: data.appSizeLabel,
@@ -340,163 +321,41 @@ export class PwaManagerRepository {
         await tx.pwaTag.createMany({
           data: data.tags.map((t) => ({ pwaAppId: id, text: t.text })),
         });
-<<<<<<< Updated upstream
-    }
-
-    async findAll(pagination: PaginationQueryDto, filters?: PwaAppFiltersQueryDto, user?: UserPayload) {
-        const { limit = 10, offset = 0 } = pagination;
-
-        const where: Prisma.PwaAppWhereInput = {
-            isDeleted: false,
-        };
-
-        if (user) {
-            if (user.scope === ScopeType.CAMPAIGN && user.contextId) {
-                where.campaignId = user.contextId;
-            } else if (user.scope === ScopeType.TEAM && user.contextId) {
-                const team = await this.prisma.team.findUnique({
-                    where: { id: user.contextId },
-                    select: {
-                        campaignId: true,
-                        teamLead: { select: { userProfileId: true } }
-                    }
-                });
-
-                const isTeamLead = team?.teamLead?.userProfileId === user.id;
-
-                if (isTeamLead) {
-                    where.OR = [
-                        { teamId: user.contextId },
-                        ...(team ? [{ campaignId: team.campaignId, teamId: null }] : []),
-                    ];
-                } else {
-                    where.OR = [
-                        { teamId: user.contextId, ownerId: user.id },
-                        ...(team ? [{ campaignId: team.campaignId, teamId: null, ownerId: user.id }] : []),
-                    ];
-                }
-            }
-        }
-
-        if (filters?.status) {
-            where.status = filters.status as PwaAppStatus.PUBLISHED;
-        }
-
-        if (filters?.campaignId) {
-            where.campaignId = filters.campaignId;
-        }
-
-        if (filters?.ownerName) {
-            where.OR = [
-                ...(where.OR || []),
-                { creatorCampaign: { profile: { username: { contains: filters.ownerName, mode: 'insensitive' } } } },
-                { creatorTeam: { profile: { username: { contains: filters.ownerName, mode: 'insensitive' } } } }
-            ];
-        }
-
-        if (filters?.campaignName) {
-            where.campaign = { name: { contains: filters.campaignName, mode: 'insensitive' } };
-        }
-
-        if (filters?.teamName) {
-            where.team = { name: { contains: filters.teamName, mode: 'insensitive' } };
-        }
-
-        if (filters?.ownerId) {
-            where.OR = [
-                ...(where.OR || []),
-                { creatorCampaign: { userProfileId: filters.ownerId } },
-                { creatorTeam: { userProfileId: filters.ownerId } }
-            ];
-        }
-
-        const [items, total] = await this.prisma.$transaction([
-            this.prisma.pwaApp.findMany({
-                where,
-                take: Number(limit),
-                skip: Number(offset),
-                orderBy: { createdAt: 'desc' },
-                include: appInclude
-            }),
-            this.prisma.pwaApp.count({ where })
-        ]);
-        return { items, total };
-    }
-
-    async update(id: string, data: UpdateAppDto) {
-        return this.prisma.$transaction(async (tx) => {
-            await tx.pwaApp.update({
-                where: { id },
-                data: {
-                    name: data.name,
-                    status: data.status ? (data.status as any) : PwaAppStatus.PUBLISHED,
-                    mainLocale: data.lang,
-                    destinationUrl: data.destinationUrl,
-                    productUrl: data.productUrl,
-                    author: data.author,
-                    rating: data.rating,
-
-                    adsText: data.adsText,
-                    category: data.category,
-                    categorySubtitle: data.categorySubtitle,
-
-                    installCount: data.installCount,
-                    installCountLabel: data.installCountLabel,
-
-                    reviewsCount: data.reviewsCount,
-                    reviewsCountLabel: data.reviewsCountLabel,
-
-                    appSize: data.appSize,
-                    appSizeLabel: data.appSizeLabel,
-
-                    ageLimit: data.ageLimit,
-                    ageLimitLabel: data.ageLimitLabel,
-
-                    iconUrl: data.iconUrl,
-                    galleryUrls: data.galleryUrls,
-                    cloakId: data.cloakId || null,
-                    geos: data.geos,
-
-                    details: { update: { publicName: data.name } }
-                }
-            });
-
-            if (data.description || data.name) {
-                await tx.pwaContent.updateMany({
-                    where: { pwaAppId: id, locale: data.lang },
-                    data: { description: data.description, title: data.name }
-                });
-            }
-
-            if (data.tags) {
-                await tx.pwaTag.deleteMany({ where: { pwaAppId: id } });
-                await tx.pwaTag.createMany({ data: data.tags.map(t => ({ pwaAppId: id, text: t.text })) });
-            }
-            if (data.terms) {
-                await tx.pwaTerm.deleteMany({ where: { pwaAppId: id } });
-                await tx.pwaTerm.createMany({ data: data.terms.map(t => ({ pwaAppId: id, text: t.text })) });
-            }
-            if (data.comments) {
-                await tx.pwaComment.deleteMany({ where: { pwaAppId: id } });
-                await tx.pwaComment.createMany({ data: data.comments.map(c => ({ pwaAppId: id, author: c.author, text: c.text, rating: c.rating, date: c.date })) });
-            }
-
-            if (data.events) {
-                const eventsConfig = this.mapEventsToProfile(data.events);
-                await tx.pwaEventsProfile.upsert({
-                    where: { pwaAppId: id },
-                    create: { ...eventsConfig, pwaAppId: id },
-                    update: eventsConfig
-                });
-            }
-
-            return tx.pwaApp.findUniqueOrThrow({
-                where: { id },
-                include: appInclude
-            });
+      }
+      if (data.terms) {
+        await tx.pwaTerm.deleteMany({ where: { pwaAppId: id } });
+        await tx.pwaTerm.createMany({
+          data: data.terms.map((t) => ({ pwaAppId: id, text: t.text })),
         });
-    }
-  
+      }
+      if (data.comments) {
+        await tx.pwaComment.deleteMany({ where: { pwaAppId: id } });
+        await tx.pwaComment.createMany({
+          data: data.comments.map((c) => ({
+            pwaAppId: id,
+            author: c.author,
+            text: c.text,
+            rating: c.rating,
+            date: c.date,
+          })),
+        });
+      }
+
+      if (data.events) {
+        const eventsConfig = this.mapEventsToProfile(data.events);
+        await tx.pwaEventsProfile.upsert({
+          where: { pwaAppId: id },
+          create: { ...eventsConfig, pwaAppId: id },
+          update: eventsConfig,
+        });
+      }
+
+      return tx.pwaApp.findUniqueOrThrow({
+        where: { id },
+        include: appInclude,
+      });
+    });
+  }
 
   async delete(id: string) {
     return this.prisma.$transaction(async (tx) => {
