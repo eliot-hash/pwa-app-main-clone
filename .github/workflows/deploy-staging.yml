@@ -42,7 +42,7 @@ jobs:
       - name: Integration tests
         run: |
           COMPOSE_DOCKER_CLI_BUILD=1 DOCKER_BUILDKIT=1 \
-            docker compose -f docker-compose.ci.yml build --parallel --no-cache
+            docker compose -f docker-compose.ci.yml build --parallel
 
           docker compose -f docker-compose.ci.yml up -d postgres-test redis-test
           docker compose -f docker-compose.ci.yml up --abort-on-container-exit prisma-migrator-test
