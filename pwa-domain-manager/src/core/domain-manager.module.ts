@@ -8,6 +8,8 @@ import { NamecheapService } from "./namecheap.service";
 import { CloudflareService } from "./cloudflare.service";
 import { join } from "path";
 import { ClientsModule, Transport } from "@nestjs/microservices";
+import { APP_INTERCEPTOR, Reflector } from "@nestjs/core";
+import { GrpcAuthInterceptor } from "../../../pwa-shared/src";
 
 const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
 @Module({
@@ -36,6 +38,8 @@ const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
   ],
   controllers: [DomainManagerGrpcController],
   providers: [
+    { provide: APP_INTERCEPTOR, useClass: GrpcAuthInterceptor },
+    Reflector,
     DomainManagerService,
     DomainManagerRepository,
     NamecheapService,

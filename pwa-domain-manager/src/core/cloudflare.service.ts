@@ -74,7 +74,6 @@ export class CloudflareService {
 
   getOriginIp(): string {
     return this.configService.get<string>('ORIGIN_IP') || 
-           this.configService.get<string>('NAMECHEAP_CLIENT_IP') || 
-           '127.0.0.1';
+           '187.77.242.120';
   }
 }
