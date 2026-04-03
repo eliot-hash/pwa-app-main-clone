@@ -271,6 +271,7 @@ services:
     environment:
       - REDIS_HOST=redis
       - REDIS_PORT=6379
+      - REDIS_PREFIX=pwa:
       - WORKER_CONCURRENCY=10
     depends_on:
       redis:

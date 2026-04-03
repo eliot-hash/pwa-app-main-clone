@@ -33,6 +33,7 @@ type Config struct {
 	SftpUser          string `env:"SFTP_USER" envDefault:"eliot"`
 	SftpPassword      string `env:"SFTP_PASSWORD" envDefault:"Eliot_Password"`
 	RemoteBaseDir     string `env:"REMOTE_BASE_DIR" envDefault:"/home/eliot/websites/apps"`
+	RedisPrefix       string `env:"REDIS_PREFIX" envDefault:"pwa:"`
 }
 
 type CreateAppJob struct {
@@ -90,6 +91,11 @@ func main() {
 		log.Fatalf("%+v", err)
 	}
 
+	buildNewChannel := fmt.Sprintf("%s%s", cfg.RedisPrefix, BUILD_STATUS_NEW)
+	buildFinishedChannel := fmt.Sprintf("%s%s", cfg.RedisPrefix, BUILD_STATUS_FINISHED)
+	deleteNewChannel := fmt.Sprintf("%s%s", cfg.RedisPrefix, DELETE_STATUS_NEW)
+	deleteFinishedChannel := fmt.Sprintf("%s%s", cfg.RedisPrefix, DELETE_STATUS_FINISHED)
+
 	rdbClient := redis.NewClient(&redis.Options{
 		Addr:         fmt.Sprintf("%s:%s", cfg.RedisHost, cfg.RedisPort),
 		Password:     cfg.RedisPassword,
@@ -113,7 +119,7 @@ func main() {
 	pingerCtx, cancelPinger := context.WithCancel(context.Background())
 	go keepAlivePinger(pingerCtx, rdbClient)
 
-	pubsub := rdbListener.Subscribe(ctx, BUILD_STATUS_NEW, DELETE_STATUS_NEW)
+	pubsub := rdbListener.Subscribe(ctx, buildNewChannel, deleteNewChannel)
 	defer pubsub.Close()
 
 	_, err = pubsub.Receive(ctx)
@@ -122,7 +128,7 @@ func main() {
 	}
 
 	ch := pubsub.Channel()
-	fmt.Printf("Starting Pub/Sub worker with concurrency limit %d... Waiting for jobs on channels '%s', '%s'\n", cfg.WorkerConcurrency, BUILD_STATUS_NEW, DELETE_STATUS_NEW)
+	fmt.Printf("Starting Pub/Sub worker with concurrency limit %d... Waiting for jobs on channels '%s', '%s'\n", cfg.WorkerConcurrency, buildNewChannel, deleteNewChannel)
 
 	workerPool := make(chan struct{}, cfg.WorkerConcurrency)
 	var wg sync.WaitGroup
@@ -136,11 +142,10 @@ func main() {
 			go func(channel string, payload string) {
 				defer wg.Done()
 				defer func() { <-workerPool }()
-				switch channel {
-				case BUILD_STATUS_NEW:
-					processMessage(workerCtx, rdbClient, cfg, payload)
-				case DELETE_STATUS_NEW:
-					processDeleteMessage(workerCtx, rdbClient, cfg, payload)
+				if channel == buildNewChannel {
+					processMessage(workerCtx, rdbClient, cfg, payload, buildFinishedChannel)
+				} else if channel == deleteNewChannel {
+					processDeleteMessage(workerCtx, rdbClient, cfg, payload, deleteFinishedChannel)
 				}
 			}(msg.Channel, msg.Payload)
 		}
@@ -175,7 +180,7 @@ func main() {
 	fmt.Println("Worker shut down gracefully")
 }
 
-func processMessage(ctx context.Context, rdb *redis.Client, cfg Config, jobJSON string) {
+func processMessage(ctx context.Context, rdb *redis.Client, cfg Config, jobJSON string, statusChannel string) {
 	var jobData CreateAppJob
 	if err := json.Unmarshal([]byte(jobJSON), &jobData); err != nil {
 		log.Printf("Go Worker: Failed to unmarshal job JSON: %v. Data: %s", err, jobJSON)
@@ -191,7 +196,7 @@ func processMessage(ctx context.Context, rdb *redis.Client, cfg Config, jobJSON 
 
 	fmt.Printf("Processing job for App ID: %s (Domain: %s)\n", jobData.AppID, jobData.Domain)
 
-	publishStatus(ctx, rdb, jobData.AppID, "PENDING", "")
+	publishStatus(ctx, rdb, jobData.AppID, "PENDING", "", statusChannel)
 
 	sftpCreds := SftpCredentials{
 		User:     cfg.SftpUser,
@@ -200,7 +205,7 @@ func processMessage(ctx context.Context, rdb *redis.Client, cfg Config, jobJSON 
 	}
 	transporter, err := NewSftpUploader(sftpCreds, path.Join(cfg.RemoteBaseDir, jobData.Domain))
 	if err != nil {
-		publishStatus(ctx, rdb, jobData.AppID, "ERROR", fmt.Sprintf("SFTP connection failed: %v", err))
+		publishStatus(ctx, rdb, jobData.AppID, "ERROR", fmt.Sprintf("SFTP connection failed: %v", err), statusChannel)
 		return
 	}
 	defer transporter.Close()
@@ -222,27 +227,27 @@ func processMessage(ctx context.Context, rdb *redis.Client, cfg Config, jobJSON 
 
 	if buildErr != nil {
 		log.Printf("Job %s FAILED build: %v", jobData.AppID, buildErr)
-		publishStatus(ctx, rdb, jobData.AppID, "ERROR", fmt.Sprintf("Build process failed: %v", buildErr))
+		publishStatus(ctx, rdb, jobData.AppID, "ERROR", fmt.Sprintf("Build process failed: %v", buildErr), statusChannel)
 		return
 	}
 
 	if err := transporter.Upload(localBuildDir); err != nil {
 		log.Printf("SFTP upload failed for %s: %v", jobData.AppID, err)
-		publishStatus(ctx, rdb, jobData.AppID, "ERROR", fmt.Sprintf("SFTP upload failed: %v", err))
+		publishStatus(ctx, rdb, jobData.AppID, "ERROR", fmt.Sprintf("SFTP upload failed: %v", err), statusChannel)
 		return
 	}
 
 	if err := transporter.RunDockerCompose(transporter.remoteBaseDir); err != nil {
 		log.Printf("SFTP running docker compose failed for %s: %v", jobData.AppID, err)
-		publishStatus(ctx, rdb, jobData.AppID, "ERROR", fmt.Sprintf("SFTP running failed: %v", err))
+		publishStatus(ctx, rdb, jobData.AppID, "ERROR", fmt.Sprintf("SFTP running failed: %v", err), statusChannel)
 		return
 	}
 
 	log.Printf("Job %s for App %s completed successfully.", jobData.AppID, jobData.AppID)
-	publishStatus(ctx, rdb, jobData.AppID, "SUCCESS", "")
+	publishStatus(ctx, rdb, jobData.AppID, "SUCCESS", "", statusChannel)
 }
 
-func processDeleteMessage(ctx context.Context, rdb *redis.Client, cfg Config, jobJSON string) {
+func processDeleteMessage(ctx context.Context, rdb *redis.Client, cfg Config, jobJSON string, statusChannel string) {
 	var jobData DeleteAppJob
 	if err := json.Unmarshal([]byte(jobJSON), &jobData); err != nil {
 		log.Printf("Go Worker: Failed to unmarshal delete job JSON: %v. Data: %s", err, jobJSON)
@@ -267,22 +272,22 @@ func processDeleteMessage(ctx context.Context, rdb *redis.Client, cfg Config, jo
 	remoteDir := path.Join(cfg.RemoteBaseDir, jobData.Domain)
 	transporter, err := NewSftpUploader(sftpCreds, remoteDir)
 	if err != nil {
-		publishDeleteStatus(ctx, rdb, jobData, "ERROR", fmt.Sprintf("SFTP connection failed: %v", err))
+		publishDeleteStatus(ctx, rdb, jobData, "ERROR", fmt.Sprintf("SFTP connection failed: %v", err), statusChannel)
 		return
 	}
 	defer transporter.Close()
 
 	if err := transporter.DestroyApp(remoteDir); err != nil {
 		log.Printf("Delete failed for %s: %v", jobData.AppID, err)
-		publishDeleteStatus(ctx, rdb, jobData, "ERROR", fmt.Sprintf("Destroy failed: %v", err))
+		publishDeleteStatus(ctx, rdb, jobData, "ERROR", fmt.Sprintf("Destroy failed: %v", err), statusChannel)
 		return
 	}
 
 	log.Printf("Delete job %s for domain %s completed successfully.", jobData.AppID, jobData.Domain)
-	publishDeleteStatus(ctx, rdb, jobData, "SUCCESS", "")
+	publishDeleteStatus(ctx, rdb, jobData, "SUCCESS", "", statusChannel)
 }
 
-func publishStatus(ctx context.Context, rdb *redis.Client, appId string, status string, errMsg string) {
+func publishStatus(ctx context.Context, rdb *redis.Client, appId string, status string, errMsg string, channel string) {
 	payload := BuildStatusUpdate{
 		AppID:  appId,
 		Status: status,
@@ -294,12 +299,12 @@ func publishStatus(ctx context.Context, rdb *redis.Client, appId string, status 
 		return
 	}
 
-	if err := rdb.Publish(ctx, BUILD_STATUS_FINISHED, jsonPayload).Err(); err != nil {
-		log.Printf("Failed to publish status update to channel %s: %v", BUILD_STATUS_FINISHED, err)
+	if err := rdb.Publish(ctx, channel, jsonPayload).Err(); err != nil {
+		log.Printf("Failed to publish status update to channel %s: %v", channel, err)
 	}
 }
 
-func publishDeleteStatus(ctx context.Context, rdb *redis.Client, jobData DeleteAppJob, status string, errMsg string) {
+func publishDeleteStatus(ctx context.Context, rdb *redis.Client, jobData DeleteAppJob, status string, errMsg string, channel string) {
 	payload := DeleteStatusUpdate{
 		AppID:    jobData.AppID,
 		Domain:   jobData.Domain,
@@ -313,7 +318,7 @@ func publishDeleteStatus(ctx context.Context, rdb *redis.Client, jobData DeleteA
 		return
 	}
 
-	if err := rdb.Publish(ctx, DELETE_STATUS_FINISHED, jsonPayload).Err(); err != nil {
-		log.Printf("Failed to publish delete status to channel %s: %v", DELETE_STATUS_FINISHED, err)
+	if err := rdb.Publish(ctx, channel, jsonPayload).Err(); err != nil {
+		log.Printf("Failed to publish delete status to channel %s: %v", channel, err)
 	}
 }

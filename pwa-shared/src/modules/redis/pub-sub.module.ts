@@ -20,7 +20,7 @@ export class RedisPubSubModule {
           host: options.host,
           port: options.port,
           password: options.password,
-          prefix: options.prefix,
+          keyPrefix: options.prefix,
         } as any);
       },
     };
@@ -32,7 +32,7 @@ export class RedisPubSubModule {
           host: options.host,
           port: options.port,
           password: options.password,
-          prefix: options.prefix,
+          keyPrefix: options.prefix,
         } as any);
       },
     };

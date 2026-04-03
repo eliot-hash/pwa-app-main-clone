@@ -67,14 +67,17 @@ export class GeneratorSubscriber implements OnModuleInit {
     }
 
     try {
+      this.logger.log(`Fetching original job from cache. Key: ${this.PENDING_BUILDS_KEY}, Field: ${appId}`);
       const originalJobJSON = await this.commandClient.hget(
         this.PENDING_BUILDS_KEY,
         appId,
       );
 
       if (!originalJobJSON) {
+        // Log all fields in the hash to see if there's a mismatch
+        const allFields = await this.commandClient.hkeys(this.PENDING_BUILDS_KEY);
         this.logger.warn(
-          `Job ${appId} not found in pending cache. Already cleaned up?`,
+          `Job ${appId} not found in pending cache. Available fields: ${JSON.stringify(allFields)}. Already cleaned up?`,
         );
         return;
       }
