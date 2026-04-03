@@ -140,5 +140,22 @@ export const cloakClient: ClientProviderOptions = {
       defaults: true,
       oneofs: true,
     },
-  },
+};
+
+export const telegramClient: ClientProviderOptions = {
+    name: 'TELEGRAM_GRPC',
+    transport: Transport.GRPC,
+    options: {
+        package: 'telegram.v1',
+        protoPath: join(PROTOS_DIR, 'telegram.proto'),
+        url: process.env.TELEGRAM_SERVICE_GRPC_URL || 'localhost:50060',
+        loader: {
+            includeDirs: [PROTOS_DIR],
+            keepCase: false,
+            longs: String,
+            enums: String,
+            defaults: true,
+            oneofs: true,
+        },
+    },
 };

@@ -442,6 +442,7 @@ export class AuthCoreService implements OnModuleInit {
       subject: 'Password Reset',
       html: `<p>Click <a href="${resetLink}">here</a> to reset password.</p>`,
     })
+    return { message: token }
   }
 
   async confirmEmail(token: string) {
@@ -639,6 +640,34 @@ export class AuthCoreService implements OnModuleInit {
     })
   }
 
+  private mapUserToPayload(profile: any, contextUser: any): UserPayload {
+    const personalRules =
+      profile.GlobalAccessUser?.[0]?.accessProfile?.globalRules
+    const roleRules =
+      contextUser?.role?.accessProfile?.accessProfile?.globalRules
+    const effectiveRules = personalRules || roleRules
+
+    return {
+      id: profile.id,
+      email: profile.email ?? null,
+      username: profile.username,
+      scope: profile.scope,
+      contextId:
+        contextUser?.campaignId ||
+        contextUser?.teamId ||
+        contextUser?.contextId ||
+        undefined,
+      tgId: profile.tgId ? String(profile.tgId) : null,
+      access: {
+        statAccess: effectiveRules?.statAccess || 'None',
+        finAccess: effectiveRules?.finAccess || 'None',
+        logAccess: effectiveRules?.logAccess || 'None',
+        usersAccess: effectiveRules?.usersAccess || 'None',
+        sharingAccess: effectiveRules?.sharingAccess || 'View',
+      },
+    }
+  }
+
   async getMe(userId: string): Promise<UserPayload> {
     const user = await this.repo.findById(userId)
     if (!user)
@@ -657,32 +686,5 @@ export class AuthCoreService implements OnModuleInit {
     const user = await this.repo.findById(userId)
     if (!user) return
     await this.repo.deleteUser(userId)
-  }
-
-  private mapUserToPayload(profile: any, contextUser: any): UserPayload {
-    const personalRules =
-      profile.GlobalAccessUser?.[0]?.accessProfile?.globalRules
-    const roleRules =
-      contextUser?.role?.accessProfile?.accessProfile?.globalRules
-    const effectiveRules = personalRules || roleRules
-
-    return {
-      id: profile.id,
-      email: profile.email,
-      username: profile.username,
-      scope: profile.scope,
-      contextId:
-        contextUser?.campaignId ||
-        contextUser?.teamId ||
-        contextUser?.contextId ||
-        null,
-      access: {
-        statAccess: effectiveRules?.statAccess || 'None',
-        finAccess: effectiveRules?.finAccess || 'None',
-        logAccess: effectiveRules?.logAccess || 'None',
-        usersAccess: effectiveRules?.usersAccess || 'None',
-        sharingAccess: effectiveRules?.sharingAccess || 'View',
-      },
-    }
   }
 }

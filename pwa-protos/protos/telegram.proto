@@ -6,9 +6,15 @@ import "google/protobuf/empty.proto";
 
 service TelegramService {
   // Verify Telegram hash + find/create user by tgId. Returns user_id for token issuance.
-  rpc ResolveUser        (TelegramAuthRequest)      returns (ResolveUserResponse);
+  rpc ResolveUser       (TelegramAuthRequest)      returns (ResolveUserResponse);
   // Link tgId to an existing user account (email user adds Telegram)
-  rpc LinkToUser         (LinkToUserRequest)         returns (LinkResponse);
+  rpc LinkToUser        (LinkToUserRequest)         returns (LinkResponse);
+  // Init a bot-based auth/link session. Returns the deep link to open the bot.
+  rpc InitSession       (InitSessionRequest)        returns (InitSessionResponse);
+  // Poll session status. Returns tg user data when confirmed.
+  rpc GetSessionStatus  (GetSessionStatusRequest)   returns (GetSessionStatusResponse);
+  // Process a raw Telegram Bot webhook update JSON.
+  rpc HandleWebhook     (HandleWebhookRequest)      returns (HandleWebhookResponse);
 }
 
 message TelegramAuthRequest {
@@ -26,7 +32,6 @@ message ResolveUserResponse {
   bool   is_new  = 2;
 }
 
-
 message LinkToUserRequest {
   string user_id    = 1;
   int64  tg_id      = 2;
@@ -43,3 +48,37 @@ message LinkResponse {
   string message = 2;
 }
 
+message InitSessionRequest {
+  string token   = 1;
+  string mode    = 2;
+  string user_id = 3;
+}
+
+message InitSessionResponse {
+  string bot_url = 1;
+}
+
+message GetSessionStatusRequest {
+  string token = 1;
+}
+
+message GetSessionStatusResponse {
+  string status     = 1;
+  string mode       = 2;
+  string user_id    = 3;
+  optional int64  tg_id      = 4;
+  optional string first_name = 5;
+  optional string last_name  = 6;
+  optional string username   = 7;
+  optional string photo_url  = 8;
+  optional int64  auth_date  = 9;
+  optional string hash       = 10;
+}
+
+message HandleWebhookRequest {
+  string body = 1;
+}
+
+message HandleWebhookResponse {
+  bool ok = 1;
+}

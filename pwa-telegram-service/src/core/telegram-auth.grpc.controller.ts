@@ -4,6 +4,7 @@ import { AllowAnonymous } from '../../../pwa-shared/src/modules/auth/decorators/
 import { TelegramAuthService } from './telegram-auth.service';
 import { TelegramAuthDto } from '../common/dto/telegram-auth.dto';
 import { LinkToUserDto } from '../common/dto/link-to-user.dto';
+import { SessionMode } from 'src/common/dto/telegram-session.dto';
 
 @Controller()
 export class TelegramAuthController {
@@ -19,5 +20,23 @@ export class TelegramAuthController {
   @GrpcMethod('TelegramService', 'LinkToUser')
   async linkToUser(dto: LinkToUserDto) {
     return this.service.linkToUser(dto);
+  }
+
+  @AllowAnonymous()
+  @GrpcMethod('TelegramService', 'InitSession')
+  async initSession(dto: { token: string; mode: SessionMode; userId: string }) {
+    return this.service.initSession(dto);
+  }
+
+  @AllowAnonymous()
+  @GrpcMethod('TelegramService', 'GetSessionStatus')
+  async getSessionStatus(dto: { token: string }) {
+    return this.service.getSessionStatus(dto);
+  }
+
+  @AllowAnonymous()
+  @GrpcMethod('TelegramService', 'HandleWebhook')
+  async handleWebhook(dto: { body: string }) {
+    return this.service.handleWebhook(dto.body);
   }
 }

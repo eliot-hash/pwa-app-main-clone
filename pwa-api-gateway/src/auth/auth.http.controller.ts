@@ -83,17 +83,10 @@ export class AuthHttpController {
     return this.client.telegramAuth(dto, buildGrpcMetadata(req))
   }
 
-  @Post('link/telegram')
-  @HttpCode(200)
-  @UseGuards(JwtAuthGuard)
-  async linkTelegram(@Body() dto: any, @Req() req: Request) {
-    return this.client.linkTelegram(dto, buildGrpcMetadata(req))
-  }
-
-  @Post('link/email')
-  @HttpCode(200)
-  @UseGuards(JwtAuthGuard)
-  async linkEmail(@Body() dto: { email: string }, @Req() req: Request) {
-    return this.client.linkEmail(dto, buildGrpcMetadata(req))
-  }
+    @Post('link/email')
+    @HttpCode(200)
+    @UseGuards(JwtAuthGuard)
+    async linkEmail(@Body() dto: { email: string }, @Req() req: Request) {
+        return this.client.linkEmail(dto, buildGrpcMetadata(req));
+    }
 }

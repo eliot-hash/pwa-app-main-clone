@@ -87,12 +87,12 @@ export class AuthGrpcController {
     return this.auth.telegramAuth(dto);
   }
 
-  @GrpcMethod('AuthService', 'LinkTelegram')
-  async linkTelegram(data: any) {
-    const user = (data.user as UserPayload) ?? null;
-    if (!user?.id) throw new RpcException({ code: status.UNAUTHENTICATED, message: 'Unauthorized' });
-    const { user: _, ...dto } = data;
-    return this.auth.linkTelegram(dto as TelegramAuthDto, user.id);
+  @AllowAnonymous()
+  @GrpcMethod('AuthService', 'LinkTelegramByBot')
+  async linkTelegramByBot(data: any) {
+    const { userId, ...dto } = data;
+    if (!userId) throw new RpcException({ code: status.INVALID_ARGUMENT, message: 'userId required' });
+    return this.auth.linkTelegram(dto as TelegramAuthDto, userId);
   }
 
   @GrpcMethod('AuthService', 'LinkEmail')

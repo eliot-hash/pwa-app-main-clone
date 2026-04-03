@@ -7,7 +7,7 @@ export type UserPayload = {
     username: string;
     scope: ScopeType;
     contextId?: string;
-    tgId?: number | null;
+    tgId?: string | null;
     access: {
         statAccess: AccessLevel;
         finAccess: AccessLevel;
