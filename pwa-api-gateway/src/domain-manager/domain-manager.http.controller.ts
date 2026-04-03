@@ -39,7 +39,7 @@ export class DomainHttpController {
   @Post("purchase")
   @ApiOperation({ summary: "Purchase new domain" })
   async purchase(@Body() dto: PurchaseDomainDto, @Req() req: any) {
-    return this.client.purchase(dto.hostname, dto.pwaAppId, dto.ownerId, buildGrpcMetadata(req));
+    return this.client.purchase(dto.hostname, buildGrpcMetadata(req));
   }
 
   @Get()

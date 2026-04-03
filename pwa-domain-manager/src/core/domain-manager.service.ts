@@ -42,12 +42,13 @@ export class DomainManagerService {
     }
   }
 
-  async purchaseDomain(dto: PurchaseDomainDto) {
+  async purchaseDomain(dto: PurchaseDomainDto, ownerId: string) {
     try {
       await this.repository.create({
         hostname: dto.hostname,
         status: Status.inactive,
-      });
+        ownerId,
+      } as any);
 
       const zone = await this.cloudflareService.createZone(dto.hostname);
       const nameservers = zone.name_servers;

@@ -26,8 +26,8 @@ export class DomainManagerGrpcController {
   }
 
   @GrpcMethod("DomainService", "PurchaseDomain")
-  async purchaseDomain(@Payload() data: PurchaseDomainDto) {
-    return this.service.purchaseDomain(data);
+  async purchaseDomain(@Payload() data: PurchaseDomainDto, @GrpcUser() user: UserPayload) {
+    return this.service.purchaseDomain(data, user.id);
   }
 
   @GrpcMethod("DomainService", "CheckDomain")

@@ -33,8 +33,6 @@ message CreateDomainRequest {
 
 message PurchaseDomainRequest {
     string hostname = 1;
-    string pwa_app_id = 2;
-    string owner_id = 3;
 }
 
 message UpdateDomainRequest {
