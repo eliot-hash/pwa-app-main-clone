@@ -18,6 +18,7 @@
     "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.1.12",
     "@nestjs/microservices": "^11.1.8",
+    "@nestjs/schedule": "^6.1.1",
     "@nestjs/swagger": "^11.2.1",
     "@prisma/client": "^6.18.0",
     "class-transformer": "^0.5.1",

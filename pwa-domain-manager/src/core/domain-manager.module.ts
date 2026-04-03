@@ -9,13 +9,16 @@ import { CloudflareService } from "./cloudflare.service";
 import { join } from "path";
 import { ClientsModule, Transport } from "@nestjs/microservices";
 import { APP_INTERCEPTOR, Reflector } from "@nestjs/core";
+import { ScheduleModule } from "@nestjs/schedule";
 import { GrpcAuthInterceptor } from "../../../pwa-shared/src";
+import { DomainActivationWorker } from "./domain-activation.worker";
 
 const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
 @Module({
   imports: [
     PrismaModule,
     ConfigModule.forRoot({ isGlobal: true }),
+    ScheduleModule.forRoot(),
     ClientsModule.register([
       {
         name: "AUTH_PACKAGE",
@@ -44,6 +47,7 @@ const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
     DomainManagerRepository,
     NamecheapService,
     CloudflareService,
+    DomainActivationWorker,
   ],
   exports: [DomainManagerService],
 })

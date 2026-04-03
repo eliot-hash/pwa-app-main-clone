@@ -11,6 +11,7 @@ import {
   PaginationQueryDto,
   ScopeType,
   PurchaseDomainDto,
+  Status,
 } from "../../../pwa-shared/src";
 import { Prisma } from "../../../pwa-prisma/src";
 import { NamecheapService } from "./namecheap.service";
@@ -69,7 +70,7 @@ export class DomainManagerService {
 
       const domain = await this.repository.findOneByHostname(dto.hostname);
       if (domain) {
-        await this.repository.update(domain.id, { status: 'active' });
+        await this.repository.update(domain.id, { status: Status.staging });
       }
 
       return domain;
