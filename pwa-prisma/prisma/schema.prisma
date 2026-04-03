@@ -767,6 +767,7 @@ model Alert {
 enum Status {
   active
   inactive
+  staging
 }
 
 enum ScopeType {

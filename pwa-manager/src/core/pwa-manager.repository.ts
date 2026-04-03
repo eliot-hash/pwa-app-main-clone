@@ -83,6 +83,11 @@ export class PwaManagerRepository {
     }
 
     return this.prisma.$transaction(async (tx) => {
+      const domain = await tx.domain.findUnique({ where: { id: data.domainId } });
+      if (!domain || domain.status !== ("active" as any)) {
+        throw new Error("Selected domain is not active or still in staging");
+      }
+
       const pwaApp = await tx.pwaApp.create({
         data: {
           name: data.name,

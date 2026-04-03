@@ -8,6 +8,7 @@ export * from "./modules/auth/interceptors/grpc-auth.interceptor";
 export * from "./modules/auth/grpc-auth.module";
 export * from "./modules/auth/decorators/grpc-user.decorator";
 export * from "./types/auth/dto/user-payload.dto";
+export * from "./types/status.enum";
 
 export * from "./types/event-handler/dto/view-content.dto";
 export * from "./types/event-handler/dto/prepare-install-link.dto";

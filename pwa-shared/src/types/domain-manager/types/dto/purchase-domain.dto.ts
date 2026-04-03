@@ -6,14 +6,4 @@ export class PurchaseDomainDto {
   @IsString()
   @IsNotEmpty()
   hostname: string;
-
-  @ApiProperty({ description: "ID of the PWA app to link", required: false })
-  @IsString()
-  @IsOptional()
-  pwaAppId?: string;
-
-  @ApiProperty({ description: "ID of the owner of the domain", required: false })
-  @IsString()
-  @IsOptional()
-  ownerId?: string;
 }
