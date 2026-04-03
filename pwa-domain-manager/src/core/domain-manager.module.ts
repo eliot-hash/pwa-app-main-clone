@@ -5,6 +5,7 @@ import { DomainManagerRepository } from "./domain-manager.repository";
 import { DomainManagerGrpcController } from "./domain-manager.grpc.controller";
 import { PrismaModule } from "../../../pwa-prisma/src";
 import { NamecheapService } from "./namecheap.service";
+import { CloudflareService } from "./cloudflare.service";
 import { join } from "path";
 import { ClientsModule, Transport } from "@nestjs/microservices";
 
@@ -34,7 +35,12 @@ const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
     ]),
   ],
   controllers: [DomainManagerGrpcController],
-  providers: [DomainManagerService, DomainManagerRepository, NamecheapService],
+  providers: [
+    DomainManagerService,
+    DomainManagerRepository,
+    NamecheapService,
+    CloudflareService,
+  ],
   exports: [DomainManagerService],
 })
 export class DomainManagerModule {}

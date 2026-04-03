@@ -164,4 +164,26 @@ export class NamecheapService {
     await this.executeCommand('namecheap.domains.dns.setCustom', params);
     this.logger.log(`Set custom nameservers for ${hostname} to ${nameservers.join(', ')}.`);
   }
+
+  async setHostRecords(hostname: string, records: { host: string; type: string; address: string }[]): Promise<void> {
+    const splitIndex = hostname.lastIndexOf('.');
+    const SLD = hostname.substring(0, splitIndex);
+    const TLD = hostname.substring(splitIndex + 1);
+
+    const params: any = {
+      SLD,
+      TLD,
+    };
+
+    records.forEach((record, index) => {
+      const i = index + 1;
+      params[`HostName${i}`] = record.host;
+      params[`RecordType${i}`] = record.type;
+      params[`Address${i}`] = record.address;
+      params[`TTL${i}`] = '60';
+    });
+
+    await this.executeCommand('namecheap.domains.dns.setHosts', params);
+    this.logger.log(`Set ${records.length} host records for ${hostname}.`);
+  }
 }

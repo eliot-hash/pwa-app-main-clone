@@ -12,7 +12,7 @@ import {
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { JwtAuthGuard } from "../common/jwt-auth.guard";
-import { CreateDomainDto, DomainFilterQueryDto } from "../../../pwa-shared/src";
+import { CreateDomainDto, DomainFilterQueryDto, PurchaseDomainDto } from "../../../pwa-shared/src";
 import { DomainGrpcClient } from "./domain-manager.grpc.client";
 import { buildGrpcMetadata } from "../common/jwt-to-metadata";
 import { PaginationQueryDto } from "../../../pwa-shared/src";
@@ -28,6 +28,18 @@ export class DomainHttpController {
   @ApiOperation({ summary: "Create new domain" })
   async create(@Body() dto: CreateDomainDto, @Req() req: any) {
     return this.client.create(dto, buildGrpcMetadata(req));
+  }
+
+  @Get("check")
+  @ApiOperation({ summary: "Check domain availability" })
+  async check(@Query("hostname") hostname: string, @Req() req: any) {
+    return this.client.check(hostname, buildGrpcMetadata(req));
+  }
+
+  @Post("purchase")
+  @ApiOperation({ summary: "Purchase new domain" })
+  async purchase(@Body() dto: PurchaseDomainDto, @Req() req: any) {
+    return this.client.purchase(dto.hostname, dto.pwaAppId, dto.ownerId, buildGrpcMetadata(req));
   }
 
   @Get()

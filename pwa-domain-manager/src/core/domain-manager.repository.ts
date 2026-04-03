@@ -47,6 +47,13 @@ export class DomainManagerRepository {
     });
   }
 
+  async findOneByHostname(hostname: string): Promise<Domain | null> {
+    return this.prisma.domain.findUnique({
+      where: { hostname },
+      include: { pwaApp: true },
+    });
+  }
+
   async remove(id: string): Promise<Domain> {
     return this.prisma.domain.delete({
       where: { id },

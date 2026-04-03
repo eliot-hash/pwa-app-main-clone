@@ -14,12 +14,14 @@ import {
 } from "../../../pwa-shared/src";
 import { Prisma } from "../../../pwa-prisma/src";
 import { NamecheapService } from "./namecheap.service";
+import { CloudflareService } from "./cloudflare.service";
 
 @Injectable()
 export class DomainManagerService {
   constructor(
     private readonly repository: DomainManagerRepository,
     private readonly namecheapService: NamecheapService,
+    private readonly cloudflareService: CloudflareService,
   ) {}
 
   async create(dto: CreateDomainDto) {
@@ -41,14 +43,36 @@ export class DomainManagerService {
 
   async purchaseDomain(dto: PurchaseDomainDto) {
     try {
-      const nameservers = ['gracie.ns.cloudflare.com', 'shane.ns.cloudflare.com'];
-      await this.namecheapService.purchaseDomain(dto.hostname, nameservers);
-      return await this.repository.create({
+      await this.repository.create({
         hostname: dto.hostname,
-        status: "active",
+        status: "inactive",
         pwaApp: dto.pwaAppId ? { connect: { id: dto.pwaAppId } } : undefined,
         owner: dto.ownerId ? { connect: { id: dto.ownerId } } : undefined,
       });
+
+      const zone = await this.cloudflareService.createZone(dto.hostname);
+      const nameservers = zone.name_servers;
+      await this.namecheapService.purchaseDomain(dto.hostname, nameservers);
+      const originIp = this.cloudflareService.getOriginIp();
+     
+      await this.cloudflareService.createDnsRecord(zone.id, {
+        type: 'A',
+        name: '@',
+        content: originIp,
+      });
+
+      await this.cloudflareService.createDnsRecord(zone.id, {
+        type: 'A',
+        name: 'www',
+        content: originIp,
+      });
+
+      const domain = await this.repository.findOneByHostname(dto.hostname);
+      if (domain) {
+        await this.repository.update(domain.id, { status: 'active' });
+      }
+
+      return domain;
     } catch (error) {
        throw error;
     }
@@ -88,8 +112,6 @@ export class DomainManagerService {
     if (!domain) throw new NotFoundException(`Domain ${id} not found`);
     return domain;
   }
-// Assuming the repository handles pwaAppId / ownerId internally or we can pass it
-        // based on existing Prisma schema constraints.
   async update(id: string, data: UpdateDomainDto) {
     return this.repository.update(id, {
       hostname: data.hostname,
