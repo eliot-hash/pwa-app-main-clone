@@ -236,6 +236,7 @@ services:
     container_name: domain-manager
     env_file:
       - ./.env
+      - ./pwa-domain-manager/.env
     environment:
       - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
       - REDIS_HOST=redis
