@@ -46,9 +46,7 @@ export class DomainManagerService {
     try {
       await this.repository.create({
         hostname: dto.hostname,
-        status: "inactive",
-        pwaApp: dto.pwaAppId ? { connect: { id: dto.pwaAppId } } : undefined,
-        owner: dto.ownerId ? { connect: { id: dto.ownerId } } : undefined,
+        status: Status.inactive,
       });
 
       const zone = await this.cloudflareService.createZone(dto.hostname);
@@ -99,7 +97,7 @@ export class DomainManagerService {
     }
 
     if (scope !== ScopeType.SYSTEM) {
-      where.status = "active";
+      where.status = { in: [Status.active, Status.staging] };
     }
 
     const take = pagination.limit ?? 10;
