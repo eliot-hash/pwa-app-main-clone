@@ -134,8 +134,8 @@ services:
     environment:
       - TELEGRAM_SERVICE_GRPC_URL=telegram-service:50060
       - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
-      - TELEGRAM_BOT_TOKEN=5762342430:AAG1Miw9VodQ00y4vvHxeZNmgAWHmriK6VQ
-      - TELEGRAM_BOT_USERNAME=cfstatus_bot
+      - TELEGRAM_BOT_TOKEN=8720459340:AAGC10mmNxfnHo6h9gehmHJuf6oPUmnT1tU
+      - TELEGRAM_BOT_USERNAME=pwa_app_bot
       - REDIS_HOST=redis
       - REDIS_PORT=6379
     depends_on:
