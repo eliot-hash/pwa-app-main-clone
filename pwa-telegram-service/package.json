@@ -7,7 +7,9 @@
     "start:dev": "nest start --watch",
     "build": "nest build",
     "prisma:generate": "prisma generate --schema=../pwa-prisma/prisma/schema.prisma",
-    "local": "nest build && node ./dist/pwa-telegram-service/src/main.js"
+    "local": "nest build && node ./dist/pwa-telegram-service/src/main.js",
+    "test": "jest --config jest.config.js",
+    "test:ci": "jest --config jest.config.js --forceExit --runInBand"
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.10.6",
@@ -32,8 +34,11 @@
   "devDependencies": {
     "@nestjs/cli": "^10.0.0",
     "@nestjs/testing": "^10.3.10",
+    "@types/jest": "^29.5.14",
     "@types/node": "^22.7.4",
+    "jest": "^29.7.0",
     "prisma": "^6.17.1",
+    "ts-jest": "^29.2.6",
     "typescript": "^5.6.3"
   }
 }

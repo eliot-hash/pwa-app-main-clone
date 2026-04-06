@@ -122,6 +122,27 @@ services:
       redis-test:
         condition: service_healthy
 
+  telegram-tests:
+    build:
+      context: .
+      dockerfile: pwa-telegram-service/Dockerfile.test
+      cache_from:
+        - type=local,src=/tmp/.buildx-cache
+      cache_to:
+        - type=local,dest=/tmp/.buildx-cache-new,mode=max
+    environment:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
+      REDIS_HOST: redis-test
+      REDIS_PORT: 6379
+      TELEGRAM_BOT_TOKEN: test_bot_token_for_specs
+      TELEGRAM_BOT_USERNAME: test_bot
+    depends_on:
+      prisma-migrator-test:
+        condition: service_completed_successfully
+      redis-test:
+        condition: service_healthy
+
 volumes:
   postgres_test_data:
   redis_test_data:
