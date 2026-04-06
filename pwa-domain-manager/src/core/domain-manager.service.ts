@@ -61,7 +61,12 @@ export class DomainManagerService {
         content: originIp,
       });
 
-      await this.cloudflareService.updateSslMode(zone.id, 'flexible');
+      try {
+        await this.cloudflareService.updateSslMode(zone.id, 'flexible');
+      } catch (error) {
+        // Log warning but don't fail the whole process
+        console.warn(`Failed to set SSL mode to flexible for ${dto.hostname}: ${error.message}`);
+      }
 
       await this.cloudflareService.createDnsRecord(zone.id, {
         type: 'A',
