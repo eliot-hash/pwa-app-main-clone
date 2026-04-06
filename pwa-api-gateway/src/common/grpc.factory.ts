@@ -140,6 +140,7 @@ export const cloakClient: ClientProviderOptions = {
       defaults: true,
       oneofs: true,
     },
+  },
 };
 
 export const telegramClient: ClientProviderOptions = {

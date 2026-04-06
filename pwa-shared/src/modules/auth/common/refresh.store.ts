@@ -49,7 +49,7 @@ export class RefreshStore implements OnModuleInit, OnModuleDestroy {
     const key = `one-time:${tokenHash}`;
     const userId = await this.redis.get(key);
 
-    if (userId) {
+    if (typeof userId === 'string') {
       await this.redis.del(key);
       return userId;
     }
