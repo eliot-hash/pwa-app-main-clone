@@ -20,8 +20,8 @@ import {
 @Injectable()
 export class GeneratorSubscriber implements OnModuleInit {
   private readonly logger = new Logger(GeneratorSubscriber.name);
-  private readonly buildChannel = `${PWA_EVENTS_PREFIX}${BUILD_PWA_CHANNEL}:${BUILD_FINISHED_EVENT}`;
-  private readonly deleteChannel = `${PWA_EVENTS_PREFIX}${BUILD_PWA_CHANNEL}:${DELETE_FINISHED_EVENT}`;
+  private readonly buildChannel = `${PWA_EVENTS_PREFIX}:${BUILD_PWA_CHANNEL}:${BUILD_FINISHED_EVENT}`;
+  private readonly deleteChannel = `${PWA_EVENTS_PREFIX}:${BUILD_PWA_CHANNEL}:${DELETE_FINISHED_EVENT}`;
   private readonly PENDING_BUILDS_KEY = "pending:builds";
   private readonly LOCK_KEY_PREFIX = "lock:build:";
 
