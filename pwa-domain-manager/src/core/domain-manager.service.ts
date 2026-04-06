@@ -61,6 +61,8 @@ export class DomainManagerService {
         content: originIp,
       });
 
+      await this.cloudflareService.updateSslMode(zone.id, 'flexible');
+
       await this.cloudflareService.createDnsRecord(zone.id, {
         type: 'A',
         name: 'www',

@@ -67,6 +67,13 @@ export class CloudflareService {
     });
   }
 
+  async updateSslMode(zoneId: string, mode: 'off' | 'flexible' | 'full' | 'strict'): Promise<any> {
+    this.logger.log(`Setting SSL mode to ${mode} for zone ${zoneId}...`);
+    return this.request('PATCH', `/zones/${zoneId}/settings/ssl`, {
+      value: mode,
+    });
+  }
+
   async getZoneId(domain: string): Promise<string | null> {
     const zones = await this.request('GET', `/zones?name=${domain}`);
     return zones?.[0]?.id || null;
