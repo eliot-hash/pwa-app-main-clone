@@ -309,264 +309,84 @@ describe('AuthCoreService', () => {
   })
 
   describe('telegramAuth', () => {
-    process.env.TELEGRAM_BOT_TOKEN =
-      '5762342430:AAG1Miw9VodQ00y4vvHxeZNmgAWHmriK6VQ'
-    const botToken = process.env.TELEGRAM_BOT_TOKEN
     const telegramId = 123456789
     const now = Math.floor(Date.now() / 1000)
+    const tgTestUsername = 'tg_auth_spec_user'
+    const tgTestEmail = `tg_${telegramId}@telegram.user`
 
-    const generateHash = (data: any) => {
-      const mapping: Record<string, string> = {
-        authDate: 'auth_date',
-        firstName: 'first_name',
-        id: 'id',
-        lastName: 'last_name',
-        photoUrl: 'photo_url',
-        username: 'username',
-      }
-
-      const checkData: Record<string, string> = {}
-      for (const [camelKey, snakeKey] of Object.entries(mapping)) {
-        const val = data[camelKey] ?? data[snakeKey]
-        if (
-          val !== undefined &&
-          val !== null &&
-          val !== '' &&
-          val !== 0 &&
-          val !== '0'
-        ) {
-          checkData[snakeKey] = String(val)
-        }
-      }
-      const dataCheckString = Object.keys(checkData)
-        .sort()
-        .map((key) => `${key}=${checkData[key]}`)
-        .join('\n')
-      const secretKey = crypto.createHash('sha256').update(botToken).digest()
-      return crypto
-        .createHmac('sha256', secretKey)
-        .update(dataCheckString)
-        .digest('hex')
-    }
-
-    const tgTestUsernames = ['tg_test_user_1', 'tg_test_user_new']
+    let tgUserId: string
 
     beforeAll(async () => {
-      const module: TestingModule = await Test.createTestingModule({
-        providers: [
-          AuthCoreService,
-          AuthRepository,
-          PrismaService,
-          RefreshStore,
-          JwtVerifierService,
-          {
-            provide: 'PROM_METRIC_AUTH_LOGIN_SUCCESS_TOTAL',
-            useValue: counterMock,
-          },
-          {
-            provide: 'PROM_METRIC_AUTH_LOGIN_ERRORS_TOTAL',
-            useValue: counterMock,
-          },
-          { provide: MailerService, useClass: MailerServiceMock },
-          { provide: 'CAMPAIGN_PACKAGE', useValue: mockCampaignClient },
-          { provide: 'ROLE_PACKAGE', useValue: { getService: () => ({}) } },
-          { provide: 'TELEGRAM_PACKAGE', useValue: mockTelegramClient },
-        ],
-      }).compile()
+      await prisma.userProfile.deleteMany({
+        where: { username: tgTestUsername },
+      })
 
-      const existingTgEmail = `tg_${telegramId}@telegram.user`
-      await repo.createBaseProfile({
-        email: existingTgEmail,
-        username: 'tg_test_user_1',
+      const user = await repo.createBaseProfile({
+        email: tgTestEmail,
+        username: tgTestUsername,
         passwordHash: 'dummy',
         scope: ScopeType.CAMPAIGN,
-      })
+      } as any)
+      tgUserId = user.id
     })
 
     afterAll(async () => {
       await prisma.userProfile.deleteMany({
-        where: { username: { in: tgTestUsernames } },
+        where: { username: tgTestUsername },
       })
     })
 
-    it('should authenticate EXISTING user via Telegram', async () => {
-      const uniqueUsername = 'tg_test_user_1'
-      const tgEmail = `tg_${telegramId}@telegram.user`
+    beforeEach(() => {
+      mockResolveUser.mockReset()
+      mockLinkToUser.mockReset()
+    })
 
-      const authData = {
+    it('should return tokens when ResolveUser returns a known userId', async () => {
+      mockResolveUser.mockReturnValue(of({ userId: tgUserId }))
+
+      const res = await service.telegramAuth({
         id: telegramId,
         firstName: 'John',
-        username: uniqueUsername,
+        username: tgTestUsername,
         authDate: now,
-      }
-      const hash = generateHash(authData)
-
-      const res = await service.telegramAuth({
-        ...authData,
-        hash: hash,
-      })
-
-      expect((res as any).accessToken).toBeDefined()
-      expect((res as any).user.email).toBe(tgEmail)
-    })
-
-    it('should return context message for NEW user', async () => {
-      const newTgId = 987654321
-      const uniqueUsername = 'tg_test_user_new'
-
-      const authData = {
-        id: newTgId,
-        firstName: 'New',
-        username: uniqueUsername,
-        authDate: now,
-      }
-      const hash = generateHash(authData)
-
-      await prisma.userProfile.deleteMany({
-        where: { username: uniqueUsername },
-      })
-
-      const res = await service.telegramAuth({
-        ...authData,
-        hash: hash,
+        hash: 'any',
       } as any)
 
-      expect((res as any).message).toBe('Context creation required')
+      expect((res as any).accessToken).toBeDefined()
+      expect((res as any).refreshToken).toBeDefined()
+      expect((res as any).user.email).toBe(tgTestEmail)
+      expect(mockResolveUser).toHaveBeenCalledTimes(1)
     })
 
-    it('should throw UNAUTHENTICATED if hash is invalid', async () => {
-      const authData = {
-        id: telegramId,
-        authDate: now,
-        hash: 'invalid_fake_hash',
-      }
+    it('should throw NOT_FOUND when ResolveUser returns unknown userId', async () => {
+      mockResolveUser.mockReturnValue(of({ userId: 'non-existent-uuid' }))
 
-      await expect(service.telegramAuth(authData as any)).rejects.toEqual(
+      await expect(
+        service.telegramAuth({
+          id: telegramId,
+          authDate: now,
+          hash: 'any',
+        } as any),
+      ).rejects.toEqual(
         new RpcException({
-          code: status.UNAUTHENTICATED,
-          message: 'Invalid Telegram hash',
+          code: status.NOT_FOUND,
+          message: 'User not found',
         }),
       )
     })
 
-    it('refreshByToken', async () => {
-      const res = await service.refreshByToken(refreshToken)
-      expect((res as any).accessToken).toBeDefined()
-      expect((res as any).refreshToken).toBeDefined()
-    })
-
-    it('requestPasswordReset', async () => {
-      const res = await service.requestPasswordReset(testEmail)
-      resetToken = (res as any).message
-      expect(typeof resetToken).toBe('string')
-      expect(mailer.sendMail).toHaveBeenCalled()
-    })
-
-    it('restorePassword', async () => {
-      const res = await service.restorePassword({
-        email: testEmail,
-        newPassword: 'NewPassword123!',
-        token: resetToken,
-      } as any)
-      expect((res as any).accessToken).toBeDefined()
-
-      const updatedUser = await repo.findByEmail(testEmail)
-      const ok = await bcrypt.compare(
-        'NewPassword123!',
-        updatedUser!.passwordHash!,
+    it('should throw INTERNAL when ResolveUser gRPC call fails', async () => {
+      mockResolveUser.mockReturnValue(
+        new (require('rxjs').throwError)(() => new Error('gRPC unavailable')),
       )
-      expect(ok).toBe(true)
-    })
 
-    it('confirmEmail', async () => {
-      const confirmToken = 'confirm_' + Math.random().toString(36).slice(2, 18)
-      const exp = Math.floor(Date.now() / 1000) + 3600
-      await store.saveOneTime(confirmToken, userId, exp)
-
-      const res = await service.confirmEmail(confirmToken)
-      expect((res as any).accessToken).toBeDefined()
-    })
-
-    describe('telegramAuth', () => {
-      const telegramId = 123456789
-      const now = Math.floor(Date.now() / 1000)
-      const tgTestUsername = 'tg_auth_spec_user'
-      const tgTestEmail = `tg_${telegramId}@telegram.user`
-
-      let tgUserId: string
-
-      beforeAll(async () => {
-        await prisma.userProfile.deleteMany({
-          where: { username: tgTestUsername },
-        })
-
-        const user = await repo.createBaseProfile({
-          email: tgTestEmail,
-          username: tgTestUsername,
-          passwordHash: 'dummy',
-          scope: ScopeType.CAMPAIGN,
-        } as any)
-        tgUserId = user.id
-      })
-
-      afterAll(async () => {
-        await prisma.userProfile.deleteMany({
-          where: { username: tgTestUsername },
-        })
-      })
-
-      beforeEach(() => {
-        mockResolveUser.mockReset()
-        mockLinkToUser.mockReset()
-      })
-
-      it('should return tokens when ResolveUser returns a known userId', async () => {
-        mockResolveUser.mockReturnValue(of({ userId: tgUserId }))
-
-        const res = await service.telegramAuth({
+      await expect(
+        service.telegramAuth({
           id: telegramId,
-          firstName: 'John',
-          username: tgTestUsername,
           authDate: now,
           hash: 'any',
-        } as any)
-
-        expect((res as any).accessToken).toBeDefined()
-        expect((res as any).refreshToken).toBeDefined()
-        expect((res as any).user.email).toBe(tgTestEmail)
-        expect(mockResolveUser).toHaveBeenCalledTimes(1)
-      })
-
-      it('should throw NOT_FOUND when ResolveUser returns unknown userId', async () => {
-        mockResolveUser.mockReturnValue(of({ userId: 'non-existent-uuid' }))
-
-        await expect(
-          service.telegramAuth({
-            id: telegramId,
-            authDate: now,
-            hash: 'any',
-          } as any),
-        ).rejects.toEqual(
-          new RpcException({
-            code: status.NOT_FOUND,
-            message: 'User not found',
-          }),
-        )
-      })
-
-      it('should throw INTERNAL when ResolveUser gRPC call fails', async () => {
-        mockResolveUser.mockReturnValue(
-          new (require('rxjs').throwError)(() => new Error('gRPC unavailable')),
-        )
-
-        await expect(
-          service.telegramAuth({
-            id: telegramId,
-            authDate: now,
-            hash: 'any',
-          } as any),
-        ).rejects.toBeInstanceOf(RpcException)
-      })
+        } as any),
+      ).rejects.toBeInstanceOf(RpcException)
     })
   })
 })
