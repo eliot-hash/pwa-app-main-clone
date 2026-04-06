@@ -13,7 +13,7 @@ import {
 import { Request } from 'express';
 import { Observable, interval } from 'rxjs';
 import { concatMap, take, takeWhile } from 'rxjs/operators';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
 
 import { TelegramGrpcClient } from './telegram.grpc.client';
 import { AuthGrpcClient, LinkTelegramByBotDto } from '../auth/auth.grpc.client';
@@ -29,6 +29,7 @@ export class TelegramHttpController {
 
     @Post('auth/telegram/init')
     @HttpCode(200)
+    @ApiOperation({ summary: 'Init Telegram bot auth session', description: 'Returns token + bot deep link URL. Poll /auth/telegram/status?token= via SSE.' })
     async initAuth() {
         const token = crypto.randomUUID();
         const { botUrl } = await this.telegramClient.initSession(token, 'auth');
@@ -38,6 +39,7 @@ export class TelegramHttpController {
     @Post('auth/telegram/init-link')
     @HttpCode(200)
     @UseGuards(JwtAuthGuard)
+    @ApiOperation({ summary: 'Init Telegram link session (authenticated)', description: 'Links Telegram account to existing user. Requires JWT.' })
     async initLink(@Req() req: Request) {
         const userId: string = (req as any).user?.sub ?? (req as any).user?.id ?? '';
         const token = crypto.randomUUID();
@@ -46,6 +48,8 @@ export class TelegramHttpController {
     }
 
     @Sse('auth/telegram/status')
+    @ApiOperation({ summary: 'SSE stream for Telegram auth status', description: 'Events: pending | started | confirmed (with tokens) | expired | error' })
+    @ApiQuery({ name: 'token', description: 'Session token from /auth/telegram/init' })
     status(@Query('token') token: string): Observable<MessageEvent> {
         return interval(1500).pipe(
             concatMap(async () => {
@@ -95,6 +99,7 @@ export class TelegramHttpController {
 
     @Post('telegram/webhook')
     @HttpCode(200)
+    @ApiOperation({ summary: 'Telegram Bot webhook receiver', description: 'Called by Telegram servers. Register via setWebhook API.' })
     async webhook(@Body() body: any) {
         await this.telegramClient.handleWebhook(JSON.stringify(body));
         return { ok: true };

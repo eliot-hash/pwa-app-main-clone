@@ -106,6 +106,7 @@ describe('AuthCoreService', () => {
         { provide: MailerService, useClass: MailerServiceMock },
         { provide: 'CAMPAIGN_PACKAGE', useValue: mockCampaignClient },
         { provide: 'ROLE_PACKAGE', useValue: { getService: () => ({}) } },
+        { provide: 'TELEGRAM_PACKAGE', useValue: mockTelegramClient },
       ],
     }).compile()
 
