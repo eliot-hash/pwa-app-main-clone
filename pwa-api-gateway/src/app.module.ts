@@ -1,18 +1,19 @@
 import { MiddlewareConsumer, Module, NestModule } from "@nestjs/common";
 import { ClientsModule } from "@nestjs/microservices";
 import {
-  appsManager,
-  authClient,
-  orgClient,
-  eventHandlerClient,
-  pixelTokenManager,
-  domainManager,
-  cloakClient,
-} from "./common/grpc.factory";
-import { CloakHttpController } from "./cloak/cloak.http.controller";
-import { CloakGrpcClient } from "./cloak/cloak.grpc.client";
-import { AuthHttpController } from "./auth/auth.http.controller";
-import { AuthGrpcClient } from "./auth/auth.grpc.client";
+    appsManager,
+    authClient,
+    orgClient,
+    eventHandlerClient,
+    pixelTokenManager,
+    domainManager,
+    cloakClient,
+    telegramClient,
+} from './common/grpc.factory';
+import { CloakHttpController } from './cloak/cloak.http.controller';
+import { CloakGrpcClient } from './cloak/cloak.grpc.client';
+import { AuthHttpController } from './auth/auth.http.controller';
+import { AuthGrpcClient } from './auth/auth.grpc.client';
 import { ClientIpMiddleware } from "./common/middlewares/client-ip.middleware";
 import { EventHandlerHttpController } from "./event-handler/event-handler.http.controller";
 import { EventHandlerGrpcClient } from "./event-handler/event-handler.grpc.client";
@@ -32,46 +33,41 @@ import { TeamGrpcClient } from "./org/team/team.grpc.client";
 import { SharingGrpcClient } from "./org/sharing/sharing.grpc.client";
 import { DomainHttpController } from "./domain-manager/domain-manager.http.controller";
 import { DomainGrpcClient } from "./domain-manager/domain-manager.grpc.client";
-import { CloakModule } from "./cloak/cloak.module";
+import { TelegramHttpController } from "./telegram/telegram.http.controller";
+import { TelegramGrpcClient } from "./telegram/telegram.grpc.client";
 
 @Module({
-  imports: [
-    ClientsModule.register([
-      authClient,
-      eventHandlerClient,
-      appsManager,
-      pixelTokenManager,
-      orgClient,
-      domainManager,
-      cloakClient,
-    ]),
-  ],
-  controllers: [
-    AuthHttpController,
-    EventHandlerHttpController,
-    PwaManagerHttpController,
-    PixelTokenHttpController,
-    MemberHttpController,
-    CampaignHttpController,
-    RoleHttpController,
-    TeamHttpController,
-    SharingHttpController,
-    DomainHttpController,
-    CloakHttpController,
-  ],
-  providers: [
-    AuthGrpcClient,
-    EventHandlerGrpcClient,
-    PwaManagerGrpcClient,
-    PixelTokenGrpcClient,
-    CampaignGrpcClient,
-    MemberGrpcClient,
-    RoleGrpcClient,
-    TeamGrpcClient,
-    DomainGrpcClient,
-    SharingGrpcClient,
-    CloakGrpcClient,
-  ],
+    imports: [
+        ClientsModule.register([authClient, eventHandlerClient, appsManager, pixelTokenManager, orgClient, domainManager, cloakClient, telegramClient]),
+    ],
+    controllers: [
+        AuthHttpController,
+        EventHandlerHttpController,
+        PwaManagerHttpController,
+        PixelTokenHttpController,
+        MemberHttpController,
+        CampaignHttpController,
+        RoleHttpController,
+        TeamHttpController,
+        SharingHttpController,
+        DomainHttpController,
+        CloakHttpController,
+        TelegramHttpController,
+    ],
+    providers: [
+        AuthGrpcClient,
+        EventHandlerGrpcClient,
+        PwaManagerGrpcClient,
+        PixelTokenGrpcClient,
+        CampaignGrpcClient,
+        MemberGrpcClient,
+        RoleGrpcClient,
+        TeamGrpcClient,
+        DomainGrpcClient,
+        SharingGrpcClient,
+        CloakGrpcClient,
+        TelegramGrpcClient,
+    ],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {

@@ -1,0 +1,102 @@
+import * as crypto from 'crypto';
+import {
+    Body,
+    Controller,
+    HttpCode,
+    MessageEvent,
+    Post,
+    Query,
+    Req,
+    Sse,
+    UseGuards,
+} from '@nestjs/common';
+import { Request } from 'express';
+import { Observable, interval } from 'rxjs';
+import { concatMap, take, takeWhile } from 'rxjs/operators';
+import { ApiTags } from '@nestjs/swagger';
+
+import { TelegramGrpcClient } from './telegram.grpc.client';
+import { AuthGrpcClient, LinkTelegramByBotDto } from '../auth/auth.grpc.client';
+import { JwtAuthGuard } from '../common/jwt-auth.guard';
+
+@Controller()
+@ApiTags('Telegram')
+export class TelegramHttpController {
+    constructor(
+        private readonly telegramClient: TelegramGrpcClient,
+        private readonly authClient: AuthGrpcClient,
+    ) {}
+
+    @Post('auth/telegram/init')
+    @HttpCode(200)
+    async initAuth() {
+        const token = crypto.randomUUID();
+        const { botUrl } = await this.telegramClient.initSession(token, 'auth');
+        return { token, botUrl };
+    }
+
+    @Post('auth/telegram/init-link')
+    @HttpCode(200)
+    @UseGuards(JwtAuthGuard)
+    async initLink(@Req() req: Request) {
+        const userId: string = (req as any).user?.sub ?? (req as any).user?.id ?? '';
+        const token = crypto.randomUUID();
+        const { botUrl } = await this.telegramClient.initSession(token, 'link', userId);
+        return { token, botUrl };
+    }
+
+    @Sse('auth/telegram/status')
+    status(@Query('token') token: string): Observable<MessageEvent> {
+        return interval(1500).pipe(
+            concatMap(async () => {
+                try {
+                    const session = await this.telegramClient.getSessionStatus(token);
+
+                    if (session.status === 'confirmed') {
+                        const tgDto: Omit<LinkTelegramByBotDto, 'userId'> = {
+                            id: session.tgId,
+                            firstName: session.firstName,
+                            lastName: session.lastName,
+                            username: session.username,
+                            photoUrl: session.photoUrl,
+                            authDate: session.authDate,
+                            hash: session.hash,
+                        };
+
+                        let result: any;
+                        if (session.mode === 'link' && session.userId) {
+                            result = await this.authClient.linkTelegramByBot({
+                                userId: session.userId,
+                                ...tgDto,
+                            });
+                        } else {
+                            result = await this.authClient.telegramAuth(tgDto);
+                        }
+
+                        return { data: { type: 'confirmed', ...result } } as MessageEvent;
+                    }
+
+                    return { data: { type: session.status ?? 'pending' } } as MessageEvent;
+                } catch (err: any) {
+                    const message = err?.details ?? err?.message ?? 'Unknown error';
+                    return { data: { type: 'error', message } } as MessageEvent;
+                }
+            }),
+            takeWhile(
+                (event: any) =>
+                    event.data.type !== 'confirmed' &&
+                    event.data.type !== 'expired' &&
+                    event.data.type !== 'error',
+                true,
+            ),
+            take(200), // max 5 min (200 × 1.5 s)
+        );
+    }
+
+    @Post('telegram/webhook')
+    @HttpCode(200)
+    async webhook(@Body() body: any) {
+        await this.telegramClient.handleWebhook(JSON.stringify(body));
+        return { ok: true };
+    }
+}

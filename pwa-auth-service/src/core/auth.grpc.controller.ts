@@ -1,7 +1,8 @@
-import { Controller, UseInterceptors } from "@nestjs/common";
-import { GrpcMethod } from "@nestjs/microservices";
-import { AuthCoreService } from "./auth.core.service";
-import { Metadata } from "@grpc/grpc-js";
+import { Controller, UseInterceptors } from '@nestjs/common';
+import { GrpcMethod, RpcException } from '@nestjs/microservices';
+import { AuthCoreService } from './auth.core.service';
+import { Metadata } from '@grpc/grpc-js';
+import { status } from '@grpc/grpc-js';
 import {
   SignUpDto,
   SignInDto,
@@ -86,9 +87,26 @@ export class AuthGrpcController {
     return this.auth.telegramAuth(dto);
   }
 
-  @GrpcMethod("AuthService", "Me")
-  async me(_empty: {}, md: Metadata, @GrpcUser() user: UserPayload | null) {
-    return user;
+  @AllowAnonymous()
+  @GrpcMethod('AuthService', 'LinkTelegramByBot')
+  async linkTelegramByBot(data: any) {
+    const { userId, ...dto } = data;
+    if (!userId) throw new RpcException({ code: status.INVALID_ARGUMENT, message: 'userId required' });
+    return this.auth.linkTelegram(dto as TelegramAuthDto, userId);
+  }
+
+  @GrpcMethod('AuthService', 'LinkEmail')
+  async linkEmail(data: any) {
+    const user = (data.user as UserPayload) ?? null;
+    if (!user?.id) throw new RpcException({ code: status.UNAUTHENTICATED, message: 'Unauthorized' });
+    return this.auth.linkEmail(data.email, user.id);
+  }
+
+  @GrpcMethod('AuthService', 'Me')
+  async me(data: any) {
+    const user = (data.user as UserPayload) ?? null;
+    if (!user?.id) throw new RpcException({ code: status.UNAUTHENTICATED, message: 'Unauthorized' });
+    return this.auth.getMe(user.id);
   }
 
   @GrpcMethod("AuthService", "UpdateCreds")
