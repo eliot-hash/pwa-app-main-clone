@@ -1,7 +1,7 @@
-import {
   Injectable,
   NotFoundException,
   ConflictException,
+  Logger,
 } from "@nestjs/common";
 import { DomainManagerRepository } from "./domain-manager.repository";
 import {
@@ -19,6 +19,8 @@ import { CloudflareService } from "./cloudflare.service";
 
 @Injectable()
 export class DomainManagerService {
+  private readonly logger = new Logger(DomainManagerService.name);
+
   constructor(
     private readonly repository: DomainManagerRepository,
     private readonly namecheapService: NamecheapService,
@@ -65,7 +67,7 @@ export class DomainManagerService {
         await this.cloudflareService.updateSslMode(zone.id, 'flexible');
       } catch (error) {
         // Log warning but don't fail the whole process
-        console.warn(`Failed to set SSL mode to flexible for ${dto.hostname}: ${error.message}`);
+        this.logger.warn(`Failed to set SSL mode to flexible for ${dto.hostname}: ${error instanceof Error ? error.message : String(error)}`);
       }
 
       await this.cloudflareService.createDnsRecord(zone.id, {
