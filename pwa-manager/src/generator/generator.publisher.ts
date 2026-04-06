@@ -6,14 +6,15 @@ import {
   BUILD_PWA_CHANNEL,
   CREATE_APP_EVENT,
   DELETE_APP_EVENT,
+  PWA_EVENTS_PREFIX,
 } from "../../../pwa-shared/src/types/bullmq/queues";
 import { DeleteAppPayload } from "../../../pwa-shared/src/types/bullmq/payload/create-app.payload";
 
 @Injectable()
 export class GeneratorPublisher implements OnModuleInit {
   private readonly logger = new Logger(GeneratorPublisher.name);
-  private readonly NEW_JOB_CHANNEL = `${BUILD_PWA_CHANNEL}:${CREATE_APP_EVENT}`;
-  private readonly DELETE_CHANNEL = `${BUILD_PWA_CHANNEL}:${DELETE_APP_EVENT}`;
+  private readonly NEW_JOB_CHANNEL = `${PWA_EVENTS_PREFIX}${BUILD_PWA_CHANNEL}:${CREATE_APP_EVENT}`;
+  private readonly DELETE_CHANNEL = `${PWA_EVENTS_PREFIX}${BUILD_PWA_CHANNEL}:${DELETE_APP_EVENT}`;
   private readonly PENDING_BUILDS_KEY = "pending:builds";
   private readonly LOCK_KEY_PREFIX = "lock:build:";
   private readonly LOCK_TTL = 360;

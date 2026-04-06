@@ -371,7 +371,7 @@ export class PwaManagerRepository {
 
       await tx.domain.updateMany({
         where: { pwaAppId: id },
-        data: { pwaAppId: null, ownerId: null },
+        data: { pwaAppId: null, ownerId: null, status: "active" as any },
       });
 
       await tx.pwaSession.updateMany({
