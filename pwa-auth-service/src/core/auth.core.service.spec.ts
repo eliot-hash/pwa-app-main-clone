@@ -230,6 +230,7 @@ describe('AuthCoreService', () => {
     expect((res as any).refreshToken).toBeDefined()
     expect((res as any).user.email).toBe(signUpEmail)
     expect((res as any).user.scope).toBe(ScopeType.CAMPAIGN)
+    expect((res as any).user.hasPassword).toBe(true)
 
     expect((res as any).user.access.finAccess).toBe('Manage')
     const dbUser = await repo.findByEmail(signUpEmail)
@@ -244,6 +245,7 @@ describe('AuthCoreService', () => {
 
     expect(payload.id).toBe(userId)
     expect(payload.email).toBe(testEmail)
+    expect(payload.hasPassword).toBe(true)
     expect(payload.access.finAccess).toBe('Manage')
 
     const tokens = await service.issueTokens(payload)
@@ -355,7 +357,30 @@ describe('AuthCoreService', () => {
       expect((res as any).accessToken).toBeDefined()
       expect((res as any).refreshToken).toBeDefined()
       expect((res as any).user.email).toBe(tgTestEmail)
+      expect((res as any).user.hasPassword).toBe(true)
       expect(mockResolveUser).toHaveBeenCalledTimes(1)
+    })
+
+    it('should return hasPassword=false for Telegram-only user (no passwordHash)', async () => {
+      const tgOnlyUser = await repo.createBaseProfile({
+        email: null,
+        username: `tg_only_${telegramId}`,
+        passwordHash: null,
+        scope: ScopeType.CAMPAIGN,
+      } as any)
+
+      mockResolveUser.mockReturnValue(of({ userId: tgOnlyUser.id }))
+
+      const res = await service.telegramAuth({
+        id: telegramId,
+        firstName: 'TgOnly',
+        authDate: now,
+        hash: 'any',
+      } as any)
+
+      expect((res as any).user.hasPassword).toBe(false)
+
+      await prisma.userProfile.delete({ where: { id: tgOnlyUser.id } })
     })
 
     it('should throw NOT_FOUND when ResolveUser returns unknown userId', async () => {

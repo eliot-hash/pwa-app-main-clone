@@ -23,6 +23,12 @@ export class TelegramAuthController {
   }
 
   @AllowAnonymous()
+  @GrpcMethod('TelegramService', 'UnlinkTelegram')
+  async unlinkTelegram(dto: { userId: string }) {
+    return this.service.unlinkTelegram(dto);
+  }
+
+  @AllowAnonymous()
   @GrpcMethod('TelegramService', 'InitSession')
   async initSession(dto: { token: string; mode: SessionMode; userId: string }) {
     return this.service.initSession(dto);

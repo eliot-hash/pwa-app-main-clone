@@ -24,13 +24,14 @@ service AuthService {
 }
 
 message User {
-  string id         = 1;
-  string email      = 2;
-  string username   = 3;
-  string scope      = 4;
-  string context_id = 5;
+  string id           = 1;
+  string email        = 2;
+  string username     = 3;
+  string scope        = 4;
+  string context_id   = 5;
   shared.GlobalRules access = 6;
-  string tg_id = 7;
+  string tg_id        = 7;
+  bool   has_password = 8;
 }
 
 message ValidateTokenRequest {

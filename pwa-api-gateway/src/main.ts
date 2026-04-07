@@ -47,8 +47,10 @@ async function bootstrap() {
   );
   app.useGlobalInterceptors(new GrpcErrorInterceptor());
   app.enableCors({
-    origin: "*",
-    credentials: true,
+    origin: process.env.ORIGINS?.split(',') ?? '*',
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    credentials: false,
   });
   app.enableShutdownHooks();
 

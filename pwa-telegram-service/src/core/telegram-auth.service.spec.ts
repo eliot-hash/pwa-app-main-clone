@@ -287,6 +287,90 @@ describe('TelegramAuthService', () => {
     });
   });
 
+  // ─── unlinkTelegram ──────────────────────────────────────────────────────────
+
+  describe('unlinkTelegram', () => {
+    const UNLINK_TG_ID = 777000333;
+    let emailUserId: string;
+    let tgOnlyUserId: string;
+
+    beforeAll(async () => {
+      await prisma.userProfile.deleteMany({
+        where: { username: { in: ['tg_spec_unlink_email', 'tg_spec_unlink_tgonly'] } },
+      });
+
+      const emailUser = await prisma.userProfile.create({
+        data: {
+          username: 'tg_spec_unlink_email',
+          email: 'tg_unlink@test.local',
+          passwordHash: 'dummy_hash',
+          tgId: BigInt(UNLINK_TG_ID),
+          scope: ScopeType.CAMPAIGN,
+          status: 'active',
+        },
+      });
+      emailUserId = emailUser.id;
+
+      const tgUser = await prisma.userProfile.create({
+        data: {
+          username: 'tg_spec_unlink_tgonly',
+          email: null,
+          passwordHash: null,
+          tgId: BigInt(UNLINK_TG_ID + 1),
+          scope: ScopeType.CAMPAIGN,
+          status: 'active',
+        },
+      });
+      tgOnlyUserId = tgUser.id;
+    });
+
+    afterAll(async () => {
+      await prisma.userProfile.deleteMany({
+        where: { username: { in: ['tg_spec_unlink_email', 'tg_spec_unlink_tgonly'] } },
+      });
+    });
+
+    it('successfully unlinks tgId from user with email/password', async () => {
+      const result = await service.unlinkTelegram({ userId: emailUserId });
+
+      expect(result.success).toBe(true);
+      expect(result.message).toContain('unlinked');
+
+      const updated = await prisma.userProfile.findUnique({ where: { id: emailUserId } });
+      expect(updated!.tgId).toBeNull();
+    });
+
+    it('returns success when tgId is already null (idempotent)', async () => {
+      // emailUser already has tgId=null from previous test
+      const result = await service.unlinkTelegram({ userId: emailUserId });
+      expect(result.success).toBe(true);
+    });
+
+    it('throws FAILED_PRECONDITION for Telegram-only user (no passwordHash)', async () => {
+      await expect(
+        service.unlinkTelegram({ userId: tgOnlyUserId }),
+      ).rejects.toEqual(
+        expect.objectContaining({
+          error: expect.objectContaining({ code: status.FAILED_PRECONDITION }),
+        }),
+      );
+
+      // tgId should remain intact
+      const unchanged = await prisma.userProfile.findUnique({ where: { id: tgOnlyUserId } });
+      expect(unchanged!.tgId).toBe(BigInt(UNLINK_TG_ID + 1));
+    });
+
+    it('throws NOT_FOUND for non-existent userId', async () => {
+      await expect(
+        service.unlinkTelegram({ userId: '00000000-0000-0000-0000-000000000000' }),
+      ).rejects.toEqual(
+        expect.objectContaining({
+          error: expect.objectContaining({ code: status.NOT_FOUND }),
+        }),
+      );
+    });
+  });
+
   // ─── initSession ─────────────────────────────────────────────────────────────
 
   describe('initSession', () => {
