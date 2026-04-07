@@ -2,6 +2,7 @@ import * as crypto from 'crypto';
 import {
     Body,
     Controller,
+    Delete,
     HttpCode,
     MessageEvent,
     Post,
@@ -95,6 +96,15 @@ export class TelegramHttpController {
             ),
             take(200), // max 5 min (200 × 1.5 s)
         );
+    }
+
+    @Delete('auth/telegram/link')
+    @HttpCode(200)
+    @UseGuards(JwtAuthGuard)
+    @ApiOperation({ summary: 'Unlink Telegram from account', description: 'Only allowed for users who have email/password login. Removes tgId from the account.' })
+    async unlinkTelegram(@Req() req: Request) {
+        const userId: string = (req as any).user?.sub ?? (req as any).user?.id ?? '';
+        return this.telegramClient.unlinkTelegram(userId);
     }
 
     @Post('telegram/webhook')

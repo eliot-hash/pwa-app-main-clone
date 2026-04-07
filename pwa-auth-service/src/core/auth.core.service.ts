@@ -658,6 +658,7 @@ export class AuthCoreService implements OnModuleInit {
         contextUser?.contextId ||
         undefined,
       tgId: profile.tgId ? String(profile.tgId) : null,
+      hasPassword: !!profile.passwordHash,
       access: {
         statAccess: effectiveRules?.statAccess || 'None',
         finAccess: effectiveRules?.finAccess || 'None',

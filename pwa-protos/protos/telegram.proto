@@ -9,6 +9,8 @@ service TelegramService {
   rpc ResolveUser       (TelegramAuthRequest)      returns (ResolveUserResponse);
   // Link tgId to an existing user account (email user adds Telegram)
   rpc LinkToUser        (LinkToUserRequest)         returns (LinkResponse);
+  // Unlink tgId from a user account. Only allowed when user has email/password login.
+  rpc UnlinkTelegram    (UnlinkTelegramRequest)     returns (LinkResponse);
   // Init a bot-based auth/link session. Returns the deep link to open the bot.
   rpc InitSession       (InitSessionRequest)        returns (InitSessionResponse);
   // Poll session status. Returns tg user data when confirmed.
@@ -46,6 +48,10 @@ message LinkToUserRequest {
 message LinkResponse {
   bool   success = 1;
   string message = 2;
+}
+
+message UnlinkTelegramRequest {
+  string user_id = 1;
 }
 
 message InitSessionRequest {

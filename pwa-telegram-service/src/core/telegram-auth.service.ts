@@ -80,6 +80,29 @@ export class TelegramAuthService {
     return { userId: user.id };
   }
 
+  async unlinkTelegram(dto: { userId: string }): Promise<{ success: boolean; message: string }> {
+    const user = await this.repo.findById(dto.userId);
+
+    if (!user) {
+      throw new RpcException({ code: status.NOT_FOUND, message: 'User not found' });
+    }
+
+    if (!user.passwordHash) {
+      throw new RpcException({
+        code: status.FAILED_PRECONDITION,
+        message: 'Cannot unlink Telegram: account has no email/password login',
+      });
+    }
+
+    if (!user.tgId) {
+      return { success: true, message: 'Telegram is not linked to this account' };
+    }
+
+    await this.repo.unlinkTgIdFromUser(dto.userId);
+
+    return { success: true, message: 'Telegram unlinked successfully' };
+  }
+
   async linkToUser(dto: LinkToUserDto): Promise<{ success: boolean; message: string }> {
     this.verifyHash({
       id: dto.tgId,

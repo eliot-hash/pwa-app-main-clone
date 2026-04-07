@@ -28,10 +28,21 @@ export class TelegramRepository {
     });
   }
 
+  async findById(userId: string) {
+    return this.prisma.userProfile.findUnique({ where: { id: userId } });
+  }
+
   async linkTgIdToUser(userId: string, tgId: bigint) {
     return this.prisma.userProfile.update({
       where: { id: userId },
       data: { tgId },
+    });
+  }
+
+  async unlinkTgIdFromUser(userId: string) {
+    return this.prisma.userProfile.update({
+      where: { id: userId },
+      data: { tgId: null },
     });
   }
 }

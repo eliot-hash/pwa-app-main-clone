@@ -8,6 +8,7 @@ export type UserPayload = {
     scope: ScopeType;
     contextId?: string;
     tgId?: string | null;
+    hasPassword?: boolean;
     access: {
         statAccess: AccessLevel;
         finAccess: AccessLevel;
