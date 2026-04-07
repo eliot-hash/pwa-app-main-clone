@@ -12,8 +12,10 @@ import { APP_INTERCEPTOR, Reflector } from "@nestjs/core";
 import { ScheduleModule } from "@nestjs/schedule";
 import { GrpcAuthInterceptor } from "../../../pwa-shared/src";
 import { DomainActivationWorker } from "./domain-activation.worker";
+import { DomainSagaConsumer } from "./domain-saga.consumer";
 
 const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
+
 @Module({
   imports: [
     PrismaModule,
@@ -37,9 +39,22 @@ const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
           },
         },
       },
+      {
+        name: 'SAGA_KAFKA_CLIENT',
+        transport: Transport.KAFKA,
+        options: {
+          client: {
+            clientId: 'domain-manager',
+            brokers: [process.env.KAFKA_BROKERS || 'kafka:9092'],
+          },
+          consumer: {
+            groupId: 'domain-manager-saga-group',
+          },
+        },
+      },
     ]),
   ],
-  controllers: [DomainManagerGrpcController],
+  controllers: [DomainManagerGrpcController, DomainSagaConsumer],
   providers: [
     { provide: APP_INTERCEPTOR, useClass: GrpcAuthInterceptor },
     Reflector,

@@ -6,8 +6,7 @@ import {
   PaginationQueryDto,
   PwaAppFiltersQueryDto,
 } from "../../../pwa-shared/src";
-import { GeneratorPublisher } from "../generator/generator.publisher";
-import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
+import { PwaSagaOrchestrator } from './pwa-saga.orchestrator';import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 
 @Injectable()
 export class PwaManagerCoreService {
@@ -15,7 +14,7 @@ export class PwaManagerCoreService {
 
   constructor(
     private readonly repo: PwaManagerRepository,
-    private readonly builderPub: GeneratorPublisher,
+    private readonly sagaOrchestrator: PwaSagaOrchestrator,
   ) {}
 
   async createApp(data: CreateAppDto, user: UserPayload) {
@@ -25,55 +24,18 @@ export class PwaManagerCoreService {
       {
         ...data,
         ownerId: user.id,
-        status: "building" as any,
+        status: "draft" as any,
       },
       user.scope,
     );
 
-    const hostname = pwaApp.domains?.[0]?.hostname;
-    const builderPayload = {
-      appId: pwaApp.id,
-      domainId: data.domainId,
-      domain: hostname || "unknown",
-      config: {
-        name: data.name,
-        description: data.description,
-        lang: data.lang,
-        tags: data.tags,
-        terms: data.terms,
-        comments: data.comments,
-        events: data.events,
-        destinationUrl: data.destinationUrl,
-        productUrl: data.productUrl,
-        author: data.author,
-        rating: data.rating,
-
-        adsText: data.adsText,
-        category: data.category,
-        categorySubtitle: data.categorySubtitle,
-        reviewsCount: data.reviewsCount,
-        reviewsCountLabel: data.reviewsCountLabel,
-        appSize: data.appSize,
-        appSizeLabel: data.appSizeLabel,
-        installCount: data.installCount,
-        installCountLabel: data.installCountLabel,
-        ageLimit: data.ageLimit,
-        ageLimitLabel: data.ageLimitLabel,
-        iconUrl: (pwaApp as any).iconUrl || "",
-        galleryUrls: (pwaApp as any).galleryUrls || [],
-        geos: data.geos || [],
-        cloak: pwaApp.selectedCloak
-          ? this.mapCloakToConfig(pwaApp.selectedCloak)
-          : null,
-      },
-    };
-
-    const builderPayloadStr = JSON.stringify(builderPayload, null, 2);
-    this.logger.log(
-      `Dispatching to Builder plugin. Payload:\n${builderPayloadStr}`,
-    );
-
-    await this.builderPub.createApp(builderPayload);
+    this.logger.log(`Starting Saga for PWA: ${pwaApp.id}`);
+    
+    await this.sagaOrchestrator.startPwaCreationSaga(pwaApp.id, {
+        hostname: pwaApp.domains?.[0]?.hostname || (data as any).domainName,
+        ownerId: user.id,
+        pwaAppId: pwaApp.id,
+    });
     return this.mapToResponse(pwaApp);
   }
 
@@ -105,15 +67,8 @@ export class PwaManagerCoreService {
     });
     const hostname = updated.domains?.[0]?.hostname;
     if (hostname) {
-      const builderPayload = {
-        appId: updated.id,
-        domainId: updated.domainId,
-        domain: hostname,
-        config: this.mapToConfig(updated),
-      };
-
-      this.logger.log(`Triggering rebuild for app ${id} on domain ${hostname}`);
-      await this.builderPub.rebuildApp(builderPayload);
+      this.logger.log(`Triggering rebuild for app ${id} on domain ${hostname} via Saga`);
+      await this.sagaOrchestrator.startPwaRebuildSaga(updated.id, hostname, this.mapToConfig(updated));
     }
     return this.mapToResponse(updated);
   }
@@ -128,13 +83,10 @@ export class PwaManagerCoreService {
     await this.repo.delete(id);
 
     if (hostname) {
-      this.logger.log(
-        `Publishing delete event for app ${id} on domain ${hostname}`,
-      );
-      await this.builderPub.deleteApp({
-        appId: id,
-        domain: hostname,
-        domainId: domainId,
+      this.logger.log(`Publishing delete event for app ${id} on domain ${hostname} via Saga`);
+      await this.sagaOrchestrator.startPwaDeletionSaga(id, {
+          domain: hostname,
+          domainId: domainId,
       });
     }
 

@@ -768,6 +768,8 @@ enum Status {
   active
   inactive
   staging
+  pending
+  error
 }
 
 enum ScopeType {
