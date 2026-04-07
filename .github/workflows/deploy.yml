@@ -127,13 +127,7 @@ jobs:
           REMOTE_BASE_DIR: ${{ secrets.REMOTE_BASE_DIR }}
           DNS: ${{ secrets.DNS }}
 
-          NAMECHEAP_API_USER: ${{ secrets.NAMECHEAP_API_USER }}
-          NAMECHEAP_API_KEY: ${{ secrets.NAMECHEAP_API_KEY }}
-          NAMECHEAP_CLIENT_IP: ${{ secrets.NAMECHEAP_CLIENT_IP }}
-          ORIGIN_IP: ${{ secrets.ORIGIN_IP }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          NAMECHEAP_ENV: ${{ secrets.NAMECHEAP_ENV }}
+
         run: |
           echo "*********** Uploading .env file to remote server ***********"
           ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "mkdir -p ~/pwa-app"
@@ -154,14 +148,6 @@ jobs:
           TRAEFIC_CONF_PATH=${TRAEFIC_CONF_PATH}
           REMOTE_BASE_DIR=${REMOTE_BASE_DIR}
           DNS=${DNS}
-
-          NAMECHEAP_API_USER=${NAMECHEAP_API_USER}
-          NAMECHEAP_API_KEY=${NAMECHEAP_API_KEY}
-          NAMECHEAP_CLIENT_IP=${NAMECHEAP_CLIENT_IP}
-          ORIGIN_IP=${ORIGIN_IP}
-          CLOUDFLARE_API_TOKEN=${CLOUDFLARE_API_TOKEN}
-          CLOUDFLARE_ACCOUNT_ID=${CLOUDFLARE_ACCOUNT_ID}
-          NAMECHEAP_ENV=${NAMECHEAP_ENV}
           EOL
 
 
