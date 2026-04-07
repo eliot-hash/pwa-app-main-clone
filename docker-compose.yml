@@ -47,7 +47,7 @@ services:
       - MAIL_USER=petrotraktorist07@gmail.com
       - MAIL_PASSWORD=gfcoyvhdoqvqrbob
       - MAIL_FROM="PWA Service <support@beton.win>"
-      - TELEGRAM_BOT_TOKEN=5762342430:AAG1Miw9VodQ00y4vvHxeZNmgAWHmriK6VQ
+      - TELEGRAM_SERVICE_GRPC_URL=telegram-service:50060
     depends_on:
       postgres:
         condition: service_healthy
@@ -55,6 +55,8 @@ services:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
+      telegram-service:
+        condition: service_started
     networks:
       - pwa-network
     deploy:
@@ -122,6 +124,35 @@ services:
           cpus: "0.25"
           memory: "0.6g"
 
+  telegram-service:
+    build:
+      context: .
+      dockerfile: pwa-telegram-service/Dockerfile
+    container_name: telegram-service
+    env_file:
+      - ./.env
+    environment:
+      - TELEGRAM_SERVICE_GRPC_URL=telegram-service:50060
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+      - TELEGRAM_BOT_TOKEN=8720459340:AAGC10mmNxfnHo6h9gehmHJuf6oPUmnT1tU
+      - TELEGRAM_BOT_USERNAME=pwa_app_bot
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      prisma-migrator:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    networks:
+      - pwa-network
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: "0.5g"
+
   api-gateway:
     build:
       context: .
@@ -137,10 +168,13 @@ services:
       - PWA_ORG_SERVICE_GRPC_URL=org-service:50056
       - PWA_DOMAIN_MANAGER_GRPC_URL=domain-manager:50057
       - CLOAK_SERVICE_GRPC_URL=cloak-service:50058
+      - TELEGRAM_SERVICE_GRPC_URL=telegram-service:50060
       - AUTH_JWKS_URL=http://auth-service:4040/.well-known/jwks.json
       - AUTH_AUDIENCE=api
     depends_on:
       auth-service:
+        condition: service_started
+      telegram-service:
         condition: service_started
       cloak-service:
         condition: service_started
@@ -236,6 +270,7 @@ services:
     container_name: domain-manager
     env_file:
       - ./.env
+      - ./pwa-domain-manager/.env
     environment:
       - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
       - REDIS_HOST=redis
@@ -271,6 +306,7 @@ services:
     environment:
       - REDIS_HOST=redis
       - REDIS_PORT=6379
+      - "REDIS_PREFIX=pwa:"
       - WORKER_CONCURRENCY=10
     depends_on:
       redis:

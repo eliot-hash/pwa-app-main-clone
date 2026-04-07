@@ -6,6 +6,8 @@ import "shared.proto";
 
 service DomainService {
     rpc Create (CreateDomainRequest) returns (DomainResponse);
+    rpc PurchaseDomain (PurchaseDomainRequest) returns (DomainResponse);
+    rpc CheckDomain (CheckDomainRequest) returns (CheckDomainResponse);
     rpc FindAll (ListDomainsRequest) returns (DomainListResponse);
     rpc FindOne (FindOneDomainRequest) returns (DomainResponse);
     rpc Update (UpdateDomainRequest) returns (DomainResponse);
@@ -27,6 +29,10 @@ message CreateDomainRequest {
     string pwa_app_id = 2;
     string owner_id = 3;
     string status = 4;
+}
+
+message PurchaseDomainRequest {
+    string hostname = 1;
 }
 
 message UpdateDomainRequest {
@@ -53,4 +59,16 @@ message DomainListResponse {
 
 message FindOneDomainRequest {
     string id = 1;
+}
+
+message CheckDomainRequest {
+    string hostname = 1;
+}
+
+message CheckDomainResponse {
+    string hostname = 1;
+    bool available = 2;
+    double price = 3;
+    string currency = 4;
+    string period = 5;
 }

@@ -1,6 +1,6 @@
 export enum PwaAppStatus {
-    DRAFT = 'draft',
-    BUILDING = 'building',
-    PUBLISHED = 'published',
-    ARCHIVED = 'archived'
+  DRAFT = "draft",
+  BUILDING = "building",
+  PUBLISHED = "published",
+  ARCHIVED = "archived",
 }

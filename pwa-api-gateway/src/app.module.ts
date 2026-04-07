@@ -1,5 +1,5 @@
-import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
-import { ClientsModule } from '@nestjs/microservices';
+import { MiddlewareConsumer, Module, NestModule } from "@nestjs/common";
+import { ClientsModule } from "@nestjs/microservices";
 import {
     appsManager,
     authClient,
@@ -7,7 +7,8 @@ import {
     eventHandlerClient,
     pixelTokenManager,
     domainManager,
-    cloakClient
+    cloakClient,
+    telegramClient,
 } from './common/grpc.factory';
 import { CloakHttpController } from './cloak/cloak.http.controller';
 import { CloakGrpcClient } from './cloak/cloak.grpc.client';
@@ -32,11 +33,12 @@ import { TeamGrpcClient } from "./org/team/team.grpc.client";
 import { SharingGrpcClient } from "./org/sharing/sharing.grpc.client";
 import { DomainHttpController } from "./domain-manager/domain-manager.http.controller";
 import { DomainGrpcClient } from "./domain-manager/domain-manager.grpc.client";
-import { CloakModule } from './cloak/cloak.module';
+import { TelegramHttpController } from "./telegram/telegram.http.controller";
+import { TelegramGrpcClient } from "./telegram/telegram.grpc.client";
 
 @Module({
     imports: [
-        ClientsModule.register([authClient, eventHandlerClient, appsManager, pixelTokenManager, orgClient, domainManager, cloakClient]),
+        ClientsModule.register([authClient, eventHandlerClient, appsManager, pixelTokenManager, orgClient, domainManager, cloakClient, telegramClient]),
     ],
     controllers: [
         AuthHttpController,
@@ -49,7 +51,8 @@ import { CloakModule } from './cloak/cloak.module';
         TeamHttpController,
         SharingHttpController,
         DomainHttpController,
-        CloakHttpController
+        CloakHttpController,
+        TelegramHttpController,
     ],
     providers: [
         AuthGrpcClient,
@@ -62,13 +65,12 @@ import { CloakModule } from './cloak/cloak.module';
         TeamGrpcClient,
         DomainGrpcClient,
         SharingGrpcClient,
-        CloakGrpcClient
+        CloakGrpcClient,
+        TelegramGrpcClient,
     ],
 })
 export class AppModule implements NestModule {
-    configure(consumer: MiddlewareConsumer) {
-        consumer
-            .apply(ClientIpMiddleware)
-            .forRoutes('api/pwa');
-    }
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(ClientIpMiddleware).forRoutes("api/pwa");
+  }
 }
