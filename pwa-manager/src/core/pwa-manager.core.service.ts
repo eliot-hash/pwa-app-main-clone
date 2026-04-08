@@ -45,6 +45,35 @@ export class PwaManagerCoreService {
     return this.mapToResponse(app);
   }
 
+  async getAnalytics(appId: string) {
+    const { stats, totalEvents } = await this.repo.getAnalytics(appId);
+
+    const result = {
+      app_id: appId,
+      total_events: totalEvents,
+      view_content: 0,
+      page_view: 0,
+      lead: 0,
+      complete_registration: 0,
+      purchase: 0,
+      subscribe: 0,
+    };
+
+    for (const stat of stats) {
+      if (!stat.eventType) continue;
+      switch (stat.eventType.toString()) {
+        case 'ViewContent': result.view_content = stat._count._all; break;
+        case 'PageView': result.page_view = stat._count._all; break;
+        case 'Lead': result.lead = stat._count._all; break;
+        case 'CompleteRegistration': result.complete_registration = stat._count._all; break;
+        case 'Purchase': result.purchase = stat._count._all; break;
+        case 'Subscribe': result.subscribe = stat._count._all; break;
+      }
+    }
+
+    return result;
+  }
+
   async getAllApps(
     pagination: PaginationQueryDto,
     filters: PwaAppFiltersQueryDto | undefined,

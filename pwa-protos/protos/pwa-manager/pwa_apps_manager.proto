@@ -10,6 +10,7 @@ service PwaAppsManagerService {
     rpc FindAll (ListAppsRequest) returns (ListAppsResponse);
     rpc UpdateApp (UpdateAppRequest) returns (PwaAppResponse);
     rpc DeleteApp (DeleteAppRequest) returns (DeleteAppResponse);
+    rpc GetAnalytics (GetAnalyticsRequest) returns (GetAnalyticsResponse);
 }
 
 
@@ -122,6 +123,10 @@ message DeleteAppRequest {
     string id = 1;
 }
 
+message GetAnalyticsRequest {
+    string app_id = 1;
+}
+
 // --- Responses ---
 
 message PwaConfig {
@@ -180,4 +185,15 @@ message ListAppsResponse {
 message DeleteAppResponse {
     bool success = 1;
     string id = 2;
+}
+
+message GetAnalyticsResponse {
+    string app_id = 1;
+    int32 total_events = 2;
+    int32 view_content = 3;
+    int32 page_view = 4;
+    int32 lead = 5;
+    int32 complete_registration = 6;
+    int32 purchase = 7;
+    int32 subscribe = 8;
 }

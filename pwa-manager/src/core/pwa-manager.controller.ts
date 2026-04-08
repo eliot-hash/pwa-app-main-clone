@@ -49,4 +49,9 @@ export class PwaManagerController {
   async deleteApp(@Payload() data: { id: string }) {
     return this.coreService.deleteApp(data.id);
   }
+
+  @GrpcMethod("PwaAppsManagerService", "GetAnalytics")
+  async getAnalytics(@Payload() data: { app_id: string }) {
+    return this.coreService.getAnalytics(data.app_id);
+  }
 }

@@ -6,6 +6,7 @@ import { pipeline } from "stream";
 import { promisify } from "util";
 import { createWriteStream, mkdirSync, existsSync } from "fs";
 import { join, extname } from "path";
+import * as sharp from "sharp";
 import {
   CreateAppDto,
   UpdateAppDto,
@@ -18,6 +19,7 @@ const pump = promisify(pipeline);
 interface PwaAppsManagerService {
   CreateApp(data: CreateAppDto, md?: Metadata): Observable<any>;
   FindOne(data: { app_id: string }, md?: Metadata): Observable<any>;
+  GetAnalytics(data: { app_id: string }, md?: Metadata): Observable<any>;
   FindAll(
     data: { pagination: PaginationQueryDto; filters?: PwaAppFiltersQueryDto },
     md?: Metadata,
@@ -55,9 +57,24 @@ export class PwaManagerGrpcClient implements OnModuleInit {
 
     for await (const part of parts) {
       if (part.file) {
-        const fileName = `${Date.now()}-${Math.round(Math.random() * 1e9)}${extname(part.filename)}`;
+        const fileExt = extname(part.filename).toLowerCase();
+        const baseName = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+        const isImage = [".jpg", ".jpeg", ".png", ".webp"].includes(fileExt);
+
+        let finalExt = fileExt;
+        if (isImage) {
+          finalExt = ".webp";
+        }
+
+        const fileName = `${baseName}${finalExt}`;
         const filePath = join(this.uploadDir, fileName);
-        await pump(part.file, createWriteStream(filePath));
+
+        if (isImage) {
+          const transformer = sharp().webp({ quality: 80 });
+          await pump(part.file, transformer, createWriteStream(filePath));
+        } else {
+          await pump(part.file, createWriteStream(filePath));
+        }
 
         const url = `${protocol}://${host}/uploads/${fileName}`;
 
@@ -150,6 +167,10 @@ export class PwaManagerGrpcClient implements OnModuleInit {
 
   async findOne(id: string, metadata?: Metadata) {
     return await lastValueFrom(this.svc.FindOne({ app_id: id }, metadata));
+  }
+
+  async getAnalytics(id: string, metadata?: Metadata) {
+    return await lastValueFrom(this.svc.GetAnalytics({ app_id: id }, metadata));
   }
 
   async findAll(

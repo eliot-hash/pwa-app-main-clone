@@ -51,6 +51,20 @@ export type PwaAppWithRelations = Prisma.PwaAppGetPayload<{
 export class PwaManagerRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  async getAnalytics(appId: string) {
+    const stats = await this.prisma.eventLog.groupBy({
+      by: ['eventType'],
+      where: { pwaAppId: appId },
+      _count: { _all: true },
+    });
+
+    const totalEvents = await this.prisma.eventLog.count({
+      where: { pwaAppId: appId },
+    });
+
+    return { stats, totalEvents, appId };
+  }
+
   async createApp(data: CreateAppDto, scope: ScopeType) {
     const eventsConfig = this.mapEventsToProfile(data.events);
 
