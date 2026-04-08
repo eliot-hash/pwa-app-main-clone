@@ -290,6 +290,7 @@ export class AuthCoreService implements OnModuleInit {
 
     const hash = await bcrypt.hash(password, 10)
 
+    let profileId: string | null = null;
     try {
       const profile = await this.repo.createBaseProfile({
         email,
@@ -297,6 +298,7 @@ export class AuthCoreService implements OnModuleInit {
         passwordHash: hash,
         scope: ScopeType.CAMPAIGN,
       })
+      profileId = profile.id;
 
       const tempPayload: UserPayload = {
         id: profile.id,
@@ -340,6 +342,13 @@ export class AuthCoreService implements OnModuleInit {
       )
     } catch (e) {
       console.error(e)
+      if (profileId) {
+        try {
+          await this.repo.deleteUser(profileId);
+        } catch (rollbackErr) {
+          console.error('Failed to rollback user profile:', rollbackErr);
+        }
+      }
       throw new RpcException({
         code: status.INTERNAL,
         message: `Registration failed: ${(e as any).message}`,
