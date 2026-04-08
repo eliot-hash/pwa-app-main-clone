@@ -19,12 +19,16 @@ export class DomainSagaConsumer {
   ) {}
 
   @MessagePattern(SagaEvents.DOMAIN_PURCHASE_REQUESTED)
-  async handlePurchaseRequest(@Payload() data: PurchaseDomainDto & { pwaId: string }) {
+  async handlePurchaseRequest(@Payload() data: PurchaseDomainDto & { pwaId: string, ownerId: string }) {
     this.logger.log(`Received domain purchase request for PWA: ${data.pwaId}`);
 
     try {
-      const domain = await this.domainService.purchaseDomain(data);
+      const domain = await this.domainService.purchaseDomain(data, data.ownerId);
       
+      if (!domain) {
+        throw new Error('Domain not found after purchase');
+      }
+
       this.kafkaClient.emit(SagaEvents.DOMAIN_PURCHASED, {
         pwaId: data.pwaId,
         domainId: domain.id,
