@@ -4,6 +4,7 @@ import {
   generateKeyPair,
   importJWK,
   importPKCS8,
+  importSPKI,
   jwtVerify,
   SignJWT,
 } from 'jose'
@@ -72,10 +73,16 @@ export class AuthCoreService implements OnModuleInit {
       this.telegramClient.getService<TelegramGrpcService>('TelegramService')
 
     try {
-      const pem = process.env.AUTH_PRIVATE_KEY_PEM
+      const pem = process.env.AUTH_PRIVATE_KEY_PEM?.replace(/\\n/g, '\n')
 
       if (pem) {
         this.privateKey = await importPKCS8(pem, 'RS256')
+        // Derive public key from private key PEM using Node.js crypto, then import via SPKI
+        const pubKeyPem = crypto
+          .createPublicKey({ key: pem, format: 'pem' })
+          .export({ type: 'spki', format: 'pem' }) as string
+        const pubKey = await importSPKI(pubKeyPem, 'RS256')
+        this.publicJwk = await exportJWK(pubKey)
       } else {
         const { privateKey, publicKey } = await generateKeyPair('RS256')
         this.privateKey = privateKey
@@ -83,11 +90,6 @@ export class AuthCoreService implements OnModuleInit {
       }
 
       this.kid = process.env.AUTH_KEY_ID ?? 'dev-key'
-
-      if (!this.publicJwk) {
-        const { publicKey } = await generateKeyPair('RS256')
-        this.publicJwk = await exportJWK(publicKey)
-      }
 
       this.publicJwk.kid = this.kid
       this.publicJwk.use = 'sig'
@@ -110,7 +112,8 @@ export class AuthCoreService implements OnModuleInit {
 
     if (
       !user ||
-      !(await bcrypt.compare(password, user.passwordHash as string))
+      !user.passwordHash ||
+      !(await bcrypt.compare(password, user.passwordHash))
     ) {
       this.loginErrorCounter.labels('email').inc()
       throw new RpcException({
@@ -360,6 +363,7 @@ export class AuthCoreService implements OnModuleInit {
     userId: string
     email?: string
     password?: string
+    username?: string
   }) {
     const user = await this.repo.findById(dto.userId)
     if (!user)
@@ -368,7 +372,11 @@ export class AuthCoreService implements OnModuleInit {
         message: 'User not found',
       })
 
-    const updateData: { email?: string; passwordHash?: string } = {}
+    const updateData: {
+      email?: string
+      passwordHash?: string
+      username?: string
+    } = {}
 
     if (dto.email) {
       const existing = await this.repo.findByEmail(dto.email)
@@ -385,6 +393,17 @@ export class AuthCoreService implements OnModuleInit {
       updateData.passwordHash = await bcrypt.hash(dto.password, 10)
     }
 
+    if (dto.username) {
+      const existingByUsername = await this.repo.findByUsername(dto.username)
+      if (existingByUsername && existingByUsername.id !== dto.userId) {
+        throw new RpcException({
+          code: status.ALREADY_EXISTS,
+          message: 'Username already in use',
+        })
+      }
+      updateData.username = dto.username
+    }
+
     if (Object.keys(updateData).length === 0) {
       throw new RpcException({
         code: status.INVALID_ARGUMENT,
@@ -393,7 +412,11 @@ export class AuthCoreService implements OnModuleInit {
     }
 
     const updated = await this.repo.updateCreds(dto.userId, updateData)
-    return { userId: updated.id, email: updated.email ?? '' }
+    return {
+      userId: updated.id,
+      email: updated.email ?? '',
+      username: updated.username ?? '',
+    }
   }
 
   async restorePassword(input: RestorePasswordDto) {

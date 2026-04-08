@@ -22,7 +22,7 @@ interface IMemberGrpcService {
   CreateTeamLead(data: CreateTeamMemberDto, md?: Metadata): Observable<any>;
   CreateTeamMember(data: CreateTeamMemberDto, md?: Metadata): Observable<any>;
   UpdateUser(
-    data: { id: string; email?: string; password?: string },
+    data: { id: string; email?: string; password?: string; username?: string },
     md?: Metadata,
   ): Observable<any>;
   DeleteUser(data: { userId: string }, md?: Metadata): Observable<any>;
@@ -72,9 +72,10 @@ export class MemberGrpcClient implements OnModuleInit {
     email?: string,
     password?: string,
     metadata?: Metadata,
+    username?: string,
   ) {
     return lastValueFrom(
-      this.svc.UpdateUser({ id, email, password }, metadata),
+      this.svc.UpdateUser({ id, email, password, username }, metadata),
     );
   }
 

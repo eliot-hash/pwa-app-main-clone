@@ -68,10 +68,10 @@ export class MemberHttpController {
   }
 
   @Patch(":userId")
-  @ApiOperation({ summary: "Update a user (email or password)" })
+  @ApiOperation({ summary: "Update a user (email, password or username)" })
   async updateUser(
     @Param("userId") userId: string,
-    @Body() dto: { email?: string; password?: string },
+    @Body() dto: { email?: string; password?: string; username?: string },
     @Req() req: any,
   ) {
     return this.client.updateUser(
@@ -79,6 +79,7 @@ export class MemberHttpController {
       dto.email,
       dto.password,
       buildGrpcMetadata(req),
+      dto.username,
     );
   }
 
