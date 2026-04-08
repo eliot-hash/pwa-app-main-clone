@@ -1,5 +1,3 @@
-version: "3.9"
-
 services:
   postgres:
     image: postgres:16-alpine
@@ -499,7 +497,7 @@ services:
       - pwa-network
 
   kafka:
-    image: bitnami/kafka:3.7
+    image: bitnami/kafka:3.7.0
     container_name: kafka
     ports:
       - "9092:9092"
