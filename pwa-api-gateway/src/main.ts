@@ -21,7 +21,11 @@ async function bootstrap() {
     { cors: false },
   );
 
-  await app.register(multipart);
+  await app.register(multipart, {
+    limits: {
+      fileSize: 10 * 1024 * 1024, // 10 MB
+    },
+  });
   app.useStaticAssets({
     root: join(process.cwd(), "uploads"),
     prefix: "/uploads/",
