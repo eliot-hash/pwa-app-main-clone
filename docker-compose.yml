@@ -497,7 +497,7 @@ services:
       - pwa-network
 
   kafka:
-    image: bitnami/kafka:3.7.0
+    image: bitnami/kafka:3.7.2
     container_name: kafka
     ports:
       - "9092:9092"
