@@ -1,7 +1,8 @@
-import { memo, useRef, Fragment } from "react";
+import { memo, useRef, useEffect, useState, Fragment } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import SmartImage from "./SmartImage";
-import { MdChevronLeft, MdChevronRight } from "react-icons/md";
+import { classNames } from "../../../utils/classNames";
 
 interface ImageSliderProps {
   variant?: "google" | "apple";
@@ -11,6 +12,29 @@ interface ImageSliderProps {
 
 const ImageSlider = memo(({ variant = "google", images, onSelectImage }: ImageSliderProps) => {
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(images.length > 1);
+
+  const updateScrollState = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const { scrollLeft, scrollWidth, clientWidth } = el;
+    setCanScrollLeft(scrollLeft > 1);
+    // Only update right state when content is actually wider than the container
+    // (avoids resetting to false before images have loaded)
+    if (scrollWidth > clientWidth + 1) {
+      setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 1);
+    }
+  };
+
+  useEffect(() => {
+    updateScrollState();
+    const el = scrollRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(updateScrollState);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [images]);
 
   const handleScroll = (direction: "left" | "right") => {
     if (scrollRef.current) {
@@ -20,17 +44,25 @@ const ImageSlider = memo(({ variant = "google", images, onSelectImage }: ImageSl
   };
 
   return (
-    <div className="relative group w-full h-[250px] md:h-[450px] mt-6">
-      <div ref={scrollRef} className="flex h-full overflow-x-auto no-scrollbar gap-2">
+    <div className="relative w-full">
+      <div
+        ref={scrollRef}
+        onScroll={updateScrollState}
+        className="flex overflow-x-auto no-scrollbar gap-3 px-0.5"
+      >
         {images.map((image, index) => (
-          <SmartImage
+          <div
             key={index}
-            src={image}
-            alt={`Screenshot ${index}`}
-            loading="lazy"
             onClick={() => onSelectImage(image)}
-            className="w-auto h-full rounded-xl object-cover cursor-pointer bg-zinc-100 flex-shrink-0"
-          />
+            className="relative w-[114px] md:w-[166px] aspect-[9/16] flex-shrink-0 rounded-2xl overflow-hidden shadow-md cursor-pointer bg-zinc-100"
+          >
+            <SmartImage
+              src={image}
+              alt={`Screenshot ${index}`}
+              loading="lazy"
+              className="w-full h-full object-cover"
+            />
+          </div>
         ))}
       </div>
 
@@ -38,16 +70,25 @@ const ImageSlider = memo(({ variant = "google", images, onSelectImage }: ImageSl
         <Fragment>
           <button
             onClick={() => handleScroll("left")}
-            className="hidden lg:flex absolute -left-7 top-1/2 -translate-y-1/2 w-14 h-14 items-center justify-center rounded-full bg-white shadow-xl z-10 hover:bg-gray-50 transition-colors"
+            className={classNames(
+              "absolute -left-7 top-1/2 -translate-y-1/2",
+              "w-14 h-14 items-center justify-center rounded-full bg-white shadow-xl z-10",
+              "hover:bg-gray-50 transition-colors cursor-pointer",
+              canScrollLeft ? "hidden lg:flex" : "hidden"
+            )}
           >
-            <MdChevronLeft size={32} />
+            <ChevronLeft size={28} />
           </button>
-
           <button
             onClick={() => handleScroll("right")}
-            className="hidden lg:flex absolute -right-7 top-1/2 -translate-y-1/2 w-14 h-14 items-center justify-center rounded-full bg-white shadow-xl z-10 hover:bg-gray-50 transition-colors"
+            className={classNames(
+              "absolute -right-7 top-1/2 -translate-y-1/2",
+              "w-14 h-14 items-center justify-center rounded-full bg-white shadow-xl z-10",
+              "hover:bg-gray-50 transition-colors cursor-pointer",
+              canScrollRight ? "hidden lg:flex" : "hidden"
+            )}
           >
-            <MdChevronRight size={32} />
+            <ChevronRight size={28} />
           </button>
         </Fragment>
       )}

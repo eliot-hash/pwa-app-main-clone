@@ -1,20 +1,26 @@
 import { getPWAData } from "../../../helpers/getPWAData";
 
 const About = () => {
+  const description = getPWAData("description");
+  const lastUpdated = getPWAData("lastUpdated");
+
   return (
-    <ul className="flex flex-col gap-5">
-      {[getPWAData("description")].map((row, index) => (
-        <li key={index}>
-          <p className="text-zinc-600">
-            {row.split("\n").map((line, index) => (
-              <span key={index} className="block">
-                {line}
-              </span>
-            ))}
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
+        {description.split("\n").map((line, index) => (
+          <p key={index} className="text-zinc-600 text-sm leading-relaxed">
+            {line}
           </p>
-        </li>
-      ))}
-    </ul>
+        ))}
+      </div>
+
+      {lastUpdated && (
+        <p className="text-sm text-zinc-500">
+          <span className="font-medium text-zinc-700">Last updated</span>{" "}
+          {lastUpdated}
+        </p>
+      )}
+    </div>
   );
 };
 

@@ -7,7 +7,7 @@
   "productUrl": "https://example.com/product",
 
   "name": "Test",
-  "description": "This is a test description",
+  "description": "This is a test description. It should be long enough to test the truncation and expansion functionality in the app. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
   "author": "Beton.win",
 
   "iconUrl": "",
@@ -15,7 +15,9 @@
     "https://example.com/images/screenshot1.png",
     "https://example.com/images/screenshot2.png",
     "https://example.com/images/screenshot3.png",
-    "https://example.com/images/screenshot4.png"
+    "https://example.com/images/screenshot4.png",
+    "https://example.com/images/screenshot5.png",
+    "https://example.com/images/screenshot6.png"
   ],
 
   "rating": "4.8",
@@ -176,6 +178,9 @@
     { "text": "Premium" },
     { "text": "Verified" }
   ],
+
+  "lastUpdated": "Apr 3, 2026",
+  "helpfulCounts": [5, 12, 0, 23, 8, 3, 7, 15],
 
   "events": [
     "page_view",
