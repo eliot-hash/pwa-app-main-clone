@@ -1,8 +1,7 @@
-import { memo, useRef, useEffect, useState, Fragment } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { memo, useRef, useEffect, useState } from "react";
 
 import SmartImage from "./SmartImage";
-import { classNames } from "../../../utils/classNames";
+import SliderNavArrows from "./SliderNavArrows";
 
 interface ImageSliderProps {
   variant?: "google" | "apple";
@@ -20,8 +19,6 @@ const ImageSlider = memo(({ variant = "google", images, onSelectImage }: ImageSl
     if (!el) return;
     const { scrollLeft, scrollWidth, clientWidth } = el;
     setCanScrollLeft(scrollLeft > 1);
-    // Only update right state when content is actually wider than the container
-    // (avoids resetting to false before images have loaded)
     if (scrollWidth > clientWidth + 1) {
       setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 1);
     }
@@ -67,30 +64,12 @@ const ImageSlider = memo(({ variant = "google", images, onSelectImage }: ImageSl
       </div>
 
       {variant === "google" && (
-        <Fragment>
-          <button
-            onClick={() => handleScroll("left")}
-            className={classNames(
-              "absolute -left-7 top-1/2 -translate-y-1/2",
-              "w-14 h-14 items-center justify-center rounded-full bg-white shadow-xl z-10",
-              "hover:bg-gray-50 transition-colors cursor-pointer",
-              canScrollLeft ? "hidden lg:flex" : "hidden"
-            )}
-          >
-            <ChevronLeft size={28} />
-          </button>
-          <button
-            onClick={() => handleScroll("right")}
-            className={classNames(
-              "absolute -right-7 top-1/2 -translate-y-1/2",
-              "w-14 h-14 items-center justify-center rounded-full bg-white shadow-xl z-10",
-              "hover:bg-gray-50 transition-colors cursor-pointer",
-              canScrollRight ? "hidden lg:flex" : "hidden"
-            )}
-          >
-            <ChevronRight size={28} />
-          </button>
-        </Fragment>
+        <SliderNavArrows
+          canScrollLeft={canScrollLeft}
+          canScrollRight={canScrollRight}
+          onLeft={() => handleScroll("left")}
+          onRight={() => handleScroll("right")}
+        />
       )}
     </div>
   );

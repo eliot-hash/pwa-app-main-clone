@@ -1,0 +1,71 @@
+import { useState } from "react";
+import { Info } from "lucide-react";
+import { SharpStar } from "./comments/Stars";
+import { getPWAData } from "../../../helpers/getPWAData";
+import { formatCount } from "../../../helpers/numbersHelper";
+import StatsDivider from "./ui/StatsDivider";
+import AgeRatingModal from "./AgeRatingModal";
+
+const StatsRow = () => {
+  const [ageModalOpen, setAgeModalOpen] = useState(false);
+
+  const rating = getPWAData("rating");
+  const reviewsCount = formatCount(getPWAData("reviewsCount"));
+  const reviewsCountLabel = getPWAData("reviewsCountLabel");
+  const installCount = formatCount(getPWAData("installCount"));
+  const ageLimit = getPWAData("ageLimit");
+  const ageLimitLabel = getPWAData("ageLimitLabel");
+
+  return (
+    <>
+      <div className="flex items-stretch mt-4 md:mt-6">
+        <div className="flex flex-col items-center gap-1 pr-4">
+          <div className="h-7 flex items-center gap-0.5">
+            <span className="text-base font-semibold text-zinc-900">{rating}</span>
+            <SharpStar size={14} filled className="text-zinc-800" />
+          </div>
+          <span className="text-xs text-zinc-500 whitespace-nowrap">
+            {reviewsCount} {reviewsCountLabel}
+          </span>
+        </div>
+
+        <StatsDivider />
+
+        <div className="flex flex-col items-center gap-1 px-6">
+          <div className="h-7 flex items-center">
+            <span className="text-base font-medium text-zinc-900">{installCount}+</span>
+          </div>
+          <span className="text-xs text-zinc-500 whitespace-nowrap">Downloads</span>
+        </div>
+
+        <StatsDivider />
+
+        <div className="flex flex-col items-center gap-1 pl-6 cursor-pointer group">
+          <div className="h-7 flex items-center">
+            <span
+              className="inline-flex items-center justify-center border border-black rounded-[1px] leading-none tracking-tight overflow-hidden shrink-0"
+              style={{
+                fontSize: "13px",
+                fontStretch: "condensed",
+                width: "24px",
+                height: "16px",
+              }}
+            >
+              <span style={{ fontWeight: 900, transform: "scaleY(1.1)", display: "inline-block" }}>{ageLimit}</span>
+              <span style={{ fontWeight: 500 }}>{ageLimitLabel}</span>
+            </span>
+          </div>
+          <span className="flex items-center gap-0.5 text-xs text-zinc-500 whitespace-nowrap">
+            Rated for {ageLimit}
+            {ageLimitLabel}
+            <Info size={12} className="text-zinc-400" onClick={() => setAgeModalOpen(true)} />
+          </span>
+        </div>
+      </div>
+
+      {ageModalOpen && <AgeRatingModal onClose={() => setAgeModalOpen(false)} />}
+    </>
+  );
+};
+
+export default StatsRow;

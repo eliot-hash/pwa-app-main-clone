@@ -1,50 +1,8 @@
 import { classNames } from "../../../../utils/classNames";
+import SharpStar from "./SharpStar";
+import GradientStar from "./GradientStar";
 
-const STAR_PATH =
-  "M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z";
-
-// Simple filled/empty star — used in comments and description stat
-export const SharpStar = ({
-  size,
-  filled,
-  className,
-}: {
-  size: number;
-  filled: boolean;
-  className?: string;
-}) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    className={className ?? (filled ? "text-[#3B8562]" : "text-zinc-300")}
-  >
-    <path d="M0 0h24v24H0z" fill="none" />
-    <path d={STAR_PATH} fill="currentColor" />
-  </svg>
-);
-
-// Gradient star — used in reviews rating row (supports half-stars)
-const GradientStar = ({
-  size,
-  fillPercent,
-  id,
-}: {
-  size: number;
-  fillPercent: number; // 0–100
-  id: string;
-}) => (
-  <svg width={size} height={size} viewBox="0 0 24 24">
-    <defs>
-      <linearGradient id={id}>
-        <stop offset={`${fillPercent}%`} stopColor="#3B8562" />
-        <stop offset={`${fillPercent}%`} stopColor="#D1D5DB" />
-      </linearGradient>
-    </defs>
-    <path d="M0 0h24v24H0z" fill="none" />
-    <path d={STAR_PATH} fill={`url(#${id})`} />
-  </svg>
-);
+export { SharpStar };
 
 interface StarsProps {
   className?: string;

@@ -51,7 +51,6 @@ export interface PwaAppData {
   terms: LabelItem[];
   tags: LabelItem[];
 
-  // Google Play clone — optional fields populated by backend
   galleryCaptions?: string[];
   lastUpdated?: string;
   helpfulCounts?: number[];

@@ -1,0 +1,18 @@
+import { type ReactNode } from "react";
+
+interface CircleBtnProps {
+  onClick: () => void;
+  children: ReactNode;
+  className?: string;
+}
+
+const CircleBtn = ({ onClick, children, className = "" }: CircleBtnProps) => (
+  <button
+    onClick={onClick}
+    className={`w-12 h-12 flex items-center justify-center rounded-full hover:bg-[rgb(245,245,245)] transition-colors cursor-pointer shrink-0 ${className}`}
+  >
+    {children}
+  </button>
+);
+
+export default CircleBtn;
