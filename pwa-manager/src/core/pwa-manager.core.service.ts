@@ -24,7 +24,7 @@ export class PwaManagerCoreService {
       {
         ...data,
         ownerId: user.id,
-        status: "draft" as any,
+        status: "building" as any,
       },
       user.scope,
     );
