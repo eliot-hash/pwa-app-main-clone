@@ -2,6 +2,7 @@ import { Injectable, Inject, OnModuleInit, Logger } from '@nestjs/common';
 import { ClientKafka, MessagePattern, Payload } from '@nestjs/microservices';
 import { PwaManagerRepository } from './pwa-manager.repository';
 import { PwaAppStatus } from '../../../pwa-shared/src';
+import { lastValueFrom } from 'rxjs';
 
 export enum SagaEvents {
   PWA_CREATED = 'pwa.created',
@@ -29,12 +30,22 @@ export class PwaSagaOrchestrator implements OnModuleInit {
     await this.kafkaClient.connect();
   }
 
+  private async emit(topic: SagaEvents, payload: object): Promise<void> {
+    this.logger.debug(`[Kafka] → emit "${topic}" payload: ${JSON.stringify(payload)}`);
+    try {
+      await lastValueFrom(this.kafkaClient.emit(topic, payload));
+      this.logger.debug(`[Kafka] ✓ delivered "${topic}"`);
+    } catch (err: any) {
+      this.logger.error(`[Kafka] ✗ failed to deliver "${topic}": ${err.message}`);
+      throw err;
+    }
+  }
 
   async startPwaCreationSaga(pwaId: string, domainData: any) {
     this.logger.log(`Starting Saga for PWA: ${pwaId}`);
     await this.repository.update(pwaId, { status: PwaAppStatus.DRAFT });
 
-    this.kafkaClient.emit(SagaEvents.DOMAIN_PURCHASE_REQUESTED, {
+    await this.emit(SagaEvents.DOMAIN_PURCHASE_REQUESTED, {
       pwaId,
       ...domainData,
     });
@@ -42,7 +53,7 @@ export class PwaSagaOrchestrator implements OnModuleInit {
 
   async startPwaRebuildSaga(pwaId: string, domain: string, config: any) {
     this.logger.log(`Starting rebuild Saga for PWA: ${pwaId}`);
-    this.kafkaClient.emit(SagaEvents.PWA_BUILD_REQUESTED, {
+    await this.emit(SagaEvents.PWA_BUILD_REQUESTED, {
       pwaId,
       domain,
       config,
@@ -51,18 +62,18 @@ export class PwaSagaOrchestrator implements OnModuleInit {
 
   async startPwaDeletionSaga(pwaId: string, domainData: { domain: string, domainId?: string }) {
     this.logger.log(`Starting deletion Saga for PWA: ${pwaId}`);
-    this.kafkaClient.emit(SagaEvents.PWA_DELETE_REQUESTED, {
+    await this.emit(SagaEvents.PWA_DELETE_REQUESTED, {
       appId: pwaId,
       domain: domainData.domain,
       domainId: domainData.domainId,
     });
   }
 
-
   async handleDomainPurchased(data: { pwaId: string; domainId: string }) {
     this.logger.log(`Handling successful domain purchase for PWA: ${data.pwaId}`);
-    this.kafkaClient.emit(SagaEvents.PWA_BUILD_REQUESTED, {
+    await this.emit(SagaEvents.PWA_BUILD_REQUESTED, {
       pwaId: data.pwaId,
+      domainId: data.domainId,
     });
   }
 
