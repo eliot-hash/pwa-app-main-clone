@@ -8,13 +8,15 @@ import {
 } from "../../../pwa-shared/src";
 import { PwaSagaOrchestrator } from './pwa-saga.orchestrator';import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 
+import { forwardRef } from "@nestjs/common";
+
 @Injectable()
 export class PwaManagerCoreService {
   private readonly logger = new Logger(PwaManagerCoreService.name);
 
   constructor(
     private readonly repo: PwaManagerRepository,
-    private readonly sagaOrchestrator: PwaSagaOrchestrator,
+    @Inject(forwardRef(() => PwaSagaOrchestrator)) private readonly sagaOrchestrator: PwaSagaOrchestrator,
   ) {}
 
   async createApp(data: CreateAppDto, user: UserPayload) {
@@ -32,9 +34,7 @@ export class PwaManagerCoreService {
     this.logger.log(`Starting Saga for PWA: ${pwaApp.id}`);
     
     await this.sagaOrchestrator.startPwaCreationSaga(pwaApp.id, {
-        hostname: pwaApp.domains?.[0]?.hostname || (data as any).domainName,
-        ownerId: user.id,
-        pwaAppId: pwaApp.id,
+        domainId: data.domainId,
     });
     return this.mapToResponse(pwaApp);
   }
@@ -133,7 +133,7 @@ export class PwaManagerCoreService {
     return events;
   }
 
-  private mapToConfig(app: any) {
+  public mapToConfig(app: any) {
     const content =
       app.contents?.find((c: any) => c.locale === app.mainLocale) ||
       app.contents?.[0];
@@ -175,7 +175,7 @@ export class PwaManagerCoreService {
     };
   }
 
-  private mapCloakToConfig(cloak: any) {
+  public mapCloakToConfig(cloak: any) {
     if (!cloak) return null;
     return {
       id: cloak.id,

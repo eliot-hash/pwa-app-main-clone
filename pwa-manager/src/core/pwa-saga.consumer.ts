@@ -8,16 +8,16 @@ export class PwaSagaConsumer {
 
   constructor(private readonly sagaOrchestrator: PwaSagaOrchestrator) {}
 
-  @MessagePattern(SagaEvents.DOMAIN_PURCHASED)
-  async handleDomainPurchased(@Payload() data: { pwaId: string; domainId: string }) {
-    this.logger.log(`Received domain purchased event for PWA: ${data.pwaId}`);
-    return this.sagaOrchestrator.handleDomainPurchased(data);
+  @MessagePattern(SagaEvents.DOMAIN_BOUND)
+  async handleDomainBound(@Payload() data: { pwaId: string; domainId: string }) {
+    this.logger.log(`Received domain bound event for PWA: ${data.pwaId}`);
+    return this.sagaOrchestrator.handleDomainBound(data);
   }
 
-  @MessagePattern(SagaEvents.DOMAIN_PURCHASE_FAILED)
-  async handleDomainPurchaseFailed(@Payload() data: { pwaId: string; reason: string }) {
-    this.logger.log(`Received domain purchase failed event for PWA: ${data.pwaId}`);
-    return this.sagaOrchestrator.handleDomainPurchaseFailed(data);
+  @MessagePattern(SagaEvents.DOMAIN_BIND_FAILED)
+  async handleDomainBindFailed(@Payload() data: { pwaId: string; reason: string }) {
+    this.logger.log(`Received domain bind failed event for PWA: ${data.pwaId}`);
+    return this.sagaOrchestrator.handleDomainBindFailed(data);
   }
 
   @MessagePattern(SagaEvents.PWA_BUILT)

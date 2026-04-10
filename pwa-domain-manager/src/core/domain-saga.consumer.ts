@@ -5,9 +5,10 @@ import { PurchaseDomainDto } from '../../../pwa-shared/src';
 import { lastValueFrom } from 'rxjs';
 
 export enum SagaEvents {
-  DOMAIN_PURCHASE_REQUESTED = 'domain.purchase.requested',
-  DOMAIN_PURCHASED = 'domain.purchased',
-  DOMAIN_PURCHASE_FAILED = 'domain.purchase.failed',
+  DOMAIN_BIND_REQUESTED = 'domain.bind.requested',
+  DOMAIN_BOUND = 'domain.bound',
+  DOMAIN_BIND_FAILED = 'domain.bind.failed',
+  DOMAIN_UNBIND_REQUESTED = 'domain.unbind.requested',
 }
 
 @Controller()
@@ -19,30 +20,37 @@ export class DomainSagaConsumer {
     @Inject('SAGA_KAFKA_CLIENT') private readonly kafkaClient: ClientKafka,
   ) {}
 
-  @MessagePattern(SagaEvents.DOMAIN_PURCHASE_REQUESTED)
-  async handlePurchaseRequest(@Payload() data: PurchaseDomainDto & { pwaId: string, ownerId: string }) {
-    this.logger.log(`Received domain purchase request for PWA: ${data.pwaId}`);
+  @MessagePattern(SagaEvents.DOMAIN_BIND_REQUESTED)
+  async handleBindRequest(@Payload() data: { pwaId: string, domainId: string }) {
+    this.logger.log(`Received domain bind request for PWA: ${data.pwaId}, Domain: ${data.domainId}`);
 
     try {
-      const domain = await this.domainService.purchaseDomain(data, data.ownerId);
+      const domain = await this.domainService.bindDomain(data.domainId, data.pwaId);
 
-      if (!domain) {
-        throw new Error('Domain not found after purchase');
-      }
-
-      this.logger.debug(`[Kafka] → emit "${SagaEvents.DOMAIN_PURCHASED}" for PWA: ${data.pwaId}`);
-      await lastValueFrom(this.kafkaClient.emit(SagaEvents.DOMAIN_PURCHASED, {
+      this.logger.debug(`[Kafka] → emit "${SagaEvents.DOMAIN_BOUND}" for PWA: ${data.pwaId}`);
+      await lastValueFrom(this.kafkaClient.emit(SagaEvents.DOMAIN_BOUND, {
         pwaId: data.pwaId,
         domainId: domain.id,
       }));
-      this.logger.debug(`[Kafka] ✓ delivered "${SagaEvents.DOMAIN_PURCHASED}"`);
+      this.logger.debug(`[Kafka] ✓ delivered "${SagaEvents.DOMAIN_BOUND}"`);
     } catch (error: any) {
-      this.logger.error(`Domain purchase failed for PWA: ${data.pwaId}`, error);
+      this.logger.error(`Domain bind failed for PWA: ${data.pwaId}`, error);
 
-      await lastValueFrom(this.kafkaClient.emit(SagaEvents.DOMAIN_PURCHASE_FAILED, {
+      await lastValueFrom(this.kafkaClient.emit(SagaEvents.DOMAIN_BIND_FAILED, {
         pwaId: data.pwaId,
         reason: error.message || 'Unknown error',
       }));
+    }
+  }
+
+  @MessagePattern(SagaEvents.DOMAIN_UNBIND_REQUESTED)
+  async handleUnbindRequest(@Payload() data: { domainId: string }) {
+    this.logger.log(`Received domain unbind request for Domain: ${data.domainId}`);
+    try {
+      await this.domainService.unbindDomain(data.domainId);
+      this.logger.log(`Domain ${data.domainId} unbound successfully.`);
+    } catch (error: any) {
+      this.logger.error(`Failed to unbind domain ${data.domainId}`, error);
     }
   }
 }

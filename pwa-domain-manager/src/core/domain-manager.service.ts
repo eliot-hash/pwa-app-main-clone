@@ -67,7 +67,6 @@ export class DomainManagerService {
       try {
         await this.cloudflareService.updateSslMode(zone.id, 'flexible');
       } catch (error) {
-        // Log warning but don't fail the whole process
         this.logger.warn(`Failed to set SSL mode to flexible for ${dto.hostname}: ${error instanceof Error ? error.message : String(error)}`);
       }
 
@@ -90,6 +89,31 @@ export class DomainManagerService {
 
   async checkDomain(hostname: string) {
     return this.namecheapService.checkDomain(hostname);
+  }
+
+  async bindDomain(domainId: string, pwaAppId: string) {
+    const domain = await this.repository.findOne(domainId);
+    if (!domain) {
+      throw new NotFoundException(`Domain ${domainId} not found`);
+    }
+
+    return this.repository.update(domainId, {
+      status: Status.inactive,
+      pwaAppId: pwaAppId,
+    });
+  }
+
+  async unbindDomain(domainId: string) {
+    const domain = await this.repository.findOne(domainId);
+    if (!domain) {
+      this.logger.warn(`Cannot unbind domain ${domainId} because it was not found`);
+      return null;
+    }
+
+    return this.repository.update(domainId, {
+      status: Status.active,
+      pwaAppId: null,
+    });
   }
 
   async findAll(
