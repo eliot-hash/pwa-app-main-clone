@@ -147,9 +147,14 @@ func main() {
 		for {
 			m, err := kafkaReader.ReadMessage(workerCtx)
 			if err != nil {
-				log.Printf("Kafka Build Reader error: %v", err)
-				break
+				if workerCtx.Err() != nil {
+					return // context cancelled — clean shutdown
+				}
+				log.Printf("Kafka Build Reader error (retrying in 3s): %v", err)
+				time.Sleep(3 * time.Second)
+				continue // retry, do NOT break
 			}
+			log.Printf("[Kafka] ← received from '%s' offset=%d raw=%s", TopicBuildRequested, m.Offset, string(m.Value))
 			workerPool <- struct{}{}
 			wg.Add(1)
 
@@ -165,9 +170,14 @@ func main() {
 		for {
 			m, err := kafkaDeleteReader.ReadMessage(workerCtx)
 			if err != nil {
-				log.Printf("Kafka Delete Reader error: %v", err)
-				break
+				if workerCtx.Err() != nil {
+					return
+				}
+				log.Printf("Kafka Delete Reader error (retrying in 3s): %v", err)
+				time.Sleep(3 * time.Second)
+				continue
 			}
+			log.Printf("[Kafka] ← received from '%s' offset=%d raw=%s", TopicDeleteRequested, m.Offset, string(m.Value))
 			workerPool <- struct{}{}
 			wg.Add(1)
 
