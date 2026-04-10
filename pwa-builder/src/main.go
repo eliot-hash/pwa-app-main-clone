@@ -41,16 +41,37 @@ type Config struct {
 	KafkaBrokers      string `env:"KAFKA_BROKERS" envDefault:"kafka:9092"`
 }
 
+type NestJsKafkaMessage struct {
+	Pattern string          `json:"pattern"`
+	Data    json.RawMessage `json:"data"`
+}
+
 type CreateAppJob struct {
 	Domain string     `json:"domain"`
 	AppID  string     `json:"appId"`
+	PwaID  string     `json:"pwaId"` // NestJS sends pwaId
 	Config *AppConfig `json:"config,omitempty"`
+}
+
+func (j *CreateAppJob) GetID() string {
+	if j.AppID != "" {
+		return j.AppID
+	}
+	return j.PwaID
 }
 
 type DeleteAppJob struct {
 	Domain   string `json:"domain"`
 	AppID    string `json:"appId"`
+	PwaID    string `json:"pwaId"` // NestJS sends pwaId
 	DomainID string `json:"domainId,omitempty"`
+}
+
+func (j *DeleteAppJob) GetID() string {
+	if j.AppID != "" {
+		return j.AppID
+	}
+	return j.PwaID
 }
 
 type BuildStatusUpdate struct {
@@ -168,14 +189,23 @@ func main() {
 	fmt.Println("Worker shut down gracefully")
 }
 
+func unwrapNestJs(raw []byte, dest interface{}) error {
+	var envelope NestJsKafkaMessage
+	if err := json.Unmarshal(raw, &envelope); err == nil && envelope.Data != nil {
+		return json.Unmarshal(envelope.Data, dest)
+	}
+	return json.Unmarshal(raw, dest)
+}
+
 func processSagaBuild(ctx context.Context, kw *kafka.Writer, cfg Config, payload []byte) {
 	var jobData CreateAppJob
-	if err := json.Unmarshal(payload, &jobData); err != nil {
+	if err := unwrapNestJs(payload, &jobData); err != nil {
 		log.Printf("Go Worker: Failed to unmarshal job JSON: %v. Data: %s", err, string(payload))
 		return
 	}
 
-	fmt.Printf("Processing Saga job for App ID: %s (Domain: %s)\n", jobData.AppID, jobData.Domain)
+	appID := jobData.GetID()
+	fmt.Printf("Processing Saga job for App ID: %s (Domain: %s)\n", appID, jobData.Domain)
 
 	sftpCreds := SftpCredentials{
 		User:     cfg.SftpUser,
@@ -184,15 +214,15 @@ func processSagaBuild(ctx context.Context, kw *kafka.Writer, cfg Config, payload
 	}
 	transporter, err := NewSftpUploader(sftpCreds, path.Join(cfg.RemoteBaseDir, jobData.Domain))
 	if err != nil {
-		publishSagaStatus(ctx, kw, TopicPwaBuildFailed, jobData.AppID, fmt.Sprintf("SFTP connection failed: %v", err))
+		publishSagaStatus(ctx, kw, TopicPwaBuildFailed, appID, fmt.Sprintf("SFTP connection failed: %v", err))
 		return
 	}
 	defer transporter.Close()
 
 	absLocalBuildDir, buildErr := runBuild(cfg.ReactAppPath, cfg.TraeficConfPath, jobData.Domain, jobData.Config)
 	if buildErr != nil {
-		log.Printf("Job %s FAILED build: %v", jobData.AppID, buildErr)
-		publishSagaStatus(ctx, kw, TopicPwaBuildFailed, jobData.AppID, fmt.Sprintf("Build failed: %v", buildErr))
+		log.Printf("Job %s FAILED build: %v", appID, buildErr)
+		publishSagaStatus(ctx, kw, TopicPwaBuildFailed, appID, fmt.Sprintf("Build failed: %v", buildErr))
 		return
 	}
 
@@ -200,19 +230,19 @@ func processSagaBuild(ctx context.Context, kw *kafka.Writer, cfg Config, payload
 	defer os.RemoveAll(absLocalBuildDir)
 
 	if err := transporter.Upload(localBuildDir); err != nil {
-		log.Printf("SFTP upload failed for %s: %v", jobData.AppID, err)
-		publishSagaStatus(ctx, kw, TopicPwaBuildFailed, jobData.AppID, fmt.Sprintf("SFTP upload failed: %v", err))
+		log.Printf("SFTP upload failed for %s: %v", appID, err)
+		publishSagaStatus(ctx, kw, TopicPwaBuildFailed, appID, fmt.Sprintf("SFTP upload failed: %v", err))
 		return
 	}
 
 	if err := transporter.RunDockerCompose(transporter.remoteBaseDir); err != nil {
-		log.Printf("SFTP running docker compose failed for %s: %v", jobData.AppID, err)
-		publishSagaStatus(ctx, kw, TopicPwaBuildFailed, jobData.AppID, fmt.Sprintf("Deployment failed: %v", err))
+		log.Printf("SFTP running docker compose failed for %s: %v", appID, err)
+		publishSagaStatus(ctx, kw, TopicPwaBuildFailed, appID, fmt.Sprintf("Deployment failed: %v", err))
 		return
 	}
 
-	log.Printf("Job %s completed successfully.", jobData.AppID)
-	publishSagaStatus(ctx, kw, TopicPwaBuilt, jobData.AppID, "")
+	log.Printf("Job %s completed successfully.", appID)
+	publishSagaStatus(ctx, kw, TopicPwaBuilt, appID, "")
 }
 
 type DeleteKafkaResponse struct {
@@ -223,12 +253,13 @@ type DeleteKafkaResponse struct {
 
 func processSagaDelete(ctx context.Context, kw *kafka.Writer, cfg Config, payload []byte) {
 	var jobData DeleteAppJob
-	if err := json.Unmarshal(payload, &jobData); err != nil {
+	if err := unwrapNestJs(payload, &jobData); err != nil {
 		log.Printf("Go Worker: Failed to unmarshal delete job JSON: %v. Data: %s", err, string(payload))
 		return
 	}
 
-	fmt.Printf("Processing Saga DELETE job for App ID: %s (Domain: %s)\n", jobData.AppID, jobData.Domain)
+	appID := jobData.GetID()
+	fmt.Printf("Processing Saga DELETE job for App ID: %s (Domain: %s)\n", appID, jobData.Domain)
 
 	sftpCreds := SftpCredentials{
 		User:     cfg.SftpUser,
@@ -239,19 +270,19 @@ func processSagaDelete(ctx context.Context, kw *kafka.Writer, cfg Config, payloa
 	remoteDir := path.Join(cfg.RemoteBaseDir, jobData.Domain)
 	transporter, err := NewSftpUploader(sftpCreds, remoteDir)
 	if err != nil {
-		publishDeleteSagaStatus(ctx, kw, TopicPwaDeleteFailed, jobData.AppID, jobData.DomainID, fmt.Sprintf("SFTP connection failed: %v", err))
+		publishDeleteSagaStatus(ctx, kw, TopicPwaDeleteFailed, appID, jobData.DomainID, fmt.Sprintf("SFTP connection failed: %v", err))
 		return
 	}
 	defer transporter.Close()
 
 	if err := transporter.DestroyApp(remoteDir); err != nil {
-		log.Printf("Delete failed for %s: %v", jobData.AppID, err)
-		publishDeleteSagaStatus(ctx, kw, TopicPwaDeleteFailed, jobData.AppID, jobData.DomainID, fmt.Sprintf("Destroy failed: %v", err))
+		log.Printf("Delete failed for %s: %v", appID, err)
+		publishDeleteSagaStatus(ctx, kw, TopicPwaDeleteFailed, appID, jobData.DomainID, fmt.Sprintf("Destroy failed: %v", err))
 		return
 	}
 
-	log.Printf("Delete job %s completed successfully.", jobData.AppID)
-	publishDeleteSagaStatus(ctx, kw, TopicPwaDeleted, jobData.AppID, jobData.DomainID, "")
+	log.Printf("Delete job %s completed successfully.", appID)
+	publishDeleteSagaStatus(ctx, kw, TopicPwaDeleted, appID, jobData.DomainID, "")
 }
 func publishDeleteSagaStatus(ctx context.Context, kw *kafka.Writer, topic string, appId string, domainId string, errMsg string) {
 	payload := DeleteKafkaResponse{
