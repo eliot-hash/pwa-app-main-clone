@@ -26,8 +26,6 @@ export class PwaSagaOrchestrator implements OnModuleInit {
   ) {}
 
   async onModuleInit() {
-    const topics = Object.values(SagaEvents);
-    topics.forEach(topic => this.kafkaClient.subscribeToResponseOf(topic));
     await this.kafkaClient.connect();
   }
 
