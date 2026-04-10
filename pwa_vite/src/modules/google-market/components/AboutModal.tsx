@@ -120,7 +120,6 @@ const AboutModal = ({ onClose }: AboutModalProps) => {
       onClose={onClose}
       className="max-w-[400px] md:max-w-[720px] flex flex-col max-h-[90vh] md:h-[720px] overflow-hidden"
     >
-      {/* Fixed header — shadow only when content is scrolled */}
       <div
         className={`shrink-0 transition-shadow duration-200 ${scrolled ? "shadow-[0_1px_4px_rgba(0,0,0,0.12)]" : ""}`}
       >
@@ -144,7 +143,6 @@ const AboutModal = ({ onClose }: AboutModalProps) => {
         </div>
       </div>
 
-      {/* Scrollable content */}
       <div
         ref={scrollRef}
         onScroll={handleScroll}
@@ -218,7 +216,6 @@ const AboutModal = ({ onClose }: AboutModalProps) => {
         )}
       </div>
 
-      {/* Fixed footer — permissions view only, shadow when content not at bottom */}
       {view === "permissions" && (
         <div
           className={`shrink-0 px-8 py-6 flex items-center justify-between gap-6 transition-shadow duration-200 ${notAtBottom ? "shadow-[0_-1px_4px_rgba(0,0,0,0.12)]" : ""}`}

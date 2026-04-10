@@ -12,7 +12,6 @@ const AgeRatingModal = ({ onClose }: AgeRatingModalProps) => {
 
   return (
     <Modal onClose={onClose} className="w-[480px] h-[206px] pt-6 px-6 pb-[18px] flex flex-col">
-      {/* Header: badge + title */}
       <div className="flex items-center gap-[18px] mb-5">
         <span className="w-[56px] h-[40px] relative inline-block border-[2px] border-zinc-800 rounded-xs shrink-0 overflow-hidden">
           <span

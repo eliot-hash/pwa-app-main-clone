@@ -72,9 +72,9 @@ const Description = () => {
       </div>
 
       {/* ── Device notice ── */}
-      <div className="flex items-center gap-1.5 mt-3">
-        <DevicesIcon size={16} className="text-zinc-400 shrink-0" />
-        <span className="text-xs text-zinc-500">You don't have any devices.</span>
+      <div className="flex items-center gap-1.5 mt-6">
+        <DevicesIcon size={20} className="text-zinc-400 shrink-0" />
+        <span style={{ fontSize: "14px" }} className="text-zinc-500">You don't have any devices.</span>
       </div>
 
       {/* App icon — absolute relative to <main> */}

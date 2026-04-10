@@ -21,7 +21,7 @@ const StatsRow = () => {
       <div className="flex items-stretch mt-4 md:mt-6">
         <div className="flex flex-col items-center gap-1 pr-4">
           <div className="h-7 flex items-center gap-0.5">
-            <span className="text-base font-semibold text-zinc-900">{rating}</span>
+            <span className="text-sm font-normal text-zinc-900">{rating}</span>
             <SharpStar size={14} filled className="text-zinc-800" />
           </div>
           <span className="text-xs text-zinc-500 whitespace-nowrap">
@@ -33,7 +33,7 @@ const StatsRow = () => {
 
         <div className="flex flex-col items-center gap-1 px-6">
           <div className="h-7 flex items-center">
-            <span className="text-base font-medium text-zinc-900">{installCount}+</span>
+            <span className="text-sm font-medium text-zinc-900">{installCount}+</span>
           </div>
           <span className="text-xs text-zinc-500 whitespace-nowrap">Downloads</span>
         </div>

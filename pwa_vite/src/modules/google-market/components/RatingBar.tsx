@@ -1,8 +1,8 @@
 import { GP } from "../constants/colors";
 
 interface RatingBarProps {
-  value: number;   // 1–5
-  percent: number; // 0–100
+  value: number;
+  percent: number;
 }
 
 const RatingBar = ({ value, percent }: RatingBarProps) => (
