@@ -44,7 +44,10 @@ export const MicIcon          = icon("M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66
 export const WifiIcon         = icon("M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3c-1.65-1.66-4.34-1.66-6 0zm-4-4l2 2c2.76-2.76 7.24-2.76 10 0l2-2C15.14 9.14 8.87 9.14 5 13z");
 export const QuizIcon         = icon("M19 1H5c-1.1 0-2 .9-2 2v15c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V3c0-1.1-.9-2-2-2zm-6 16h-2v-2h2v2zm2.07-7.75l-.9.92c-.5.51-.86.97-.98 1.81H11v-.5c0-.66.36-1.26.89-1.79l1.24-1.26c.26-.25.41-.6.41-.97 0-.75-.61-1.36-1.36-1.36s-1.36.61-1.36 1.36H9c0-1.78 1.44-3.22 3.22-3.22 1.77 0 3.21 1.44 3.21 3.22 0 .71-.29 1.35-.75 1.79z");
 
-export const MoreVertIcon     = icon("M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z");
+export const MoreVertIcon      = icon("M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z");
+export const ChevronRightIcon  = icon("M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z");
+export const ChevronLeftIcon   = icon("M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z");
+export const InfoIcon          = icon("M11 17h2v-6h-2v6zm1-15C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-11h2V7h-2v2z");
 
 export const BookmarkAddIcon = ({ size = 24, className }: IconProps) => (
   <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" className={className} aria-hidden="true">

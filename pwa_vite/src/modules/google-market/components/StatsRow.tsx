@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Info } from "lucide-react";
+import { InfoIcon } from "./MaterialIcons";
 import { SharpStar } from "./comments/Stars";
 import { getPWAData } from "../../../helpers/getPWAData";
 import { formatCount } from "../../../helpers/numbersHelper";
@@ -51,14 +51,33 @@ const StatsRow = () => {
                 height: "16px",
               }}
             >
-              <span style={{ fontWeight: 900, transform: "scaleY(1.1)", display: "inline-block" }}>{ageLimit}</span>
-              <span style={{ fontWeight: 500 }}>{ageLimitLabel}</span>
+              <span
+                style={{
+                  fontWeight: 900,
+                  transform: "scaleY(1.1)",
+                  display: "inline-block",
+                  fontFamily: "'Product Sans', sans-serif",
+                }}
+              >
+                {ageLimit}
+              </span>
+              <span
+                style={{
+                  fontWeight: 500,
+                  transform: "scale(1.1) translateY(-1px)",
+                  display: "inline-block",
+                }}
+              >
+                {ageLimitLabel}
+              </span>
             </span>
           </div>
           <span className="flex items-center gap-0.5 text-xs text-zinc-500 whitespace-nowrap">
             Rated for {ageLimit}
             {ageLimitLabel}
-            <Info size={12} className="text-zinc-400" onClick={() => setAgeModalOpen(true)} />
+            <button onClick={() => setAgeModalOpen(true)} className="cursor-pointer leading-none">
+              <InfoIcon size={12} className="text-zinc-400" />
+            </button>
           </span>
         </div>
       </div>

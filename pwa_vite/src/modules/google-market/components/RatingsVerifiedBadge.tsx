@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Info } from "lucide-react";
+import { InfoIcon } from "./MaterialIcons";
 import Modal from "./ui/Modal";
 
 const RatingsVerifiedBadge = () => {
@@ -9,10 +9,10 @@ const RatingsVerifiedBadge = () => {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1 text-xs text-zinc-500 shrink-0 cursor-pointer hover:text-zinc-700 transition-colors"
+        className="flex items-center gap-1 text-[14px] text-zinc-500 shrink-0 cursor-pointer hover:text-zinc-700 transition-colors"
       >
         Ratings and reviews are verified
-        <Info size={14} className="text-zinc-400" />
+        <InfoIcon size={14} className="text-zinc-400" />
       </button>
 
       {open && (
@@ -29,7 +29,7 @@ const RatingsVerifiedBadge = () => {
             </span>
             <button
               onClick={() => setOpen(false)}
-              className="text-sm font-medium text-emerald-600 rounded-lg px-3 py-2 -mr-3 hover:bg-[rgb(240,250,254)] cursor-pointer"
+              className="text-sm font-medium text-emerald-600 rounded-lg px-3 py-2 -mr-3 hover:bg-[rgb(240,250,254)] cursor-pointer" /* GP.hoverBlue */
             >
               Got it
             </button>

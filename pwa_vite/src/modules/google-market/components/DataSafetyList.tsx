@@ -1,56 +1,34 @@
-import { MdOutlineShare, MdOutlineCloudDownload, MdLockOutline } from "react-icons/md";
-import { LuTrash2 } from "react-icons/lu";
+import { DATA_SAFETY_ICONS } from "../constants/dataSafetyIcons";
+import { GP } from "../constants/colors";
+
+const ITEMS = [
+  { icon: DATA_SAFETY_ICONS.share, text: "This app may share these data types with third parties", sub: "Device or other IDs" },
+  { icon: DATA_SAFETY_ICONS.cloud, text: "This app may collect these data types", sub: "Location, Personal info and 3 others" },
+  { icon: DATA_SAFETY_ICONS.lock,  text: "Data is encrypted in transit" },
+  { icon: DATA_SAFETY_ICONS.trash, text: "You can request that data be deleted" },
+];
 
 const DataSafetyList = () => {
   return (
-    <ul className="flex flex-col gap-4 px-6 py-5 border border-zinc-300 rounded-lg text-zinc-600 leading-none">
-      <li>
-        <div className="flex items-center gap-4">
-          <MdOutlineShare className="h-5 w-5" />
+    <div className="border border-zinc-300 rounded-lg">
+      <div className="pt-5 px-5 pb-0">
+        <ul className="flex flex-col gap-5">
+          {ITEMS.map(({ icon, text, sub }, i) => (
+            <li key={i} className="flex items-start gap-4">
+              <img src={icon.src} srcSet={icon.srcSet} alt="" width={20} height={20} className="shrink-0 mt-[2px]" />
+              <div>
+                <p style={{ fontSize: "14px", color: GP.textMuted }}>{text}</p>
+                {sub && <p style={{ fontSize: "12px", color: GP.textMuted }}>{sub}</p>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
 
-          <div className="flex flex-col">
-            <span>This app may share these data types with third parties</span>
-            <span className="text-sm">Financial info and Calendar</span>
-          </div>
-        </div>
-      </li>
-
-      <li>
-        <div className="flex items-center gap-4">
-          <MdOutlineCloudDownload className="h-5 w-5" />
-
-          <div className="flex flex-col">
-            <span>No data collected</span>
-
-            <span className="text-sm">
-              <a
-                href="https://support.google.com/googleplay/answer/11416267?hl=en&visit_id=638999401320028096-2643835390&p=data-safety&rd=1"
-                target="_blank"
-                className="underline"
-                aria-label="Learn more about Google Play data safety policy"
-              >
-                Learn more
-              </a>{" "}
-              about how developers declare collection
-            </span>
-          </div>
-        </div>
-      </li>
-
-      <li>
-        <div className="flex items-center gap-4">
-          <MdLockOutline className="h-5 w-5" />
-          <span>Data is encrypted in transit</span>
-        </div>
-      </li>
-
-      <li>
-        <div className="flex items-center gap-4">
-          <LuTrash2 className="h-5 w-5" />
-          <span>You can request that data be deleted</span>
-        </div>
-      </li>
-    </ul>
+      <button className="mt-5 text-[14px] font-medium text-emerald-700 rounded-lg px-3 py-2 ml-5 mb-2 hover:bg-[rgb(240,250,254)] cursor-pointer transition-colors block"> {/* GP.hoverBlue */}
+        See details
+      </button>
+    </div>
   );
 };
 

@@ -1,6 +1,6 @@
 import ReactDOM from "react-dom";
 import { useRef, useEffect, useCallback, useState } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowBackIcon, ChevronLeftIcon, ChevronRightIcon } from "./MaterialIcons";
 import { classNames } from "../../../utils/classNames";
 
 import SmartImage from "./SmartImage";
@@ -60,7 +60,7 @@ const ExpandedGallery = ({ images, selectedImage, onClose }: ExpandedGalleryProp
         onClick={onClose}
         className="absolute top-5 left-5 z-10 p-2 cursor-pointer text-white hover:text-zinc-300 transition-colors"
       >
-        <ArrowLeft size={28} />
+        <ArrowBackIcon size={28} className="text-white" />
       </button>
 
       {/* Slides */}
@@ -92,26 +92,26 @@ const ExpandedGallery = ({ images, selectedImage, onClose }: ExpandedGalleryProp
             onClick={handlePrev}
             className={classNames(
               "pointer-events-auto cursor-pointer",
-              "w-10 h-10 flex items-center justify-center",
+              "w-12 h-12 flex items-center justify-center",
               "bg-white rounded-full shadow-lg",
               "hover:bg-zinc-100 transition-colors",
               isFirst ? "invisible" : "visible"
             )}
           >
-            <ChevronLeft size={22} className="text-zinc-700" />
+            <ChevronLeftIcon size={22} className="text-zinc-700" />
           </button>
 
           <button
             onClick={handleNext}
             className={classNames(
               "pointer-events-auto cursor-pointer",
-              "w-10 h-10 flex items-center justify-center",
+              "w-12 h-12 flex items-center justify-center",
               "bg-white rounded-full shadow-lg",
               "hover:bg-zinc-100 transition-colors",
               isLast ? "invisible" : "visible"
             )}
           >
-            <ChevronRight size={22} className="text-zinc-700" />
+            <ChevronRightIcon size={22} className="text-zinc-700" />
           </button>
         </div>
       )}

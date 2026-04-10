@@ -11,7 +11,6 @@ import TagsList from "../components/TagsList";
 import DataSafetyList from "../components/DataSafetyList";
 import AboutModal from "../components/AboutModal";
 import RatingsVerifiedBadge from "../components/RatingsVerifiedBadge";
-import SectionDivider from "../components/ui/SectionDivider";
 
 const ImageSlider = lazy(() => import("../components/ImageSlider"));
 const ExpandedGallery = lazy(() => import("../components/ExpandedGallery"));
@@ -76,7 +75,6 @@ const GoogleMarketPage = () => {
           <DataSafetyList />
         </SectionContainer>
 
-        <SectionDivider />
 
         <SectionContainer
           title="Ratings and reviews"

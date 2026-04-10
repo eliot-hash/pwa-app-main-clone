@@ -7,6 +7,7 @@ import VoteButton from "./VoteButton";
 import { MoreVertIcon } from "../MaterialIcons";
 import { classNames } from "../../../../utils/classNames";
 import { formatDate } from "../../../../helpers/dateFormatter";
+import { GP } from "../../constants/colors";
 
 interface CommentItemProps {
   type: string;
@@ -51,11 +52,11 @@ const CommentItem = memo(
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <UserAvatar name={author} index={index} />
-            <span className="font-light text-zinc-800 text-sm">{author}</span>
+            <span style={{ fontSize: "14px", color: GP.textMuted }}>{author}</span>
           </div>
           <button
             aria-label="More options"
-            className="w-12 h-12 flex items-center justify-center rounded-full hover:bg-[rgb(245,245,245)] transition-colors shrink-0 cursor-pointer"
+            className="w-12 h-12 flex items-center justify-center rounded-full transition-colors shrink-0 cursor-pointer hover:bg-[rgb(245,245,245)]" /* GP.hoverGrey */
           >
             <MoreVertIcon size={20} className="text-zinc-500" />
           </button>
@@ -64,15 +65,13 @@ const CommentItem = memo(
         {/* Stars + date row */}
         <div className="flex items-center gap-2">
           <Stars size={12} className="gap-0.5" rating={rating} />
-          <span className="font-light text-xs text-zinc-500">{formatDate(date) || "2 days ago"}</span>
+          <span style={{ fontSize: "12px", color: GP.textMuted }}>{formatDate(date) || "2 days ago"}</span>
         </div>
 
         {/* Comment text */}
         <p
-          className={classNames(
-            "font-light text-zinc-700 text-sm leading-relaxed",
-            !expanded && isLong ? `line-clamp-${CLAMP_LINES}` : ""
-          )}
+          className={classNames(!expanded && isLong ? `line-clamp-${CLAMP_LINES}` : "")}
+          style={{ fontSize: "14px", color: GP.textMuted, lineHeight: 1.5 }}
         >
           {text}
         </p>
@@ -89,14 +88,14 @@ const CommentItem = memo(
 
         {/* Helpful count */}
         {helpfulCount !== undefined && helpfulCount > 0 && (
-          <p className="font-light text-sm text-zinc-500">
+          <p style={{ fontSize: "12px", color: GP.textMuted }}>
             {helpfulCount} {helpfulCount === 1 ? "person" : "people"} found this review helpful
           </p>
         )}
 
         {/* Did you find this helpful? */}
         <div className="flex items-center gap-4">
-          <span className="font-light text-sm text-zinc-500">Did you find this helpful?</span>
+          <span style={{ fontSize: "12px", color: GP.textMuted }}>Did you find this helpful?</span>
           <div className="flex gap-2">
             <VoteButton label="Yes" width={54} selected={vote === "yes"} onClick={() => handleVote("yes")} />
             <VoteButton label="No" width={50} selected={vote === "no"} onClick={() => handleVote("no")} />

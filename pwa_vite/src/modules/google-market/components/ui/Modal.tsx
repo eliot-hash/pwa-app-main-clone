@@ -14,7 +14,7 @@ const Modal = ({ onClose, children, className = "" }: ModalProps) =>
       onClick={onClose}
     >
       <div
-        className={`bg-white rounded-lg shadow-2xl w-full mx-4 ${className}`}
+        className={`bg-white rounded-lg shadow-2xl ${className}`}
         onClick={(e) => e.stopPropagation()}
       >
         {children}

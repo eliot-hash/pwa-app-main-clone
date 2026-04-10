@@ -3,8 +3,10 @@ import { memo, useState } from "react";
 import { reviews } from "../constants";
 import { classNames } from "../../../utils/classNames";
 import { getPWAData } from "../../../helpers/getPWAData";
+import { GP } from "../constants/colors";
 
 import Stars from "./comments/Stars";
+import RatingBar from "./RatingBar";
 import { formatCount } from "../../../helpers/numbersHelper";
 import { PhoneAndroidIcon, LaptopIcon, TabletAndroidIcon } from "./MaterialIcons";
 
@@ -25,9 +27,9 @@ const Reviews = memo(() => {
   const percents = [percentA, percentB, percentC, percentD, percentE];
 
   return (
-    <div className="flex flex-col gap-5 mt-4">
+    <div className="flex flex-col" style={{ gap: "39px" }}>
       {/* Device filter tabs */}
-      <div className="flex gap-2 flex-wrap">
+      <div className="flex gap-3 flex-wrap">
         {TABS.map(({ id, icon, width }) => (
           <button
             key={id}
@@ -36,8 +38,8 @@ const Reviews = memo(() => {
             className={classNames(
               "flex items-center justify-center gap-1.5 py-1.5 rounded-full text-sm border transition-colors outline-none",
               activeTab === id
-                ? "border-transparent bg-[rgb(230,243,239)] text-emerald-700 font-medium focus:bg-[rgb(189,199,196)]"
-                : "border-zinc-300 text-zinc-600 hover:bg-[rgb(245,245,245)]"
+                ? "border-transparent bg-[rgb(230,243,239)] text-emerald-700 font-medium focus:bg-[rgb(189,199,196)]" /* GP.activeBg / GP.focusBg */
+                : "border-zinc-300 text-zinc-600 hover:bg-[rgb(245,245,245)]" /* GP.hoverGrey */
             )}
           >
             {icon}
@@ -47,33 +49,28 @@ const Reviews = memo(() => {
       </div>
 
       {/* Rating number + bars */}
-      <div className="w-full flex items-center gap-10">
-        <div className="flex flex-col items-center shrink-0">
-          <span className="text-6xl font-light text-[#202124]">{getPWAData("rating")}</span>
-          <Stars size={14} className="gap-0.5" rating={Number(getPWAData("rating"))} gradient uid="rev" />
-          <span className="font-light text-sm text-[#5C5C5C] mt-3">
-            {reviewCount} {getPWAData("reviewsCountLabel")}
-          </span>
+      <div className="flex flex-col gap-2">
+        <div className="w-full flex items-end" style={{ gap: "32px" }}>
+          {/* Left: number + stars — bottom edge of stars = bottom edge of bar-1 */}
+          <div className="flex flex-col items-center shrink-0">
+            <span style={{ fontSize: "56px", color: GP.textDark, fontWeight: 400, lineHeight: 1 }}>
+              {getPWAData("rating")}
+            </span>
+            <Stars size={14} className="gap-0.5 mt-1" rating={Number(getPWAData("rating"))} gradient uid="rev" />
+          </div>
+
+          {/* Right: bars — items-end aligns bar-1 bottom with stars bottom */}
+          <div className="w-full flex flex-col">
+            {percents.map((percent, index) => (
+              <RatingBar key={index} value={5 - index} percent={percent} />
+            ))}
+          </div>
         </div>
 
-        <div className="w-full flex flex-col justify-end gap-3">
-          {percents.map((percent, index) => (
-            <div key={index} className="relative w-full h-2.5 rounded-full bg-[#D9D9D9]">
-              <span
-                className={classNames(
-                  "absolute -left-4 top-1/2 -translate-y-1/2",
-                  "text-xs text-[#5C5C5C]"
-                )}
-              >
-                {5 - index}
-              </span>
-              <div
-                className="h-full rounded-full bg-[#3B8562]"
-                style={{ width: `${percent}%` }}
-              />
-            </div>
-          ))}
-        </div>
+        {/* Reviews count below the row */}
+        <span style={{ fontSize: "12px", color: GP.textMuted }}>
+          {reviewCount} {getPWAData("reviewsCountLabel")}
+        </span>
       </div>
     </div>
   );

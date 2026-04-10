@@ -1,3 +1,5 @@
+import { GP } from "../constants/colors";
+
 interface CircularProgressProps {
   strokeWidth?: number;
   strokeColor?: string;
@@ -6,8 +8,8 @@ interface CircularProgressProps {
 
 const CircularProgress = ({
   strokeWidth = 4,
-  strokeColor = "#007a55",
-  trackColor = "#E5E7EB",
+  strokeColor = GP.greenDark,
+  trackColor = GP.progressTrack,
 }: CircularProgressProps) => {
   const radius = 50 - strokeWidth / 2;
   const circumference = 2 * Math.PI * radius;

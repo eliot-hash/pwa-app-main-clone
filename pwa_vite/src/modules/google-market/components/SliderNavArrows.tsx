@@ -1,5 +1,6 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeftIcon, ChevronRightIcon } from "./MaterialIcons";
 import { classNames } from "../../../utils/classNames";
+import { GP } from "../constants/colors";
 
 interface SliderNavArrowsProps {
   canScrollLeft: boolean;
@@ -8,29 +9,26 @@ interface SliderNavArrowsProps {
   onRight: () => void;
 }
 
+const btnClass = classNames(
+  "absolute top-1/2 -translate-y-1/2",
+  "w-14 h-14 items-center justify-center rounded-full bg-white",
+  "shadow-[0_1px_12px_rgba(0,0,0,0.16)]",
+  "hover:bg-gray-50 transition-colors cursor-pointer"
+);
+
 const SliderNavArrows = ({ canScrollLeft, canScrollRight, onLeft, onRight }: SliderNavArrowsProps) => (
   <>
     <button
       onClick={onLeft}
-      className={classNames(
-        "absolute -left-7 top-1/2 -translate-y-1/2",
-        "w-14 h-14 items-center justify-center rounded-full bg-white shadow-xl z-10",
-        "hover:bg-gray-50 transition-colors cursor-pointer",
-        canScrollLeft ? "hidden lg:flex" : "hidden"
-      )}
+      className={classNames(btnClass, "-left-7", canScrollLeft ? "hidden lg:flex" : "hidden")}
     >
-      <ChevronLeft size={28} />
+      <ChevronLeftIcon size={24} style={{ color: GP.textMuted }} />
     </button>
     <button
       onClick={onRight}
-      className={classNames(
-        "absolute -right-7 top-1/2 -translate-y-1/2",
-        "w-14 h-14 items-center justify-center rounded-full bg-white shadow-xl z-10",
-        "hover:bg-gray-50 transition-colors cursor-pointer",
-        canScrollRight ? "hidden lg:flex" : "hidden"
-      )}
+      className={classNames(btnClass, "-right-7", canScrollRight ? "hidden lg:flex" : "hidden")}
     >
-      <ChevronRight size={28} />
+      <ChevronRightIcon size={24} style={{ color: GP.textMuted }} />
     </button>
   </>
 );

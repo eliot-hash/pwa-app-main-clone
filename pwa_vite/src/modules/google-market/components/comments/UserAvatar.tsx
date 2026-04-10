@@ -21,7 +21,7 @@ const UserAvatar = memo(({ name, index }: UserAvatarProps) => {
 
   return (
     <div
-      className={`w-10 h-10 min-w-10 rounded-full flex items-center justify-center text-white font-semibold text-lg shadow-sm ${colorClass}`}
+      className={`w-8 h-8 min-w-8 rounded-full flex items-center justify-center text-white font-semibold text-sm shadow-sm ${colorClass}`}
     >
       {initial}
     </div>

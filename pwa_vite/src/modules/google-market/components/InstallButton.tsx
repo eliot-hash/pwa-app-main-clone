@@ -1,4 +1,5 @@
 import { classNames } from "../../../utils/classNames";
+import { GP } from "../constants/colors";
 
 interface InstallButtonProps {
   label: string;
@@ -14,7 +15,7 @@ const InstallButton = ({ label, onClick, disabled, className }: InstallButtonPro
       disabled={disabled}
       className={classNames(
         "h-9 xl:h-11 sm:max-w-[160px] xl:max-w-[200px] w-full",
-        "rounded-lg bg-[rgb(0,135,95)] hover:bg-[rgb(0,115,80)] transition-colors",
+        "rounded-lg bg-[rgb(0,135,95)] hover:bg-[rgb(0,115,80)] transition-colors", /* GP.installBg / GP.installHover */
         "text-base xl:text-lg text-white font-medium",
         className
       )}
