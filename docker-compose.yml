@@ -213,6 +213,8 @@ services:
       - QUEUE_NAME=BUILD_QUEUE
       - QUEUE_PREFIX=pwa
       - AUTH_AUDIENCE=api
+      - KAFKA_BROKERS=kafka:9092
+      - KAFKAJS_NO_PARTITIONER_WARNING=1
     depends_on:
       postgres:
         condition: service_healthy
@@ -280,6 +282,8 @@ services:
       - QUEUE_NAME=BUILD_QUEUE
       - QUEUE_PREFIX=pwa
       - AUTH_AUDIENCE=api
+      - KAFKA_BROKERS=kafka:9092
+      - KAFKAJS_NO_PARTITIONER_WARNING=1
     depends_on:
       postgres:
         condition: service_healthy

@@ -30,16 +30,21 @@ async function bootstrap() {
     },
   });
 
-  // Kafka consumer transport — receives domain.purchase.requested from pwa-manager
+  // Kafka consumer transport — receives domain.bind.requested from pwa-manager
   app.connectMicroservice<MicroserviceOptions>({
     transport: Transport.KAFKA,
     options: {
       client: {
         clientId: "domain-manager-consumer",
         brokers: [process.env.KAFKA_BROKERS || "kafka:9092"],
+        retry: {
+          initialRetryTime: 3000,
+          retries: 10,
+        },
       },
       consumer: {
         groupId: "domain-manager-saga-consumer-group",
+        allowAutoTopicCreation: true,
       },
     },
   });
