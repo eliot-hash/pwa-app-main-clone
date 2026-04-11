@@ -99,7 +99,7 @@ export class DomainManagerService {
 
     return this.repository.update(domainId, {
       status: Status.inactive,
-      pwaAppId: pwaAppId,
+      pwaApp: { connect: { id: pwaAppId } },
     });
   }
 
@@ -112,7 +112,7 @@ export class DomainManagerService {
 
     return this.repository.update(domainId, {
       status: Status.active,
-      pwaAppId: null,
+      pwaApp: { disconnect: true },
     });
   }
 
