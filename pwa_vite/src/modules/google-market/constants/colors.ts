@@ -1,5 +1,5 @@
 /** Google Play brand colors — single source of truth */
-export const GP = {
+export const GOOGLE_PLAY = {
   // Text
   textMuted:     "#5f6368",   // grey text (authors, dates, descriptions)
   textDark:      "#202124",   // near-black (large rating number)
