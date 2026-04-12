@@ -118,9 +118,11 @@ func main() {
 
 	// Kafka Setup
 	kafkaReader := kafka.NewReader(kafka.ReaderConfig{
-		Brokers: []string{cfg.KafkaBrokers},
-		Topic:   TopicBuildRequested,
-		GroupID: "pwa-builder-group",
+		Brokers:     []string{cfg.KafkaBrokers},
+		Topic:       TopicBuildRequested,
+		GroupID:     "pwa-builder-group",
+		StartOffset: kafka.FirstOffset,
+		MaxWait:     3 * time.Second,
 	})
 	defer kafkaReader.Close()
 
@@ -131,9 +133,11 @@ func main() {
 	defer kafkaWriter.Close()
 
 	kafkaDeleteReader := kafka.NewReader(kafka.ReaderConfig{
-		Brokers: []string{cfg.KafkaBrokers},
-		Topic:   TopicDeleteRequested,
-		GroupID: "pwa-builder-delete-group",
+		Brokers:     []string{cfg.KafkaBrokers},
+		Topic:       TopicDeleteRequested,
+		GroupID:     "pwa-builder-delete-group",
+		StartOffset: kafka.FirstOffset,
+		MaxWait:     3 * time.Second,
 	})
 	defer kafkaDeleteReader.Close()
 
