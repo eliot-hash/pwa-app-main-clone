@@ -75,9 +75,8 @@ func (j *DeleteAppJob) GetID() string {
 }
 
 type BuildStatusUpdate struct {
-	AppID  string `json:"appId"`
-	Status string `json:"status"`
-	Error  string `json:"error,omitempty"`
+	PwaID  string `json:"pwaId"`
+	Reason string `json:"reason,omitempty"`
 }
 
 type DeleteStatusUpdate struct {
@@ -314,15 +313,10 @@ func publishDeleteSagaStatus(ctx context.Context, kw *kafka.Writer, topic string
 	}
 }
 
-func publishSagaStatus(ctx context.Context, kw *kafka.Writer, topic string, appId string, errMsg string) {
-	status := "SUCCESS"
-	if errMsg != "" {
-		status = "ERROR"
-	}
+func publishSagaStatus(ctx context.Context, kw *kafka.Writer, topic string, pwaId string, reason string) {
 	payload := BuildStatusUpdate{
-		AppID:  appId,
-		Status: status,
-		Error:  errMsg,
+		PwaID:  pwaId,
+		Reason: reason,
 	}
 	jsonPayload, _ := json.Marshal(payload)
 	err := kw.WriteMessages(ctx, kafka.Message{

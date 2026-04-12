@@ -97,15 +97,10 @@ export class PwaManagerRepository {
     }
 
     return this.prisma.$transaction(async (tx) => {
-      const domain = await tx.domain.findUnique({ where: { id: data.domainId } });
-      if (!domain || domain.status !== ("active" as any)) {
-        throw new Error("Selected domain is not active or still in staging");
-      }
-
       const pwaApp = await tx.pwaApp.create({
         data: {
           name: data.name,
-          status: data.status || PwaAppStatus.PUBLISHED,
+          status: data.status || PwaAppStatus.BUILDING,
           mainLocale: data.lang,
           domainId: data.domainId,
           destinationUrl: data.destinationUrl,
@@ -165,19 +160,7 @@ export class PwaManagerRepository {
         include: appInclude,
       });
 
-      await tx.domain.update({
-        where: { id: data.domainId },
-        data: {
-          status: "inactive",
-          ownerId: data.ownerId,
-          pwaAppId: pwaApp.id,
-        },
-      });
-
-      return tx.pwaApp.findUniqueOrThrow({
-        where: { id: pwaApp.id },
-        include: appInclude,
-      });
+      return pwaApp;
     });
   }
 
