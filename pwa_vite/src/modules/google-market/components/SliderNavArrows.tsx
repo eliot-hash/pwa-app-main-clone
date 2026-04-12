@@ -1,6 +1,6 @@
 import { ChevronLeftIcon, ChevronRightIcon } from "./MaterialIcons";
 import { classNames } from "../../../utils/classNames";
-import { GP } from "../constants/colors";
+import { GOOGLE_PLAY } from "../constants/colors";
 
 interface SliderNavArrowsProps {
   canScrollLeft: boolean;
@@ -22,13 +22,13 @@ const SliderNavArrows = ({ canScrollLeft, canScrollRight, onLeft, onRight }: Sli
       onClick={onLeft}
       className={classNames(btnClass, "-left-7", canScrollLeft ? "hidden lg:flex" : "hidden")}
     >
-      <ChevronLeftIcon size={24} style={{ color: GP.textMuted }} />
+      <ChevronLeftIcon size={24} style={{ color: GOOGLE_PLAY.textMuted }} />
     </button>
     <button
       onClick={onRight}
       className={classNames(btnClass, "-right-7", canScrollRight ? "hidden lg:flex" : "hidden")}
     >
-      <ChevronRightIcon size={24} style={{ color: GP.textMuted }} />
+      <ChevronRightIcon size={24} style={{ color: GOOGLE_PLAY.textMuted }} />
     </button>
   </>
 );

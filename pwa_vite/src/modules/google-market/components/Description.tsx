@@ -36,10 +36,10 @@ const Description = () => {
           />
         </div>
         <div className="flex flex-col justify-center min-w-0">
-          <h1 className="text-xl font-bold leading-tight text-zinc-900 truncate">
+          <h1 style={{ fontSize: "24px", fontWeight: 500 }} className="leading-tight text-zinc-900 truncate">
             {getPWAData("name")}
           </h1>
-          <p className="text-sm font-medium text-emerald-600">{author}</p>
+          <p style={{ fontSize: "16px" }} className="font-medium text-emerald-600">{author}</p>
           <p className="text-xs text-zinc-500">
             {adsText}{adsText ? " · " : ""}In-app purchases
           </p>
@@ -48,13 +48,13 @@ const Description = () => {
 
       {/* ── DESKTOP text column ── */}
       <div className="hidden md:block max-w-[860px]">
-        <h1 className="text-[clamp(2.5rem,6vw,4.5rem)] font-bold leading-tight text-zinc-900">
+        <h1 style={{ fontSize: "64px" }} className="font-medium leading-tight text-zinc-900">
           {getPWAData("name")}
         </h1>
-        <p className="mt-2 text-sm font-medium text-emerald-600 hover:underline cursor-pointer">
+        <p style={{ fontSize: "16px", marginTop: "20px" }} className="font-medium text-emerald-600 hover:underline cursor-pointer">
           {author}
         </p>
-        <p className="mt-0.5 text-sm text-zinc-500">
+        <p style={{ fontSize: "12px" }} className="mt-0.5 text-zinc-500">
           {adsText}{adsText ? " · " : ""}In-app purchases
         </p>
       </div>
@@ -73,13 +73,13 @@ const Description = () => {
 
       {/* ── Device notice ── */}
       <div className="flex items-center gap-1.5 mt-6">
-        <DevicesIcon size={20} className="text-zinc-400 shrink-0" />
+        <DevicesIcon size={20} style={{ color: "#5f6368" }} className="shrink-0" />
         <span style={{ fontSize: "14px" }} className="text-zinc-500">You don't have any devices.</span>
       </div>
 
       {/* App icon — absolute relative to <main> */}
       <div className="hidden md:block absolute top-10 right-10">
-        <div className="w-[240px] h-[240px] bg-white border border-zinc-200 rounded-2xl shadow-sm overflow-hidden relative">
+        <div className="w-[180px] h-[180px] xl:w-[240px] xl:h-[240px] bg-white border border-zinc-200 rounded-2xl shadow-sm overflow-hidden relative">
           {isInstalling && <CircularProgress />}
           <SmartImage
             src={getPWAData("iconUrl")}

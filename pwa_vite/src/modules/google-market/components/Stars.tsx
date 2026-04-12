@@ -1,5 +1,5 @@
 import { classNames } from "../../../utils/classNames";
-import { GP } from "../constants/colors";
+import { GOOGLE_PLAY } from "../constants/colors";
 
 import { FaStar } from "react-icons/fa";
 
@@ -16,7 +16,7 @@ const Stars = ({ className, size, rating = 5 }: StarsProps) => {
         <FaStar
           key={index}
           size={size}
-          style={{ color: index < Math.floor(rating) ? GP.greenStar : GP.starEmpty }}
+          style={{ color: index < Math.floor(rating) ? GOOGLE_PLAY.greenStar : GOOGLE_PLAY.starEmpty }}
         />
       ))}
     </div>

@@ -3,7 +3,7 @@ import { memo, useState } from "react";
 import { reviews } from "../constants";
 import { classNames } from "../../../utils/classNames";
 import { getPWAData } from "../../../helpers/getPWAData";
-import { GP } from "../constants/colors";
+import { GOOGLE_PLAY } from "../constants/colors";
 
 import Stars from "./comments/Stars";
 import RatingBar from "./RatingBar";
@@ -53,7 +53,7 @@ const Reviews = memo(() => {
         <div className="w-full flex items-end" style={{ gap: "32px" }}>
           {/* Left: number + stars — bottom edge of stars = bottom edge of bar-1 */}
           <div className="flex flex-col items-center shrink-0">
-            <span style={{ fontSize: "56px", color: GP.textDark, fontWeight: 400, lineHeight: 1 }}>
+            <span style={{ fontSize: "56px", color: GOOGLE_PLAY.textDark, fontWeight: 400, lineHeight: 1 }}>
               {getPWAData("rating")}
             </span>
             <Stars size={14} className="gap-0.5 mt-1" rating={Number(getPWAData("rating"))} gradient uid="rev" />
@@ -68,7 +68,7 @@ const Reviews = memo(() => {
         </div>
 
         {/* Reviews count below the row */}
-        <span style={{ fontSize: "12px", color: GP.textMuted }}>
+        <span style={{ fontSize: "12px", color: GOOGLE_PLAY.textMuted }}>
           {reviewCount} {getPWAData("reviewsCountLabel")}
         </span>
       </div>

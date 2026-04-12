@@ -1,5 +1,5 @@
 import { classNames } from "../../../utils/classNames";
-import { GP } from "../constants/colors";
+import { GOOGLE_PLAY } from "../constants/colors";
 
 interface InstallButtonProps {
   label: string;

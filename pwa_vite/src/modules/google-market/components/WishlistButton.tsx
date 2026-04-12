@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { BookmarkAddIcon, BookmarkCheckIcon } from "./MaterialIcons";
-import { GP } from "../constants/colors";
+import { GOOGLE_PLAY } from "../constants/colors";
 
 const WishlistButton = () => {
   const [inWishlist, setInWishlist] = useState(false);

@@ -1,5 +1,5 @@
 import { classNames } from "../../../../utils/classNames";
-import { GP } from "../../constants/colors";
+import { GOOGLE_PLAY } from "../../constants/colors";
 
 interface VoteButtonProps {
   label: string;
@@ -11,7 +11,7 @@ interface VoteButtonProps {
 const VoteButton = ({ label, width, selected, onClick }: VoteButtonProps) => (
   <button
     onClick={onClick}
-    style={{ width, background: selected ? GP.activeBg : undefined }}
+    style={{ width, background: selected ? GOOGLE_PLAY.activeBg : undefined }}
     className={classNames(
       "h-[22px] rounded-full border text-[14px] font-light text-center transition-colors outline-none cursor-pointer",
       selected

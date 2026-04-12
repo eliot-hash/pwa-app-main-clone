@@ -51,7 +51,12 @@ const ImageSlider = memo(({ variant = "google", images, onSelectImage }: ImageSl
           <div
             key={index}
             onClick={() => onSelectImage(image)}
-            className="relative w-[114px] md:w-[166px] aspect-[9/16] flex-shrink-0 rounded-2xl overflow-hidden shadow-md cursor-pointer bg-zinc-100"
+            style={{
+              borderRadius: "8px",
+              boxShadow: "0 1px 2px 0 rgba(60,64,67,.3),0 1px 3px 1px rgba(60,64,67,.15)",
+              minWidth: "92px",
+            }}
+            className="relative w-[114px] md:w-[166px] aspect-[9/16] flex-shrink-0 overflow-hidden cursor-pointer bg-zinc-100"
           >
             <SmartImage
               src={image}

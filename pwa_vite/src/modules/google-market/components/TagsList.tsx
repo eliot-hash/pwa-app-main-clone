@@ -5,14 +5,16 @@ const TagsList = () => {
   const tagsList = getPWAData("tags");
 
   return (
-    <div className="flex flex-wrap gap-3 mb-6 md:mb-10">
+    <div className="flex flex-wrap gap-3">
       {tagsList?.map(({ text }, index) => (
         <p
           key={index}
+          style={{ height: "32px", borderRadius: "16px", fontWeight: 500, fontSize: "14px", color: "#5f6368" }}
           className={classNames(
             "flex items-center justify-between",
-            "font-medium text-zinc-600 capitalize",
-            "py-1 px-6 rounded-full border border-zinc-300"
+            "font-medium capitalize",
+            "px-6 border border-zinc-300",
+            "cursor-pointer hover:bg-zinc-100 transition-colors"
           )}
         >
           {text}

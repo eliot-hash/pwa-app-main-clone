@@ -34,12 +34,10 @@ const GoogleMarketPage = () => {
 
   return (
     <main className="max-w-[1296px] w-full mx-auto px-6 py-6 md:px-10 md:py-10 relative">
-      {/* Header: full width, 380px tall, logo positioned absolute top-right */}
-      <div className="md:min-h-[380px] mb-20 md:mb-10">
+      <div className="md:min-h-[380px] pb-[70px] md:pb-[80px]">
         <Description />
       </div>
 
-      {/* Content column: 860px wide */}
       <div className="max-w-[860px]">
         <Suspense fallback={<div className="w-full h-[204px] md:h-[296px]" />}>
           <ImageSlider images={images} onSelectImage={handleOpenGallery} />
@@ -61,25 +59,32 @@ const GoogleMarketPage = () => {
           title="About this app"
           showArrow
           onArrowClick={() => setAboutModalOpen(true)}
+          pb={6}
+          className="md:!pb-[26px]"
         >
-          <About />
-          <TagsList />
+          <div className="flex flex-col gap-[30px]">
+            <About />
+            <TagsList />
+          </div>
         </SectionContainer>
 
         <SectionContainer title="Data safety" showArrow>
-          <p className="text-zinc-600 text-sm">
-            Safety starts with understanding how developers collect and share your data. Data
-            privacy and security practices may vary based on your use, region, and age. The
-            developer provided this information and may update it over time.
-          </p>
-          <DataSafetyList />
+          <div className="flex flex-col gap-4">
+            <p style={{ fontSize: "14px", color: "#5f6368", fontWeight: 300 }}>
+              Safety starts with understanding how developers collect and share your data. Data
+              privacy and security practices may vary based on your use, region, and age. The
+              developer provided this information and may update it over time.
+            </p>
+            <DataSafetyList />
+          </div>
         </SectionContainer>
-
 
         <SectionContainer
           title="Ratings and reviews"
           showArrow
           headerRight={<RatingsVerifiedBadge />}
+          contentGap={32}
+          pb={36}
         >
           <Suspense fallback={null}>
             <Reviews />

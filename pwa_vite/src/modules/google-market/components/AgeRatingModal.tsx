@@ -1,6 +1,6 @@
 import Modal from "./ui/Modal";
 import { getPWAData } from "../../../helpers/getPWAData";
-import { GP } from "../constants/colors";
+import { GOOGLE_PLAY } from "../constants/colors";
 
 interface AgeRatingModalProps {
   onClose: () => void;
@@ -13,7 +13,7 @@ const AgeRatingModal = ({ onClose }: AgeRatingModalProps) => {
   return (
     <Modal onClose={onClose} className="w-[480px] h-[206px] pt-6 px-6 pb-[18px] flex flex-col">
       <div className="flex items-center gap-[18px] mb-5">
-        <span className="w-[56px] h-[40px] relative inline-block border-[2px] border-zinc-800 rounded-xs shrink-0 overflow-hidden">
+        <span className="w-[56px] h-[40px] relative inline-block border-[2px] border-zinc-800 rounded-[3px] shrink-0 overflow-hidden">
           <span
             className="absolute inset-0 flex items-center justify-center leading-none"
             style={{ left: "6px" }}
@@ -42,19 +42,21 @@ const AgeRatingModal = ({ onClose }: AgeRatingModalProps) => {
             </span>
           </span>
         </span>
-        <span className="text-zinc-800" style={{ fontSize: "22px", fontWeight: 400 }}>
+        <span className="text-zinc-800" style={{ fontSize: "22px", fontWeight: 300 }}>
           Rated for {ageLimit}
           {ageLimitLabel}
         </span>
       </div>
 
-      {/* Body */}
-      <div className="flex flex-col gap-[26px] flex-1">
-        <p style={{ fontSize: "14px", color: GP.textMuted }}>Parental guidance required</p>
-        <p style={{ fontSize: "14px", color: GP.textMuted }}>In-app purchases</p>
+      <div className="flex flex-col gap-[18px] flex-1">
+        <p style={{ fontSize: "14px", color: GOOGLE_PLAY.textMuted, fontWeight: 300 }}>
+          Parental guidance required
+        </p>
+        <p style={{ fontSize: "14px", color: GOOGLE_PLAY.textMuted, fontWeight: 300 }}>
+          In-app purchases
+        </p>
       </div>
 
-      {/* Actions */}
       <div className="flex items-center justify-end gap-4">
         <span className="text-sm font-medium text-emerald-600 select-none px-3 py-2 hover:bg-[rgb(240,250,254)]">
           Learn more

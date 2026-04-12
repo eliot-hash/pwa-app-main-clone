@@ -8,13 +8,17 @@ interface SectionContainerProps {
   onArrowClick?: () => void;
   headerRight?: ReactNode;
   children: ReactNode;
+  contentGap?: number;
+  pt?: number;
+  pb?: number;
+  className?: string;
 }
 
-const SectionContainer = ({ title, showArrow, onArrowClick, headerRight, children }: SectionContainerProps) => {
+const SectionContainer = ({ title, showArrow, onArrowClick, headerRight, children, contentGap = 16, pt = 24, pb = 24, className }: SectionContainerProps) => {
   return (
-    <section className="pt-6 pb-6 space-y-4">
+    <section style={{ paddingTop: pt, paddingBottom: pb }} className={className}>
       <div className="flex items-center justify-between md:justify-start">
-        <h2 className="text-xl font-medium text-zinc-900">{title}</h2>
+        <h2 style={{ fontSize: "22px" }} className="font-medium text-zinc-900">{title}</h2>
         {showArrow && (
           <CircleBtn onClick={onArrowClick ?? (() => {})}>
             <ArrowForwardIcon size={20} className="text-zinc-700" />
@@ -25,7 +29,7 @@ const SectionContainer = ({ title, showArrow, onArrowClick, headerRight, childre
         )}
       </div>
       {headerRight && <div className="md:hidden">{headerRight}</div>}
-      {children}
+      <div style={{ marginTop: contentGap }}>{children}</div>
     </section>
   );
 };

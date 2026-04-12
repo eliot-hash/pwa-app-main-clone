@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { GP } from "../../constants/colors";
+import { GOOGLE_PLAY } from "../../constants/colors";
 
 interface CircleBtnProps {
   onClick: () => void;

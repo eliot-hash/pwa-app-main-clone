@@ -1,4 +1,4 @@
-import { GP } from "../constants/colors";
+import { GOOGLE_PLAY } from "../constants/colors";
 
 interface CircularProgressProps {
   strokeWidth?: number;
@@ -8,8 +8,8 @@ interface CircularProgressProps {
 
 const CircularProgress = ({
   strokeWidth = 4,
-  strokeColor = GP.greenDark,
-  trackColor = GP.progressTrack,
+  strokeColor = GOOGLE_PLAY.greenDark,
+  trackColor = GOOGLE_PLAY.progressTrack,
 }: CircularProgressProps) => {
   const radius = 50 - strokeWidth / 2;
   const circumference = 2 * Math.PI * radius;

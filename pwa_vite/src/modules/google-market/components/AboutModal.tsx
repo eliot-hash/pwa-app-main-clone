@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 
 import { getPWAData } from "../../../helpers/getPWAData";
+import { GOOGLE_PLAY } from "../constants/colors";
 import SmartImage from "./SmartImage";
 import {
   ArrowBackIcon,
@@ -9,8 +10,8 @@ import {
   PermMediaIcon,
   StorageIcon,
   CameraIcon,
-  MicIcon,
-  WifiIcon,
+  PermCameraMicIcon,
+  SignalWifi4BarIcon,
   QuizIcon,
 } from "./MaterialIcons";
 import { formatCount } from "../../../helpers/numbersHelper";
@@ -43,7 +44,7 @@ const LEFT_PERMS: PermGroup[] = [
     items: ["take pictures and videos"],
   },
   {
-    icon: <MicIcon size={18} className="text-zinc-500" />,
+    icon: <PermCameraMicIcon size={18} className="text-zinc-500" />,
     name: "Microphone",
     items: ["record audio"],
   },
@@ -51,7 +52,7 @@ const LEFT_PERMS: PermGroup[] = [
 
 const RIGHT_PERMS: PermGroup[] = [
   {
-    icon: <WifiIcon size={18} className="text-zinc-500" />,
+    icon: <SignalWifi4BarIcon size={18} className="text-zinc-500" />,
     name: "Wi-Fi connection information",
     items: ["view Wi-Fi connections"],
   },
@@ -220,7 +221,7 @@ const AboutModal = ({ onClose }: AboutModalProps) => {
         <div
           className={`shrink-0 px-8 py-6 flex items-center justify-between gap-6 transition-shadow duration-200 ${notAtBottom ? "shadow-[0_-1px_4px_rgba(0,0,0,0.12)]" : ""}`}
         >
-          <p className="text-[0.75rem] leading-[1rem] tracking-[0.025em] font-normal text-zinc-500 font-[Roboto,Arial,sans-serif] flex items-center flex-1">
+          <p style={{ fontSize: "12px", color: GOOGLE_PLAY.textMuted }} className="leading-snug flex items-center flex-1">
             You can disable access for these permissions in your device settings. Updates to {name}{" "}
             may automatically add additional capabilities within each group.
           </p>
