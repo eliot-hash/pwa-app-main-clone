@@ -1,27 +1,12 @@
-import { DATA_SAFETY_ICONS } from "../constants/dataSafetyIcons";
 import { GOOGLE_PLAY } from "../constants/colors";
-
-const ITEMS = [
-  {
-    icon: DATA_SAFETY_ICONS.share,
-    text: "This app may share these data types with third parties",
-    sub: "Device or other IDs",
-  },
-  {
-    icon: DATA_SAFETY_ICONS.cloud,
-    text: "This app may collect these data types",
-    sub: "Location, Personal info and 3 others",
-  },
-  { icon: DATA_SAFETY_ICONS.lock, text: "Data is encrypted in transit" },
-  { icon: DATA_SAFETY_ICONS.trash, text: "You can request that data be deleted" },
-];
+import { DATA_SAFETY_ITEMS } from "../constants/dataSafetyItems";
 
 const DataSafetyList = () => {
   return (
     <div className="border border-zinc-300 rounded-lg">
       <div className="pt-5 px-5 pb-0">
         <ul className="flex flex-col gap-5">
-          {ITEMS.map(({ icon, text, sub }, i) => (
+          {DATA_SAFETY_ITEMS.map(({ icon, text, sub }, i) => (
             <li key={i} className="flex items-start gap-4">
               <img
                 src={icon.src}

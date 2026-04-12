@@ -2,12 +2,7 @@ import { memo, useRef, useEffect, useState } from "react";
 
 import SmartImage from "./SmartImage";
 import SliderNavArrows from "./SliderNavArrows";
-
-interface ImageSliderProps {
-  variant?: "google" | "apple";
-  images: string[];
-  onSelectImage: (image: string) => void;
-}
+import type { ImageSliderProps } from "../types/components";
 
 const ImageSlider = memo(({ variant = "google", images, onSelectImage }: ImageSliderProps) => {
   const scrollRef = useRef<HTMLDivElement | null>(null);

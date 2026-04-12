@@ -1,5 +1,7 @@
 import type { CommentData } from "../types";
 
+export const CLAMP_LINES = 4;
+
 export const comments: CommentData[] = [
   {
     id: 1,

@@ -1,18 +1,6 @@
-import { type ReactNode } from "react";
 import { ArrowForwardIcon } from "./MaterialIcons";
 import CircleBtn from "./ui/CircleBtn";
-
-interface SectionContainerProps {
-  title: string;
-  showArrow?: boolean;
-  onArrowClick?: () => void;
-  headerRight?: ReactNode;
-  children: ReactNode;
-  contentGap?: number;
-  pt?: number;
-  pb?: number;
-  className?: string;
-}
+import type { SectionContainerProps } from "../types/components";
 
 const SectionContainer = ({ title, showArrow, onArrowClick, headerRight, children, contentGap = 16, pt = 24, pb = 24, className }: SectionContainerProps) => {
   return (

@@ -7,3 +7,5 @@ export interface ReviewsData {
   percentD: number;
   percentE: number;
 }
+
+export type DeviceTab = "Phone" | "Chromebook" | "Tablet";

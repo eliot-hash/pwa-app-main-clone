@@ -5,3 +5,5 @@ export interface CommentData {
   date: string;
   text: string;
 }
+
+export type Vote = "yes" | "no" | null;

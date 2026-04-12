@@ -1,8 +1,4 @@
-interface IconProps {
-  size?: number;
-  className?: string;
-  style?: React.CSSProperties;
-}
+import type { IconProps } from "../types/market";
 
 const icon = (path: string, fillRule?: "nonzero" | "evenodd") =>
   ({ size = 24, className, style }: IconProps) => (

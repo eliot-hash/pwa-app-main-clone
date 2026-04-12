@@ -8,21 +8,9 @@ import { MoreVertIcon } from "../MaterialIcons";
 import { classNames } from "../../../../utils/classNames";
 import { formatDate } from "../../../../helpers/dateFormatter";
 import { GOOGLE_PLAY } from "../../constants/colors";
-
-interface CommentItemProps {
-  type: string;
-  author: string;
-  text: string;
-  rating: number;
-  date: string;
-  index: number;
-  helpfulCount?: number;
-  onVote?: (delta: number) => void;
-}
-
-const CLAMP_LINES = 4;
-
-type Vote = "yes" | "no" | null;
+import { CLAMP_LINES } from "../../constants/comments";
+import type { CommentItemProps } from "../../types/components";
+import type { Vote } from "../../types/comments";
 
 const CommentItem = memo(
   ({ type, author, text, rating, date, index, helpfulCount, onVote }: CommentItemProps) => {

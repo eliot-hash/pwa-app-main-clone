@@ -1,11 +1,7 @@
-import { type ReactNode } from "react";
 import { GOOGLE_PLAY } from "../constants/colors";
+import type { PermGroup } from "../types/market";
 
-export interface PermGroup {
-  icon: ReactNode;
-  name: string;
-  items: string[];
-}
+export type { PermGroup };
 
 const PermGroupBlock = ({ group }: { group: PermGroup }) => (
   <div className="flex flex-col gap-2">

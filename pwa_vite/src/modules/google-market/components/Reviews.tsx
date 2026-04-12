@@ -4,19 +4,12 @@ import { reviews } from "../constants";
 import { classNames } from "../../../utils/classNames";
 import { getPWAData } from "../../../helpers/getPWAData";
 import { GOOGLE_PLAY } from "../constants/colors";
+import { REVIEW_TABS } from "../constants/reviewTabs";
+import type { DeviceTab } from "../types/reviews";
 
 import Stars from "./comments/Stars";
 import RatingBar from "./RatingBar";
 import { formatCount } from "../../../helpers/numbersHelper";
-import { PhoneAndroidIcon, LaptopIcon, TabletAndroidIcon } from "./MaterialIcons";
-
-type DeviceTab = "Phone" | "Chromebook" | "Tablet";
-
-const TABS: { id: DeviceTab; icon: React.ReactNode; width: number }[] = [
-  { id: "Phone", icon: <PhoneAndroidIcon size={14} />, width: 104 },
-  { id: "Chromebook", icon: <LaptopIcon size={14} />, width: 147 },
-  { id: "Tablet", icon: <TabletAndroidIcon size={14} />, width: 101 },
-];
 
 const reviewCount = formatCount(Number(getPWAData("reviewsCount"))) || "0";
 
@@ -30,7 +23,7 @@ const Reviews = memo(() => {
     <div className="flex flex-col" style={{ gap: "39px" }}>
       {/* Device filter tabs */}
       <div className="flex gap-3 flex-wrap">
-        {TABS.map(({ id, icon, width }) => (
+        {REVIEW_TABS.map(({ id, icon, width }) => (
           <button
             key={id}
             onClick={() => setActiveTab(id)}

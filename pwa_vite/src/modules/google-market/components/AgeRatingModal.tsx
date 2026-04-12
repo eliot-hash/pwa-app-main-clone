@@ -1,10 +1,7 @@
 import Modal from "./ui/Modal";
 import { getPWAData } from "../../../helpers/getPWAData";
 import { GOOGLE_PLAY } from "../constants/colors";
-
-interface AgeRatingModalProps {
-  onClose: () => void;
-}
+import type { AgeRatingModalProps } from "../types/components";
 
 const AgeRatingModal = ({ onClose }: AgeRatingModalProps) => {
   const ageLimit = getPWAData("ageLimit");

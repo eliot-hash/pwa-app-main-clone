@@ -2,84 +2,18 @@ import { useState, useEffect, useRef } from "react";
 
 import { getPWAData } from "../../../helpers/getPWAData";
 import { GOOGLE_PLAY } from "../constants/colors";
+import { LEFT_PERMS, RIGHT_PERMS } from "../constants/permissions";
 import SmartImage from "./SmartImage";
-import {
-  ArrowBackIcon,
-  CloseIcon,
-  LocationOnIcon,
-  PermMediaIcon,
-  StorageIcon,
-  CameraIcon,
-  PermCameraMicIcon,
-  SignalWifi4BarIcon,
-  QuizIcon,
-} from "./MaterialIcons";
+import { ArrowBackIcon, CloseIcon } from "./MaterialIcons";
 import { formatCount } from "../../../helpers/numbersHelper";
 import Modal from "./ui/Modal";
 import CircleBtn from "./ui/CircleBtn";
-import PermGroupBlock, { type PermGroup } from "./PermGroupBlock";
+import PermGroupBlock from "./PermGroupBlock";
 import DetailItem from "./DetailItem";
-
-type View = "about" | "permissions";
-
-const LEFT_PERMS: PermGroup[] = [
-  {
-    icon: <LocationOnIcon size={18} className="text-zinc-500" />,
-    name: "Location",
-    items: ["approximate location (network-based)", "precise location (GPS and network-based)"],
-  },
-  {
-    icon: <PermMediaIcon size={18} className="text-zinc-500" />,
-    name: "Photos/Media/Files",
-    items: ["read the contents of your USB storage"],
-  },
-  {
-    icon: <StorageIcon size={18} className="text-zinc-500" />,
-    name: "Storage",
-    items: ["read the contents of your USB storage"],
-  },
-  {
-    icon: <CameraIcon size={18} className="text-zinc-500" />,
-    name: "Camera",
-    items: ["take pictures and videos"],
-  },
-  {
-    icon: <PermCameraMicIcon size={18} className="text-zinc-500" />,
-    name: "Microphone",
-    items: ["record audio"],
-  },
-];
-
-const RIGHT_PERMS: PermGroup[] = [
-  {
-    icon: <SignalWifi4BarIcon size={18} className="text-zinc-500" />,
-    name: "Wi-Fi connection information",
-    items: ["view Wi-Fi connections"],
-  },
-  {
-    icon: <QuizIcon size={18} className="text-zinc-500" />,
-    name: "Other",
-    items: [
-      "receive data from Internet",
-      "view network connections",
-      "pair with Bluetooth devices",
-      "change network connectivity",
-      "full network access",
-      "change your audio settings",
-      "run at startup",
-      "control vibration",
-      "prevent device from sleeping",
-      "Google Play license check",
-    ],
-  },
-];
-
-interface AboutModalProps {
-  onClose: () => void;
-}
+import type { AboutModalProps, ModalView } from "../types/components";
 
 const AboutModal = ({ onClose }: AboutModalProps) => {
-  const [view, setView] = useState<View>("about");
+  const [view, setView] = useState<ModalView>("about");
   const [scrolled, setScrolled] = useState(false);
   const [notAtBottom, setNotAtBottom] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);

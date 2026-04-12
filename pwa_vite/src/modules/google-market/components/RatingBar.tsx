@@ -1,9 +1,5 @@
 import { GOOGLE_PLAY } from "../constants/colors";
-
-interface RatingBarProps {
-  value: number;
-  percent: number;
-}
+import type { RatingBarProps } from "../types/components";
 
 const RatingBar = ({ value, percent }: RatingBarProps) => (
   <div className="flex items-center gap-2">
