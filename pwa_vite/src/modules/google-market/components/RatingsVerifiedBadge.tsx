@@ -11,8 +11,7 @@ const RatingsVerifiedBadge = () => {
       <button
         onClick={() => setOpen(true)}
         className="flex items-center gap-1 text-[12px] md:text-[14px] text-zinc-500 shrink-0 cursor-pointer transition-colors h-12 px-2 py-0 rounded-lg hover:bg-[rgb(249,249,249)]"
-            style={{ color: GOOGLE_PLAY.textMuted, fontWeight: 400 }}
-
+        style={{ color: GOOGLE_PLAY.textMuted, fontWeight: 400 }}
       >
         Ratings and reviews are verified
         <InfoIcon size={14} style={{ color: "#5f6368" }} />
@@ -35,13 +34,13 @@ const RatingsVerifiedBadge = () => {
             on their experience with apps they have downloaded.
           </p>
           <div className="flex justify-end items-center h-12 mr-4">
-            <span className="flex items-center text-sm font-medium text-emerald-600 rounded-md px-3 py-2 md:hover:bg-[rgb(240,250,254)]">
+            <span className="flex items-center text-sm font-medium text-emerald-600 rounded-md px-3 py-2 md:hover:bg-[rgb(247,250,254)]">
               Learn more
             </span>
 
             <button
               onClick={() => setOpen(false)}
-              className="flex items-center text-sm font-medium text-emerald-600 rounded-md px-3 py-2 -mr-3 md:hover:bg-[rgb(240,250,254)] cursor-pointer"
+              className="flex items-center text-sm font-medium text-emerald-600 rounded-md px-3 py-2 -mr-3 md:hover:bg-[rgb(247,250,254)] cursor-pointer"
             >
               Got it
             </button>
