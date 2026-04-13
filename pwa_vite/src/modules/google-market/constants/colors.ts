@@ -16,7 +16,7 @@ export const GOOGLE_PLAY = {
   divider:       "rgb(232,234,237)",
 
   // Interactive backgrounds (used in className arbitrary values too)
-  hoverBlue:     "rgb(240,250,254)",  // emerald-action hover
+  hoverBlue:     "rgb(247,250,254)",  // emerald-action hover
   hoverGrey:     "rgb(245,245,245)",  // neutral hover
   activeBg:      "rgb(230,243,239)",  // selected tab / vote button
   focusBg:       "rgb(189,199,196)",  // focus on active element

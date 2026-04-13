@@ -55,12 +55,12 @@ const AgeRatingModal = ({ onClose }: AgeRatingModalProps) => {
       </div>
 
       <div className="flex items-center justify-end gap-4">
-        <span className="text-sm font-medium text-emerald-600 select-none px-3 py-2 hover:bg-[rgb(240,250,254)]">
+        <span className="text-sm font-medium text-emerald-600 rounded-md select-none px-3 py-2 hover:bg-[rgb(240,250,254)]">
           Learn more
         </span>
         <button
           onClick={onClose}
-          className="text-sm font-medium text-emerald-600 rounded-lg px-3 py-2 -mr-3 hover:bg-[rgb(240,250,254)] cursor-pointer"
+          className="text-sm font-medium text-emerald-600 rounded-md px-3 py-2 -mr-3 hover:bg-[rgb(240,250,254)] cursor-pointer"
         >
           Close
         </button>
