@@ -6,7 +6,7 @@ const SectionContainer = ({ title, showArrow, onArrowClick, headerRight, childre
   return (
     <section style={{ paddingTop: pt, paddingBottom: pb }} className={className}>
       <div className="flex items-center justify-between md:justify-start">
-        <h2 style={{ fontSize: "22px" }} className="font-medium text-zinc-900">{title}</h2>
+        <h2 className="text-[18px] md:text-[22px] font-medium text-zinc-900">{title}</h2>
         {showArrow && (
           <CircleBtn onClick={onArrowClick ?? (() => {})}>
             <ArrowForwardIcon size={20} className="text-zinc-700" />

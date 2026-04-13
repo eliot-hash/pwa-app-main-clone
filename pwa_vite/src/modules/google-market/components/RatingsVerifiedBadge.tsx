@@ -10,16 +10,18 @@ const RatingsVerifiedBadge = () => {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1 text-[14px] text-zinc-500 shrink-0 cursor-pointer hover:text-zinc-700 transition-colors"
+        className="flex items-center gap-1 text-[12px] md:text-[14px] text-zinc-500 shrink-0 cursor-pointer transition-colors h-12 px-2 py-0 rounded-lg hover:bg-[rgb(249,249,249)]"
+            style={{ color: GOOGLE_PLAY.textMuted, fontWeight: 400 }}
+
       >
         Ratings and reviews are verified
-        <InfoIcon size={14} className="text-zinc-400" />
+        <InfoIcon size={14} style={{ color: "#5f6368" }} />
       </button>
 
       {open && (
         <Modal
           onClose={() => setOpen(false)}
-          className="w-[480px] h-[220px] p-[24px_24px_18px_24px]"
+          className="w-[398px] h-[240px] md:w-[480px] md:h-[220px] p-[24px_24px_18px_24px]"
         >
           <h3 className="text-base font-medium mb-4" style={{ color: GOOGLE_PLAY.textDark }}>
             About ratings and reviews
@@ -33,13 +35,13 @@ const RatingsVerifiedBadge = () => {
             on their experience with apps they have downloaded.
           </p>
           <div className="flex justify-end items-center h-12 mr-4">
-            <span className="flex items-center text-sm font-medium text-emerald-600 rounded-lg px-3 py-2 hover:bg-[rgb(240,250,254)]">
+            <span className="flex items-center text-sm font-medium text-emerald-600 rounded-lg px-3 py-2 md:hover:bg-[rgb(245,245,245)]">
               Learn more
             </span>
 
             <button
               onClick={() => setOpen(false)}
-              className="flex items-center text-sm font-medium text-emerald-600 rounded-lg px-3 py-2 -mr-3 hover:bg-[rgb(240,250,254)] cursor-pointer"
+              className="flex items-center text-sm font-medium text-emerald-600 rounded-lg px-3 py-2 -mr-3 md:hover:bg-[rgb(245,245,245)] cursor-pointer"
             >
               Got it
             </button>
