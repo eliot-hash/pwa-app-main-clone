@@ -10,7 +10,8 @@ interface ModalProps {
 const Modal = ({ onClose, children, className = "" }: ModalProps) =>
   ReactDOM.createPortal(
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40"
+      className="fixed inset-0 z-[9999] flex items-center justify-center"
+      style={{ backgroundColor: "rgba(32, 33, 36, 0.6)" }}
       onClick={onClose}
     >
       <div

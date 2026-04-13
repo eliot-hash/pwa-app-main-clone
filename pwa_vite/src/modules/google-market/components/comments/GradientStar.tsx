@@ -5,7 +5,7 @@ const STAR_PATH =
 
 interface GradientStarProps {
   size: number;
-  fillPercent: number; // 0–100
+  fillPercent: number;
   id: string;
 }
 

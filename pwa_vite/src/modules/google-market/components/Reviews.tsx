@@ -32,7 +32,7 @@ const Reviews = memo(() => {
               "flex items-center justify-center gap-1.5 py-1.5 rounded-full text-sm border transition-colors outline-none",
               activeTab === id
                 ? "border-transparent bg-[rgb(230,243,239)] text-emerald-700 font-medium focus:bg-[rgb(189,199,196)]" /* GP.activeBg / GP.focusBg */
-                : "border-zinc-300 text-zinc-600 hover:bg-[rgb(245,245,245)]" /* GP.hoverGrey */
+                : "border-zinc-300 text-zinc-600 hover:bg-[rgb(245,245,245)]" 
             )}
           >
             {icon}

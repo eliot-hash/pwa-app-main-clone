@@ -55,7 +55,6 @@ const ExpandedGallery = ({ images, selectedImage, onClose }: ExpandedGalleryProp
 
   return ReactDOM.createPortal(
     <div className="fixed inset-0 z-[9999] flex flex-col bg-zinc-800/85">
-      {/* Back button */}
       <button
         onClick={onClose}
         className="absolute top-5 left-5 z-10 p-2 cursor-pointer text-white hover:text-zinc-300 transition-colors"
@@ -63,7 +62,6 @@ const ExpandedGallery = ({ images, selectedImage, onClose }: ExpandedGalleryProp
         <ArrowBackIcon size={28} className="text-white" />
       </button>
 
-      {/* Slides */}
       <div
         ref={containerRef}
         onScroll={handleScroll}
@@ -85,7 +83,6 @@ const ExpandedGallery = ({ images, selectedImage, onClose }: ExpandedGalleryProp
         ))}
       </div>
 
-      {/* Navigation arrows */}
       {images.length > 1 && (
         <div className="absolute inset-x-3 top-1/2 -translate-y-1/2 flex justify-between pointer-events-none">
           <button

@@ -19,8 +19,6 @@ const Description = () => {
 
   return (
     <div className="w-full">
-
-      {/* ── MOBILE logo + name row ── */}
       <div className="flex gap-4 md:hidden mb-4">
         <div className="w-[72px] h-[72px] shrink-0 bg-white border border-zinc-200 rounded-2xl overflow-hidden relative">
           {isInstalling && <CircularProgress />}
@@ -46,7 +44,6 @@ const Description = () => {
         </div>
       </div>
 
-      {/* ── DESKTOP text column ── */}
       <div className="hidden md:block max-w-[860px]">
         <h1 style={{ fontSize: "64px" }} className="font-medium leading-tight text-zinc-900">
           {getPWAData("name")}
@@ -59,11 +56,8 @@ const Description = () => {
         </p>
       </div>
 
-      {/* ── Stats row (both) ── */}
       <StatsRow />
 
-      {/* ── Install + Wishlist ── */}
-      {/* mobile: stacked; desktop: side by side with 28px gap */}
       <div className="mt-5 flex flex-col md:flex-row md:items-center md:gap-7">
         <PWAInstallContainer />
         <div className="flex justify-center md:block mt-3 md:mt-0">
@@ -71,13 +65,11 @@ const Description = () => {
         </div>
       </div>
 
-      {/* ── Device notice ── */}
       <div className="flex items-center gap-1.5 mt-6">
         <DevicesIcon size={20} style={{ color: "#5f6368" }} className="shrink-0" />
         <span style={{ fontSize: "14px" }} className="text-zinc-500">You don't have any devices.</span>
       </div>
 
-      {/* App icon — absolute relative to <main> */}
       <div className="hidden md:block absolute top-10 right-10">
         <div className="w-[180px] h-[180px] xl:w-[240px] xl:h-[240px] bg-white border border-zinc-200 rounded-2xl shadow-sm overflow-hidden relative">
           {isInstalling && <CircularProgress />}

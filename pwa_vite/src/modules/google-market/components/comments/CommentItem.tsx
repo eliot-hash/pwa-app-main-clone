@@ -36,7 +36,6 @@ const CommentItem = memo(
 
     return (
       <div className="flex flex-col gap-2">
-        {/* Author row */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <UserAvatar name={author} index={index} />
@@ -44,19 +43,17 @@ const CommentItem = memo(
           </div>
           <button
             aria-label="More options"
-            className="w-12 h-12 flex items-center justify-center rounded-full transition-colors shrink-0 cursor-pointer hover:bg-[rgb(245,245,245)]" /* GP.hoverGrey */
+            className="w-12 h-12 flex items-center justify-center rounded-full transition-colors shrink-0 cursor-pointer hover:bg-[rgb(245,245,245)]" 
           >
             <MoreVertIcon size={20} className="text-zinc-500" />
           </button>
         </div>
 
-        {/* Stars + date row */}
         <div className="flex items-center gap-2">
           <Stars size={12} className="gap-0.5" rating={rating} />
           <span style={{ fontSize: "12px", color: GOOGLE_PLAY.textMuted }}>{formatDate(date) || "2 days ago"}</span>
         </div>
 
-        {/* Comment text */}
         <p
           className={classNames(!expanded && isLong ? `line-clamp-${CLAMP_LINES}` : "")}
           style={{ fontSize: "14px", color: GOOGLE_PLAY.textMuted, lineHeight: 1.5 }}
@@ -64,7 +61,6 @@ const CommentItem = memo(
           {text}
         </p>
 
-        {/* More / Less */}
         {isLong && (
           <button
             onClick={() => setExpanded((v) => !v)}
@@ -74,14 +70,12 @@ const CommentItem = memo(
           </button>
         )}
 
-        {/* Helpful count */}
         {helpfulCount !== undefined && helpfulCount > 0 && (
           <p style={{ fontSize: "12px", color: GOOGLE_PLAY.textMuted }}>
             {helpfulCount} {helpfulCount === 1 ? "person" : "people"} found this review helpful
           </p>
         )}
 
-        {/* Did you find this helpful? */}
         <div className="flex items-center gap-4">
           <span style={{ fontSize: "12px", color: GOOGLE_PLAY.textMuted }}>Did you find this helpful?</span>
           <div className="flex gap-2">

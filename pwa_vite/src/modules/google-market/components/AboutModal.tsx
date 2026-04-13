@@ -155,7 +155,10 @@ const AboutModal = ({ onClose }: AboutModalProps) => {
         <div
           className={`shrink-0 px-8 py-6 flex items-center justify-between gap-6 transition-shadow duration-200 ${notAtBottom ? "shadow-[0_-1px_4px_rgba(0,0,0,0.12)]" : ""}`}
         >
-          <p style={{ fontSize: "12px", color: GOOGLE_PLAY.textMuted }} className="leading-snug flex items-center flex-1">
+          <p
+            style={{ fontSize: "12px", color: GOOGLE_PLAY.textMuted }}
+            className="leading-snug flex items-center flex-1"
+          >
             You can disable access for these permissions in your device settings. Updates to {name}{" "}
             may automatically add additional capabilities within each group.
           </p>

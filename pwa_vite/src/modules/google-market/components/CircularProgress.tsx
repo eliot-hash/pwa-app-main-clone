@@ -25,7 +25,6 @@ const CircularProgress = ({
           </linearGradient>
         </defs>
 
-        {/* TRACK */}
         <circle
           cx={50}
           cy={50}
@@ -35,7 +34,6 @@ const CircularProgress = ({
           fill="none"
         />
 
-        {/* PROGRESS */}
         <circle
           cx={50}
           cy={50}

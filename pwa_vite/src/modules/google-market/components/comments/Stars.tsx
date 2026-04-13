@@ -8,8 +8,8 @@ interface StarsProps {
   className?: string;
   size: number;
   rating?: number;
-  gradient?: boolean; // use gradient half-stars
-  uid?: string; // unique prefix for gradient IDs
+  gradient?: boolean;
+  uid?: string;
 }
 
 const Stars = ({ className, size, rating = 5, gradient = false, uid = "s" }: StarsProps) => {
