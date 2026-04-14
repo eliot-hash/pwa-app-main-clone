@@ -313,12 +313,15 @@ services:
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - "REDIS_PREFIX=pwa:"
+      - KAFKA_BROKERS=kafka:9092
       - WORKER_CONCURRENCY=10
     depends_on:
       redis:
         condition: service_healthy
       kafka:
         condition: service_healthy
+      kafka-reset-offsets:
+        condition: service_completed_successfully
     restart: unless-stopped
     networks:
       - pwa-network
