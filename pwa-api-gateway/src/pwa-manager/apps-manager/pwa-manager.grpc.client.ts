@@ -19,7 +19,6 @@ const pump = promisify(pipeline);
 interface PwaAppsManagerService {
   CreateApp(data: CreateAppDto, md?: Metadata): Observable<any>;
   FindOne(data: { app_id: string }, md?: Metadata): Observable<any>;
-  GetAnalytics(data: { app_id: string }, md?: Metadata): Observable<any>;
   FindAll(
     data: { pagination: PaginationQueryDto; filters?: PwaAppFiltersQueryDto },
     md?: Metadata,
@@ -169,9 +168,6 @@ export class PwaManagerGrpcClient implements OnModuleInit {
     return await lastValueFrom(this.svc.FindOne({ app_id: id }, metadata));
   }
 
-  async getAnalytics(id: string, metadata?: Metadata) {
-    return await lastValueFrom(this.svc.GetAnalytics({ app_id: id }, metadata));
-  }
 
   async findAll(
     pagination: PaginationQueryDto,

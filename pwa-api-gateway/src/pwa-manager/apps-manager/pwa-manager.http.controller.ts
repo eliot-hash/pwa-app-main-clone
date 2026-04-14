@@ -15,7 +15,7 @@ import {
   ApiTags,
   ApiOperation,
   ApiConsumes,
-  ApiBody,  
+  ApiBody,
   ApiBearerAuth,
 } from "@nestjs/swagger";
 import { PwaManagerGrpcClient } from "./pwa-manager.grpc.client";
@@ -142,13 +142,6 @@ export class PwaManagerHttpController {
   @ApiOperation({ summary: "Retrieves PWA application details by ID." })
   async findOne(@Param("id") id: string, @Req() req: any) {
     return this.client.findOne(id, buildGrpcMetadata(req));
-  }
-
-  @Get("app/:id/analytics")
-  @HttpCode(200)
-  @ApiOperation({ summary: "Retrieves analytics for a specific PWA by ID." })
-  async getAnalytics(@Param("id") id: string, @Req() req: any) {
-    return this.client.getAnalytics(id, buildGrpcMetadata(req));
   }
 
   @Get("apps")
