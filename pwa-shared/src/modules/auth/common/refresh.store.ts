@@ -1,19 +1,25 @@
 import { Injectable, OnModuleInit, OnModuleDestroy } from "@nestjs/common";
-import { createClient, RedisClientType } from "redis";
 
 @Injectable()
 export class RefreshStore implements OnModuleInit, OnModuleDestroy {
-  private redis!: RedisClientType;
+  private redis: any;
 
   async onModuleInit() {
-    this.redis = createClient({
-      url: `redis://${process.env.REDIS_HOST ?? "localhost"}:${process.env.REDIS_PORT ?? 6379}`,
-    });
+    try {
+      // Dynamic require to avoid hard dependency on 'redis' module
+      // for services that don't use it.
+      const { createClient } = require("redis");
+      this.redis = createClient({
+        url: `redis://${process.env.REDIS_HOST ?? "localhost"}:${process.env.REDIS_PORT ?? 6379}`,
+      });
 
-    this.redis.on("error", (err: any) =>
-      console.error("Redis Client Error", err),
-    );
-    await this.redis.connect();
+      this.redis.on("error", (err: any) =>
+        console.error("Redis Client Error", err),
+      );
+      await this.redis.connect();
+    } catch (err) {
+      console.warn("Redis client not initialized (module might be missing):", err.message);
+    }
   }
 
   async onModuleDestroy() {

@@ -1,5 +1,4 @@
 import { DynamicModule, Global, Module, Provider } from "@nestjs/common";
-import Redis from "ioredis";
 import { REDIS_PUBLISHER, REDIS_SUBSCRIBER } from "./pub-sub.providers";
 
 export interface RedisPubSubModuleOptions {
@@ -16,6 +15,7 @@ export class RedisPubSubModule {
     const redisSubscriberProvider: Provider = {
       provide: REDIS_SUBSCRIBER,
       useFactory: () => {
+        const Redis = require("ioredis");
         return new Redis({
           host: options.host,
           port: options.port,
@@ -28,6 +28,7 @@ export class RedisPubSubModule {
     const redisPublisherProvider: Provider = {
       provide: REDIS_PUBLISHER,
       useFactory: () => {
+        const Redis = require("ioredis");
         return new Redis({
           host: options.host,
           port: options.port,
