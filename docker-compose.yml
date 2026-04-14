@@ -529,6 +529,9 @@ services:
       - KAFKA_DEFAULT_REPLICATION_FACTOR=1
       - KAFKA_MIN_INSYNC_REPLICAS=1
       - KAFKA_AUTO_CREATE_TOPICS_ENABLE=true
+      - KAFKA_LOG_DIRS=/var/lib/kafka/data
+    volumes:
+      - kafka_data:/var/lib/kafka/data
     healthcheck:
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list > /dev/null 2>&1"]
       interval: 10s
@@ -565,6 +568,9 @@ volumes:
   redis_data:
     driver: local
     name: pwa_app_redis_data
+  kafka_data:
+    driver: local
+    name: pwa_app_kafka_data
   pgadmin-data:
   grafana-data:
 
