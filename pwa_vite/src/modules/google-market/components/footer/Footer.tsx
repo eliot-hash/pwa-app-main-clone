@@ -9,7 +9,7 @@ const Footer = () => (
   <footer className="mt-10">
     <button
       style={{ fontSize: "14px" }}
-      className="flex items-center gap-2 text-[#202124] cursor-pointer hover:text-[rgb(1,135,95)] transition-colors mb-[30px] md:mb-[60px]" /* textDark → green */
+      className="flex items-center gap-2 text-[#202124] cursor-pointer hover:text-[rgb(1,135,95)] transition-colors mb-[30px] md:mb-[60px]"
     >
       <OutlinedFlagIcon size={18} style={{ color: GOOGLE_PLAY.textMuted }} />
       Flag as inappropriate
