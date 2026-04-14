@@ -8,7 +8,7 @@ import Description from "../components/Description";
 
 import SectionContainer from "../components/SectionContainer";
 import About from "../components/About";
-import TagsList from "../components/About";
+import TagsList from "../components/TagsList";
 import DataSafetyList from "../components/DataSafetyList";
 
 const ImageSlider = lazy(() => import("../components/ImageSlider"));
@@ -48,7 +48,7 @@ const GoogleMarketPage = () => {
         </Suspense>
       )}
 
-      <SectionContainer title="About this up">
+      <SectionContainer title="About this app">
         <About />
         <TagsList />
       </SectionContainer>
