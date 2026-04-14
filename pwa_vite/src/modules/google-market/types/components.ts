@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 
 export interface SectionContainerProps {
   title: string;
@@ -43,3 +43,18 @@ export interface CommentItemProps {
 }
 
 export type ModalView = "about" | "permissions";
+
+export interface FilterOption {
+  value: string;
+  label: string;
+  icon?: ReactNode;
+}
+
+export interface ReviewFilterDropdownProps {
+  options: FilterOption[];
+  value: string;
+  onChange: (value: string) => void;
+  showIcon?: boolean;
+  alwaysActive?: boolean;
+  scrollContainerRef?: RefObject<HTMLDivElement | null>;
+}

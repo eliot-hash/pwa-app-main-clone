@@ -73,6 +73,8 @@ export const MoreVertIcon = icon(
 );
 export const ChevronRightIcon = icon("M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z");
 export const ChevronLeftIcon = icon("M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z");
+export const ArrowDropDownIcon = icon("M7 10l5 5 5-5z");
+export const CheckIcon = icon("M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z");
 export const InfoIcon = icon(
   "M11 17h2v-6h-2v6zm1-15C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-11h2V7h-2v2z"
 );

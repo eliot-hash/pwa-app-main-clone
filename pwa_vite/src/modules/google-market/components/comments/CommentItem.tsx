@@ -43,20 +43,28 @@ const CommentItem = memo(
           </div>
           <button
             aria-label="More options"
-            className="w-12 h-12 flex items-center justify-center rounded-full transition-colors shrink-0 cursor-pointer hover:bg-[rgb(245,245,245)]" 
+            className="w-12 h-12 flex items-center justify-center rounded-full transition-colors shrink-0 cursor-pointer hover:bg-[rgb(245,245,245)]"
           >
-            <MoreVertIcon size={20} className="text-zinc-500" />
+            <MoreVertIcon size={24} className="text-zinc-500" />
           </button>
         </div>
 
         <div className="flex items-center gap-2">
           <Stars size={12} className="gap-0.5" rating={rating} />
-          <span style={{ fontSize: "12px", color: GOOGLE_PLAY.textMuted }}>{formatDate(date) || "2 days ago"}</span>
+          <span style={{ fontSize: "12px", color: GOOGLE_PLAY.textMuted }}>
+            {formatDate(date) || "2 days ago"}
+          </span>
         </div>
 
         <p
           className={classNames(!expanded && isLong ? `line-clamp-${CLAMP_LINES}` : "")}
-          style={{ fontSize: "14px", color: GOOGLE_PLAY.textMuted, lineHeight: 1.5 }}
+          style={{
+            fontSize: "14px",
+            color: GOOGLE_PLAY.textMuted,
+            lineHeight: 1.5,
+            marginBottom: "4px",
+            fontWeight: 300,
+          }}
         >
           {text}
         </p>
@@ -71,16 +79,28 @@ const CommentItem = memo(
         )}
 
         {helpfulCount !== undefined && helpfulCount > 0 && (
-          <p style={{ fontSize: "12px", color: GOOGLE_PLAY.textMuted }}>
+          <p style={{ fontSize: "12px", color: GOOGLE_PLAY.textMuted, marginBottom: "8px" }}>
             {helpfulCount} {helpfulCount === 1 ? "person" : "people"} found this review helpful
           </p>
         )}
 
-        <div className="flex items-center gap-4">
-          <span style={{ fontSize: "12px", color: GOOGLE_PLAY.textMuted }}>Did you find this helpful?</span>
+        <div className="flex items-center gap-8">
+          <span style={{ fontSize: "12px", color: GOOGLE_PLAY.textMuted }}>
+            Did you find this helpful?
+          </span>
           <div className="flex gap-2">
-            <VoteButton label="Yes" width={54} selected={vote === "yes"} onClick={() => handleVote("yes")} />
-            <VoteButton label="No" width={50} selected={vote === "no"} onClick={() => handleVote("no")} />
+            <VoteButton
+              label="Yes"
+              width={54}
+              selected={vote === "yes"}
+              onClick={() => handleVote("yes")}
+            />
+            <VoteButton
+              label="No"
+              width={50}
+              selected={vote === "no"}
+              onClick={() => handleVote("no")}
+            />
           </div>
         </div>
       </div>
