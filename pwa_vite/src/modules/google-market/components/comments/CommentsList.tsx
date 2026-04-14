@@ -37,7 +37,7 @@ const CommentsList = () => {
         ))}
       </div>
 
-      <div style={{ marginTop: "30px" }} className="flex pb-10 px-1">
+      <div style={{ marginTop: "30px" }} className="flex px-1">
         <button
           onClick={() => setModalOpen(true)}
           className="text-sm font-medium text-emerald-600 rounded-md px-3 py-2 -ml-3 hover:bg-[rgb(247,250,254)] cursor-pointer transition-colors" /* GOOGLE_PLAY.hoverBlue */

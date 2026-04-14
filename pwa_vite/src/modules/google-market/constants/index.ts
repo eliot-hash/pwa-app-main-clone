@@ -6,3 +6,4 @@ export * from "./reviewTabs";
 export * from "./permissions";
 export * from "./reviewFilters";
 export * from "./styles";
+export * from "./footer";

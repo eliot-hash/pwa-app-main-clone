@@ -58,3 +58,12 @@ export interface ReviewFilterDropdownProps {
   alwaysActive?: boolean;
   scrollContainerRef?: RefObject<HTMLDivElement | null>;
 }
+
+export interface FooterLinkColumnProps {
+  title: string;
+  links: { label: string }[];
+}
+
+export interface FooterBottomBarProps {
+  links: string[];
+}

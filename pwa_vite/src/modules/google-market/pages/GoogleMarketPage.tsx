@@ -12,6 +12,7 @@ import TagsList from "../components/TagsList";
 import DataSafetyList from "../components/DataSafetyList";
 import AboutModal from "../components/AboutModal";
 import RatingsVerifiedBadge from "../components/RatingsVerifiedBadge";
+import Footer from "../components/footer/Footer";
 
 const ImageSlider = lazy(() => import("../components/ImageSlider"));
 const ExpandedGallery = lazy(() => import("../components/ExpandedGallery"));
@@ -95,6 +96,8 @@ const GoogleMarketPage = () => {
         <Suspense fallback={null}>
           <CommentsList />
         </Suspense>
+
+        <Footer />
       </div>
     </main>
   );
