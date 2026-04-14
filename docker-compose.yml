@@ -541,12 +541,35 @@ services:
     networks:
       - pwa-network
 
+  kafka-setup-topics:
+    image: apache/kafka:3.7.1
+    container_name: kafka-setup-topics
+    depends_on:
+      kafka:
+        condition: service_healthy
+    command:
+      - /opt/kafka/bin/kafka-topics.sh
+      - --create
+      - --if-not-exists
+      - --topic
+      - pwa.build.requested
+      - --bootstrap-server
+      - kafka:9092
+      - --partitions
+      - "1"
+      - --replication-factor
+      - "1"
+    networks:
+      - pwa-network
+
   kafka-reset-offsets:
     image: apache/kafka:3.7.1
     container_name: kafka-reset-offsets
     depends_on:
       kafka:
         condition: service_healthy
+      kafka-setup-topics:
+        condition: service_completed_successfully
     command:
       - /opt/kafka/bin/kafka-consumer-groups.sh
       - --bootstrap-server
