@@ -65,6 +65,22 @@ export class PwaManagerRepository {
     return { stats, totalEvents, appId };
   }
 
+  async getBatchAnalytics(appIds: string[]) {
+    const stats = await this.prisma.eventLog.groupBy({
+      by: ['pwaAppId', 'eventType'],
+      where: { pwaAppId: { in: appIds } },
+      _count: { _all: true },
+    });
+
+    const totals = await this.prisma.eventLog.groupBy({
+      by: ['pwaAppId'],
+      where: { pwaAppId: { in: appIds } },
+      _count: { _all: true },
+    });
+
+    return { stats, totals };
+  }
+
   async createApp(data: CreateAppDto, scope: ScopeType) {
     const eventsConfig = this.mapEventsToProfile(data.events);
 

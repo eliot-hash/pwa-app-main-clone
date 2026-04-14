@@ -46,7 +46,6 @@ export class PwaSagaOrchestrator implements OnModuleInit {
 
   async startPwaCreationSaga(pwaId: string, domainData: { domainId: string }) {
     this.logger.log(`Starting Saga for PWA: ${pwaId}`);
-    // Status is 'building' (set by PwaManagerCoreService.createApp)
 
     await this.emit(SagaEvents.DOMAIN_BIND_REQUESTED, {
       pwaId,

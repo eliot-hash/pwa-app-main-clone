@@ -45,25 +45,24 @@ export class PwaManagerCoreService {
     return this.mapToResponse(app);
   }
 
-  async getAnalytics(appId: string) {
-    const { stats, totalEvents } = await this.repo.getAnalytics(appId);
+  private mapAnalytics(appId: string, stats: any[], totals: any[]) {
+    const totalEvents = totals.find((t) => t.pwaAppId === appId)?._count?._all || 0;
+    const appStats = stats.filter((s) => s.pwaAppId === appId);
 
     const result = {
       app_id: appId,
       total_events: totalEvents,
       view_content: 0,
-      page_view: 0,
       lead: 0,
       complete_registration: 0,
       purchase: 0,
       subscribe: 0,
     };
 
-    for (const stat of stats) {
+    for (const stat of appStats) {
       if (!stat.eventType) continue;
       switch (stat.eventType.toString()) {
         case 'ViewContent': result.view_content = stat._count._all; break;
-        case 'PageView': result.page_view = stat._count._all; break;
         case 'Lead': result.lead = stat._count._all; break;
         case 'CompleteRegistration': result.complete_registration = stat._count._all; break;
         case 'Purchase': result.purchase = stat._count._all; break;
@@ -80,8 +79,15 @@ export class PwaManagerCoreService {
     user: UserPayload,
   ) {
     const { items, total } = await this.repo.findAll(pagination, filters, user);
+    
+    const appIds = items.map(item => item.id);
+    const { stats, totals } = await this.repo.getBatchAnalytics(appIds);
+
     return {
-      items: items.map((item) => this.mapToResponse(item)),
+      items: items.map((item) => ({
+        ...this.mapToResponse(item),
+        analytics: this.mapAnalytics(item.id, stats, totals),
+      })),
       total,
     };
   }
