@@ -535,6 +535,25 @@ services:
     networks:
       - pwa-network
 
+  kafka-reset-offsets:
+    image: apache/kafka:3.7.1
+    container_name: kafka-reset-offsets
+    depends_on:
+      kafka:
+        condition: service_healthy
+    command: >
+      /bin/sh -c "
+      /opt/kafka/bin/kafka-consumer-groups.sh
+        --bootstrap-server kafka:9092
+        --reset-offsets
+        --to-earliest
+        --topic pwa.build.requested
+        --group pwa-builder-group
+        --execute
+      "
+    networks:
+      - pwa-network
+
 volumes:
   postgres_data:
     driver: local
