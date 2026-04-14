@@ -12,7 +12,7 @@ import {
 } from "../../../pwa-shared/src";
 import { FbEventDto } from "../../../pwa-shared/src/types/event-handler/dto/event.dto";
 import { RpcException } from "@nestjs/microservices";
-import { EventLogProducer } from "../queues/event-log.producer";
+import { EventLogKafkaProducer } from "../kafka/event-log.kafka.producer";
 import { of } from "rxjs";
 import { Counter, Histogram } from "prom-client";
 
@@ -67,7 +67,7 @@ describe("EventHandlerCoreService", () => {
           provide: "PROM_METRIC_FB_CAPI_DURATION_SECONDS",
           useValue: histogramMock,
         },
-        { provide: EventLogProducer, useClass: MockLogsProducer },
+        { provide: EventLogKafkaProducer, useClass: MockLogsProducer },
       ],
     }).compile();
 
