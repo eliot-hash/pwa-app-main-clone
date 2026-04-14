@@ -1,6 +1,7 @@
 import { Controller, Logger } from "@nestjs/common";
 import { MessagePattern, Payload } from "@nestjs/microservices";
-import { CreateEventLogPayload, EVENT_LOG_TOPIC } from "../../../pwa-shared/src";
+import { CreateEventLogPayload } from "../../../pwa-shared/src/types/kafka/payload/event-log.payload";
+import { EVENT_LOG_TOPIC } from "../../../pwa-shared/src/types/kafka/topics";
 import { LoggerRepository } from "./logger.repository";
 
 @Controller()

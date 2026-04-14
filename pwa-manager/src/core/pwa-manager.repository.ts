@@ -413,6 +413,10 @@ export class PwaManagerRepository {
     });
   }
 
+  async findDomainById(domainId: string) {
+    return this.prisma.domain.findUnique({ where: { id: domainId } });
+  }
+
   async setDomainActive(domainId: string) {
     return this.prisma.domain.update({
       where: { id: domainId },

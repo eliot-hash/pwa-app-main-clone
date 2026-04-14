@@ -1,7 +1,8 @@
 import { Inject, Injectable, Logger, OnModuleInit } from "@nestjs/common";
 import { ClientKafka } from "@nestjs/microservices";
 import { lastValueFrom } from "rxjs";
-import { CreateEventLogPayload, EVENT_LOG_TOPIC } from "../../../pwa-shared/src";
+import { CreateEventLogPayload } from "../../../pwa-shared/src/types/kafka/payload/event-log.payload";
+import { EVENT_LOG_TOPIC } from "../../../pwa-shared/src/types/kafka/topics";
 
 @Injectable()
 export class EventLogKafkaProducer implements OnModuleInit {

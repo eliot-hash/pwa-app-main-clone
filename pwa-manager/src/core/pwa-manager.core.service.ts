@@ -100,10 +100,18 @@ export class PwaManagerCoreService {
       ...dto,
       status: "building" as any,
     });
-    const hostname = updated.domains?.[0]?.hostname;
+    // Primary: domains[] relation (set by domain-manager bindDomain).
+    // Fallback: direct domainId FK — covers apps created before the domain-binding fix.
+    let hostname = updated.domains?.[0]?.hostname;
+    if (!hostname && updated.domainId) {
+      const domain = await this.repo.findDomainById(updated.domainId);
+      hostname = domain?.hostname;
+    }
     if (hostname) {
       this.logger.log(`Triggering rebuild for app ${id} on domain ${hostname} via Saga`);
       await this.sagaOrchestrator.startPwaRebuildSaga(updated.id, hostname, this.mapToConfig(updated));
+    } else {
+      this.logger.warn(`No domain hostname found for app ${id} — rebuild skipped`);
     }
     return this.mapToResponse(updated);
   }
