@@ -123,8 +123,12 @@ export class PwaSagaOrchestrator implements OnModuleInit {
     this.logger.error(`Handling PWA deletion failure for PWA: ${data.appId}: ${data.reason}`);
   }
 
-  private async reactivateDomain(domainId: string) {
-    this.logger.log(`Reactivating domain: ${domainId} (unbinding)`);
+  async releaseDomain(domainId: string) {
+    this.logger.log(`Releasing domain: ${domainId}`);
     await this.emit(SagaEvents.DOMAIN_UNBIND_REQUESTED, { domainId });
+  }
+
+  private async reactivateDomain(domainId: string) {
+    await this.releaseDomain(domainId);
   }
 }

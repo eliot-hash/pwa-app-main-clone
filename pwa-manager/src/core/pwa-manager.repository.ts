@@ -322,6 +322,7 @@ export class PwaManagerRepository {
           galleryUrls: data.galleryUrls,
           cloakId: data.cloakId || null,
           geos: data.geos,
+          ...(data.domainId ? { domainId: data.domainId } : {}),
 
           details: { update: { publicName: data.name } },
         },

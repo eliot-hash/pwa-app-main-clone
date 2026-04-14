@@ -96,23 +96,37 @@ export class PwaManagerCoreService {
     const app = await this.repo.findOne(id);
     if (!app) throw new NotFoundException("App not found");
 
+    const oldDomainId = app.domainId;
+    const newDomainId = dto.domainId && dto.domainId !== oldDomainId ? dto.domainId : null;
+
     const updated = await this.repo.update(id, {
       ...dto,
       status: "building" as any,
     });
-    // Primary: domains[] relation (set by domain-manager bindDomain).
-    // Fallback: direct domainId FK — covers apps created before the domain-binding fix.
-    let hostname = updated.domains?.[0]?.hostname;
-    if (!hostname && updated.domainId) {
-      const domain = await this.repo.findDomainById(updated.domainId);
-      hostname = domain?.hostname;
-    }
-    if (hostname) {
-      this.logger.log(`Triggering rebuild for app ${id} on domain ${hostname} via Saga`);
-      await this.sagaOrchestrator.startPwaRebuildSaga(updated.id, hostname, this.mapToConfig(updated));
+
+    if (newDomainId) {
+      // Domain changed: release old, bind new.
+      // handleDomainBound will trigger the build automatically after binding.
+      this.logger.log(`Domain swap for app ${id}: ${oldDomainId} → ${newDomainId}`);
+      if (oldDomainId) {
+        await this.sagaOrchestrator.releaseDomain(oldDomainId);
+      }
+      await this.sagaOrchestrator.startPwaCreationSaga(updated.id, { domainId: newDomainId });
     } else {
-      this.logger.warn(`No domain hostname found for app ${id} — rebuild skipped`);
+      // Same domain: resolve hostname, trigger rebuild directly.
+      let hostname = updated.domains?.[0]?.hostname;
+      if (!hostname && updated.domainId) {
+        const domain = await this.repo.findDomainById(updated.domainId);
+        if (domain?.hostname) hostname = domain.hostname;
+      }
+      if (hostname) {
+        this.logger.log(`Triggering rebuild for app ${id} on domain ${hostname}`);
+        await this.sagaOrchestrator.startPwaRebuildSaga(updated.id, hostname, this.mapToConfig(updated));
+      } else {
+        this.logger.warn(`No domain hostname found for app ${id} — rebuild skipped`);
+      }
     }
+
     return this.mapToResponse(updated);
   }
 
