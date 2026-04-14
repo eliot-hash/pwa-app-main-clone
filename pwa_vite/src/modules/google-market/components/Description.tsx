@@ -9,6 +9,7 @@ import SmartImage from "./SmartImage";
 import PWAInstallContainer from "../../pwa-installation/components/PWAInstallContainer";
 import { usePWAInstallContext } from "../../pwa-installation/context/PWAInstallContext";
 import StatsRow from "./StatsRow";
+import { GOOGLE_PLAY } from "../constants/colors";
 
 const Description = () => {
   const { isInstalling } = usePWAInstallContext();
@@ -20,7 +21,7 @@ const Description = () => {
   return (
     <div className="w-full">
       <div className="flex gap-4 md:hidden mb-4">
-        <div className="w-[72px] h-[72px] shrink-0 bg-white border border-zinc-200 rounded-2xl overflow-hidden relative">
+        <div style={{ boxShadow: "0 1px 2px 0 rgba(60,64,67,.3), 0 1px 3px 1px rgba(60,64,67,.15)" }} className="w-[72px] h-[72px] shrink-0 bg-white rounded-2xl overflow-hidden relative">
           {isInstalling && <CircularProgress />}
           <SmartImage
             src={getPWAData("iconUrl")}
@@ -34,25 +35,41 @@ const Description = () => {
           />
         </div>
         <div className="flex flex-col justify-center min-w-0">
-          <h1 style={{ fontSize: "24px", fontWeight: 500 }} className="leading-tight text-zinc-900 truncate">
+          <h1
+            style={{ fontSize: "24px", fontWeight: 500, color: GOOGLE_PLAY.textDark }}
+            className="leading-tight truncate"
+          >
             {getPWAData("name")}
           </h1>
-          <p style={{ fontSize: "16px" }} className="font-medium text-emerald-600">{author}</p>
+          <p
+            style={{ fontSize: "16px", textDecoration: "none" }}
+            className="font-medium text-emerald-600 no-underline hover:no-underline"
+          >
+            {author}
+          </p>
           <p className="text-xs text-zinc-500">
-            {adsText}{adsText ? " · " : ""}In-app purchases
+            {adsText}
+            {adsText ? " · " : ""}In-app purchases
           </p>
         </div>
       </div>
 
       <div className="hidden md:block max-w-[860px]">
-        <h1 style={{ fontSize: "64px" }} className="font-medium leading-tight text-zinc-900">
+        <h1
+          style={{ fontSize: "64px", color: GOOGLE_PLAY.textDark }}
+          className="font-medium leading-tight"
+        >
           {getPWAData("name")}
         </h1>
-        <p style={{ fontSize: "16px", marginTop: "20px" }} className="font-medium text-emerald-600 hover:underline cursor-pointer">
-          {author}
+        <p style={{ fontSize: "16px", marginTop: "20px" }} className="font-medium text-emerald-600">
+          <span className="cursor-pointer">{author}</span>
         </p>
-        <p style={{ fontSize: "12px" }} className="mt-0.5 text-zinc-500">
-          {adsText}{adsText ? " · " : ""}In-app purchases
+        <p
+          style={{ fontSize: "12px", color: GOOGLE_PLAY.textMuted, fontWeight: 300 }}
+          className="mt-0.5"
+        >
+          {adsText}
+          {adsText ? " · " : ""}In-app purchases
         </p>
       </div>
 
@@ -66,12 +83,17 @@ const Description = () => {
       </div>
 
       <div className="flex items-center gap-1.5 mt-6">
-        <DevicesIcon size={20} style={{ color: "#5f6368" }} className="shrink-0" />
-        <span style={{ fontSize: "14px" }} className="text-zinc-500">You don't have any devices.</span>
+        <DevicesIcon size={20} style={{ color: GOOGLE_PLAY.textMuted }} className="shrink-0" />
+        <span style={{ fontSize: "14px", color: GOOGLE_PLAY.textMuted, fontWeight: 300 }}>
+          You don't have any devices.
+        </span>
       </div>
 
       <div className="hidden md:block absolute top-10 right-10">
-        <div className="w-[180px] h-[180px] xl:w-[240px] xl:h-[240px] bg-white border border-zinc-200 rounded-2xl shadow-sm overflow-hidden relative">
+        <div
+          style={{ boxShadow: "0 1px 2px 0 rgba(60,64,67,.3), 0 1px 3px 1px rgba(60,64,67,.15)" }}
+          className="w-[180px] h-[180px] xl:w-[240px] xl:h-[240px] bg-white rounded-2xl overflow-hidden relative"
+        >
           {isInstalling && <CircularProgress />}
           <SmartImage
             src={getPWAData("iconUrl")}

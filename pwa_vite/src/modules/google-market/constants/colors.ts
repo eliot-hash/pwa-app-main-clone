@@ -2,7 +2,7 @@
 export const GOOGLE_PLAY = {
   // Text
   textMuted:     "#5f6368",   // grey text (authors, dates, descriptions)
-  textDark:      "#202124",   // near-black (large rating number)
+  textDark:      "#202124",   // near-black (large rating number, titles)
 
   // Brand greens
   green:         "#01875f",   // rating bar fill, install button

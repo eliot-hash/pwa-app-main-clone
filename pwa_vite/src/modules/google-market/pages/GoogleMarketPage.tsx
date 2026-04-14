@@ -2,6 +2,7 @@ import { lazy, Suspense, useState, useCallback, useMemo } from "react";
 
 import { useIsPWA } from "../../../hooks/useIsPWA";
 import { getPWAData } from "../../../helpers/getPWAData";
+import { GOOGLE_PLAY } from "../constants/colors";
 
 import Loader from "../../../ui/Loader";
 import Description from "../components/Description";
@@ -70,7 +71,7 @@ const GoogleMarketPage = () => {
 
         <SectionContainer title="Data safety" showArrow>
           <div className="flex flex-col gap-4">
-            <p style={{ fontSize: "14px", color: "#5f6368", fontWeight: 300 }}>
+            <p style={{ fontSize: "14px", color: GOOGLE_PLAY.textMuted, fontWeight: 300 }}>
               Safety starts with understanding how developers collect and share your data. Data
               privacy and security practices may vary based on your use, region, and age. The
               developer provided this information and may update it over time.

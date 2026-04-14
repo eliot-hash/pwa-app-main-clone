@@ -25,7 +25,7 @@ const DataSafetyList = () => {
         </ul>
       </div>
 
-      <button className="mt-5 text-[14px] font-medium text-emerald-700 rounded-lg px-3 py-2 ml-5 mb-2 hover:bg-[rgb(240,250,254)] cursor-pointer transition-colors block">
+      <button className="mt-5 text-[14px] font-medium text-emerald-700 rounded-lg px-3 py-2 ml-5 mb-2 hover:bg-[rgb(247,250,254)] cursor-pointer transition-colors block">
         {" "}
         See details
       </button>

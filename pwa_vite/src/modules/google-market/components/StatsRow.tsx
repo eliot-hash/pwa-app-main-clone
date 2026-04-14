@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { InfoIcon } from "./MaterialIcons";
+import { GOOGLE_PLAY } from "../constants/colors";
 import { SharpStar } from "./comments/Stars";
 import { getPWAData } from "../../../helpers/getPWAData";
 import { formatCount } from "../../../helpers/numbersHelper";
@@ -21,7 +22,9 @@ const StatsRow = () => {
       <div className="flex items-stretch mt-4 md:mt-6">
         <div className="flex flex-col items-center gap-1 pr-4">
           <div className="h-7 flex items-center gap-0.5">
-            <span className="text-sm font-normal text-zinc-900">{rating}</span>
+            <span style={{ fontSize: "14px", color: GOOGLE_PLAY.textDark, fontWeight: 400 }}>
+              {rating}
+            </span>
             <SharpStar size={14} filled className="text-zinc-800" />
           </div>
           <span className="text-xs text-zinc-500 whitespace-nowrap">
@@ -33,7 +36,9 @@ const StatsRow = () => {
 
         <div className="flex flex-col items-center gap-1 px-6">
           <div className="h-7 flex items-center">
-            <span className="text-sm font-medium text-zinc-900">{installCount}+</span>
+            <span style={{ fontSize: "14px", color: GOOGLE_PLAY.textDark, fontWeight: 500 }}>
+              {installCount}+
+            </span>
           </div>
           <span className="text-xs text-zinc-500 whitespace-nowrap">Downloads</span>
         </div>
@@ -76,7 +81,7 @@ const StatsRow = () => {
             Rated for {ageLimit}
             {ageLimitLabel}
             <button onClick={() => setAgeModalOpen(true)} className="cursor-pointer leading-none">
-              <InfoIcon size={12} className="text-zinc-400" />
+              <InfoIcon size={12} style={{ color: GOOGLE_PLAY.textMuted }} />
             </button>
           </span>
         </div>

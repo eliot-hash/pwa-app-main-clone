@@ -14,7 +14,7 @@ const RatingsVerifiedBadge = () => {
         style={{ color: GOOGLE_PLAY.textMuted, fontWeight: 400 }}
       >
         Ratings and reviews are verified
-        <InfoIcon size={14} style={{ color: "#5f6368" }} />
+        <InfoIcon size={14} style={{ color: GOOGLE_PLAY.textMuted }} />
       </button>
 
       {open && (
