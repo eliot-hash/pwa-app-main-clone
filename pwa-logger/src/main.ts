@@ -11,9 +11,14 @@ async function bootstrap() {
       client: {
         clientId: "pwa-logger",
         brokers: [process.env.KAFKA_BROKERS || "kafka:9092"],
+        retry: {
+          initialRetryTime: 3000,
+          retries: 10,
+        },
       },
       consumer: {
         groupId: "pwa-logger-group",
+        allowAutoTopicCreation: true,
       },
     },
   });
