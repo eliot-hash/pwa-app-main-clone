@@ -9,15 +9,13 @@
     "local": "nest build && node ./dist/pwa-logger/src/main.js"
   },
   "dependencies": {
-    "@nestjs/bullmq": "^11.0.3",
     "@nestjs/common": "^11",
     "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11",
+    "@nestjs/microservices": "^11",
     "@nestjs/platform-express": "^11",
-    "@nestjs/swagger": "^11.2.0",
     "@prisma/client": "^6.17.0",
-    "bullmq": "^5.60.0",
-    "ioredis": "^5.8.0",
+    "kafkajs": "^2.2.4",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7"
   },

@@ -77,14 +77,16 @@ services:
       - TRACKER_BASE_URL=https://tracker.example.com/landing
       - FB_MOCK=false
       - FB_GRAPH_VERSION=v21.0
-      - REDIS_HOST=redis
-      - REDIS_PORT=6379
+      - KAFKA_BROKERS=kafka:9092
+      - KAFKAJS_NO_PARTITIONER_WARNING=1
       - TEST_PIXEL_ID=6379
     depends_on:
       postgres:
         condition: service_healthy
       prisma-migrator:
         condition: service_completed_successfully
+      kafka:
+        condition: service_healthy
     networks:
       - pwa-network
     deploy:
@@ -102,16 +104,14 @@ services:
     environment:
       - NODE_ENV=production
       - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
-      - REDIS_HOST=redis
-      - REDIS_PORT=6379
-      - QUEUE_NAME=PWA_EVENTS_QUEUE
-      - WORKER_CONCURRENCY=5
+      - KAFKA_BROKERS=kafka:9092
+      - KAFKAJS_NO_PARTITIONER_WARNING=1
     depends_on:
       postgres:
         condition: service_healthy
       prisma-migrator:
         condition: service_completed_successfully
-      redis:
+      kafka:
         condition: service_healthy
     restart: unless-stopped
     networks:

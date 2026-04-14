@@ -2,7 +2,7 @@ import { Injectable, Logger, OnModuleInit } from "@nestjs/common";
 import axios, { AxiosError } from "axios";
 import { EventType, LogStatus } from "@prisma/client";
 import { EventHandlerRepository } from "./event-handler.repository";
-import { EventLogProducer } from "../queues/event-log.producer";
+import { EventLogKafkaProducer } from "../kafka/event-log.kafka.producer";
 import {
   CompleteRegistrationDto,
   FbEventEnum,
@@ -49,7 +49,7 @@ export class EventHandlerCoreService implements OnModuleInit {
 
   constructor(
     private readonly repo: EventHandlerRepository,
-    private readonly logs: EventLogProducer,
+    private readonly logs: EventLogKafkaProducer,
     @InjectMetric("fb_capi_events_total") public eventsCounter: Counter<string>,
     @InjectMetric("fb_capi_duration_seconds")
     public durationHistogram: Histogram<string>,

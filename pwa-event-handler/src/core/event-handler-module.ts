@@ -5,7 +5,7 @@ import { EventHandlerCoreService } from "./event-handler.core.service";
 import { EventHandlerRepository } from "./event-handler.repository";
 import { APP_INTERCEPTOR } from "@nestjs/core";
 import { GrpcClientMetaInterceptor } from "../common/interceptors/grpc-client-meta.interceptor";
-import { EventLogQueueModule } from "../queues/event-log.queue.module";
+import { EventLogKafkaModule } from "../kafka/event-log.kafka.module";
 import { MonitoringModule } from "../../../pwa-shared/src/modules/monitoring/monitoring.module";
 import {
   makeCounterProvider,
@@ -13,7 +13,7 @@ import {
 } from "@willsoto/nestjs-prometheus";
 
 @Module({
-  imports: [PrismaModule, EventLogQueueModule, MonitoringModule],
+  imports: [PrismaModule, EventLogKafkaModule, MonitoringModule],
   controllers: [EventHandlerGrpcController],
   providers: [
     EventHandlerCoreService,
