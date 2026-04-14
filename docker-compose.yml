@@ -544,16 +544,17 @@ services:
     depends_on:
       kafka:
         condition: service_healthy
-    command: >
-      /bin/sh -c "
-      /opt/kafka/bin/kafka-consumer-groups.sh
-        --bootstrap-server kafka:9092
-        --reset-offsets
-        --to-earliest
-        --topic pwa.build.requested
-        --group pwa-builder-group
-        --execute
-      "
+    command:
+      - /opt/kafka/bin/kafka-consumer-groups.sh
+      - --bootstrap-server
+      - kafka:9092
+      - --reset-offsets
+      - --to-earliest
+      - --topic
+      - pwa.build.requested
+      - --group
+      - pwa-builder-group
+      - --execute
     networks:
       - pwa-network
 
