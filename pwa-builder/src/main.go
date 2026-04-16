@@ -15,12 +15,17 @@ import (
 	"github.com/caarlos0/env"
 	_ "github.com/pkg/errors"
 	"github.com/redis/go-redis/v9"
+	"github.com/segmentio/kafka-go"
 )
 
-const BUILD_STATUS_NEW = "BUILD_PWA_CHANNEL:CREATE_APP_EVENT"
-const BUILD_STATUS_FINISHED = "BUILD_PWA_CHANNEL:BUILD_FINISHED_EVENT"
-const DELETE_STATUS_NEW = "BUILD_PWA_CHANNEL:DELETE_APP_EVENT"
-const DELETE_STATUS_FINISHED = "BUILD_PWA_CHANNEL:DELETE_FINISHED_EVENT"
+const (
+	TopicBuildRequested = "pwa.build.requested"
+	TopicPwaBuilt        = "pwa.built"
+	TopicPwaBuildFailed  = "pwa.build.failed"
+	TopicDeleteRequested = "pwa.delete.requested"
+	TopicPwaDeleted      = "pwa.deleted"
+	TopicPwaDeleteFailed = "pwa.delete-failed"
+)
 
 type Config struct {
 	ReactAppPath      string `env:"REACT_APP_PATH" envDefault:"../pwa_vite"`
@@ -33,24 +38,45 @@ type Config struct {
 	SftpUser          string `env:"SFTP_USER" envDefault:"eliot"`
 	SftpPassword      string `env:"SFTP_PASSWORD" envDefault:"Eliot_Password"`
 	RemoteBaseDir     string `env:"REMOTE_BASE_DIR" envDefault:"/home/eliot/websites/apps"`
+	KafkaBrokers      string `env:"KAFKA_BROKERS" envDefault:"kafka:9092"`
+}
+
+type NestJsKafkaMessage struct {
+	Pattern string          `json:"pattern"`
+	Data    json.RawMessage `json:"data"`
 }
 
 type CreateAppJob struct {
 	Domain string     `json:"domain"`
 	AppID  string     `json:"appId"`
+	PwaID  string     `json:"pwaId"` // NestJS sends pwaId
 	Config *AppConfig `json:"config,omitempty"`
+}
+
+func (j *CreateAppJob) GetID() string {
+	if j.AppID != "" {
+		return j.AppID
+	}
+	return j.PwaID
 }
 
 type DeleteAppJob struct {
 	Domain   string `json:"domain"`
 	AppID    string `json:"appId"`
+	PwaID    string `json:"pwaId"` // NestJS sends pwaId
 	DomainID string `json:"domainId,omitempty"`
 }
 
+func (j *DeleteAppJob) GetID() string {
+	if j.AppID != "" {
+		return j.AppID
+	}
+	return j.PwaID
+}
+
 type BuildStatusUpdate struct {
-	AppID  string `json:"appId"`
-	Status string `json:"status"`
-	Error  string `json:"error,omitempty"`
+	PwaID  string `json:"pwaId"`
+	Reason string `json:"reason,omitempty"`
 }
 
 type DeleteStatusUpdate struct {
@@ -84,65 +110,85 @@ func keepAlivePinger(ctx context.Context, rdb *redis.Client) {
 }
 
 func main() {
-	ctx := context.Background()
 	cfg := Config{}
 	if err := env.Parse(&cfg); err != nil {
 		log.Fatalf("%+v", err)
 	}
 
-	rdbClient := redis.NewClient(&redis.Options{
-		Addr:         fmt.Sprintf("%s:%s", cfg.RedisHost, cfg.RedisPort),
-		Password:     cfg.RedisPassword,
-		DB:           0,
-		ReadTimeout:  10 * time.Second,
-		WriteTimeout: 10 * time.Second,
+	// Kafka Setup
+	kafkaReader := kafka.NewReader(kafka.ReaderConfig{
+		Brokers:     []string{cfg.KafkaBrokers},
+		Topic:       TopicBuildRequested,
+		GroupID:     "pwa-builder-group",
+		StartOffset: kafka.FirstOffset,
+		MaxWait:     3 * time.Second,
 	})
+	defer kafkaReader.Close()
 
-	rdbListener := redis.NewClient(&redis.Options{
-		Addr:     fmt.Sprintf("%s:%s", cfg.RedisHost, cfg.RedisPort),
-		Password: cfg.RedisPassword,
-		DB:       0,
+	kafkaWriter := &kafka.Writer{
+		Addr:     kafka.TCP(cfg.KafkaBrokers),
+		Balancer: &kafka.LeastBytes{},
+	}
+	defer kafkaWriter.Close()
+
+	kafkaDeleteReader := kafka.NewReader(kafka.ReaderConfig{
+		Brokers:     []string{cfg.KafkaBrokers},
+		Topic:       TopicDeleteRequested,
+		GroupID:     "pwa-builder-delete-group",
+		StartOffset: kafka.FirstOffset,
+		MaxWait:     3 * time.Second,
 	})
+	defer kafkaDeleteReader.Close()
 
-	_, err := rdbClient.Ping(ctx).Result()
-	if err != nil {
-		log.Fatalf("Failed to connect to Redis Standalone: %v", err)
-	}
-	fmt.Println("Connected to Redis Standalone")
-
-	pingerCtx, cancelPinger := context.WithCancel(context.Background())
-	go keepAlivePinger(pingerCtx, rdbClient)
-
-	pubsub := rdbListener.Subscribe(ctx, BUILD_STATUS_NEW, DELETE_STATUS_NEW)
-	defer pubsub.Close()
-
-	_, err = pubsub.Receive(ctx)
-	if err != nil {
-		log.Fatalf("Failed to subscribe to channels: %v", err)
-	}
-
-	ch := pubsub.Channel()
-	fmt.Printf("Starting Pub/Sub worker with concurrency limit %d... Waiting for jobs on channels '%s', '%s'\n", cfg.WorkerConcurrency, BUILD_STATUS_NEW, DELETE_STATUS_NEW)
+	fmt.Printf("Starting Kafka Saga worker with concurrency limit %d... Waiting for jobs on topics '%s', '%s'\n", cfg.WorkerConcurrency, TopicBuildRequested, TopicDeleteRequested)
 
 	workerPool := make(chan struct{}, cfg.WorkerConcurrency)
 	var wg sync.WaitGroup
 	workerCtx, cancelWorkers := context.WithCancel(context.Background())
 
 	go func() {
-		for msg := range ch {
+		for {
+			m, err := kafkaReader.ReadMessage(workerCtx)
+			if err != nil {
+				if workerCtx.Err() != nil {
+					return // context cancelled — clean shutdown
+				}
+				log.Printf("Kafka Build Reader error (retrying in 3s): %v", err)
+				time.Sleep(3 * time.Second)
+				continue // retry, do NOT break
+			}
+			log.Printf("[Kafka] ← received from '%s' offset=%d raw=%s", TopicBuildRequested, m.Offset, string(m.Value))
 			workerPool <- struct{}{}
 			wg.Add(1)
 
-			go func(channel string, payload string) {
+			go func(payload []byte) {
 				defer wg.Done()
 				defer func() { <-workerPool }()
-				switch channel {
-				case BUILD_STATUS_NEW:
-					processMessage(workerCtx, rdbClient, cfg, payload)
-				case DELETE_STATUS_NEW:
-					processDeleteMessage(workerCtx, rdbClient, cfg, payload)
+				processSagaBuild(workerCtx, kafkaWriter, cfg, payload)
+			}(m.Value)
+		}
+	}()
+
+	go func() {
+		for {
+			m, err := kafkaDeleteReader.ReadMessage(workerCtx)
+			if err != nil {
+				if workerCtx.Err() != nil {
+					return
 				}
-			}(msg.Channel, msg.Payload)
+				log.Printf("Kafka Delete Reader error (retrying in 3s): %v", err)
+				time.Sleep(3 * time.Second)
+				continue
+			}
+			log.Printf("[Kafka] ← received from '%s' offset=%d raw=%s", TopicDeleteRequested, m.Offset, string(m.Value))
+			workerPool <- struct{}{}
+			wg.Add(1)
+
+			go func(payload []byte) {
+				defer wg.Done()
+				defer func() { <-workerPool }()
+				processSagaDelete(workerCtx, kafkaWriter, cfg, payload)
+			}(m.Value)
 		}
 	}()
 
@@ -150,48 +196,29 @@ func main() {
 	signal.Notify(sigChan, os.Interrupt, syscall.SIGTERM)
 	<-sigChan
 
-	fmt.Println("\nShutting down worker... Stopping job intake.")
-	pubsub.Close()
-
+	fmt.Println("\nShutting down worker...")
 	cancelWorkers()
-	fmt.Println("Waiting for active jobs to complete...")
-
-	done := make(chan struct{})
-	go func() {
-		wg.Wait()
-		close(done)
-	}()
-
-	select {
-	case <-done:
-		fmt.Println("All jobs completed.")
-	case <-time.After(30 * time.Second):
-		fmt.Println("Warning: Shutdown timeout reached. Some jobs might be incomplete.")
-	}
-
-	cancelPinger()
-	rdbClient.Close()
-	rdbListener.Close()
+	wg.Wait()
 	fmt.Println("Worker shut down gracefully")
 }
 
-func processMessage(ctx context.Context, rdb *redis.Client, cfg Config, jobJSON string) {
+func unwrapNestJs(raw []byte, dest interface{}) error {
+	var envelope NestJsKafkaMessage
+	if err := json.Unmarshal(raw, &envelope); err == nil && envelope.Data != nil {
+		return json.Unmarshal(envelope.Data, dest)
+	}
+	return json.Unmarshal(raw, dest)
+}
+
+func processSagaBuild(ctx context.Context, kw *kafka.Writer, cfg Config, payload []byte) {
 	var jobData CreateAppJob
-	if err := json.Unmarshal([]byte(jobJSON), &jobData); err != nil {
-		log.Printf("Go Worker: Failed to unmarshal job JSON: %v. Data: %s", err, jobJSON)
+	if err := unwrapNestJs(payload, &jobData); err != nil {
+		log.Printf("Go Worker: Failed to unmarshal job JSON: %v. Data: %s", err, string(payload))
 		return
 	}
 
-	select {
-	case <-ctx.Done():
-		log.Printf("Job %s skipped due to worker shutdown.", jobData.AppID)
-		return
-	default:
-	}
-
-	fmt.Printf("Processing job for App ID: %s (Domain: %s)\n", jobData.AppID, jobData.Domain)
-
-	publishStatus(ctx, rdb, jobData.AppID, "PENDING", "")
+	appID := jobData.GetID()
+	fmt.Printf("Processing Saga job for App ID: %s (Domain: %s)\n", appID, jobData.Domain)
 
 	sftpCreds := SftpCredentials{
 		User:     cfg.SftpUser,
@@ -200,63 +227,52 @@ func processMessage(ctx context.Context, rdb *redis.Client, cfg Config, jobJSON 
 	}
 	transporter, err := NewSftpUploader(sftpCreds, path.Join(cfg.RemoteBaseDir, jobData.Domain))
 	if err != nil {
-		publishStatus(ctx, rdb, jobData.AppID, "ERROR", fmt.Sprintf("SFTP connection failed: %v", err))
+		publishSagaStatus(ctx, kw, TopicPwaBuildFailed, appID, fmt.Sprintf("SFTP connection failed: %v", err))
 		return
 	}
 	defer transporter.Close()
 
 	absLocalBuildDir, buildErr := runBuild(cfg.ReactAppPath, cfg.TraeficConfPath, jobData.Domain, jobData.Config)
-	localBuildDirToRemove := absLocalBuildDir
-	localBuildDir := path.Join(absLocalBuildDir, "dist")
-
-	defer func() {
-		if localBuildDirToRemove != "" {
-			log.Printf("Cleaning up local build directory: %s", localBuildDirToRemove)
-			if err := os.RemoveAll(localBuildDirToRemove); err != nil {
-				log.Printf("Warning: Failed to remove local build directory %s: %v", localBuildDirToRemove, err)
-			} else {
-				log.Printf("Build %s has been cleaned out successfully", localBuildDirToRemove)
-			}
-		}
-	}()
-
 	if buildErr != nil {
-		log.Printf("Job %s FAILED build: %v", jobData.AppID, buildErr)
-		publishStatus(ctx, rdb, jobData.AppID, "ERROR", fmt.Sprintf("Build process failed: %v", buildErr))
+		log.Printf("Job %s FAILED build: %v", appID, buildErr)
+		publishSagaStatus(ctx, kw, TopicPwaBuildFailed, appID, fmt.Sprintf("Build failed: %v", buildErr))
 		return
 	}
 
+	localBuildDir := path.Join(absLocalBuildDir, "dist")
+	defer os.RemoveAll(absLocalBuildDir)
+
 	if err := transporter.Upload(localBuildDir); err != nil {
-		log.Printf("SFTP upload failed for %s: %v", jobData.AppID, err)
-		publishStatus(ctx, rdb, jobData.AppID, "ERROR", fmt.Sprintf("SFTP upload failed: %v", err))
+		log.Printf("SFTP upload failed for %s: %v", appID, err)
+		publishSagaStatus(ctx, kw, TopicPwaBuildFailed, appID, fmt.Sprintf("SFTP upload failed: %v", err))
 		return
 	}
 
 	if err := transporter.RunDockerCompose(transporter.remoteBaseDir); err != nil {
-		log.Printf("SFTP running docker compose failed for %s: %v", jobData.AppID, err)
-		publishStatus(ctx, rdb, jobData.AppID, "ERROR", fmt.Sprintf("SFTP running failed: %v", err))
+		log.Printf("SFTP running docker compose failed for %s: %v", appID, err)
+		publishSagaStatus(ctx, kw, TopicPwaBuildFailed, appID, fmt.Sprintf("Deployment failed: %v", err))
 		return
 	}
 
-	log.Printf("Job %s for App %s completed successfully.", jobData.AppID, jobData.AppID)
-	publishStatus(ctx, rdb, jobData.AppID, "SUCCESS", "")
+	log.Printf("Job %s completed successfully.", appID)
+	publishSagaStatus(ctx, kw, TopicPwaBuilt, appID, "")
 }
 
-func processDeleteMessage(ctx context.Context, rdb *redis.Client, cfg Config, jobJSON string) {
+type DeleteKafkaResponse struct {
+	AppID    string `json:"appId"`
+	DomainId string `json:"domainId,omitempty"`
+	Reason   string `json:"reason,omitempty"`
+}
+
+func processSagaDelete(ctx context.Context, kw *kafka.Writer, cfg Config, payload []byte) {
 	var jobData DeleteAppJob
-	if err := json.Unmarshal([]byte(jobJSON), &jobData); err != nil {
-		log.Printf("Go Worker: Failed to unmarshal delete job JSON: %v. Data: %s", err, jobJSON)
+	if err := unwrapNestJs(payload, &jobData); err != nil {
+		log.Printf("Go Worker: Failed to unmarshal delete job JSON: %v. Data: %s", err, string(payload))
 		return
 	}
 
-	select {
-	case <-ctx.Done():
-		log.Printf("Delete job %s skipped due to worker shutdown.", jobData.AppID)
-		return
-	default:
-	}
-
-	fmt.Printf("Processing DELETE job for App ID: %s (Domain: %s)\n", jobData.AppID, jobData.Domain)
+	appID := jobData.GetID()
+	fmt.Printf("Processing Saga DELETE job for App ID: %s (Domain: %s)\n", appID, jobData.Domain)
 
 	sftpCreds := SftpCredentials{
 		User:     cfg.SftpUser,
@@ -267,53 +283,47 @@ func processDeleteMessage(ctx context.Context, rdb *redis.Client, cfg Config, jo
 	remoteDir := path.Join(cfg.RemoteBaseDir, jobData.Domain)
 	transporter, err := NewSftpUploader(sftpCreds, remoteDir)
 	if err != nil {
-		publishDeleteStatus(ctx, rdb, jobData, "ERROR", fmt.Sprintf("SFTP connection failed: %v", err))
+		publishDeleteSagaStatus(ctx, kw, TopicPwaDeleteFailed, appID, jobData.DomainID, fmt.Sprintf("SFTP connection failed: %v", err))
 		return
 	}
 	defer transporter.Close()
 
 	if err := transporter.DestroyApp(remoteDir); err != nil {
-		log.Printf("Delete failed for %s: %v", jobData.AppID, err)
-		publishDeleteStatus(ctx, rdb, jobData, "ERROR", fmt.Sprintf("Destroy failed: %v", err))
+		log.Printf("Delete failed for %s: %v", appID, err)
+		publishDeleteSagaStatus(ctx, kw, TopicPwaDeleteFailed, appID, jobData.DomainID, fmt.Sprintf("Destroy failed: %v", err))
 		return
 	}
 
-	log.Printf("Delete job %s for domain %s completed successfully.", jobData.AppID, jobData.Domain)
-	publishDeleteStatus(ctx, rdb, jobData, "SUCCESS", "")
+	log.Printf("Delete job %s completed successfully.", appID)
+	publishDeleteSagaStatus(ctx, kw, TopicPwaDeleted, appID, jobData.DomainID, "")
+}
+func publishDeleteSagaStatus(ctx context.Context, kw *kafka.Writer, topic string, appId string, domainId string, errMsg string) {
+	payload := DeleteKafkaResponse{
+		AppID:    appId,
+		DomainId: domainId,
+		Reason:   errMsg,
+	}
+	jsonPayload, _ := json.Marshal(payload)
+	err := kw.WriteMessages(ctx, kafka.Message{
+		Topic: topic,
+		Value: jsonPayload,
+	})
+	if err != nil {
+		log.Printf("Failed to publish to Kafka topic %s: %v", topic, err)
+	}
 }
 
-func publishStatus(ctx context.Context, rdb *redis.Client, appId string, status string, errMsg string) {
+func publishSagaStatus(ctx context.Context, kw *kafka.Writer, topic string, pwaId string, reason string) {
 	payload := BuildStatusUpdate{
-		AppID:  appId,
-		Status: status,
-		Error:  errMsg,
+		PwaID:  pwaId,
+		Reason: reason,
 	}
-	jsonPayload, err := json.Marshal(payload)
+	jsonPayload, _ := json.Marshal(payload)
+	err := kw.WriteMessages(ctx, kafka.Message{
+		Topic: topic,
+		Value: jsonPayload,
+	})
 	if err != nil {
-		log.Printf("Failed to marshal status payload: %v", err)
-		return
-	}
-
-	if err := rdb.Publish(ctx, BUILD_STATUS_FINISHED, jsonPayload).Err(); err != nil {
-		log.Printf("Failed to publish status update to channel %s: %v", BUILD_STATUS_FINISHED, err)
-	}
-}
-
-func publishDeleteStatus(ctx context.Context, rdb *redis.Client, jobData DeleteAppJob, status string, errMsg string) {
-	payload := DeleteStatusUpdate{
-		AppID:    jobData.AppID,
-		Domain:   jobData.Domain,
-		DomainID: jobData.DomainID,
-		Status:   status,
-		Error:    errMsg,
-	}
-	jsonPayload, err := json.Marshal(payload)
-	if err != nil {
-		log.Printf("Failed to marshal delete status payload: %v", err)
-		return
-	}
-
-	if err := rdb.Publish(ctx, DELETE_STATUS_FINISHED, jsonPayload).Err(); err != nil {
-		log.Printf("Failed to publish delete status to channel %s: %v", DELETE_STATUS_FINISHED, err)
+		log.Printf("Failed to publish to Kafka topic %s: %v", topic, err)
 	}
 }

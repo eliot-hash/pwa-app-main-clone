@@ -1,7 +1,7 @@
-import { IsNotEmpty, IsUUID } from 'class-validator';
+import { IsNotEmpty, IsUUID } from "class-validator";
 
 export class GetAppDto {
-    @IsNotEmpty()
-    @IsUUID()
-    id!: string;
+  @IsNotEmpty()
+  @IsUUID()
+  id!: string;
 }

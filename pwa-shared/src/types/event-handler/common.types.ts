@@ -1,28 +1,28 @@
 export type CampaignParams = {
-    fbclid?: string;
-    fbp?: string;
-    offerId?: string;
-    utmSource?: string;
+  fbclid?: string;
+  fbp?: string;
+  offerId?: string;
+  utmSource?: string;
 };
 
 export type MonetaryParams = {
-    value?: number;
-    currency?: string;
+  value?: number;
+  currency?: string;
 };
 
 export type DeviceContext = {
-    clientIp?: string;
-    userAgent?: string;
+  clientIp?: string;
+  userAgent?: string;
 };
 
 export type Timing = {
-    eventTime?: number;
-    eventId?: string;
+  eventTime?: number;
+  eventId?: string;
 };
 
 export enum FbEventEnum {
-    Dep = 'dep',
-    Redep = 'redep',
-    Reg = 'reg',
-    Subscribe = 'sub'
+  Dep = "dep",
+  Redep = "redep",
+  Reg = "reg",
+  Subscribe = "sub",
 }

@@ -122,6 +122,7 @@ message DeleteAppRequest {
     string id = 1;
 }
 
+
 // --- Responses ---
 
 message PwaConfig {
@@ -170,6 +171,7 @@ message PwaAppResponse {
     string domain_id = 15;
     optional string cloak_id = 16;
     repeated string geos = 17;
+    PwaAnalytics analytics = 18;
 }
 
 message ListAppsResponse {
@@ -180,4 +182,14 @@ message ListAppsResponse {
 message DeleteAppResponse {
     bool success = 1;
     string id = 2;
+}
+
+message PwaAnalytics {
+    string app_id = 1;
+    int32 total_events = 2;
+    int32 view_content = 3;
+    int32 lead = 4;
+    int32 complete_registration = 5;
+    int32 purchase = 6;
+    int32 subscribe = 7;
 }

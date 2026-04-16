@@ -12,3 +12,4 @@ yarn-error.log*
 coverage
 .prisma/**
 !pwa-prisma/prisma/**
+docker-compose.override.yml

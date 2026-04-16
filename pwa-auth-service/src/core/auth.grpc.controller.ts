@@ -1,14 +1,15 @@
 import { Controller, UseInterceptors } from '@nestjs/common';
-import { GrpcMethod } from '@nestjs/microservices';
+import { GrpcMethod, RpcException } from '@nestjs/microservices';
 import { AuthCoreService } from './auth.core.service';
 import { Metadata } from '@grpc/grpc-js';
+import { status } from '@grpc/grpc-js';
 import {
   SignUpDto,
   SignInDto,
   RefreshDto,
   RestorePasswordDto,
   ConfirmEmailDto,
-  RequestRestorePasswordDto
+  RequestRestorePasswordDto,
 } from "../../../pwa-shared/src";
 import { AllowAnonymous } from "../../../pwa-shared/src/modules/auth/decorators/allow-anon.decorator";
 import { GrpcUser } from "../../../pwa-shared/src/modules/auth/decorators/grpc-user.decorator";
@@ -20,80 +21,105 @@ import { SignUpOrgDto } from "../../../pwa-shared/src/types/auth/dto/sing-up-org
 @Controller()
 @UseInterceptors(LocalAuthInterceptor)
 export class AuthGrpcController {
-  constructor(private readonly auth: AuthCoreService) { }
+  constructor(private readonly auth: AuthCoreService) {}
 
   @AllowAnonymous()
-  @GrpcMethod('AuthService', 'SignUp')
+  @GrpcMethod("AuthService", "SignUp")
   async signUp(dto: SignUpDto) {
     return this.auth.signUp(dto);
   }
 
   @AllowAnonymous()
-  @GrpcMethod('AuthService', 'OrgSignUp')
+  @GrpcMethod("AuthService", "OrgSignUp")
   async orgSignUp(dto: SignUpOrgDto) {
     return this.auth.orgSignUp(dto);
   }
 
   @AllowAnonymous()
-  @GrpcMethod('AuthService', 'SignIn')
+  @GrpcMethod("AuthService", "SignIn")
   async signIn(dto: SignInDto) {
     const user = await this.auth.validateUser(dto);
     return this.auth.issueTokens(user);
   }
 
   @AllowAnonymous()
-  @GrpcMethod('AuthService', 'RequestPasswordReset')
+  @GrpcMethod("AuthService", "RequestPasswordReset")
   async requestPasswordReset(dto: RequestRestorePasswordDto) {
     return this.auth.requestPasswordReset(dto.email);
   }
 
   @AllowAnonymous()
-  @GrpcMethod('AuthService', 'RestorePassword')
+  @GrpcMethod("AuthService", "RestorePassword")
   async restorePassword(dto: RestorePasswordDto) {
     return this.auth.restorePassword(dto);
   }
 
   @AllowAnonymous()
-  @GrpcMethod('AuthService', 'ConfirmEmail')
+  @GrpcMethod("AuthService", "ConfirmEmail")
   async confirmEmail(dto: ConfirmEmailDto) {
     return this.auth.confirmEmail(dto.token);
   }
 
   @AllowAnonymous()
-  @GrpcMethod('AuthService', 'ValidateToken')
+  @GrpcMethod("AuthService", "ValidateToken")
   async validateToken(data: { token: string }) {
     return this.auth.validateToken(data.token);
   }
 
   @AllowAnonymous()
-  @GrpcMethod('AuthService', 'Refresh')
+  @GrpcMethod("AuthService", "Refresh")
   async refresh(dto: RefreshDto) {
     return this.auth.refreshByToken(dto.refreshToken);
   }
 
-  @GrpcMethod('AuthService', 'SignOut')
-  async signOut(_empty: {}, md: Metadata, @GrpcUser() user: UserPayload | null) {
+  @GrpcMethod("AuthService", "SignOut")
+  async signOut(
+    _empty: {},
+    md: Metadata,
+    @GrpcUser() user: UserPayload | null,
+  ) {
     return this.auth.singOut(user?.id);
   }
 
   @AllowAnonymous()
-  @GrpcMethod('AuthService', 'TelegramAuth')
+  @GrpcMethod("AuthService", "TelegramAuth")
   async telegramAuth(dto: TelegramAuthDto) {
     return this.auth.telegramAuth(dto);
   }
 
-  @GrpcMethod('AuthService', 'Me')
-  async me(_empty: {}, md: Metadata, @GrpcUser() user: UserPayload | null) {
-    return user;
+  @AllowAnonymous()
+  @GrpcMethod('AuthService', 'LinkTelegramByBot')
+  async linkTelegramByBot(data: any) {
+    const { userId, ...dto } = data;
+    if (!userId) throw new RpcException({ code: status.INVALID_ARGUMENT, message: 'userId required' });
+    return this.auth.linkTelegram(dto as TelegramAuthDto, userId);
   }
 
-  @GrpcMethod('AuthService', 'UpdateCreds')
-  async updateCreds(dto: { userId: string; email?: string; password?: string }) {
+  @GrpcMethod('AuthService', 'LinkEmail')
+  async linkEmail(data: any) {
+    const user = (data.user as UserPayload) ?? null;
+    if (!user?.id) throw new RpcException({ code: status.UNAUTHENTICATED, message: 'Unauthorized' });
+    return this.auth.linkEmail(data.email, user.id);
+  }
+
+  @GrpcMethod('AuthService', 'Me')
+  async me(data: any) {
+    const user = (data.user as UserPayload) ?? null;
+    if (!user?.id) throw new RpcException({ code: status.UNAUTHENTICATED, message: 'Unauthorized' });
+    return this.auth.getMe(user.id);
+  }
+
+  @GrpcMethod("AuthService", "UpdateCreds")
+  async updateCreds(dto: {
+    userId: string;
+    email?: string;
+    password?: string;
+  }) {
     return this.auth.updateCreds(dto);
   }
 
   @AllowAnonymous()
-  @GrpcMethod('AuthService', 'DeleteUser')
+  @GrpcMethod("AuthService", "DeleteUser")
   async deleteUser(dto: { userId: string }) {
     await this.auth.deleteUser(dto.userId);
     return {};

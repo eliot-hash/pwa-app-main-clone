@@ -1,5 +1,3 @@
-version: "3.9"
-
 services:
   postgres:
     image: postgres:16-alpine
@@ -47,7 +45,7 @@ services:
       - MAIL_USER=petrotraktorist07@gmail.com
       - MAIL_PASSWORD=gfcoyvhdoqvqrbob
       - MAIL_FROM="PWA Service <support@beton.win>"
-      - TELEGRAM_BOT_TOKEN=5762342430:AAG1Miw9VodQ00y4vvHxeZNmgAWHmriK6VQ
+      - TELEGRAM_SERVICE_GRPC_URL=telegram-service:50060
     depends_on:
       postgres:
         condition: service_healthy
@@ -55,6 +53,8 @@ services:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
+      telegram-service:
+        condition: service_started
     networks:
       - pwa-network
     deploy:
@@ -77,14 +77,16 @@ services:
       - TRACKER_BASE_URL=https://tracker.example.com/landing
       - FB_MOCK=false
       - FB_GRAPH_VERSION=v21.0
-      - REDIS_HOST=redis
-      - REDIS_PORT=6379
+      - KAFKA_BROKERS=kafka:9092
+      - KAFKAJS_NO_PARTITIONER_WARNING=1
       - TEST_PIXEL_ID=6379
     depends_on:
       postgres:
         condition: service_healthy
       prisma-migrator:
         condition: service_completed_successfully
+      kafka:
+        condition: service_healthy
     networks:
       - pwa-network
     deploy:
@@ -102,16 +104,14 @@ services:
     environment:
       - NODE_ENV=production
       - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
-      - REDIS_HOST=redis
-      - REDIS_PORT=6379
-      - QUEUE_NAME=PWA_EVENTS_QUEUE
-      - WORKER_CONCURRENCY=5
+      - KAFKA_BROKERS=kafka:9092
+      - KAFKAJS_NO_PARTITIONER_WARNING=1
     depends_on:
       postgres:
         condition: service_healthy
       prisma-migrator:
         condition: service_completed_successfully
-      redis:
+      kafka:
         condition: service_healthy
     restart: unless-stopped
     networks:
@@ -121,6 +121,35 @@ services:
         limits:
           cpus: "0.25"
           memory: "0.6g"
+
+  telegram-service:
+    build:
+      context: .
+      dockerfile: pwa-telegram-service/Dockerfile
+    container_name: telegram-service
+    env_file:
+      - ./.env
+    environment:
+      - TELEGRAM_SERVICE_GRPC_URL=telegram-service:50060
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+      - TELEGRAM_BOT_TOKEN=8720459340:AAGC10mmNxfnHo6h9gehmHJuf6oPUmnT1tU
+      - TELEGRAM_BOT_USERNAME=pwa_app_bot
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      prisma-migrator:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    networks:
+      - pwa-network
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: "0.5g"
 
   api-gateway:
     build:
@@ -137,10 +166,13 @@ services:
       - PWA_ORG_SERVICE_GRPC_URL=org-service:50056
       - PWA_DOMAIN_MANAGER_GRPC_URL=domain-manager:50057
       - CLOAK_SERVICE_GRPC_URL=cloak-service:50058
+      - TELEGRAM_SERVICE_GRPC_URL=telegram-service:50060
       - AUTH_JWKS_URL=http://auth-service:4040/.well-known/jwks.json
       - AUTH_AUDIENCE=api
     depends_on:
       auth-service:
+        condition: service_started
+      telegram-service:
         condition: service_started
       cloak-service:
         condition: service_started
@@ -181,12 +213,16 @@ services:
       - QUEUE_NAME=BUILD_QUEUE
       - QUEUE_PREFIX=pwa
       - AUTH_AUDIENCE=api
+      - KAFKA_BROKERS=kafka:9092
+      - KAFKAJS_NO_PARTITIONER_WARNING=1
     depends_on:
       postgres:
         condition: service_healthy
       prisma-migrator:
         condition: service_completed_successfully
       redis:
+        condition: service_healthy
+      kafka:
         condition: service_healthy
     restart: unless-stopped
     networks:
@@ -236,6 +272,7 @@ services:
     container_name: domain-manager
     env_file:
       - ./.env
+      - ./pwa-domain-manager/.env
     environment:
       - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
       - REDIS_HOST=redis
@@ -245,12 +282,16 @@ services:
       - QUEUE_NAME=BUILD_QUEUE
       - QUEUE_PREFIX=pwa
       - AUTH_AUDIENCE=api
+      - KAFKA_BROKERS=kafka:9092
+      - KAFKAJS_NO_PARTITIONER_WARNING=1
     depends_on:
       postgres:
         condition: service_healthy
       prisma-migrator:
         condition: service_completed_successfully
       redis:
+        condition: service_healthy
+      kafka:
         condition: service_healthy
     restart: unless-stopped
     networks:
@@ -271,10 +312,16 @@ services:
     environment:
       - REDIS_HOST=redis
       - REDIS_PORT=6379
+      - "REDIS_PREFIX=pwa:"
+      - KAFKA_BROKERS=kafka:9092
       - WORKER_CONCURRENCY=10
     depends_on:
       redis:
         condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-reset-offsets:
+        condition: service_completed_successfully
     restart: unless-stopped
     networks:
       - pwa-network
@@ -462,6 +509,74 @@ services:
     networks:
       - pwa-network
 
+  kafka:
+    image: apache/kafka:3.7.1
+    container_name: kafka
+    ports:
+      - "9092:9092"
+    environment:
+      - KAFKA_NODE_ID=0
+      - KAFKA_PROCESS_ROLES=controller,broker
+      - KAFKA_LISTENERS=PLAINTEXT://:9092,CONTROLLER://:9093
+      - KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      - KAFKA_CONTROLLER_QUORUM_VOTERS=0@kafka:9093
+      - KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER
+      - KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092
+      - CLUSTER_ID=MkU3OEVBNTcwNTJENDM2Qk
+      - KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1
+      - KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR=1
+      - KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=1
+      - KAFKA_DEFAULT_REPLICATION_FACTOR=1
+      - KAFKA_MIN_INSYNC_REPLICAS=1
+      - KAFKA_AUTO_CREATE_TOPICS_ENABLE=true
+      - KAFKA_LOG_DIRS=/var/lib/kafka/data
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    networks:
+      - pwa-network
+
+  kafka-setup-topics:
+    image: apache/kafka:3.7.1
+    container_name: kafka-setup-topics
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        /opt/kafka/bin/kafka-topics.sh --create --if-not-exists --topic pwa.build.requested --bootstrap-server kafka:9092 --partitions 1 --replication-factor 1
+        /opt/kafka/bin/kafka-topics.sh --create --if-not-exists --topic event.log --bootstrap-server kafka:9092 --partitions 1 --replication-factor 1
+    networks:
+      - pwa-network
+
+  kafka-reset-offsets:
+    image: apache/kafka:3.7.1
+    container_name: kafka-reset-offsets
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-setup-topics:
+        condition: service_completed_successfully
+    command:
+      - /opt/kafka/bin/kafka-consumer-groups.sh
+      - --bootstrap-server
+      - kafka:9092
+      - --reset-offsets
+      - --to-earliest
+      - --topic
+      - pwa.build.requested
+      - --group
+      - pwa-builder-group
+      - --execute
+    networks:
+      - pwa-network
+
 volumes:
   postgres_data:
     driver: local
@@ -469,6 +584,9 @@ volumes:
   redis_data:
     driver: local
     name: pwa_app_redis_data
+  kafka_data:
+    driver: local
+    name: pwa_app_kafka_data
   pgadmin-data:
   grafana-data:
 

@@ -16,34 +16,37 @@ service AuthService {
   rpc RestorePassword       (RestorePasswordRequest)        returns (AuthResponse);
   rpc ConfirmEmail          (ConfirmEmailRequest)           returns (AuthResponse);
   rpc TelegramAuth          (TelegramAuthRequest)           returns (AuthResponse);
+  rpc LinkEmail             (LinkEmailRequest)              returns (AuthResponse);
   rpc ValidateToken         (ValidateTokenRequest)          returns (User);
   rpc UpdateCreds           (UpdateCredsRequest)            returns (UpdateCredsResponse);
-  rpc DeleteUser            (DeleteUserRequest)              returns (google.protobuf.Empty);
+  rpc DeleteUser            (DeleteUserRequest)             returns (google.protobuf.Empty);
+  rpc LinkTelegramByBot     (LinkTelegramByBotRequest)      returns (AuthResponse);
 }
 
 message User {
-  string id = 1;
-  string email = 2;
-  string username = 3;
-  string scope = 4;
-  string context_id = 5;
+  string id           = 1;
+  string email        = 2;
+  string username     = 3;
+  string scope        = 4;
+  string context_id   = 5;
   shared.GlobalRules access = 6;
+  string tg_id        = 7;
+  bool   has_password = 8;
 }
-
 
 message ValidateTokenRequest {
   string token = 1;
 }
 
 message SignUpRequest {
-  string email = 1;
+  string email    = 1;
   string password = 2;
   string username = 3;
-  string scope = 4;
+  string scope    = 4;
 }
 
 message SignInRequest {
-  string email = 1;
+  string email    = 1;
   string password = 2;
 }
 
@@ -53,7 +56,7 @@ message RefreshRequest {
 
 message SignOutRequest {
   string refresh_token = 1;
-  string access_token = 2;
+  string access_token  = 2;
 }
 
 message RequestRestorePasswordRequest {
@@ -61,9 +64,9 @@ message RequestRestorePasswordRequest {
 }
 
 message RestorePasswordRequest {
-  string email = 1;
+  string email        = 1;
   string new_password = 2;
-  string token = 3;
+  string token        = 3;
 }
 
 message ConfirmEmailRequest {
@@ -71,10 +74,10 @@ message ConfirmEmailRequest {
 }
 
 message AuthResponse {
-  string access_token = 1;
+  string access_token  = 1;
   string refresh_token = 2;
-  int32  expires_in = 3;
-  User   user = 4;
+  int32  expires_in    = 3;
+  User   user          = 4;
 }
 
 message RequestResetResponse {
@@ -82,17 +85,21 @@ message RequestResetResponse {
 }
 
 message TelegramAuthRequest {
-  int64  id = 1;
+  int64  id         = 1;
   string first_name = 2;
-  string last_name = 3;
-  string username = 4;
-  string photo_url = 5;
-  int64  auth_date = 6;
-  string hash = 7;
+  string last_name  = 3;
+  string username   = 4;
+  string photo_url  = 5;
+  int64  auth_date  = 6;
+  string hash       = 7;
+}
+
+message LinkEmailRequest {
+  string email = 1;
 }
 
 message UpdateCredsRequest {
-  string user_id  = 1;
+  string          user_id  = 1;
   optional string email    = 2;
   optional string password = 3;
 }
@@ -104,4 +111,15 @@ message UpdateCredsResponse {
 
 message DeleteUserRequest {
   string user_id = 1;
+}
+
+message LinkTelegramByBotRequest {
+  string user_id    = 1;
+  int64  id         = 2;
+  string first_name = 3;
+  string last_name  = 4;
+  string username   = 5;
+  string photo_url  = 6;
+  int64  auth_date  = 7;
+  string hash       = 8;
 }

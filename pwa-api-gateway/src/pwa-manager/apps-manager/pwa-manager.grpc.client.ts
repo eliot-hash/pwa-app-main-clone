@@ -1,155 +1,197 @@
-import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
-import { ClientGrpc } from '@nestjs/microservices';
-import { Metadata } from '@grpc/grpc-js';
-import { lastValueFrom, Observable } from 'rxjs';
-import { pipeline } from 'stream';
-import { promisify } from 'util';
-import { createWriteStream, mkdirSync, existsSync } from 'fs';
-import { join, extname } from 'path';
+import { Inject, Injectable, OnModuleInit } from "@nestjs/common";
+import { ClientGrpc } from "@nestjs/microservices";
+import { Metadata } from "@grpc/grpc-js";
+import { lastValueFrom, Observable } from "rxjs";
+import { pipeline } from "stream";
+import { promisify } from "util";
+import { createWriteStream, mkdirSync, existsSync } from "fs";
+import { join, extname } from "path";
+import * as sharp from "sharp";
 import {
-    CreateAppDto,
-    UpdateAppDto,
-    PaginationQueryDto,
-    PwaAppFiltersQueryDto
-} from '../../../../pwa-shared/src';
+  CreateAppDto,
+  UpdateAppDto,
+  PaginationQueryDto,
+  PwaAppFiltersQueryDto,
+} from "../../../../pwa-shared/src";
 
 const pump = promisify(pipeline);
 
 interface PwaAppsManagerService {
-    CreateApp(data: CreateAppDto, md?: Metadata): Observable<any>;
-    FindOne(data: { app_id: string }, md?: Metadata): Observable<any>;
-    FindAll(data: { pagination: PaginationQueryDto; filters?: PwaAppFiltersQueryDto }, md?: Metadata): Observable<any>;
-    UpdateApp(data: UpdateAppDto & { id: string }, md?: Metadata): Observable<any>;
-    DeleteApp(data: { id: string }, md?: Metadata): Observable<any>;
+  CreateApp(data: CreateAppDto, md?: Metadata): Observable<any>;
+  FindOne(data: { app_id: string }, md?: Metadata): Observable<any>;
+  FindAll(
+    data: { pagination: PaginationQueryDto; filters?: PwaAppFiltersQueryDto },
+    md?: Metadata,
+  ): Observable<any>;
+  UpdateApp(
+    data: UpdateAppDto & { id: string },
+    md?: Metadata,
+  ): Observable<any>;
+  DeleteApp(data: { id: string }, md?: Metadata): Observable<any>;
 }
 
 @Injectable()
 export class PwaManagerGrpcClient implements OnModuleInit {
-    private svc!: PwaAppsManagerService;
-    private readonly uploadDir = join(process.cwd(), 'uploads');
+  private svc!: PwaAppsManagerService;
+  private readonly uploadDir = join(process.cwd(), "uploads");
 
-    constructor(@Inject('APPS_MANAGER_GRPC') private client: ClientGrpc) {
-        if (!existsSync(this.uploadDir)) {
-            mkdirSync(this.uploadDir, { recursive: true });
-        }
+  constructor(@Inject("APPS_MANAGER_GRPC") private client: ClientGrpc) {
+    if (!existsSync(this.uploadDir)) {
+      mkdirSync(this.uploadDir, { recursive: true });
     }
+  }
 
-    onModuleInit() {
-        this.svc = this.client.getService<PwaAppsManagerService>('PwaAppsManagerService');
-    }
+  onModuleInit() {
+    this.svc = this.client.getService<PwaAppsManagerService>(
+      "PwaAppsManagerService",
+    );
+  }
 
-    async parseMultipart(req: any) {
-        const parts = req.parts();
-        const dto: any = {};
-        const galleryUrls: string[] = [];
-        const protocol = req.protocol || 'http';
-        const host = req.headers.host;
+  async parseMultipart(req: any) {
+    const parts = req.parts();
+    const dto: any = {};
+    const galleryUrls: string[] = [];
+    const protocol = req.protocol || "http";
+    const host = req.headers.host;
 
-        for await (const part of parts) {
-            if (part.file) {
-                const fileName = `${Date.now()}-${Math.round(Math.random() * 1E9)}${extname(part.filename)}`;
-                const filePath = join(this.uploadDir, fileName);
-                await pump(part.file, createWriteStream(filePath));
+    for await (const part of parts) {
+      if (part.file) {
+        const fileExt = extname(part.filename).toLowerCase();
+        const baseName = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+        const isImage = [".jpg", ".jpeg", ".png", ".webp"].includes(fileExt);
 
-                const url = `${protocol}://${host}/uploads/${fileName}`;
-
-                if (part.fieldname === 'icon') {
-                    dto.iconUrl = url;
-                } else if (part.fieldname === 'gallery') {
-                    galleryUrls.push(url);
-                }
-            } else {
-                dto[part.fieldname] = part.value;
-            }
-        }
-        return { dto, galleryUrls };
-    }
-
-    formatDto(dto: any, galleryUrls: string[]): any {
-        const numericFields = ['reviewsCount', 'appSize', 'installCount', 'ageLimit'];
-        const jsonFields = ['comments', 'terms', 'tags'];
-
-        if (galleryUrls.length > 0) {
-            dto.galleryUrls = galleryUrls;
+        let finalExt = fileExt;
+        if (isImage) {
+          finalExt = ".webp";
         }
 
-        for (const field of numericFields) {
-            if (dto[field] !== undefined) {
-                dto[field] = Number(dto[field]) || 0;
-            }
+        const fileName = `${baseName}${finalExt}`;
+        const filePath = join(this.uploadDir, fileName);
+
+        if (isImage) {
+          const transformer = sharp().webp({ quality: 80 });
+          await pump(part.file, transformer, createWriteStream(filePath));
+        } else {
+          await pump(part.file, createWriteStream(filePath));
         }
 
-        for (const field of jsonFields) {
-            if (typeof dto[field] === 'string') {
-                try {
-                    dto[field] = JSON.parse(dto[field]);
-                } catch (e: any) {
-                    console.log(`Помилка парсингу JSON для ${field}:`, e.message);
-                    dto[field] = [];
-                }
-            }
+        const url = `${protocol}://${host}/uploads/${fileName}`;
+
+        if (part.fieldname === "icon") {
+          dto.iconUrl = url;
+        } else if (part.fieldname === "gallery") {
+          galleryUrls.push(url);
         }
+      } else {
+        dto[part.fieldname] = part.value;
+      }
+    }
+    return { dto, galleryUrls };
+  }
 
-        // Coerce comment rating to number (multipart sends strings)
-        if (Array.isArray(dto.comments)) {
-            dto.comments = dto.comments.map((c: any) => ({
-                ...c,
-                rating: c.rating !== undefined && c.rating !== null && c.rating !== '' ? Number(c.rating) : undefined,
-            }));
+  formatDto(dto: any, galleryUrls: string[]): any {
+    const numericFields = [
+      "reviewsCount",
+      "appSize",
+      "installCount",
+      "ageLimit",
+    ];
+    const jsonFields = ["comments", "terms", "tags"];
+
+    if (galleryUrls.length > 0) {
+      dto.galleryUrls = galleryUrls;
+    }
+
+    for (const field of numericFields) {
+      if (dto[field] !== undefined) {
+        dto[field] = Number(dto[field]) || 0;
+      }
+    }
+
+    for (const field of jsonFields) {
+      if (typeof dto[field] === "string") {
+        try {
+          dto[field] = JSON.parse(dto[field]);
+        } catch (e: any) {
+          console.log(`Помилка парсингу JSON для ${field}:`, e.message);
+          dto[field] = [];
         }
+      }
+    }
 
-        if (typeof dto.events === 'string') {
-            if (dto.events.startsWith('[') && dto.events.endsWith(']')) {
-                try {
-                    dto.events = JSON.parse(dto.events);
-                } catch (e) {
-                    dto.events = [];
-                }
-            } else {
-                dto.events = dto.events.split(',').map((e: string) => e.trim()).filter(Boolean);
-            }
-        } else if (!dto.events) {
-            dto.events = [];
+    // Coerce comment rating to number (multipart sends strings)
+    if (Array.isArray(dto.comments)) {
+      dto.comments = dto.comments.map((c: any) => ({
+        ...c,
+        rating: c.rating !== undefined && c.rating !== null && c.rating !== "" ? Number(c.rating) : undefined,
+      }));
+    }
+
+    if (typeof dto.events === "string") {
+      if (dto.events.startsWith("[") && dto.events.endsWith("]")) {
+        try {
+          dto.events = JSON.parse(dto.events);
+        } catch (e) {
+          dto.events = [];
         }
+      } else {
+        dto.events = dto.events
+          .split(",")
+          .map((e: string) => e.trim())
+          .filter(Boolean);
+      }
+    } else if (!dto.events) {
+      dto.events = [];
+    }
 
-        if (typeof dto.geos === 'string') {
-            if (dto.geos.startsWith('[') && dto.geos.endsWith(']')) {
-                try {
-                    dto.geos = JSON.parse(dto.geos);
-                } catch (e) {
-                    dto.geos = [];
-                }
-            } else {
-                dto.geos = dto.geos.split(',').map((g: string) => g.trim()).filter(Boolean);
-            }
-        } else if (!dto.geos) {
-            dto.geos = [];
+    if (typeof dto.geos === "string") {
+      if (dto.geos.startsWith("[") && dto.geos.endsWith("]")) {
+        try {
+          dto.geos = JSON.parse(dto.geos);
+        } catch (e) {
+          dto.geos = [];
         }
-
-        if (dto.events.length === 0) {
-            dto.events = ['reg', 'dep', 'sub', 'redep'];
-        }
-
-        return dto;
+      } else {
+        dto.geos = dto.geos
+          .split(",")
+          .map((g: string) => g.trim())
+          .filter(Boolean);
+      }
+    } else if (!dto.geos) {
+      dto.geos = [];
     }
 
-    async createApp(dto: CreateAppDto, metadata?: Metadata) {
-        return await lastValueFrom(this.svc.CreateApp(dto, metadata));
+    if (dto.events.length === 0) {
+      dto.events = ["reg", "dep", "sub", "redep"];
     }
 
-    async findOne(id: string, metadata?: Metadata) {
-        return await lastValueFrom(this.svc.FindOne({ app_id: id }, metadata));
-    }
+    return dto;
+  }
 
-    async findAll(pagination: PaginationQueryDto, filters?: PwaAppFiltersQueryDto, metadata?: Metadata) {
-        return await lastValueFrom(this.svc.FindAll({ pagination, filters }, metadata));
-    }
+  async createApp(dto: CreateAppDto, metadata?: Metadata) {
+    return await lastValueFrom(this.svc.CreateApp(dto, metadata));
+  }
 
-    async updateApp(id: string, dto: UpdateAppDto, metadata?: Metadata) {
-        return await lastValueFrom(this.svc.UpdateApp({ id, ...dto }, metadata));
-    }
+  async findOne(id: string, metadata?: Metadata) {
+    return await lastValueFrom(this.svc.FindOne({ app_id: id }, metadata));
+  }
 
-    async deleteApp(id: string, metadata?: Metadata) {
-        return await lastValueFrom(this.svc.DeleteApp({ id }, metadata));
-    }
+
+  async findAll(
+    pagination: PaginationQueryDto,
+    filters?: PwaAppFiltersQueryDto,
+    metadata?: Metadata,
+  ) {
+    return await lastValueFrom(
+      this.svc.FindAll({ pagination, filters }, metadata),
+    );
+  }
+
+  async updateApp(id: string, dto: UpdateAppDto, metadata?: Metadata) {
+    return await lastValueFrom(this.svc.UpdateApp({ id, ...dto }, metadata));
+  }
+
+  async deleteApp(id: string, metadata?: Metadata) {
+    return await lastValueFrom(this.svc.DeleteApp({ id }, metadata));
+  }
 }
