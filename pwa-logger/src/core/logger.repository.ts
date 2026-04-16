@@ -22,8 +22,6 @@ export class LoggerRepository {
         eventId,
         userAgent,
         status,
-        pwaAppId,
-        domainId,
       } = input;
 
       const responseDataValue =
@@ -65,6 +63,23 @@ export class LoggerRepository {
         }
       }
 
+      let pwaAppId: string | null = null;
+      let domainId: string | null = null;
+      if (sessionId) {
+        const session = await this.prisma.pwaSession.findUnique({
+          where: { id: sessionId },
+          select: { pwaAppId: true },
+        });
+        if (session?.pwaAppId) {
+          pwaAppId = session.pwaAppId;
+          const domain = await this.prisma.domain.findFirst({
+            where: { pwaAppId: session.pwaAppId },
+            select: { id: true },
+          });
+          domainId = domain?.id ?? null;
+        }
+      }
+
       const event = await this.prisma.eventLog.create({
         data: {
           sessionId: sessionId,
@@ -76,8 +91,8 @@ export class LoggerRepository {
           ipAddress: clientIp,
           userAgent: userAgent,
           responseData: responseDataValue,
-          pwaAppId: pwaAppId ?? null,
-          domainId: domainId ?? null,
+          pwaAppId: pwaAppId,
+          domainId: domainId,
         },
         select: { id: true },
       });

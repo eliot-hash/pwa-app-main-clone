@@ -69,7 +69,7 @@ export class EventHandlerCoreService implements OnModuleInit {
       });
     }
 
-    const { session, domainId } = await this.repo.upsertSession({
+    const { session } = await this.repo.upsertSession({
       pwaDomain: event.pwaDomain,
       landingUrl: event.landingUrl ?? null,
       queryStringRaw: event.queryStringRaw ?? null,
@@ -98,8 +98,6 @@ export class EventHandlerCoreService implements OnModuleInit {
         sessionId,
         eventName,
         payload,
-        session.pwaAppId,
-        domainId,
       );
       this.log.log({ tag: "viewContent:fb-response", fb });
       return { success: true, fb, sessionId };
@@ -155,7 +153,6 @@ export class EventHandlerCoreService implements OnModuleInit {
     });
 
     this.log.debug({ tag: "pwaFirstOpen:payload", payload });
-    const domain = await this.repo.findDomainByHostname(event.pwaDomain);
     let fbResponse: string;
     let success = true;
     try {
@@ -164,8 +161,6 @@ export class EventHandlerCoreService implements OnModuleInit {
         sessionId,
         eventName,
         payload,
-        sess.pwaAppId,
-        domain?.id ?? null,
       );
       this.log.log({ tag: "pwaFirstOpen:fb-response", fb: fbResponse });
     } catch (e: any) {
@@ -310,8 +305,6 @@ export class EventHandlerCoreService implements OnModuleInit {
         sessionId,
         eventName,
         payload,
-        sess.pwaAppId,
-        domainData?.id ?? null,
       );
       this.log.log({ tag: `${event}:fb-response`, fb });
       return { success: true, fb };
@@ -393,8 +386,6 @@ export class EventHandlerCoreService implements OnModuleInit {
     sessionId: string,
     eventType: EventType,
     payload: unknown,
-    pwaAppId?: string | null,
-    domainId?: string | null,
   ) {
     const endTimer = this.durationHistogram.startTimer({ event: eventType });
     const pixelToken = await this.repo.findPixelTokenId(pixelId);
@@ -524,8 +515,6 @@ export class EventHandlerCoreService implements OnModuleInit {
           countryCode: countryCode,
           countryName: countryName,
           region: null,
-          pwaAppId: pwaAppId ?? null,
-          domainId: domainId ?? null,
         });
       } catch (logError) {
         this.log.error({ tag: "db-logging-error", error: logError });
