@@ -14,7 +14,10 @@ export class PixelTokenRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(data: CreatePixelTokenDto) {
-    return this.prisma.pixelToken.create({ data });
+    const { id, token, description, ownerId, campaignId, teamId } = data;
+    return this.prisma.pixelToken.create({
+      data: { id, token, description, ownerId, campaignId, teamId },
+    });
   }
 
   async findAll(
