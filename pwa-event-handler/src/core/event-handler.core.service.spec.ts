@@ -4,12 +4,10 @@ import { EventType, LogStatus } from "@prisma/client";
 import { EventHandlerCoreService } from "./event-handler.core.service";
 import { EventHandlerRepository } from "./event-handler.repository";
 import { PrismaService } from "../../../pwa-prisma/src";
-import {
-  ViewContentDto,
-  PwaFirstOpenDto,
-  FbEventEnum,
-  EventMeta,
-} from "../../../pwa-shared/src";
+import { ViewContentDto } from "../../../pwa-shared/src/types/event-handler/dto/view-content.dto";
+import { PwaFirstOpenDto } from "../../../pwa-shared/src/types/event-handler/dto/first-open.dto";
+import { FbEventEnum } from "../../../pwa-shared/src/types/event-handler/common.types";
+import { EventMeta } from "../../../pwa-shared/src/types/event-handler/payload/capi.payload";
 import { FbEventDto } from "../../../pwa-shared/src/types/event-handler/dto/event.dto";
 import { RpcException } from "@nestjs/microservices";
 import { EventLogKafkaProducer } from "../kafka/event-log.kafka.producer";

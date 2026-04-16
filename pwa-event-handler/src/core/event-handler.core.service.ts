@@ -3,15 +3,13 @@ import axios, { AxiosError } from "axios";
 import { EventType, LogStatus } from "@prisma/client";
 import { EventHandlerRepository } from "./event-handler.repository";
 import { EventLogKafkaProducer } from "../kafka/event-log.kafka.producer";
-import {
-  CompleteRegistrationDto,
-  FbEventEnum,
-  FBPayload,
-  PurchaseDto,
-  PwaFirstOpenDto,
-  SubscribeDto,
-  ViewContentDto,
-} from "../../../pwa-shared/src";
+import { FbEventEnum } from "../../../pwa-shared/src/types/event-handler/common.types";
+import { FBPayload } from "../../../pwa-shared/src/types/event-handler/payload/capi.payload";
+import { ViewContentDto } from "../../../pwa-shared/src/types/event-handler/dto/view-content.dto";
+import { PwaFirstOpenDto } from "../../../pwa-shared/src/types/event-handler/dto/first-open.dto";
+import { CompleteRegistrationDto } from "../../../pwa-shared/src/types/event-handler/dto/complete-registration.dto";
+import { PurchaseDto } from "../../../pwa-shared/src/types/event-handler/dto/purchase.dto";
+import { SubscribeDto } from "../../../pwa-shared/src/types/event-handler/dto/subscribe.dto";
 import * as geo from "geoip-country";
 import { RpcException } from "@nestjs/microservices";
 import { status } from "@grpc/grpc-js";

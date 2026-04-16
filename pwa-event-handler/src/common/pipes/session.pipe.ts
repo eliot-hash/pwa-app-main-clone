@@ -2,7 +2,7 @@ import { Injectable, PipeTransform } from "@nestjs/common";
 import { RpcException } from "@nestjs/microservices";
 import { EventHandlerRepository } from "../../core/event-handler.repository";
 import { status } from "@grpc/grpc-js";
-import { AnyEventDto } from "../../../../pwa-shared/src";
+import { AnyEventDto } from "../../../../pwa-shared/src/types/event-handler/payload/capi.payload";
 import { EventType } from ".prisma/client";
 
 @Injectable()

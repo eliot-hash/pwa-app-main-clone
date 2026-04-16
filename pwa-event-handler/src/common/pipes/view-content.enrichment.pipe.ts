@@ -1,5 +1,5 @@
 import { Injectable, PipeTransform } from "@nestjs/common";
-import { AnyEventDto, EventMeta } from "../../../../pwa-shared/src";
+import { AnyEventDto, EventMeta } from "../../../../pwa-shared/src/types/event-handler/payload/capi.payload";
 
 @Injectable()
 export class ViewContentEnrichmentPipe implements PipeTransform<

@@ -2,11 +2,9 @@ import { Controller, UseInterceptors } from "@nestjs/common";
 import { GrpcMethod, Payload } from "@nestjs/microservices";
 import { EventHandlerCoreService } from "./event-handler.core.service";
 import { ViewContentEnrichmentPipe } from "../common/pipes/view-content.enrichment.pipe";
-import {
-  PwaFirstOpenDto,
-  ViewContentDto,
-  EventMeta,
-} from "../../../pwa-shared/src";
+import { PwaFirstOpenDto } from "../../../pwa-shared/src/types/event-handler/dto/first-open.dto";
+import { ViewContentDto } from "../../../pwa-shared/src/types/event-handler/dto/view-content.dto";
+import { EventMeta } from "../../../pwa-shared/src/types/event-handler/payload/capi.payload";
 import { SessionExistsPipe } from "../common/pipes/session.pipe";
 import { GrpcClientMetaInterceptor } from "../common/interceptors/grpc-client-meta.interceptor";
 
