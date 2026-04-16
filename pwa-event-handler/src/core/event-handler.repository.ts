@@ -24,26 +24,44 @@ export class EventHandlerRepository {
       });
     }
 
+    const domain = data.pwaDomain
+      ? await this.prisma.domain.findUnique({
+          where: { hostname: data.pwaDomain },
+          select: { id: true, pwaAppId: true },
+        })
+      : null;
+
     if (!data.sessionId) {
-      return this.prisma.pwaSession.create({
+      const session = await this.prisma.pwaSession.create({
         data: {
           pixelId: pixelToken.id,
           queryStringRaw: data.queryStringRaw ?? null,
+          pwaAppId: domain?.pwaAppId ?? null,
         },
       });
+      return { session, domainId: domain?.id ?? null };
     }
 
-    return this.prisma.pwaSession.update({
+    const session = await this.prisma.pwaSession.update({
       where: { id: data.sessionId },
       data: {
         pixelId: pixelToken.id,
         queryStringRaw: data.queryStringRaw ?? undefined,
+        pwaAppId: domain?.pwaAppId ?? null,
       },
     });
+    return { session, domainId: domain?.id ?? null };
   }
 
   async getSessionById(id: string) {
     return this.prisma.pwaSession.findUnique({ where: { id } });
+  }
+
+  async findDomainByHostname(hostname: string) {
+    return this.prisma.domain.findUnique({
+      where: { hostname },
+      select: { id: true, pwaAppId: true },
+    });
   }
 
   async findPixelTokenId(id: number | bigint | string) {

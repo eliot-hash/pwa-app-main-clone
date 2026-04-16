@@ -22,6 +22,8 @@ export class LoggerRepository {
         eventId,
         userAgent,
         status,
+        pwaAppId,
+        domainId,
       } = input;
 
       const responseDataValue =
@@ -74,6 +76,8 @@ export class LoggerRepository {
           ipAddress: clientIp,
           userAgent: userAgent,
           responseData: responseDataValue,
+          pwaAppId: pwaAppId ?? null,
+          domainId: domainId ?? null,
         },
         select: { id: true },
       });

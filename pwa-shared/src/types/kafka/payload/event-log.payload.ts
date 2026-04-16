@@ -20,4 +20,6 @@ export interface CreateEventLogPayload {
   clientIp?: string | null;
   userAgent?: string | null;
   revenue?: number | null;
+  pwaAppId?: string | null;
+  domainId?: string | null;
 }
