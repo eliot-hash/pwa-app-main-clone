@@ -4,10 +4,7 @@ export const isIconAccessible = async (url: string | undefined): Promise<boolean
   if (!isValidImageUrl(url)) return false;
 
   try {
-    const response = await fetch(url, {
-      method: "HEAD",
-      cache: "no-cache",
-    });
+    const response = await fetch(url, { method: "HEAD" });
 
     return response.ok;
   } catch (error) {
