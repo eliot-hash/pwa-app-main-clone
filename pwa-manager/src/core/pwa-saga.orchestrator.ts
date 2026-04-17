@@ -91,21 +91,32 @@ export class PwaSagaOrchestrator implements OnModuleInit {
 
   async handleDomainBindFailed(data: { pwaId: string; reason: string }) {
     this.logger.error(`Handling failed domain bind for PWA: ${data.pwaId}: ${data.reason}. Rolling back PWA creation.`);
-    await this.repository.delete(data.pwaId);
+    const result = await this.repository.deleteSafe(data.pwaId);
+    if (!result) {
+      this.logger.warn(`Rollback for PWA ${data.pwaId} skipped: Record not found.`);
+    }
   }
 
   async handlePwaBuilt(data: { pwaId: string }) {
     this.logger.log(`Handling PWA built successfully: ${data.pwaId}`);
-    await this.repository.update(data.pwaId, { status: PwaAppStatus.PUBLISHED });
+    const result = await this.repository.updateStatus(data.pwaId, PwaAppStatus.PUBLISHED);
+    if (!result) {
+      this.logger.warn(`Status update for PWA ${data.pwaId} skipped: Record not found.`);
+    }
   }
 
   async handlePwaBuildFailed(data: { pwaId: string; reason: string, domainId?: string }) {
     this.logger.error(`Handling PWA build failure for PWA: ${data.pwaId}: ${data.reason}. Rolling back PWA & Domain.`);
+    
     const pwa = await this.repository.findOne(data.pwaId);
+    if (!pwa) {
+      this.logger.warn(`Rollback for PWA ${data.pwaId} skipped: Record not found.`);
+      return;
+    }
     const domainId = pwa?.domains?.[0]?.id || data.domainId;
     
     // Delete the PWA entirely on initial build failure
-    await this.repository.delete(data.pwaId);
+    await this.repository.deleteSafe(data.pwaId);
 
     if (domainId) {
       await this.reactivateDomain(domainId);

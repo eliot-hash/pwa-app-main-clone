@@ -80,8 +80,9 @@ export class PwaManagerCoreService {
   ) {
     const { items, total } = await this.repo.findAll(pagination, filters, user);
     
-    const appIds = items.map(item => item.id);
-    const { stats, totals } = await this.repo.getBatchAnalytics(appIds);
+    const { stats, totals } = await this.repo.getBatchAnalytics(
+      items.map((item) => ({ id: item.id, domainId: item.domainId ?? null })),
+    );
 
     return {
       items: items.map((item) => ({

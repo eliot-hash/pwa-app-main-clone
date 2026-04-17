@@ -65,18 +65,85 @@ export class PwaManagerRepository {
     return { stats, totalEvents, appId };
   }
 
-  async getBatchAnalytics(appIds: string[]) {
-    const stats = await this.prisma.eventLog.groupBy({
-      by: ['pwaAppId', 'eventType'],
-      where: { pwaAppId: { in: appIds } },
-      _count: { _all: true },
+  async getBatchAnalytics(apps: { id: string; domainId: string | null }[]) {
+    const appIds = apps.map((a) => a.id);
+    const domainToApp = new Map(
+      apps.filter((a) => a.domainId).map((a) => [a.domainId!, a.id]),
+    );
+    const domainIds = [...domainToApp.keys()];
+
+    // Logs where pwaAppId is populated.
+    const [statsByApp, totalsByApp] = await Promise.all([
+      this.prisma.eventLog.groupBy({
+        by: ['pwaAppId', 'eventType'],
+        where: { pwaAppId: { in: appIds } },
+        _count: { _all: true },
+      }),
+      this.prisma.eventLog.groupBy({
+        by: ['pwaAppId'],
+        where: { pwaAppId: { in: appIds } },
+        _count: { _all: true },
+      }),
+    ]);
+
+    // Logs where pwaAppId is null but domainId matches (old logs before the fix).
+    const [statsByDomain, totalsByDomain] =
+      domainIds.length > 0
+        ? await Promise.all([
+            this.prisma.eventLog.groupBy({
+              by: ['domainId', 'eventType'],
+              where: { domainId: { in: domainIds }, pwaAppId: null },
+              _count: { _all: true },
+            }),
+            this.prisma.eventLog.groupBy({
+              by: ['domainId'],
+              where: { domainId: { in: domainIds }, pwaAppId: null },
+              _count: { _all: true },
+            }),
+          ])
+        : [[], []];
+
+    // Merge domain-based results into the same shape as app-based results.
+    const mergedStatsByDomain = statsByDomain
+      .filter((s) => s.domainId && domainToApp.has(s.domainId))
+      .map((s) => ({
+        pwaAppId: domainToApp.get(s.domainId!)!,
+        eventType: s.eventType,
+        _count: s._count,
+      }));
+
+    const mergedTotalsByDomain = totalsByDomain
+      .filter((s) => s.domainId && domainToApp.has(s.domainId))
+      .map((s) => ({
+        pwaAppId: domainToApp.get(s.domainId!)!,
+        _count: s._count,
+      }));
+
+    // Aggregate stats by (pwaAppId, eventType) to avoid double-counting.
+    const statsMap = new Map<string, number>();
+    for (const s of [...statsByApp, ...mergedStatsByDomain]) {
+      const key = `${s.pwaAppId}:${s.eventType}`;
+      statsMap.set(key, (statsMap.get(key) ?? 0) + s._count._all);
+    }
+    const stats = Array.from(statsMap.entries()).map(([key, count]) => {
+      const sep = key.indexOf(':');
+      return {
+        pwaAppId: key.slice(0, sep),
+        eventType: key.slice(sep + 1) as any,
+        _count: { _all: count },
+      };
     });
 
-    const totals = await this.prisma.eventLog.groupBy({
-      by: ['pwaAppId'],
-      where: { pwaAppId: { in: appIds } },
-      _count: { _all: true },
-    });
+    // Aggregate totals by pwaAppId.
+    const totalsMap = new Map<string, number>();
+    for (const t of [...totalsByApp, ...mergedTotalsByDomain]) {
+      const id = t.pwaAppId!;
+      totalsMap.set(id, (totalsMap.get(id) ?? 0) + t._count._all);
+    }
+    const totals = Array.from(totalsMap.entries()).map(([pwaAppId, count]) => ({
+      pwaAppId,
+      _count: { _all: count },
+    }));
 
     return { stats, totals };
   }
@@ -408,10 +475,28 @@ export class PwaManagerRepository {
   }
 
   async updateStatus(id: string, status: PwaAppStatus) {
-    return this.prisma.pwaApp.update({
-      where: { id },
-      data: { status: status as unknown as PwaStatus },
-    });
+    try {
+      return await this.prisma.pwaApp.update({
+        where: { id },
+        data: { status: status as unknown as PwaStatus },
+      });
+    } catch (err: any) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2025") {
+        return null;
+      }
+      throw err;
+    }
+  }
+
+  async deleteSafe(id: string) {
+    try {
+      return await this.delete(id);
+    } catch (err: any) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2025") {
+        return null;
+      }
+      throw err;
+    }
   }
 
   async findDomainById(domainId: string) {
