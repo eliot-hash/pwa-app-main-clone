@@ -72,11 +72,12 @@ export class LoggerRepository {
         });
         if (session?.pwaAppId) {
           pwaAppId = session.pwaAppId;
-          const domain = await this.prisma.domain.findFirst({
-            where: { pwaAppId: session.pwaAppId },
-            select: { id: true },
+          // Use PwaApp.domainId — more reliable than Domain.pwaAppId which can be null.
+          const pwaApp = await this.prisma.pwaApp.findUnique({
+            where: { id: session.pwaAppId },
+            select: { domainId: true },
           });
-          domainId = domain?.id ?? null;
+          domainId = pwaApp?.domainId ?? null;
         }
       }
 

@@ -31,12 +31,23 @@ export class EventHandlerRepository {
         })
       : null;
 
+    // Domain.pwaAppId may be null even when a PwaApp uses this domain via PwaApp.domainId.
+    // Fall back to querying PwaApp by domainId to get the correct pwaAppId.
+    let pwaAppId: string | null = domain?.pwaAppId ?? null;
+    if (!pwaAppId && domain?.id) {
+      const pwaApp = await this.prisma.pwaApp.findFirst({
+        where: { domainId: domain.id, isDeleted: false },
+        select: { id: true },
+      });
+      pwaAppId = pwaApp?.id ?? null;
+    }
+
     if (!data.sessionId) {
       const session = await this.prisma.pwaSession.create({
         data: {
           pixelId: pixelToken.id,
           queryStringRaw: data.queryStringRaw ?? null,
-          pwaAppId: domain?.pwaAppId ?? null,
+          pwaAppId: pwaAppId,
         },
       });
       return { session, domainId: domain?.id ?? null };
@@ -47,7 +58,7 @@ export class EventHandlerRepository {
       data: {
         pixelId: pixelToken.id,
         queryStringRaw: data.queryStringRaw ?? undefined,
-        pwaAppId: domain?.pwaAppId ?? null,
+        pwaAppId: pwaAppId,
       },
     });
     return { session, domainId: domain?.id ?? null };
