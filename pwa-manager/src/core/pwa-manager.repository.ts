@@ -67,13 +67,8 @@ export class PwaManagerRepository {
 
   async getBatchAnalytics(apps: { id: string; domainId: string | null }[]) {
     const appIds = apps.map((a) => a.id);
-    const domainToApp = new Map(
-      apps.filter((a) => a.domainId).map((a) => [a.domainId!, a.id]),
-    );
-    const domainIds = [...domainToApp.keys()];
 
-    // Logs where pwaAppId is populated.
-    const [statsByApp, totalsByApp] = await Promise.all([
+    const [statsRaw, totalsRaw] = await Promise.all([
       this.prisma.eventLog.groupBy({
         by: ['pwaAppId', 'eventType'],
         where: { pwaAppId: { in: appIds } },
@@ -86,64 +81,20 @@ export class PwaManagerRepository {
       }),
     ]);
 
-    // Logs where pwaAppId is null but domainId matches (old logs before the fix).
-    const [statsByDomain, totalsByDomain] =
-      domainIds.length > 0
-        ? await Promise.all([
-            this.prisma.eventLog.groupBy({
-              by: ['domainId', 'eventType'],
-              where: { domainId: { in: domainIds }, pwaAppId: null },
-              _count: { _all: true },
-            }),
-            this.prisma.eventLog.groupBy({
-              by: ['domainId'],
-              where: { domainId: { in: domainIds }, pwaAppId: null },
-              _count: { _all: true },
-            }),
-          ])
-        : [[], []];
-
-    // Merge domain-based results into the same shape as app-based results.
-    const mergedStatsByDomain = statsByDomain
-      .filter((s) => s.domainId && domainToApp.has(s.domainId))
+    const stats = statsRaw
+      .filter((s) => s.pwaAppId !== null)
       .map((s) => ({
-        pwaAppId: domainToApp.get(s.domainId!)!,
-        eventType: s.eventType,
+        pwaAppId: s.pwaAppId as string,
+        eventType: s.eventType as any,
         _count: s._count,
       }));
 
-    const mergedTotalsByDomain = totalsByDomain
-      .filter((s) => s.domainId && domainToApp.has(s.domainId))
-      .map((s) => ({
-        pwaAppId: domainToApp.get(s.domainId!)!,
-        _count: s._count,
+    const totals = totalsRaw
+      .filter((t) => t.pwaAppId !== null)
+      .map((t) => ({
+        pwaAppId: t.pwaAppId as string,
+        _count: t._count,
       }));
-
-    // Aggregate stats by (pwaAppId, eventType) to avoid double-counting.
-    const statsMap = new Map<string, number>();
-    for (const s of [...statsByApp, ...mergedStatsByDomain]) {
-      const key = `${s.pwaAppId}:${s.eventType}`;
-      statsMap.set(key, (statsMap.get(key) ?? 0) + s._count._all);
-    }
-    const stats = Array.from(statsMap.entries()).map(([key, count]) => {
-      const sep = key.indexOf(':');
-      return {
-        pwaAppId: key.slice(0, sep),
-        eventType: key.slice(sep + 1) as any,
-        _count: { _all: count },
-      };
-    });
-
-    // Aggregate totals by pwaAppId.
-    const totalsMap = new Map<string, number>();
-    for (const t of [...totalsByApp, ...mergedTotalsByDomain]) {
-      const id = t.pwaAppId!;
-      totalsMap.set(id, (totalsMap.get(id) ?? 0) + t._count._all);
-    }
-    const totals = Array.from(totalsMap.entries()).map(([pwaAppId, count]) => ({
-      pwaAppId,
-      _count: { _all: count },
-    }));
 
     return { stats, totals };
   }
