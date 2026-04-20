@@ -72,6 +72,8 @@ message FindOneRequest {
 message ListAppsRequest {
     shared.PaginationParams pagination = 1;
     AppFilters filters = 2;
+    optional string from = 3;
+    optional string to = 4;
 }
 
 message AppFilters {

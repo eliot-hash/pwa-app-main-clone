@@ -77,11 +77,21 @@ export class PwaManagerCoreService {
     pagination: PaginationQueryDto,
     filters: PwaAppFiltersQueryDto | undefined,
     user: UserPayload,
+    dateRange?: { from?: string; to?: string },
   ) {
     const { items, total } = await this.repo.findAll(pagination, filters, user);
-    
+
+    const parsedRange =
+      dateRange?.from || dateRange?.to
+        ? {
+            from: dateRange.from ? new Date(dateRange.from) : undefined,
+            to: dateRange.to ? new Date(dateRange.to) : undefined,
+          }
+        : undefined;
+
     const { stats, totals } = await this.repo.getBatchAnalytics(
       items.map((item) => ({ id: item.id, domainId: item.domainId ?? null })),
+      parsedRange,
     );
 
     return {
