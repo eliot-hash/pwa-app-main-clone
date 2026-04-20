@@ -50,11 +50,11 @@ export class PwaManagerCoreService {
     const appStats = stats.filter((s) => s.pwaAppId === appId);
 
     const result = {
-      app_id: appId,
-      total_events: totalEvents,
-      view_content: 0,
+      appId,
+      totalEvents,
+      viewContent: 0,
       lead: 0,
-      complete_registration: 0,
+      completeRegistration: 0,
       purchase: 0,
       subscribe: 0,
     };
@@ -62,9 +62,9 @@ export class PwaManagerCoreService {
     for (const stat of appStats) {
       if (!stat.eventType) continue;
       switch (stat.eventType.toString()) {
-        case 'ViewContent': result.view_content = stat._count._all; break;
+        case 'ViewContent': result.viewContent = stat._count._all; break;
         case 'Lead': result.lead = stat._count._all; break;
-        case 'CompleteRegistration': result.complete_registration = stat._count._all; break;
+        case 'CompleteRegistration': result.completeRegistration = stat._count._all; break;
         case 'Purchase': result.purchase = stat._count._all; break;
         case 'Subscribe': result.subscribe = stat._count._all; break;
       }
