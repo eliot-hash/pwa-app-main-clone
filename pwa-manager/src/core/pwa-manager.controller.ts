@@ -33,12 +33,7 @@ export class PwaManagerController {
   @GrpcMethod("PwaAppsManagerService", "FindAll")
   async findAll(
     @Payload()
-    data: {
-      pagination: PaginationQueryDto;
-      filters?: PwaAppFiltersQueryDto;
-      from?: string;
-      to?: string;
-    },
+    data: { pagination: PaginationQueryDto; filters?: PwaAppFiltersQueryDto },
     @GrpcUser() user: UserPayload,
   ) {
     return this.coreService.getAllApps(

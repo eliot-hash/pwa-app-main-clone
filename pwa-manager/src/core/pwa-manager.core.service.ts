@@ -85,7 +85,9 @@ export class PwaManagerCoreService {
       dateRange?.from || dateRange?.to
         ? {
             from: dateRange.from ? new Date(dateRange.from) : undefined,
-            to: dateRange.to ? new Date(dateRange.to) : undefined,
+            to: dateRange.to
+              ? new Date(new Date(dateRange.to).setHours(23, 59, 59, 999))
+              : undefined,
           }
         : undefined;
 

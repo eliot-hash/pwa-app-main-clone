@@ -72,8 +72,6 @@ message FindOneRequest {
 message ListAppsRequest {
     shared.PaginationParams pagination = 1;
     AppFilters filters = 2;
-    optional string from = 3;
-    optional string to = 4;
 }
 
 message AppFilters {
@@ -84,6 +82,8 @@ message AppFilters {
     optional string campaign_name = 5;
     optional string team_name = 6;
     optional string owner_id = 7;
+    optional string from = 8;
+    optional string to = 9;
 }
 
 message UpdateAppRequest {
