@@ -20,12 +20,7 @@ interface PwaAppsManagerService {
   CreateApp(data: CreateAppDto, md?: Metadata): Observable<any>;
   FindOne(data: { app_id: string }, md?: Metadata): Observable<any>;
   FindAll(
-    data: {
-      pagination: PaginationQueryDto;
-      filters?: Omit<PwaAppFiltersQueryDto, 'from' | 'to'>;
-      from?: string;
-      to?: string;
-    },
+    data: { pagination: PaginationQueryDto; filters?: PwaAppFiltersQueryDto },
     md?: Metadata,
   ): Observable<any>;
   UpdateApp(
@@ -187,9 +182,8 @@ export class PwaManagerGrpcClient implements OnModuleInit {
     filters?: PwaAppFiltersQueryDto,
     metadata?: Metadata,
   ) {
-    const { from, to, ...restFilters } = filters ?? {};
     return await lastValueFrom(
-      this.svc.FindAll({ pagination, filters: restFilters, from, to }, metadata),
+      this.svc.FindAll({ pagination, filters }, metadata),
     );
   }
 

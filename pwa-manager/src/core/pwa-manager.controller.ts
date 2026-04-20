@@ -45,7 +45,7 @@ export class PwaManagerController {
       data.pagination,
       data.filters,
       user,
-      { from: data.from, to: data.to },
+      { from: data.filters?.from, to: data.filters?.to },
     );
   }
 
