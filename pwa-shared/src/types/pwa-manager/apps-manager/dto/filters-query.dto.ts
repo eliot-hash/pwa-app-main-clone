@@ -44,4 +44,14 @@ export class PwaAppFiltersQueryDto {
   @IsOptional()
   @IsString()
   ownerId?: string;
+
+  @ApiProperty({ required: false, description: "Analytics from date (ISO 8601, e.g. 2026-04-01)" })
+  @IsOptional()
+  @IsString()
+  from?: string;
+
+  @ApiProperty({ required: false, description: "Analytics to date (ISO 8601, e.g. 2026-04-30)" })
+  @IsOptional()
+  @IsString()
+  to?: string;
 }
