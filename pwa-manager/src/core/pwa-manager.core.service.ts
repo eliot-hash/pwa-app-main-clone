@@ -49,9 +49,7 @@ export class PwaManagerCoreService {
     const totalEvents = totals.find((t) => t.pwaAppId === appId)?._count?._all || 0;
     const appStats = stats.filter((s) => s.pwaAppId === appId);
 
-    const result = {
-      appId,
-      totalEvents,
+    const counts = {
       viewContent: 0,
       lead: 0,
       completeRegistration: 0,
@@ -62,15 +60,25 @@ export class PwaManagerCoreService {
     for (const stat of appStats) {
       if (!stat.eventType) continue;
       switch (stat.eventType.toString()) {
-        case 'ViewContent': result.viewContent = stat._count._all; break;
-        case 'Lead': result.lead = stat._count._all; break;
-        case 'CompleteRegistration': result.completeRegistration = stat._count._all; break;
-        case 'Purchase': result.purchase = stat._count._all; break;
-        case 'Subscribe': result.subscribe = stat._count._all; break;
+        case 'ViewContent': counts.viewContent = stat._count._all; break;
+        case 'Lead': counts.lead = stat._count._all; break;
+        case 'CompleteRegistration': counts.completeRegistration = stat._count._all; break;
+        case 'Purchase': counts.purchase = stat._count._all; break;
+        case 'Subscribe': counts.subscribe = stat._count._all; break;
       }
     }
 
-    return result;
+    const ratio = (a: number, b: number) =>
+      b > 0 ? Math.round((a / b) * 10000) / 100 : 0;
+
+    return {
+      appId,
+      totalEvents,
+      ...counts,
+      clickToInstall: ratio(counts.lead, counts.viewContent),
+      installToReg: ratio(counts.completeRegistration, counts.lead),
+      regToDep: ratio(counts.purchase, counts.completeRegistration),
+    };
   }
 
   async getAllApps(

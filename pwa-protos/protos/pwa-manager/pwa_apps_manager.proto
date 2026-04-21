@@ -194,4 +194,7 @@ message PwaAnalytics {
     int32 complete_registration = 5;
     int32 purchase = 6;
     int32 subscribe = 7;
+    float click_to_install = 8;
+    float install_to_reg = 9;
+    float reg_to_dep = 10;
 }
