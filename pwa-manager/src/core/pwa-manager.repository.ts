@@ -167,6 +167,95 @@ export class PwaManagerRepository {
     return { stats, totals };
   }
 
+  async getGlobalAnalytics(params: {
+    from: Date;
+    to: Date;
+    granularity: 'hour' | 'day';
+    pwaAppId?: string;
+    campaignId?: string;
+    teamId?: string;
+  }) {
+    const { from, to, granularity, pwaAppId, campaignId, teamId } = params;
+
+    const where: Prisma.EventLogWhereInput = {
+      createdAt: { gte: from, lte: to },
+      ...(pwaAppId ? { pwaAppId } : {}),
+      ...(campaignId ? { campaignId } : {}),
+      ...(teamId ? { teamId } : {}),
+    };
+
+    const truncUnit = Prisma.raw(granularity);
+
+    const conditions: Prisma.Sql[] = [
+      Prisma.sql`created_at >= ${from}`,
+      Prisma.sql`created_at <= ${to}`,
+    ];
+    if (pwaAppId) conditions.push(Prisma.sql`pwa_app_id = ${pwaAppId}`);
+    if (campaignId) conditions.push(Prisma.sql`campaign_id = ${campaignId}`);
+    if (teamId) conditions.push(Prisma.sql`team_id = ${teamId}`);
+    const whereClause = Prisma.join(conditions, ' AND ');
+
+    const [totalsRaw, timelineRaw, countriesRaw, topAppsRaw] =
+      await Promise.all([
+        this.prisma.eventLog.groupBy({
+          by: ['eventType'],
+          where,
+          _count: { _all: true },
+        }),
+        this.prisma.$queryRaw<Array<{ date: Date; eventType: string; count: number }>>`
+          SELECT
+            DATE_TRUNC(${truncUnit}, created_at) AS date,
+            event_type AS "eventType",
+            COUNT(*)::int AS count
+          FROM event_logs
+          WHERE ${whereClause}
+          GROUP BY DATE_TRUNC(${truncUnit}, created_at), event_type
+          ORDER BY date ASC
+        `,
+        this.prisma.eventLog.groupBy({
+          by: ['countryId'],
+          where: { ...where, countryId: { not: null } },
+          _count: { _all: true },
+          orderBy: { _count: { countryId: 'desc' } },
+          take: 50,
+        }),
+        this.prisma.eventLog.groupBy({
+          by: ['pwaAppId', 'eventType'],
+          where: { ...where, pwaAppId: { not: null } },
+          _count: { _all: true },
+        }),
+      ]);
+
+    const countryIds = countriesRaw
+      .filter((c) => c.countryId)
+      .map((c) => c.countryId!);
+
+    const appIds = [
+      ...new Set(topAppsRaw.filter((a) => a.pwaAppId).map((a) => a.pwaAppId!)),
+    ];
+
+    const [countryRecords, appRecords] = await Promise.all([
+      countryIds.length > 0
+        ? this.prisma.country.findMany({ where: { id: { in: countryIds } } })
+        : Promise.resolve([]),
+      appIds.length > 0
+        ? this.prisma.pwaApp.findMany({
+            where: { id: { in: appIds } },
+            select: { id: true, name: true },
+          })
+        : Promise.resolve([]),
+    ]);
+
+    return {
+      totalsRaw,
+      timelineRaw,
+      countriesRaw,
+      countryRecords,
+      topAppsRaw,
+      appRecords,
+    };
+  }
+
   async createApp(data: CreateAppDto, scope: ScopeType) {
     const eventsConfig = this.mapEventsToProfile(data.events);
 

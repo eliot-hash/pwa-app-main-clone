@@ -6,7 +6,9 @@ import {
   PaginationQueryDto,
   PwaAppFiltersQueryDto,
 } from "../../../pwa-shared/src";
-import { PwaSagaOrchestrator } from './pwa-saga.orchestrator';import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
+import { PwaSagaOrchestrator } from './pwa-saga.orchestrator';
+import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
+import { ScopeType } from "../../../pwa-shared/src/types/org/roles/enums/scope.enum";
 
 
 
@@ -111,6 +113,116 @@ export class PwaManagerCoreService {
       })),
       total,
     };
+  }
+
+  async getGlobalAnalytics(
+    params: {
+      from: string;
+      to: string;
+      pwaAppId?: string;
+      campaignId?: string;
+      teamId?: string;
+    },
+    user: UserPayload,
+  ) {
+    const from = new Date(params.from);
+    const to = new Date(new Date(params.to).setHours(23, 59, 59, 999));
+    const granularity: 'hour' | 'day' = params.from === params.to ? 'hour' : 'day';
+
+    let campaignId = params.campaignId;
+    let teamId = params.teamId;
+    if (user.scope === ScopeType.CAMPAIGN && user.contextId) {
+      campaignId = user.contextId;
+    } else if (user.scope === ScopeType.TEAM && user.contextId) {
+      teamId = user.contextId;
+    }
+
+    const {
+      totalsRaw,
+      timelineRaw,
+      countriesRaw,
+      countryRecords,
+      topAppsRaw,
+      appRecords,
+    } = await this.repo.getGlobalAnalytics({
+      from,
+      to,
+      granularity,
+      pwaAppId: params.pwaAppId,
+      campaignId,
+      teamId,
+    });
+
+    const totals = {
+      viewContent: 0,
+      lead: 0,
+      completeRegistration: 0,
+      purchase: 0,
+      subscribe: 0,
+    };
+    for (const stat of totalsRaw) {
+      switch (stat.eventType?.toString()) {
+        case 'ViewContent': totals.viewContent = stat._count._all; break;
+        case 'Lead': totals.lead = stat._count._all; break;
+        case 'CompleteRegistration': totals.completeRegistration = stat._count._all; break;
+        case 'Purchase': totals.purchase = stat._count._all; break;
+        case 'Subscribe': totals.subscribe = stat._count._all; break;
+      }
+    }
+
+    const timelineMap = new Map<string, Record<string, number>>();
+    for (const point of timelineRaw) {
+      const key = point.date.toISOString();
+      if (!timelineMap.has(key)) timelineMap.set(key, {});
+      timelineMap.get(key)![point.eventType] = point.count;
+    }
+    const timeline = [...timelineMap.entries()].map(([date, counts]) => ({
+      date,
+      viewContent: counts['ViewContent'] ?? 0,
+      lead: counts['Lead'] ?? 0,
+      completeRegistration: counts['CompleteRegistration'] ?? 0,
+      purchase: counts['Purchase'] ?? 0,
+      subscribe: counts['Subscribe'] ?? 0,
+    }));
+
+    const countryNameMap = new Map(countryRecords.map((c: any) => [c.id, c.name]));
+    const countries = countriesRaw
+      .filter((c) => c.countryId)
+      .map((c) => ({
+        countryId: c.countryId!,
+        name: (countryNameMap.get(c.countryId!) as string) ?? c.countryId!,
+        count: c._count._all,
+      }));
+
+    const appNameMap = new Map(appRecords.map((a) => [a.id, a.name]));
+    const topAppsMap = new Map<string, {
+      pwaAppId: string; name: string;
+      viewContent: number; lead: number; completeRegistration: number;
+      purchase: number; subscribe: number;
+    }>();
+    for (const row of topAppsRaw) {
+      if (!row.pwaAppId) continue;
+      if (!topAppsMap.has(row.pwaAppId)) {
+        topAppsMap.set(row.pwaAppId, {
+          pwaAppId: row.pwaAppId,
+          name: appNameMap.get(row.pwaAppId) ?? '',
+          viewContent: 0, lead: 0, completeRegistration: 0, purchase: 0, subscribe: 0,
+        });
+      }
+      const app = topAppsMap.get(row.pwaAppId)!;
+      switch (row.eventType?.toString()) {
+        case 'ViewContent': app.viewContent = row._count._all; break;
+        case 'Lead': app.lead = row._count._all; break;
+        case 'CompleteRegistration': app.completeRegistration = row._count._all; break;
+        case 'Purchase': app.purchase = row._count._all; break;
+        case 'Subscribe': app.subscribe = row._count._all; break;
+      }
+    }
+    const topApps = [...topAppsMap.values()]
+      .sort((a, b) => b.viewContent - a.viewContent)
+      .slice(0, 20);
+
+    return { totals, timeline, countries, topApps };
   }
 
   async updateApp(id: string, dto: UpdateAppDto) {
