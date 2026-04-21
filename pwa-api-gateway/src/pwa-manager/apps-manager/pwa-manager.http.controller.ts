@@ -25,6 +25,7 @@ import {
   PwaAppStatus,
   PwaAppFiltersQueryDto,
 } from "../../../../pwa-shared/src";
+import { GetGlobalAnalyticsQueryDto } from "./dto/get-global-analytics-query.dto";
 import { JwtAuthGuard } from "pwa-api-gateway/src/common/jwt-auth.guard";
 
 @ApiBearerAuth()
@@ -163,5 +164,12 @@ export class PwaManagerHttpController {
   @ApiOperation({ summary: "Deletes a PWA application." })
   async deleteApp(@Param("id") id: string, @Req() req: any) {
     return this.client.deleteApp(id, buildGrpcMetadata(req));
+  }
+
+  @Get("analytics/global")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Retrieves global analytics aggregated across all PWA apps." })
+  async getGlobalAnalytics(@Query() query: GetGlobalAnalyticsQueryDto, @Req() req: any) {
+    return this.client.getGlobalAnalytics(query, buildGrpcMetadata(req));
   }
 }
