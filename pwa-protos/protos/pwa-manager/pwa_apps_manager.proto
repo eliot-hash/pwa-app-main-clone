@@ -228,9 +228,13 @@ message GlobalAnalyticsTimelinePoint {
 }
 
 message GlobalAnalyticsCountry {
-    string country_id = 1;
-    string name       = 2;
-    int32  count      = 3;
+    string country_id           = 1;
+    string name                 = 2;
+    int32  view_content         = 3;
+    int32  lead                 = 4;
+    int32  complete_registration = 5;
+    int32  purchase             = 6;
+    int32  subscribe            = 7;
 }
 
 message GlobalAnalyticsTopApp {

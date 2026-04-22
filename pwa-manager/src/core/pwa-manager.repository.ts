@@ -213,11 +213,9 @@ export class PwaManagerRepository {
           ORDER BY date ASC
         `,
         this.prisma.eventLog.groupBy({
-          by: ['countryId'],
+          by: ['countryId', 'eventType'],
           where: { ...where, countryId: { not: null } },
           _count: { _all: true },
-          orderBy: { _count: { countryId: 'desc' } },
-          take: 50,
         }),
         this.prisma.eventLog.groupBy({
           by: ['pwaAppId', 'eventType'],
