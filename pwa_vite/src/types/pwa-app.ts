@@ -51,6 +51,10 @@ export interface PwaAppData {
   terms: LabelItem[];
   tags: LabelItem[];
 
+  galleryCaptions?: string[];
+  lastUpdated?: string;
+  helpfulCounts?: number[];
+
   events: ApplicationEventsType[];
 
   cloak: CloackConfigData;

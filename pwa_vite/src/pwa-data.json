@@ -7,7 +7,7 @@
   "productUrl": "https://example.com/product",
 
   "name": "Test",
-  "description": "💚 Mercado Pago × Betonwin — jugá y ganá más Alianza oficial para una experiencia de juego rápida, cómoda y segura 🔥  🎁 Bono para nuevos jugadores: hasta $1.000.000 ARS + 600 giros gratis Aprovechá los bonos y empezá a jugar hoy mismo 💰  💳 Cargas y retiros con Mercado Pago Rápido, confiable y sin pasos innecesarios Jugá a tus juegos favoritos y cobr á tus ganancias sin demoras ⚡  🎰 Cientos de juegos, grandes premios y condiciones justas En Betonwin todos tienen la oportunidad de ganar en grande Vos jugás — los bonos trabajan 🔥  🚀 Entrá, jugá y llevate lo tuyo La alianza entre Mercado Pago y Betonwin es comodidad, confianza y pagos reales  🎯 Registrate en Betonwin, cargá con Mercado Pago y obtené tus bonos ahora mismo",
+  "description": "This is a test description. It should be long enough to test the truncation and expansion functionality in the app. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
   "author": "Beton.win",
 
   "iconUrl": "",
@@ -15,7 +15,9 @@
     "https://example.com/images/screenshot1.png",
     "https://example.com/images/screenshot2.png",
     "https://example.com/images/screenshot3.png",
-    "https://example.com/images/screenshot4.png"
+    "https://example.com/images/screenshot4.png",
+    "https://example.com/images/screenshot5.png",
+    "https://example.com/images/screenshot6.png"
   ],
 
   "rating": "4.8",
@@ -176,6 +178,9 @@
     { "text": "Premium" },
     { "text": "Verified" }
   ],
+
+  "lastUpdated": "Apr 3, 2026",
+  "helpfulCounts": [5, 12, 0, 23, 8, 3, 7, 15],
 
   "events": [
     "page_view",

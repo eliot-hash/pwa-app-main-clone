@@ -1,3 +1,5 @@
+export type VoteType = "yes" | "no" | null;
+
 export interface CommentData {
   id: number;
   type: "user" | "support";

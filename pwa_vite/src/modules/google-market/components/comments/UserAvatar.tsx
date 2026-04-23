@@ -1,6 +1,6 @@
 import { memo } from "react";
 
-const AVATAR_COLORS = [
+const AVATAR_BACKGROUND_COLORS = [
   "bg-blue-500",
   "bg-red-500",
   "bg-amber-500",
@@ -12,20 +12,23 @@ const AVATAR_COLORS = [
 
 interface UserAvatarProps {
   name: string;
-  index: number;
+  userIndex: number;
 }
 
-const UserAvatar = memo(({ name, index }: UserAvatarProps) => {
-  const initial = name.charAt(0).toUpperCase();
-  const colorClass = AVATAR_COLORS[index % AVATAR_COLORS.length];
+const UserAvatar = memo(({ name, userIndex }: UserAvatarProps) => {
+  const nameInitial = name.charAt(0).toUpperCase();
+  const avatarColorClass = AVATAR_BACKGROUND_COLORS[userIndex % AVATAR_BACKGROUND_COLORS.length];
 
   return (
     <div
-      className={`w-10 h-10 min-w-10 rounded-full flex items-center justify-center text-white font-semibold text-lg shadow-sm ${colorClass}`}
+      className={`w-8 h-8 min-w-8 rounded-full flex items-center justify-center text-white font-semibold text-sm shadow-sm ${avatarColorClass}`}
+      aria-hidden="true"
     >
-      {initial}
+      {nameInitial}
     </div>
   );
 });
+
+UserAvatar.displayName = "UserAvatar";
 
 export default UserAvatar;

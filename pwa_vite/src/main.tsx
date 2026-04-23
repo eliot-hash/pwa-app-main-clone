@@ -2,14 +2,14 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 
-import type { BeforeInstallPromptEvent } from "./types/global";
-import { redirectOnLaunch } from "./modules/event-tracking";
+import type { BeforeInstallPromptEvent } from "@/types/global";
+import { redirectOnLaunch } from "@/modules/event-tracking";
 
-import { EventTrackerContextProvider } from "./modules/event-tracking";
-import { PWAInstallContextProvider } from "./modules/pwa-installation";
+import { EventTrackerContextProvider } from "@/modules/event-tracking";
+import { PWAInstallContextProvider } from "@/modules/pwa-installation";
 
-import App from "./App.tsx";
-import "./index.css";
+import App from "@/App";
+import "@/index.css";
 
 window.deferredPrompt = null;
 
