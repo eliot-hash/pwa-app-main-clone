@@ -215,6 +215,9 @@ export class PwaManagerCoreService {
     const countryNameMap = new Map(
       countryRecords.map((c: any) => [c.id, c.name] as [string, string]),
     )
+    const countryCodeMap = new Map(
+      countryRecords.map((c: any) => [c.id, c.code.trim()] as [string, string]),
+    )
     const countryMetricsMap = new Map<string, Record<string, number>>()
     for (const c of countriesRaw) {
       if (!c.countryId) continue
@@ -224,7 +227,7 @@ export class PwaManagerCoreService {
     }
     const countries = Array.from(countryMetricsMap.entries())
       .map(([countryId, counts]) => ({
-        countryId,
+        countryId: countryCodeMap.get(countryId) ?? countryId,
         name: (countryNameMap.get(countryId) as string) ?? countryId,
         viewContent: counts['ViewContent'] ?? 0,
         lead: counts['Lead'] ?? 0,

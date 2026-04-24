@@ -184,7 +184,7 @@ export class PwaManagerRepository {
       ...(teamId ? { teamId } : {}),
     };
 
-    const truncUnit = Prisma.raw(granularity);
+    const truncUnit = Prisma.raw(`'${granularity}'`);
 
     const conditions: Prisma.Sql[] = [
       Prisma.sql`created_at >= ${from}`,
