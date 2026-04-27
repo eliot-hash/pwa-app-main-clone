@@ -235,8 +235,8 @@ export class PwaManagerCoreService {
         purchase: counts['Purchase'] ?? 0,
         subscribe: counts['Subscribe'] ?? 0,
       }))
+      .filter((c) => c.viewContent + c.lead + c.completeRegistration + c.purchase + c.subscribe > 0)
       .sort((a, b) => b.viewContent - a.viewContent)
-      .slice(0, 50)
 
     const appNameMap = new Map(
       appRecords.map((a) => [a.id, a.name] as [string, string]),
