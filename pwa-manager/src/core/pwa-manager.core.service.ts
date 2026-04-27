@@ -154,142 +154,31 @@ export class PwaManagerCoreService {
       teamId = user.contextId
     }
 
-    const {
-      totalsRaw,
-      timelineRaw,
-      countriesRaw,
-      countryRecords,
-      topAppsRaw,
-      appRecords,
-    } = await this.repo.getGlobalAnalytics({
-      from,
-      to,
-      granularity,
-      pwaAppId: params.pwaAppId,
-      campaignId,
-      teamId,
-    })
+    const { totals, timeline, countries, topApps } =
+      await this.repo.getGlobalAnalytics({
+        from,
+        to,
+        granularity,
+        pwaAppId: params.pwaAppId,
+        campaignId,
+        teamId,
+      })
 
-    const totals = {
-      viewContent: 0,
-      lead: 0,
-      completeRegistration: 0,
-      purchase: 0,
-      subscribe: 0,
+    return {
+      totals: totals[0] ?? {
+        viewContent: 0,
+        lead: 0,
+        completeRegistration: 0,
+        purchase: 0,
+        subscribe: 0,
+      },
+      timeline: timeline.map((point) => ({
+        ...point,
+        date: point.date.toISOString(),
+      })),
+      countries,
+      topApps: topApps.slice(0, 20),
     }
-    for (const stat of totalsRaw) {
-      switch (stat.eventType?.toString()) {
-        case 'ViewContent':
-          totals.viewContent = stat._count._all
-          break
-        case 'Lead':
-          totals.lead = stat._count._all
-          break
-        case 'CompleteRegistration':
-          totals.completeRegistration = stat._count._all
-          break
-        case 'Purchase':
-          totals.purchase = stat._count._all
-          break
-        case 'Subscribe':
-          totals.subscribe = stat._count._all
-          break
-      }
-    }
-
-    const timelineMap = new Map<string, Record<string, number>>()
-    for (const point of timelineRaw) {
-      const key = point.date.toISOString()
-      if (!timelineMap.has(key)) timelineMap.set(key, {})
-      timelineMap.get(key)![point.eventType] = point.count
-    }
-    const timeline = [...timelineMap.entries()].map(([date, counts]) => ({
-      date,
-      viewContent: counts['ViewContent'] ?? 0,
-      lead: counts['Lead'] ?? 0,
-      completeRegistration: counts['CompleteRegistration'] ?? 0,
-      purchase: counts['Purchase'] ?? 0,
-      subscribe: counts['Subscribe'] ?? 0,
-    }))
-
-    const countryNameMap = new Map(
-      countryRecords.map((c: any) => [c.id, c.name] as [string, string]),
-    )
-    const countryCodeMap = new Map(
-      countryRecords.map((c: any) => [c.id, c.code.trim()] as [string, string]),
-    )
-    const countryMetricsMap = new Map<string, Record<string, number>>()
-    for (const c of countriesRaw) {
-      if (!c.countryId) continue
-      if (!countryMetricsMap.has(c.countryId))
-        countryMetricsMap.set(c.countryId, {})
-      countryMetricsMap.get(c.countryId)![c.eventType] = c._count._all
-    }
-    const countries = Array.from(countryMetricsMap.entries())
-      .map(([countryId, counts]) => ({
-        countryId: countryCodeMap.get(countryId) ?? countryId,
-        name: (countryNameMap.get(countryId) as string) ?? countryId,
-        viewContent: counts['ViewContent'] ?? 0,
-        lead: counts['Lead'] ?? 0,
-        completeRegistration: counts['CompleteRegistration'] ?? 0,
-        purchase: counts['Purchase'] ?? 0,
-        subscribe: counts['Subscribe'] ?? 0,
-      }))
-      .filter((c) => c.viewContent + c.lead + c.completeRegistration + c.purchase + c.subscribe > 0)
-      .sort((a, b) => b.viewContent - a.viewContent)
-
-    const appNameMap = new Map(
-      appRecords.map((a) => [a.id, a.name] as [string, string]),
-    )
-    const topAppsMap = new Map<
-      string,
-      {
-        pwaAppId: string
-        name: string
-        viewContent: number
-        lead: number
-        completeRegistration: number
-        purchase: number
-        subscribe: number
-      }
-    >()
-    for (const row of topAppsRaw) {
-      if (!row.pwaAppId) continue
-      if (!topAppsMap.has(row.pwaAppId)) {
-        topAppsMap.set(row.pwaAppId, {
-          pwaAppId: row.pwaAppId,
-          name: appNameMap.get(row.pwaAppId) ?? '',
-          viewContent: 0,
-          lead: 0,
-          completeRegistration: 0,
-          purchase: 0,
-          subscribe: 0,
-        })
-      }
-      const app = topAppsMap.get(row.pwaAppId)!
-      switch (row.eventType?.toString()) {
-        case 'ViewContent':
-          app.viewContent = row._count._all
-          break
-        case 'Lead':
-          app.lead = row._count._all
-          break
-        case 'CompleteRegistration':
-          app.completeRegistration = row._count._all
-          break
-        case 'Purchase':
-          app.purchase = row._count._all
-          break
-        case 'Subscribe':
-          app.subscribe = row._count._all
-          break
-      }
-    }
-    const topApps = [...topAppsMap.values()]
-      .sort((a, b) => b.viewContent - a.viewContent)
-      .slice(0, 20)
-
-    return { totals, timeline, countries, topApps }
   }
 
   async updateApp(id: string, dto: UpdateAppDto) {

@@ -177,13 +177,6 @@ export class PwaManagerRepository {
   }) {
     const { from, to, granularity, pwaAppId, campaignId, teamId } = params;
 
-    const where: Prisma.EventLogWhereInput = {
-      createdAt: { gte: from, lte: to },
-      ...(pwaAppId ? { pwaAppId } : {}),
-      ...(campaignId ? { campaignId } : {}),
-      ...(teamId ? { teamId } : {}),
-    };
-
     const truncUnit = Prisma.raw(`'${granularity}'`);
 
     const conditions: Prisma.Sql[] = [
@@ -195,63 +188,95 @@ export class PwaManagerRepository {
     if (teamId) conditions.push(Prisma.sql`team_id = ${teamId}`);
     const whereClause = Prisma.join(conditions, ' AND ');
 
-    const [totalsRaw, timelineRaw, countriesRaw, topAppsRaw] =
-      await Promise.all([
-        this.prisma.eventLog.groupBy({
-          by: ['eventType'],
-          where,
-          _count: { _all: true },
-        }),
-        this.prisma.$queryRaw<Array<{ date: Date; eventType: string; count: number }>>`
-          SELECT
-            DATE_TRUNC(${truncUnit}, created_at) AS date,
-            event_type AS "eventType",
-            COUNT(*)::int AS count
-          FROM event_logs
-          WHERE ${whereClause}
-          GROUP BY DATE_TRUNC(${truncUnit}, created_at), event_type
-          ORDER BY date ASC
-        `,
-        this.prisma.eventLog.groupBy({
-          by: ['countryId', 'eventType'],
-          where: { ...where, countryId: { not: null } },
-          _count: { _all: true },
-        }),
-        this.prisma.eventLog.groupBy({
-          by: ['pwaAppId', 'eventType'],
-          where: { ...where, pwaAppId: { not: null } },
-          _count: { _all: true },
-        }),
-      ]);
+    const [totals, timeline, countries, topApps] = await Promise.all([
+      this.prisma.$queryRaw<Array<{
+        viewContent: number;
+        lead: number;
+        completeRegistration: number;
+        purchase: number;
+        subscribe: number;
+      }>>`
+        SELECT
+          COUNT(*) FILTER (WHERE event_type = 'ViewContent')::int       AS "viewContent",
+          COUNT(*) FILTER (WHERE event_type = 'Lead')::int               AS "lead",
+          COUNT(*) FILTER (WHERE event_type = 'CompleteRegistration')::int AS "completeRegistration",
+          COUNT(*) FILTER (WHERE event_type = 'Purchase')::int           AS "purchase",
+          COUNT(*) FILTER (WHERE event_type = 'Subscribe')::int          AS "subscribe"
+        FROM event_logs
+        WHERE ${whereClause}
+      `,
 
-    const countryIds = countriesRaw
-      .filter((c) => c.countryId)
-      .map((c) => c.countryId!);
+      this.prisma.$queryRaw<Array<{
+        date: Date;
+        viewContent: number;
+        lead: number;
+        completeRegistration: number;
+        purchase: number;
+        subscribe: number;
+      }>>`
+        SELECT
+          DATE_TRUNC(${truncUnit}, created_at) AS date,
+          COUNT(*) FILTER (WHERE event_type = 'ViewContent')::int       AS "viewContent",
+          COUNT(*) FILTER (WHERE event_type = 'Lead')::int               AS "lead",
+          COUNT(*) FILTER (WHERE event_type = 'CompleteRegistration')::int AS "completeRegistration",
+          COUNT(*) FILTER (WHERE event_type = 'Purchase')::int           AS "purchase",
+          COUNT(*) FILTER (WHERE event_type = 'Subscribe')::int          AS "subscribe"
+        FROM event_logs
+        WHERE ${whereClause}
+        GROUP BY DATE_TRUNC(${truncUnit}, created_at)
+        ORDER BY date ASC
+      `,
 
-    const appIds = [
-      ...new Set(topAppsRaw.filter((a) => a.pwaAppId).map((a) => a.pwaAppId!)),
-    ];
+      this.prisma.$queryRaw<Array<{
+        countryId: string;
+        name: string;
+        viewContent: number;
+        lead: number;
+        completeRegistration: number;
+        purchase: number;
+        subscribe: number;
+      }>>`
+        SELECT
+          c.code                                                           AS "countryId",
+          c.name,
+          COUNT(*) FILTER (WHERE el.event_type = 'ViewContent')::int       AS "viewContent",
+          COUNT(*) FILTER (WHERE el.event_type = 'Lead')::int               AS "lead",
+          COUNT(*) FILTER (WHERE el.event_type = 'CompleteRegistration')::int AS "completeRegistration",
+          COUNT(*) FILTER (WHERE el.event_type = 'Purchase')::int           AS "purchase",
+          COUNT(*) FILTER (WHERE el.event_type = 'Subscribe')::int          AS "subscribe"
+        FROM event_logs el
+        JOIN countries c ON c.id = el.country_id
+        WHERE el.country_id IS NOT NULL AND ${whereClause}
+        GROUP BY c.id, c.code, c.name
+        ORDER BY "viewContent" DESC
+      `,
 
-    const [countryRecords, appRecords] = await Promise.all([
-      countryIds.length > 0
-        ? this.prisma.country.findMany({ where: { id: { in: countryIds } } })
-        : Promise.resolve([]),
-      appIds.length > 0
-        ? this.prisma.pwaApp.findMany({
-            where: { id: { in: appIds } },
-            select: { id: true, name: true },
-          })
-        : Promise.resolve([]),
+      this.prisma.$queryRaw<Array<{
+        pwaAppId: string;
+        name: string;
+        viewContent: number;
+        lead: number;
+        completeRegistration: number;
+        purchase: number;
+        subscribe: number;
+      }>>`
+        SELECT
+          pa.id                                                            AS "pwaAppId",
+          pa.name,
+          COUNT(*) FILTER (WHERE el.event_type = 'ViewContent')::int       AS "viewContent",
+          COUNT(*) FILTER (WHERE el.event_type = 'Lead')::int               AS "lead",
+          COUNT(*) FILTER (WHERE el.event_type = 'CompleteRegistration')::int AS "completeRegistration",
+          COUNT(*) FILTER (WHERE el.event_type = 'Purchase')::int           AS "purchase",
+          COUNT(*) FILTER (WHERE el.event_type = 'Subscribe')::int          AS "subscribe"
+        FROM event_logs el
+        JOIN pwa_apps pa ON pa.id = el.pwa_app_id
+        WHERE el.pwa_app_id IS NOT NULL AND ${whereClause}
+        GROUP BY pa.id, pa.name
+        ORDER BY "viewContent" DESC
+      `,
     ]);
 
-    return {
-      totalsRaw,
-      timelineRaw,
-      countriesRaw,
-      countryRecords,
-      topAppsRaw,
-      appRecords,
-    };
+    return { totals, timeline, countries, topApps };
   }
 
   async createApp(data: CreateAppDto, scope: ScopeType) {
