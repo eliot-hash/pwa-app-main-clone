@@ -188,6 +188,15 @@ export class PwaManagerRepository {
     if (teamId) conditions.push(Prisma.sql`team_id = ${teamId}`);
     const whereClause = Prisma.join(conditions, ' AND ');
 
+    const joinConditions: Prisma.Sql[] = [
+      Prisma.sql`el.created_at >= ${from}`,
+      Prisma.sql`el.created_at <= ${to}`,
+    ];
+    if (pwaAppId) joinConditions.push(Prisma.sql`el.pwa_app_id = ${pwaAppId}`);
+    if (campaignId) joinConditions.push(Prisma.sql`el.campaign_id = ${campaignId}`);
+    if (teamId) joinConditions.push(Prisma.sql`el.team_id = ${teamId}`);
+    const joinWhereClause = Prisma.join(joinConditions, ' AND ');
+
     const [totals, timeline, countries, topApps] = await Promise.all([
       this.prisma.$queryRaw<Array<{
         viewContent: number;
@@ -246,7 +255,7 @@ export class PwaManagerRepository {
           COUNT(*) FILTER (WHERE el.event_type = 'Subscribe')::int          AS "subscribe"
         FROM event_logs el
         JOIN countries c ON c.id = el.country_id
-        WHERE el.country_id IS NOT NULL AND ${whereClause}
+        WHERE el.country_id IS NOT NULL AND ${joinWhereClause}
         GROUP BY c.id, c.code, c.name
         ORDER BY "viewContent" DESC
       `,
@@ -270,7 +279,7 @@ export class PwaManagerRepository {
           COUNT(*) FILTER (WHERE el.event_type = 'Subscribe')::int          AS "subscribe"
         FROM event_logs el
         JOIN pwa_apps pa ON pa.id = el.pwa_app_id
-        WHERE el.pwa_app_id IS NOT NULL AND ${whereClause}
+        WHERE el.pwa_app_id IS NOT NULL AND ${joinWhereClause}
         GROUP BY pa.id, pa.name
         ORDER BY "viewContent" DESC
       `,
