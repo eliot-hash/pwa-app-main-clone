@@ -28,6 +28,10 @@ interface PwaAppsManagerService {
     md?: Metadata,
   ): Observable<any>;
   DeleteApp(data: { id: string }, md?: Metadata): Observable<any>;
+  GetGlobalAnalytics(
+    data: { from: string; to: string; pwaAppId?: string; campaignId?: string; teamId?: string },
+    md?: Metadata,
+  ): Observable<any>;
 }
 
 @Injectable()
@@ -193,5 +197,12 @@ export class PwaManagerGrpcClient implements OnModuleInit {
 
   async deleteApp(id: string, metadata?: Metadata) {
     return await lastValueFrom(this.svc.DeleteApp({ id }, metadata));
+  }
+
+  async getGlobalAnalytics(
+    dto: { from: string; to: string; pwaAppId?: string; campaignId?: string; teamId?: string },
+    metadata?: Metadata,
+  ) {
+    return await lastValueFrom(this.svc.GetGlobalAnalytics(dto, metadata));
   }
 }
