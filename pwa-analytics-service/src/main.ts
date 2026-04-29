@@ -1,12 +1,12 @@
 import { NestFactory } from "@nestjs/core";
 import { Transport, MicroserviceOptions } from "@nestjs/microservices";
 import { join } from "path";
-import { AppModule } from "./app.module";
+import { AnalyticsModule } from "./core/analytics.module";
 
 const bootstrap = async () => {
   const PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
 
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AnalyticsModule);
 
   app.connectMicroservice<MicroserviceOptions>({
     transport: Transport.GRPC,
