@@ -1,0 +1,14 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "declaration": false,
+    "outDir": "../../dist/apps/pwa-analytics-service",
+    "target": "ES2019",
+    "module": "CommonJS",
+    "types": ["jest", "node"],
+    "strictPropertyInitialization": false,
+    "baseUrl": "../"
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist", "test", "**/*spec.ts"]
+}
