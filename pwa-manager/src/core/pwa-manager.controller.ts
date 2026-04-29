@@ -36,12 +36,7 @@ export class PwaManagerController {
     data: { pagination: PaginationQueryDto; filters?: PwaAppFiltersQueryDto },
     @GrpcUser() user: UserPayload,
   ) {
-    return this.coreService.getAllApps(
-      data.pagination,
-      data.filters,
-      user,
-      { from: data.filters?.from, to: data.filters?.to },
-    );
+    return this.coreService.getAllApps(data.pagination, data.filters, user);
   }
 
   @GrpcMethod("PwaAppsManagerService", "UpdateApp")
@@ -55,18 +50,4 @@ export class PwaManagerController {
     return this.coreService.deleteApp(data.id);
   }
 
-  @GrpcMethod("PwaAppsManagerService", "GetGlobalAnalytics")
-  async getGlobalAnalytics(
-    @Payload()
-    data: {
-      from: string;
-      to: string;
-      pwaAppId?: string;
-      campaignId?: string;
-      teamId?: string;
-    },
-    @GrpcUser() user: UserPayload,
-  ) {
-    return this.coreService.getGlobalAnalytics(data, user);
-  }
 }

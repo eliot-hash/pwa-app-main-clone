@@ -6,6 +6,7 @@ import { PrismaService } from "../../../pwa-prisma/src";
 import { EventType, LogStatus } from "@prisma/client";
 import { ScopeType } from "../../../pwa-shared/src/types/org/roles/enums/scope.enum";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
+import { AccessLevel } from "../../../pwa-shared/src/types/org/sharing/enums/access.enum";
 
 const TEST_PREFIX = "analytics-spec";
 const testPixelId = `${TEST_PREFIX}-pixel-001`;
@@ -20,7 +21,13 @@ const systemUser: UserPayload = {
   username: "test",
   scope: ScopeType.SYSTEM,
   contextId: "",
-  access: {},
+  access: {
+    statAccess: AccessLevel.Manage,
+    finAccess: AccessLevel.Manage,
+    logAccess: AccessLevel.Manage,
+    usersAccess: AccessLevel.Manage,
+    sharingAccess: AccessLevel.Manage,
+  },
 };
 
 describe("AnalyticsCoreService", () => {
@@ -86,22 +93,22 @@ describe("AnalyticsCoreService", () => {
       skipDuplicates: true,
       data: [
         // App1 — ViewContent ×4 (2 today, 2 yesterday)
-        { pixelId: testPixelId, eventType: EventType.ViewContent, eventId: `${TEST_PREFIX}-vc-1`, status: LogStatus.success, pwaAppId: testApp1Id, createdAt: today },
-        { pixelId: testPixelId, eventType: EventType.ViewContent, eventId: `${TEST_PREFIX}-vc-2`, status: LogStatus.success, pwaAppId: testApp1Id, createdAt: today },
-        { pixelId: testPixelId, eventType: EventType.ViewContent, eventId: `${TEST_PREFIX}-vc-3`, status: LogStatus.success, pwaAppId: testApp1Id, createdAt: dayAgo },
-        { pixelId: testPixelId, eventType: EventType.ViewContent, eventId: `${TEST_PREFIX}-vc-4`, status: LogStatus.success, pwaAppId: testApp1Id, createdAt: dayAgo },
+        { pixelId: testPixelId, eventType: EventType.ViewContent, eventId: `${TEST_PREFIX}-vc-1`, status: LogStatus.success, pwaAppId: testApp1Id, campaignId: testCampaignId, createdAt: today },
+        { pixelId: testPixelId, eventType: EventType.ViewContent, eventId: `${TEST_PREFIX}-vc-2`, status: LogStatus.success, pwaAppId: testApp1Id, campaignId: testCampaignId, createdAt: today },
+        { pixelId: testPixelId, eventType: EventType.ViewContent, eventId: `${TEST_PREFIX}-vc-3`, status: LogStatus.success, pwaAppId: testApp1Id, campaignId: testCampaignId, createdAt: dayAgo },
+        { pixelId: testPixelId, eventType: EventType.ViewContent, eventId: `${TEST_PREFIX}-vc-4`, status: LogStatus.success, pwaAppId: testApp1Id, campaignId: testCampaignId, createdAt: dayAgo },
         // App1 — Lead ×3
-        { pixelId: testPixelId, eventType: EventType.Lead, eventId: `${TEST_PREFIX}-lead-1`, status: LogStatus.success, pwaAppId: testApp1Id, createdAt: today },
-        { pixelId: testPixelId, eventType: EventType.Lead, eventId: `${TEST_PREFIX}-lead-2`, status: LogStatus.success, pwaAppId: testApp1Id, createdAt: today },
-        { pixelId: testPixelId, eventType: EventType.Lead, eventId: `${TEST_PREFIX}-lead-3`, status: LogStatus.success, pwaAppId: testApp1Id, createdAt: dayAgo },
+        { pixelId: testPixelId, eventType: EventType.Lead, eventId: `${TEST_PREFIX}-lead-1`, status: LogStatus.success, pwaAppId: testApp1Id, campaignId: testCampaignId, createdAt: today },
+        { pixelId: testPixelId, eventType: EventType.Lead, eventId: `${TEST_PREFIX}-lead-2`, status: LogStatus.success, pwaAppId: testApp1Id, campaignId: testCampaignId, createdAt: today },
+        { pixelId: testPixelId, eventType: EventType.Lead, eventId: `${TEST_PREFIX}-lead-3`, status: LogStatus.success, pwaAppId: testApp1Id, campaignId: testCampaignId, createdAt: dayAgo },
         // App1 — CompleteRegistration ×2
-        { pixelId: testPixelId, eventType: EventType.CompleteRegistration, eventId: `${TEST_PREFIX}-reg-1`, status: LogStatus.success, pwaAppId: testApp1Id, createdAt: today },
-        { pixelId: testPixelId, eventType: EventType.CompleteRegistration, eventId: `${TEST_PREFIX}-reg-2`, status: LogStatus.success, pwaAppId: testApp1Id, createdAt: today },
+        { pixelId: testPixelId, eventType: EventType.CompleteRegistration, eventId: `${TEST_PREFIX}-reg-1`, status: LogStatus.success, pwaAppId: testApp1Id, campaignId: testCampaignId, createdAt: today },
+        { pixelId: testPixelId, eventType: EventType.CompleteRegistration, eventId: `${TEST_PREFIX}-reg-2`, status: LogStatus.success, pwaAppId: testApp1Id, campaignId: testCampaignId, createdAt: today },
         // App1 — Purchase ×1
-        { pixelId: testPixelId, eventType: EventType.Purchase, eventId: `${TEST_PREFIX}-pur-1`, status: LogStatus.success, pwaAppId: testApp1Id, createdAt: today },
+        { pixelId: testPixelId, eventType: EventType.Purchase, eventId: `${TEST_PREFIX}-pur-1`, status: LogStatus.success, pwaAppId: testApp1Id, campaignId: testCampaignId, createdAt: today },
         // App2 — ViewContent ×2
-        { pixelId: testPixelId, eventType: EventType.ViewContent, eventId: `${TEST_PREFIX}-app2-vc-1`, status: LogStatus.success, pwaAppId: testApp2Id, createdAt: today },
-        { pixelId: testPixelId, eventType: EventType.ViewContent, eventId: `${TEST_PREFIX}-app2-vc-2`, status: LogStatus.success, pwaAppId: testApp2Id, createdAt: today },
+        { pixelId: testPixelId, eventType: EventType.ViewContent, eventId: `${TEST_PREFIX}-app2-vc-1`, status: LogStatus.success, pwaAppId: testApp2Id, campaignId: testCampaignId, createdAt: today },
+        { pixelId: testPixelId, eventType: EventType.ViewContent, eventId: `${TEST_PREFIX}-app2-vc-2`, status: LogStatus.success, pwaAppId: testApp2Id, campaignId: testCampaignId, createdAt: today },
       ],
     });
   });

@@ -13,5 +13,5 @@
     "skipLibCheck": true,
     "strictPropertyInitialization": false
   },
-  "exclude": ["../pwa-analytics-service/node_modules", "dist", "test", "**/app.spec.ts"]
+  "exclude": ["../pwa-analytics-service/node_modules", "dist", "test", "**/*.spec.ts"]
 }

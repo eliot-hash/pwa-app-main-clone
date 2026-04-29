@@ -178,6 +178,35 @@ services:
           cpus: "0.25"
           memory: "0.5g"
 
+  analytics-service:
+    build:
+      context: .
+      dockerfile: pwa-analytics-service/Dockerfile
+    container_name: analytics-service
+    env_file:
+      - ./.env
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+      - ANALYTICS_SERVICE_GRPC_URL=analytics-service:50059
+      - AUTH_SERVICE_GRPC_URL=auth-service:50051
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      prisma-migrator:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - pwa-network
+    deploy:
+      resources:
+        limits:
+          cpus: "0.3"
+          memory: "0.6g"
+
   api-gateway:
     build:
       context: .
@@ -195,6 +224,7 @@ services:
       - CLOAK_SERVICE_GRPC_URL=cloak-service:50058
       - TELEGRAM_SERVICE_GRPC_URL=telegram-service:50060
       - PUSH_SERVICE_GRPC_URL=push-service:50054
+      - ANALYTICS_SERVICE_GRPC_URL=analytics-service:50059
       - AUTH_JWKS_URL=http://auth-service:4040/.well-known/jwks.json
       - AUTH_AUDIENCE=api
     depends_on:
@@ -203,6 +233,10 @@ services:
       telegram-service:
         condition: service_started
       cloak-service:
+        condition: service_started
+      push-service:
+        condition: service_started
+      analytics-service:
         condition: service_started
     labels:
       - "traefik.enable=true"

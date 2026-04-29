@@ -1,15 +1,15 @@
-import { ClientProviderOptions, Transport } from "@nestjs/microservices";
-import { join } from "path";
+import { ClientProviderOptions, Transport } from '@nestjs/microservices'
+import { join } from 'path'
 
-const PROTOS_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
+const PROTOS_DIR = join(process.env.PROTO_DIR || process.cwd(), 'protos')
 
 export const authClient: ClientProviderOptions = {
-  name: "AUTH_GRPC",
+  name: 'AUTH_GRPC',
   transport: Transport.GRPC,
   options: {
-    package: "auth.v1",
-    protoPath: join(PROTOS_DIR, "auth.proto"),
-    url: process.env.AUTH_SERVICE_GRPC_URL || "localhost:50051",
+    package: 'auth.v1',
+    protoPath: join(PROTOS_DIR, 'auth.proto'),
+    url: process.env.AUTH_SERVICE_GRPC_URL || 'localhost:50051',
     loader: {
       includeDirs: [PROTOS_DIR],
       keepCase: false,
@@ -19,15 +19,15 @@ export const authClient: ClientProviderOptions = {
       oneofs: true,
     },
   },
-};
+}
 
 export const eventHandlerClient: ClientProviderOptions = {
-  name: "EVENT_HANDLER_GRPC",
+  name: 'EVENT_HANDLER_GRPC',
   transport: Transport.GRPC,
   options: {
-    package: "event_handler.v1",
-    protoPath: join(PROTOS_DIR, "event_handler.proto"),
-    url: process.env.EVENT_HANDLER_GRPC_URL || "localhost:50053",
+    package: 'event_handler.v1',
+    protoPath: join(PROTOS_DIR, 'event_handler.proto'),
+    url: process.env.EVENT_HANDLER_GRPC_URL || 'localhost:50053',
     loader: {
       includeDirs: [PROTOS_DIR],
       keepCase: false,
@@ -37,15 +37,15 @@ export const eventHandlerClient: ClientProviderOptions = {
       oneofs: true,
     },
   },
-};
+}
 
 export const appsManager: ClientProviderOptions = {
-  name: "APPS_MANAGER_GRPC",
+  name: 'APPS_MANAGER_GRPC',
   transport: Transport.GRPC,
   options: {
-    package: "pwa_apps_manager.v1",
-    protoPath: join(PROTOS_DIR, "pwa-manager", "pwa_apps_manager.proto"),
-    url: process.env.PWA_MANAGER_GRPC_URL || "localhost:50055",
+    package: 'pwa_apps_manager.v1',
+    protoPath: join(PROTOS_DIR, 'pwa-manager', 'pwa_apps_manager.proto'),
+    url: process.env.PWA_MANAGER_GRPC_URL || 'localhost:50055',
     loader: {
       includeDirs: [PROTOS_DIR],
       keepCase: false,
@@ -55,15 +55,15 @@ export const appsManager: ClientProviderOptions = {
       oneofs: true,
     },
   },
-};
+}
 
 export const pixelTokenManager: ClientProviderOptions = {
-  name: "PIXEL_TOKEN_MANAGER_GRPC",
+  name: 'PIXEL_TOKEN_MANAGER_GRPC',
   transport: Transport.GRPC,
   options: {
-    package: "pixel_token.v1",
-    protoPath: join(PROTOS_DIR, "pwa-manager", "pixel_token_manager.proto"),
-    url: process.env.PWA_MANAGER_GRPC_URL || "localhost:50055",
+    package: 'pixel_token.v1',
+    protoPath: join(PROTOS_DIR, 'pwa-manager', 'pixel_token_manager.proto'),
+    url: process.env.PWA_MANAGER_GRPC_URL || 'localhost:50055',
     loader: {
       includeDirs: [PROTOS_DIR],
       keepCase: false,
@@ -73,29 +73,29 @@ export const pixelTokenManager: ClientProviderOptions = {
       oneofs: true,
     },
   },
-};
+}
 
 export const orgClient: ClientProviderOptions = {
-  name: "ORG_SERVICE_GRPC",
+  name: 'ORG_SERVICE_GRPC',
   transport: Transport.GRPC,
   options: {
     package: [
-      "org.campaign",
-      "org.team",
-      "org.member",
-      "org.role",
-      "org.common",
-      "org.sharing",
+      'org.campaign',
+      'org.team',
+      'org.member',
+      'org.role',
+      'org.common',
+      'org.sharing',
     ],
     protoPath: [
-      join(PROTOS_DIR, "org/campaign.proto"),
-      join(PROTOS_DIR, "org/team.proto"),
-      join(PROTOS_DIR, "org/member.proto"),
-      join(PROTOS_DIR, "org/role.proto"),
-      join(PROTOS_DIR, "org/common.proto"),
-      join(PROTOS_DIR, "org/sharing.proto"),
+      join(PROTOS_DIR, 'org/campaign.proto'),
+      join(PROTOS_DIR, 'org/team.proto'),
+      join(PROTOS_DIR, 'org/member.proto'),
+      join(PROTOS_DIR, 'org/role.proto'),
+      join(PROTOS_DIR, 'org/common.proto'),
+      join(PROTOS_DIR, 'org/sharing.proto'),
     ],
-    url: process.env.PWA_ORG_SERVICE_GRPC_URL || "0.0.0.0:50056",
+    url: process.env.PWA_ORG_SERVICE_GRPC_URL || '0.0.0.0:50056',
     loader: {
       includeDirs: [PROTOS_DIR],
       keepCase: false,
@@ -105,15 +105,15 @@ export const orgClient: ClientProviderOptions = {
       oneofs: true,
     },
   },
-};
+}
 
 export const domainManager: ClientProviderOptions = {
-  name: "DOMAIN_MANAGER_GRPC",
+  name: 'DOMAIN_MANAGER_GRPC',
   transport: Transport.GRPC,
   options: {
-    package: "domain_manager.v1",
-    protoPath: join(PROTOS_DIR, "domain_manager.proto"),
-    url: process.env.PWA_DOMAIN_MANAGER_GRPC_URL || "localhost:50057",
+    package: 'domain_manager.v1',
+    protoPath: join(PROTOS_DIR, 'domain_manager.proto'),
+    url: process.env.PWA_DOMAIN_MANAGER_GRPC_URL || 'localhost:50057',
     loader: {
       includeDirs: [PROTOS_DIR],
       keepCase: false,
@@ -123,15 +123,15 @@ export const domainManager: ClientProviderOptions = {
       oneofs: true,
     },
   },
-};
+}
 
 export const cloakClient: ClientProviderOptions = {
-  name: "CLOAK_SERVICE_GRPC",
+  name: 'CLOAK_SERVICE_GRPC',
   transport: Transport.GRPC,
   options: {
-    package: "cloak.v1",
-    protoPath: join(PROTOS_DIR, "cloak.proto"),
-    url: process.env.CLOAK_SERVICE_GRPC_URL || "localhost:50058",
+    package: 'cloak.v1',
+    protoPath: join(PROTOS_DIR, 'cloak.proto'),
+    url: process.env.CLOAK_SERVICE_GRPC_URL || 'localhost:50058',
     loader: {
       includeDirs: [PROTOS_DIR],
       keepCase: false,
@@ -141,40 +141,58 @@ export const cloakClient: ClientProviderOptions = {
       oneofs: true,
     },
   },
-};
+}
 
 export const telegramClient: ClientProviderOptions = {
-    name: 'TELEGRAM_GRPC',
-    transport: Transport.GRPC,
-    options: {
-        package: 'telegram.v1',
-        protoPath: join(PROTOS_DIR, 'telegram.proto'),
-        url: process.env.TELEGRAM_SERVICE_GRPC_URL || 'localhost:50060',
-        loader: {
-            includeDirs: [PROTOS_DIR],
-            keepCase: false,
-            longs: String,
-            enums: String,
-            defaults: true,
-            oneofs: true,
-        },
+  name: 'TELEGRAM_GRPC',
+  transport: Transport.GRPC,
+  options: {
+    package: 'telegram.v1',
+    protoPath: join(PROTOS_DIR, 'telegram.proto'),
+    url: process.env.TELEGRAM_SERVICE_GRPC_URL || 'localhost:50060',
+    loader: {
+      includeDirs: [PROTOS_DIR],
+      keepCase: false,
+      longs: String,
+      enums: String,
+      defaults: true,
+      oneofs: true,
     },
-};
+  },
+}
 
 export const pushClient: ClientProviderOptions = {
-    name: 'PUSH_SERVICE',
-    transport: Transport.GRPC,
-    options: {
-        package: 'push.v1',
-        protoPath: join(PROTOS_DIR, 'push.proto'),
-        url: process.env.PUSH_SERVICE_GRPC_URL || 'localhost:50054',
-        loader: {
-            includeDirs: [PROTOS_DIR],
-            keepCase: false,
-            longs: String,
-            enums: String,
-            defaults: true,
-            oneofs: true,
-        },
+  name: 'PUSH_SERVICE',
+  transport: Transport.GRPC,
+  options: {
+    package: 'push.v1',
+    protoPath: join(PROTOS_DIR, 'push.proto'),
+    url: process.env.PUSH_SERVICE_GRPC_URL || 'localhost:50054',
+    loader: {
+      includeDirs: [PROTOS_DIR],
+      keepCase: false,
+      longs: String,
+      enums: String,
+      defaults: true,
+      oneofs: true,
     },
-};
+  },
+}
+
+export const analyticsClient: ClientProviderOptions = {
+  name: 'ANALYTICS_SERVICE_GRPC',
+  transport: Transport.GRPC,
+  options: {
+    package: 'analytics.v1',
+    protoPath: join(PROTOS_DIR, 'analytics.proto'),
+    url: process.env.ANALYTICS_SERVICE_GRPC_URL || 'localhost:50059',
+    loader: {
+      includeDirs: [PROTOS_DIR],
+      keepCase: false,
+      longs: String,
+      enums: String,
+      defaults: true,
+      oneofs: true,
+    },
+  },
+}
