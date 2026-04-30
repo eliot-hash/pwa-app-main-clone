@@ -27,7 +27,9 @@
     "rxjs": "^7",
     "@nestjs/swagger": "^11.2.0",
     "ioredis": "^5.9.3",
-    "redis": "^5.10.0"
+    "redis": "^5.10.0",
+    "@pwa/shared": "file:../pwa-shared",
+    "@pwa/prisma": "file:../pwa-prisma"
   },
   "devDependencies": {
     "@nestjs/testing": "^11.1.8",

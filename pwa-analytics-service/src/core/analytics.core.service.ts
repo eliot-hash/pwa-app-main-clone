@@ -1,7 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { AnalyticsRepository } from "./analytics.repository";
-import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
-import { ScopeType } from "../../../pwa-shared/src/types/org/roles/enums/scope.enum";
+import { UserPayload, ScopeType } from "@pwa/shared";
 
 @Injectable()
 export class AnalyticsCoreService {

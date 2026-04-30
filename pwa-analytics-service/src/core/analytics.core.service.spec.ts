@@ -2,11 +2,9 @@ import { Test, TestingModule } from "@nestjs/testing";
 import { Logger } from "@nestjs/common";
 import { AnalyticsCoreService } from "./analytics.core.service";
 import { AnalyticsRepository } from "./analytics.repository";
-import { PrismaService } from "../../../pwa-prisma/src";
+import { PrismaService } from "@pwa/prisma";
 import { EventType, LogStatus } from "@prisma/client";
-import { ScopeType } from "../../../pwa-shared/src/types/org/roles/enums/scope.enum";
-import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
-import { AccessLevel } from "../../../pwa-shared/src/types/org/sharing/enums/access.enum";
+import { ScopeType, UserPayload, AccessLevel } from "@pwa/shared";
 
 const TEST_PREFIX = "analytics-spec";
 const testPixelId = `${TEST_PREFIX}-pixel-001`;

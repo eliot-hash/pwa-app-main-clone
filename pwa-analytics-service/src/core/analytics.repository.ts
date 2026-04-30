@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { PrismaService, Prisma } from "../../../pwa-prisma/src";
+import { PrismaService, Prisma } from "@pwa/prisma";
 
 @Injectable()
 export class AnalyticsRepository {
