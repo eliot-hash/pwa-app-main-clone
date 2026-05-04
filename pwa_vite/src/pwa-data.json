@@ -1,5 +1,8 @@
 {
   "domainId": "test-domain-123",
+  "pwaAppId": "test-pwa-app-id-replace-me",
+  "vapidPublicKey": "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U",
+  "pushApiUrl": "https://flexpwabeta.space/api",
   "status": "published",
   "lang": "en",
 

@@ -1,11 +1,13 @@
-export const saveTokenToLocalStorage = (token: string): void => {
-  localStorage.setItem("firebase_token", token);
+const KEY = 'push_subscribed';
+
+export const saveTokenToLocalStorage = (endpoint: string): void => {
+  localStorage.setItem(KEY, endpoint);
 };
 
 export const getTokenFromLocalStorage = (): string | null => {
-  return localStorage.getItem("firebase_token");
+  return localStorage.getItem(KEY);
 };
 
 export const removeTokenFromLocalStorage = (): void => {
-  localStorage.removeItem("firebase_token");
+  localStorage.removeItem(KEY);
 };

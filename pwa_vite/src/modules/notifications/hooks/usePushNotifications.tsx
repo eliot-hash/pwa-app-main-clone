@@ -1,12 +1,7 @@
-import { useState, useCallback } from "react";
-
-import {
-  requestNotificationPermission,
-  saveTokenToLocalStorage,
-  getTokenFromLocalStorage,
-} from "../helpers";
-
-import { getFirebaseToken, removeFirebaseToken } from "../api";
+import { useState, useCallback } from 'react';
+import { requestNotificationPermission } from '../helpers/permission';
+import { saveTokenToLocalStorage, getTokenFromLocalStorage, removeTokenFromLocalStorage } from '../helpers/storage';
+import { subscribeToPush, sendSubscriptionToServer, unsubscribeFromPush } from '../api';
 
 interface PushNotificationState {
   loading: boolean;
@@ -17,99 +12,59 @@ interface PushNotificationState {
 const usePushNotifications = () => {
   const [state, setState] = useState<PushNotificationState>({
     loading: false,
-    token: null,
+    token: getTokenFromLocalStorage(),
     error: null,
   });
 
-  const setError = (message: string) => {
-    setState({
-      loading: false,
-      token: null,
-      error: message,
-    });
-  };
+  const setError = (message: string) =>
+    setState({ loading: false, token: null, error: message });
 
   const requestPermission = useCallback(async () => {
+    setState({ loading: true, token: null, error: null });
     try {
-      setState({
-        loading: true,
-        token: null,
-        error: null,
-      });
-
       const permission = await requestNotificationPermission();
-      if (permission !== "granted") {
-        setError("Notification permission not granted");
+      if (permission !== 'granted') {
+        setError('Notification permission not granted');
+        return;
       }
 
-      const vapidKey = import.meta.env.VITE_APP_VAPID_PUBLIC_KEY;
-      const token = await getFirebaseToken(vapidKey);
+      const subscription = await subscribeToPush();
+      await sendSubscriptionToServer(subscription);
 
-      saveTokenToLocalStorage(token);
-      setState({
-        loading: false,
-        token,
-        error: null,
-      });
+      const endpoint = subscription.endpoint;
+      saveTokenToLocalStorage(endpoint);
+      setState({ loading: false, token: endpoint, error: null });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Unexpected error";
-
-      setError(message);
+      setError(error instanceof Error ? error.message : 'Unexpected error');
     }
   }, []);
 
   const getToken = useCallback(() => {
     const token = getTokenFromLocalStorage();
-
-    setState((prev) => ({
-      ...prev,
-      token,
-    }));
+    setState((prev) => ({ ...prev, token }));
   }, []);
 
   const removeToken = useCallback(async () => {
+    setState((prev) => ({ ...prev, loading: true, error: null }));
     try {
-      setState((prev) => ({
-        ...prev,
-        loading: true,
-        error: null,
-      }));
-
-      await removeFirebaseToken();
-
-      setState({
-        loading: false,
-        token: null,
-        error: null,
-      });
+      await unsubscribeFromPush();
+      removeTokenFromLocalStorage();
+      setState({ loading: false, token: null, error: null });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Unexpected error";
-      setError(message);
+      setError(error instanceof Error ? error.message : 'Unexpected error');
     }
   }, []);
 
   const toggleSubscription = useCallback(async () => {
-    try {
-      const existingToken = getTokenFromLocalStorage();
-      if (existingToken) {
-        await removeToken();
-        return;
-      }
-
+    const existing = getTokenFromLocalStorage();
+    if (existing) {
+      await removeToken();
+    } else {
       await requestPermission();
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Unexpected error";
-      setError(message);
     }
   }, [removeToken, requestPermission]);
 
-  return {
-    state,
-    requestPermission,
-    getToken,
-    removeToken,
-    toggleSubscription,
-  };
+  return { state, requestPermission, getToken, removeToken, toggleSubscription };
 };
 
 export default usePushNotifications;

@@ -270,6 +270,7 @@ export class PwaManagerCoreService {
       app.contents?.find((c: any) => c.locale === app.mainLocale) ||
       app.contents?.[0]
     return {
+      pwaAppId: app.id || '',
       name: app.name,
       description: content?.description || '',
       lang: app.mainLocale || 'en',
