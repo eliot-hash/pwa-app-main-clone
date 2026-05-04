@@ -1,0 +1,84 @@
+import { Injectable, Logger } from '@nestjs/common';
+import * as webpush from 'web-push';
+import { PrismaClient } from '@prisma/client';
+
+interface PushSubscription {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+}
+
+interface SendResult {
+  successCount: number;
+  failureCount: number;
+}
+
+@Injectable()
+export class WebPushService {
+  private readonly logger = new Logger(WebPushService.name);
+  private readonly prisma = new PrismaClient();
+
+  async sendNotifications(
+    pwaAppId: string,
+    subscriptions: PushSubscription[],
+    payload: { title: string; body: string; deeplink?: string; campaignId: string },
+  ): Promise<SendResult> {
+    const app = await this.prisma.pwaApp.findUnique({
+      where: { id: pwaAppId },
+      select: { pushConfig: { select: { vapidPublicKey: true, vapidPrivateKey: true, vapidSubject: true } } },
+    });
+
+    const cfg = app?.pushConfig;
+    if (!cfg?.vapidPublicKey || !cfg?.vapidPrivateKey) {
+      throw new Error(`VAPID keys not configured for app ${pwaAppId}`);
+    }
+
+    const vapidDetails = {
+      subject: cfg.vapidSubject || 'mailto:push@app.com',
+      publicKey: cfg.vapidPublicKey,
+      privateKey: cfg.vapidPrivateKey,
+    };
+
+    const payloadStr = JSON.stringify({
+      title: payload.title,
+      body: payload.body,
+      deeplink: payload.deeplink || '',
+      campaignId: payload.campaignId,
+    });
+
+    let successCount = 0;
+    let failureCount = 0;
+    const deadEndpoints: string[] = [];
+
+    await Promise.all(
+      subscriptions.map(async (sub) => {
+        try {
+          await webpush.sendNotification(sub, payloadStr, { vapidDetails });
+          successCount++;
+        } catch (err: any) {
+          failureCount++;
+          if (err.statusCode === 410 || err.statusCode === 404) {
+            deadEndpoints.push(sub.endpoint);
+          } else {
+            this.logger.warn(`Push failed for ${sub.endpoint.slice(0, 60)}: ${err.message}`);
+          }
+        }
+      }),
+    );
+
+    if (deadEndpoints.length > 0) {
+      this.pruneDeadSubscriptions(deadEndpoints).catch((err) =>
+        this.logger.error('Failed to prune dead subscriptions', err),
+      );
+    }
+
+    return { successCount, failureCount };
+  }
+
+  private async pruneDeadSubscriptions(endpoints: string[]) {
+    await this.prisma.pushSubscriber.updateMany({
+      where: { endpoint: { in: endpoints } },
+      data: { isActive: false },
+    });
+    this.logger.log(`Pruned ${endpoints.length} dead push subscriptions`);
+  }
+}

@@ -42,6 +42,15 @@
       "compilerOptions": {
         "tsConfigPath": "pwa-logger/tsconfig.app.json"
       }
+    },
+    "pwa-push-service": {
+      "type": "application",
+      "root": "pwa-push-service",
+      "entryFile": "main",
+      "sourceRoot": "pwa-push-service/src",
+      "compilerOptions": {
+        "tsConfigPath": "pwa-push-service/tsconfig.app.json"
+      }
     }
   }
 }

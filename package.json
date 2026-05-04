@@ -4,6 +4,7 @@
     "lint:fix": "eslint \"{pwa-*,pwa_vite}/**/*.ts\" --fix"
   },
   "dependencies": {
+    "firebase-admin": "^13.7.0",
     "jose": "^6.1.3",
     "redis": "^5.10.0"
   },

@@ -51,6 +51,8 @@ export interface PwaAppData {
   terms: LabelItem[];
   tags: LabelItem[];
 
+  vapidPublicKey?: string;
+
   events: ApplicationEventsType[];
 
   cloak: CloackConfigData;

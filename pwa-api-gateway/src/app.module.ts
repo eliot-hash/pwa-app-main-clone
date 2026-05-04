@@ -9,6 +9,7 @@ import {
     domainManager,
     cloakClient,
     telegramClient,
+    pushClient,
 } from './common/grpc.factory';
 import { CloakHttpController } from './cloak/cloak.http.controller';
 import { CloakGrpcClient } from './cloak/cloak.grpc.client';
@@ -35,10 +36,11 @@ import { DomainHttpController } from "./domain-manager/domain-manager.http.contr
 import { DomainGrpcClient } from "./domain-manager/domain-manager.grpc.client";
 import { TelegramHttpController } from "./telegram/telegram.http.controller";
 import { TelegramGrpcClient } from "./telegram/telegram.grpc.client";
+import { PushCampaignController } from "./push/push.controller";
 
 @Module({
     imports: [
-        ClientsModule.register([authClient, eventHandlerClient, appsManager, pixelTokenManager, orgClient, domainManager, cloakClient, telegramClient]),
+        ClientsModule.register([authClient, eventHandlerClient, appsManager, pixelTokenManager, orgClient, domainManager, cloakClient, telegramClient, pushClient]),
     ],
     controllers: [
         AuthHttpController,
@@ -53,6 +55,7 @@ import { TelegramGrpcClient } from "./telegram/telegram.grpc.client";
         DomainHttpController,
         CloakHttpController,
         TelegramHttpController,
+        PushCampaignController,
     ],
     providers: [
         AuthGrpcClient,

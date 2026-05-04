@@ -160,3 +160,21 @@ export const telegramClient: ClientProviderOptions = {
         },
     },
 };
+
+export const pushClient: ClientProviderOptions = {
+    name: 'PUSH_SERVICE',
+    transport: Transport.GRPC,
+    options: {
+        package: 'push.v1',
+        protoPath: join(PROTOS_DIR, 'push.proto'),
+        url: process.env.PUSH_SERVICE_GRPC_URL || 'localhost:50054',
+        loader: {
+            includeDirs: [PROTOS_DIR],
+            keepCase: false,
+            longs: String,
+            enums: String,
+            defaults: true,
+            oneofs: true,
+        },
+    },
+};

@@ -6,10 +6,8 @@ import {
   PaginationQueryDto,
   PwaAppFiltersQueryDto,
 } from "../../../pwa-shared/src";
-import { PwaSagaOrchestrator } from './pwa-saga.orchestrator';import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
-
-
-
+import { PwaSagaOrchestrator } from './pwa-saga.orchestrator';
+import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 @Injectable()
 export class PwaManagerCoreService {
   private readonly logger = new Logger(PwaManagerCoreService.name);
@@ -23,11 +21,7 @@ export class PwaManagerCoreService {
     this.logger.log(`Creating PWA app record: ${data.name}`);
 
     const pwaApp = await this.repo.createApp(
-      {
-        ...data,
-        ownerId: user.id,
-        status: "building" as any,
-      },
+      { ...data, ownerId: user.id, status: "building" as any },
       user.scope,
     );
 
@@ -204,6 +198,7 @@ export class PwaManagerCoreService {
       productUrl: app.productUrl || "",
       author: app.author || "",
       rating: app.rating || "",
+      vapidPublicKey: app.pushConfig?.vapidPublicKey || "",
       adsText: app.adsText || "",
       category: app.category || "",
       categorySubtitle: app.categorySubtitle || "",
@@ -290,6 +285,7 @@ export class PwaManagerCoreService {
         app.creatorTeam?.profile?.username ||
         "",
       cloakId: app.cloakId,
+      pushConfigId: app.pushConfigId || null,
       geos: app.geos || [],
     };
   }

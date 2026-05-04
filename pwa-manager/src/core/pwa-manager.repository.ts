@@ -34,6 +34,7 @@ const appInclude = {
     },
   },
   domains: true,
+  pushConfig: { select: { id: true, name: true, vapidPublicKey: true } },
   selectedCloak: {
     include: {
       segments: {
@@ -238,6 +239,8 @@ export class PwaManagerRepository {
           ...(teamUserId ? { createdByTeamUserId: teamUserId } : {}),
 
           geos: data.geos || [],
+
+          pushConfigId: (data as any).pushConfigId || null,
 
           details: { create: { publicName: data.name } },
           contents: {

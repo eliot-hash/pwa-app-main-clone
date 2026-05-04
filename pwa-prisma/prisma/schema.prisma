@@ -141,6 +141,7 @@ model Campaign {
   tasks             Task[]
   teams             Team[]
   workingObjectLink WorkingObjectCampaign?
+  pushConfigs       PushConfig[]
 
   @@map("campaigns")
 }
@@ -256,6 +257,10 @@ model PwaApp {
   terms                   PwaTerm[]
   versions                PwaVersion[]
   workingObjectLink       WorkingObjectPwa?
+  pushConfigId            String?           @map("push_config_id")
+  pushConfig              PushConfig?       @relation(fields: [pushConfigId], references: [id], onDelete: SetNull)
+  pushCampaigns           PushCampaign[]
+  pushSubscribers         PushSubscriber[]
 
   @@map("pwa_apps")
 }
@@ -303,13 +308,13 @@ model PwaTerm {
 }
 
 model PwaComment {
-  id       String @id @default(uuid())
+  id       String  @id @default(uuid())
   author   String
   text     String
   rating   Int?
   date     String?
-  pwaAppId String @map("pwa_app_id")
-  pwaApp   PwaApp @relation(fields: [pwaAppId], references: [id], onDelete: Cascade)
+  pwaAppId String  @map("pwa_app_id")
+  pwaApp   PwaApp  @relation(fields: [pwaAppId], references: [id], onDelete: Cascade)
 
   @@map("pwa_comments")
 }
@@ -885,4 +890,124 @@ enum WorkingObjectUserRelation {
   Owner
   Editor
   Viewer
+}
+
+model PushConfig {
+  id              String   @id @default(uuid())
+  name            String
+  vapidPublicKey  String   @map("vapid_public_key")
+  vapidPrivateKey String   @map("vapid_private_key")
+  vapidSubject    String   @map("vapid_subject")
+  campaignId      String   @map("campaign_id")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  campaign Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  pwaApps  PwaApp[]
+
+  @@map("push_configs")
+}
+
+enum PushCampaignType {
+  one_shot
+  trigger
+}
+
+enum PushCampaignStatus {
+  draft
+  active
+  paused
+  completed
+}
+
+model PushSubscriber {
+  id         String    @id @default(uuid())
+  pwaAppId   String    @map("pwa_app_id")
+  endpoint   String    @unique
+  p256dh     String    @map("p256dh")
+  authKey    String    @map("auth_key")
+  locale     String?
+  lang       String?
+  timezone   String?
+  isActive   Boolean   @default(true) @map("is_active")
+  deviceOs   DeviceOs? @map("device_os")
+  lastSeenAt DateTime? @map("last_seen_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  pwaApp     PwaApp    @relation(fields: [pwaAppId], references: [id], onDelete: Cascade)
+
+  @@unique([endpoint, pwaAppId])
+  @@map("push_subscribers")
+}
+
+model PushCampaign {
+  id                  String             @id @default(uuid())
+  pwaAppId            String             @map("pwa_app_id")
+  name                String
+  type                PushCampaignType
+  status              PushCampaignStatus @default(draft)
+  scheduleTime        DateTime?          @map("schedule_time")
+  dailyFrequencyLimit Int?               @map("daily_frequency_limit")
+  lastCursorId        String?            @map("last_cursor_id")
+  createdAt           DateTime           @default(now()) @map("created_at")
+  updatedAt           DateTime           @updatedAt @map("updated_at")
+  pwaApp              PwaApp             @relation(fields: [pwaAppId], references: [id], onDelete: Cascade)
+
+  contents  PushContent[]
+  segments  PushSegment[]
+  triggers  PushTrigger[]
+  analytics PushAnalytics[]
+
+  @@map("push_campaigns")
+}
+
+model PushSegment {
+  id           String       @id @default(uuid())
+  campaignId   String       @map("campaign_id")
+  geos         String[]     @default([])
+  languages    String[]     @default([])
+  devices      String[]     @default([])
+  lastSeenDays Int?         @map("last_seen_days")
+  customIds    String[]     @default([]) @map("custom_ids")
+  campaign     PushCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@map("push_segments")
+}
+
+model PushContent {
+  id          String       @id @default(uuid())
+  campaignId  String       @map("campaign_id")
+  variantName String       @default("A") @map("variant_name")
+  locale      String
+  title       String
+  body        String
+  deeplink    String?
+  mediaUrls   String[]     @default([]) @map("media_urls")
+  campaign    PushCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@map("push_contents")
+}
+
+model PushTrigger {
+  id           String       @id @default(uuid())
+  campaignId   String       @unique @map("campaign_id")
+  eventName    String       @map("event_name")
+  delayMinutes Int          @default(0) @map("delay_minutes")
+  campaign     PushCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@map("push_triggers")
+}
+
+model PushAnalytics {
+  id          String       @id @default(uuid())
+  campaignId  String       @map("campaign_id")
+  date        DateTime     @db.Date
+  sent        Int          @default(0)
+  delivered   Int          @default(0)
+  opened      Int          @default(0)
+  clicked     Int          @default(0)
+  dismissed   Int          @default(0)
+  conversions Int          @default(0)
+  campaign    PushCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, date])
+  @@map("push_analytics")
 }
