@@ -4,10 +4,9 @@ import type { PwaAppData } from "../types/pwa-app";
 
 const data = dataRaw as PwaAppData;
 
-export function getPWAData<K extends keyof PwaAppData>(
-  key?: K
-): K extends keyof PwaAppData ? PwaAppData[K] : PwaAppData {
-  if (!key) return data as any;
-
-  return data[key] as any;
+export function getPWAData(): PwaAppData;
+export function getPWAData<K extends keyof PwaAppData>(key: K): PwaAppData[K];
+export function getPWAData<K extends keyof PwaAppData>(key?: K): any {
+  if (!key) return data;
+  return data[key];
 }

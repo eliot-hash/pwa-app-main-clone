@@ -37,7 +37,7 @@ const PWAInstallContainer = () => {
   const handleOpenPWA = () => appUrl && window.open(appUrl, "_blank", "noopener");
 
   if (isInstalling) {
-    return <div className="h-9 xl:h-11 sm:max-w-[160px] xl:max-w-[200px] w-full mt-6 md:mt-10" />;
+    return <div className="h-9 xl:h-11 sm:max-w-[160px] xl:max-w-[200px] w-full" />;
   }
 
   if (isInstalled) {

@@ -52,6 +52,9 @@ export interface PwaAppData {
   tags: LabelItem[];
 
   vapidPublicKey?: string;
+  galleryCaptions?: string[];
+  lastUpdated?: string;
+  helpfulCounts?: number[];
 
   events: ApplicationEventsType[];
 

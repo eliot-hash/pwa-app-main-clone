@@ -1,4 +1,9 @@
 import { defineConfig } from "vite";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 import react from "@vitejs/plugin-react";
 import preload from "vite-plugin-preload";
@@ -39,6 +44,12 @@ export default defineConfig(async () => {
   return {
     base: "./",
 
+    resolve: {
+      alias: {
+        "@": path.resolve(__dirname, "./src"),
+      },
+    },
+
     build: {
       target: "esnext",
       rollupOptions: {
@@ -57,9 +68,9 @@ export default defineConfig(async () => {
     },
 
     plugins: [
+      tailwindcss(),
       react(),
       preload(),
-      tailwindcss(),
 
       viteCompression({ algorithm: "gzip", ext: ".gz" }),
       viteCompression({ algorithm: "brotliCompress", ext: ".br" }),
@@ -108,7 +119,7 @@ export default defineConfig(async () => {
 
             {
               urlPattern: /\.(?:js|css)$/i,
-              handler: "CacheFirst",
+              handler: "NetworkFirst",
               options: {
                 cacheName: "static-assets",
                 expiration: { maxEntries: 60, maxAgeSeconds: 31536000 },

@@ -1,5 +1,7 @@
 import type { CommentData } from "../types";
 
+export const VISIBLE_COMMENTS_COUNT = 3;
+
 export const comments: CommentData[] = [
   {
     id: 1,

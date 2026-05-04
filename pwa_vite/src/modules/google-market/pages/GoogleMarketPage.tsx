@@ -1,77 +1,123 @@
-import { lazy, Suspense, useState, useCallback, useMemo } from "react";
+import { GOOGLE_PLAY } from "../constants";
 
-import { useIsPWA } from "../../../hooks/useIsPWA";
-import { getPWAData } from "../../../helpers/getPWAData";
+import { lazy, Suspense, useState, useCallback } from "react";
 
-import Loader from "../../../ui/Loader";
-import Description from "../components/Description";
+import { useIsPWA } from "@/hooks/useIsPWA";
+import { useMarketData } from "../hooks";
 
-import SectionContainer from "../components/SectionContainer";
-import About from "../components/About";
-import TagsList from "../components/TagsList";
-import DataSafetyList from "../components/DataSafetyList";
+import { Loader } from "@/ui";
+import {
+  Description,
+  SectionContainer,
+  About,
+  TagsList,
+  DataSafetyList,
+  AboutModal,
+  RatingsVerifiedBadge,
+  Footer,
+} from "../components";
 
-const ImageSlider = lazy(() => import("../components/ImageSlider"));
-const ExpandedGallery = lazy(() => import("../components/ExpandedGallery"));
-const Reviews = lazy(() => import("../components/Reviews"));
+const ImageSlider = lazy(() => import("../components/gallery/ImageSlider"));
+const ExpandedGallery = lazy(() => import("../components/gallery/ExpandedGallery"));
+const Reviews = lazy(() => import("../components/sections/Reviews"));
 const CommentsList = lazy(() => import("../components/comments/CommentsList"));
 
 const GoogleMarketPage = () => {
-  const [selectedImage, setSelectedImage] = useState<string | null>(null);
-  const images = useMemo(() => getPWAData("galleryUrls") || [], []);
-
+  const { galleryUrls } = useMarketData();
   const { isPWA } = useIsPWA();
 
-  const handleOpenGallery = useCallback((image: string) => {
-    setSelectedImage(image);
+  const [selectedGalleryImage, setSelectedGalleryImage] = useState<string | null>(null);
+  const [isAboutModalOpen, setIsAboutModalOpen] = useState(false);
+
+  const handleOpenExpandedGallery = useCallback((image: string) => {
+    setSelectedGalleryImage(image);
   }, []);
 
-  const handleCloseGallery = useCallback(() => setSelectedImage(null), []);
+  const handleCloseExpandedGallery = useCallback(() => {
+    setSelectedGalleryImage(null);
+  }, []);
+
+  const toggleAboutModal = useCallback((isOpen: boolean) => {
+    setIsAboutModalOpen(isOpen);
+  }, []);
 
   if (isPWA) return <Loader />;
 
   return (
-    <main className="max-w-screen-xl w-full mx-auto p-6 sm:p-10">
-      <Description />
+    <main className="max-w-[1296px] w-full mx-auto p-6 md:p-10 2xl:p-0 2xl:pt-10 relative">
+      <div className="md:min-h-[380px] pb-[70px] md:pb-[80px] 2xl:pb-0">
+        <Description />
+      </div>
 
-      <Suspense fallback={<div className="w-full h-[250px] md:h-[450px] mt-6" />}>
-        <ImageSlider images={images} onSelectImage={handleOpenGallery} />
-      </Suspense>
-
-      {selectedImage && (
-        <Suspense fallback={null}>
-          <ExpandedGallery
-            images={images}
-            selectedImage={selectedImage}
-            onClose={handleCloseGallery}
-          />
+      <div className="max-w-[860px]">
+        <Suspense
+          fallback={
+            <div className="w-full h-[204px] md:h-[296px] bg-zinc-50 animate-pulse rounded-lg" />
+          }
+        >
+          <ImageSlider images={galleryUrls} onSelectImage={handleOpenExpandedGallery} />
         </Suspense>
-      )}
 
-      <SectionContainer title="About this app">
-        <About />
-        <TagsList />
-      </SectionContainer>
+        {selectedGalleryImage && (
+          <Suspense fallback={null}>
+            <ExpandedGallery
+              images={galleryUrls}
+              selectedImage={selectedGalleryImage}
+              onClose={handleCloseExpandedGallery}
+            />
+          </Suspense>
+        )}
 
-      <SectionContainer title="Data safety">
-        <p className="text-zinc-600">
-          Safety starts with understanding how developers collect and share your data. Data privacy
-          and security practices may vary based on your use, region, and age. The developer provided
-          this information and may update it over time.
-        </p>
+        {isAboutModalOpen && <AboutModal onClose={() => toggleAboutModal(false)} />}
 
-        <DataSafetyList />
-      </SectionContainer>
+        <SectionContainer
+          title="About this app"
+          showArrow
+          onArrowClick={() => toggleAboutModal(true)}
+          paddingBottom={24}
+          className="md:!pb-[26px]"
+        >
+          <div className="flex flex-col gap-[30px]">
+            <About />
+            <TagsList />
+          </div>
+        </SectionContainer>
 
-      <SectionContainer title="Rating and reviews">
+        <SectionContainer title="Data safety" showArrow>
+          <div className="flex flex-col gap-4">
+            <p className="font-light" style={{ fontSize: "14px", color: GOOGLE_PLAY.textMuted }}>
+              Safety starts with understanding how developers collect and share your data. Data
+              privacy and security practices may vary based on your use, region, and age. The
+              developer provided this information and may update it over time.
+            </p>
+            <DataSafetyList />
+          </div>
+        </SectionContainer>
+
+        <SectionContainer
+          title="Ratings and reviews"
+          showArrow
+          headerRight={<RatingsVerifiedBadge />}
+          contentGap={32}
+          paddingBottom={36}
+        >
+          <Suspense
+            fallback={
+              <div className="h-40 flex items-center justify-center">
+                <Loader />
+              </div>
+            }
+          >
+            <Reviews />
+          </Suspense>
+        </SectionContainer>
+
         <Suspense fallback={null}>
-          <Reviews />
+          <CommentsList />
         </Suspense>
-      </SectionContainer>
 
-      <Suspense fallback={null}>
-        <CommentsList />
-      </Suspense>
+        <Footer />
+      </div>
     </main>
   );
 };
