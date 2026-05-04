@@ -14,7 +14,7 @@ export class SegmentFilteringEngine {
       const match: any = { pwaAppId: appId };
       
       if (segment.languages && segment.languages.length > 0) {
-        match.locale = { in: segment.languages };
+        match.lang = { in: segment.languages };
       }
       if (segment.devices && segment.devices.length > 0) {
         match.deviceOs = { in: segment.devices };
@@ -25,7 +25,7 @@ export class SegmentFilteringEngine {
         match.lastSeenAt = { gte: threshold };
       }
       if (segment.customIds && segment.customIds.length > 0) {
-        match.deviceId = { in: segment.customIds };
+        match.endpoint = { in: segment.customIds };
       }
       
       return match;

@@ -5,6 +5,7 @@ import {
   Inject,
   forwardRef,
 } from '@nestjs/common'
+import * as webpush from 'web-push'
 import { PwaManagerRepository } from './pwa-manager.repository'
 import {
   CreateAppDto,
@@ -29,12 +30,17 @@ export class PwaManagerCoreService {
   async createApp(data: CreateAppDto, user: UserPayload) {
     this.logger.log(`Creating PWA app record: ${data.name}`)
 
+    const vapidKeys = webpush.generateVAPIDKeys()
+
     const pwaApp = await this.repo.createApp(
       {
         ...data,
         ownerId: user.id,
         status: 'building' as any,
-      },
+        vapidPublicKey: vapidKeys.publicKey,
+        vapidPrivateKey: vapidKeys.privateKey,
+        vapidSubject: `mailto:admin@flexpwa.com`,
+      } as any,
       user.scope,
     )
 
@@ -284,24 +290,14 @@ export class PwaManagerCoreService {
           date: c.date || '',
         })) || [],
       events: this.mapProfileToEvents(app.eventsProfile),
-<<<<<<< HEAD
-      destinationUrl: app.destinationUrl || "",
-      productUrl: app.productUrl || "",
-      author: app.author || "",
-      rating: app.rating || "",
-      vapidPublicKey: app.pushConfig?.vapidPublicKey || "",
-      adsText: app.adsText || "",
-      category: app.category || "",
-      categorySubtitle: app.categorySubtitle || "",
-=======
       destinationUrl: app.destinationUrl || '',
       productUrl: app.productUrl || '',
       author: app.author || '',
       rating: app.rating || '',
+      vapidPublicKey: app.vapidPublicKey || '',
       adsText: app.adsText || '',
       category: app.category || '',
       categorySubtitle: app.categorySubtitle || '',
->>>>>>> origin/staging
       reviewsCount: Number(app.reviewsCount) || 0,
       reviewsCountLabel: app.reviewsCountLabel || '',
       appSize: Number(app.appSize) || 0,

@@ -22,12 +22,12 @@ export class PushService {
   async getPushConfig(pwaAppId: string) {
     const app = await this.prisma.pwaApp.findUnique({
       where: { id: pwaAppId },
-      select: { pushConfig: { select: { vapidPublicKey: true } } },
+      select: { vapidPublicKey: true },
     });
-    if (!app?.pushConfig?.vapidPublicKey) {
+    if (!app?.vapidPublicKey) {
       throw new Error('VAPID not configured for this PWA');
     }
-    return { vapidPublicKey: app.pushConfig.vapidPublicKey };
+    return { vapidPublicKey: app.vapidPublicKey };
   }
 
   async registerSubscriber(data: {

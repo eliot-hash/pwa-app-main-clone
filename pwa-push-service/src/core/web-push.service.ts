@@ -24,18 +24,17 @@ export class WebPushService {
   ): Promise<SendResult> {
     const app = await this.prisma.pwaApp.findUnique({
       where: { id: pwaAppId },
-      select: { pushConfig: { select: { vapidPublicKey: true, vapidPrivateKey: true, vapidSubject: true } } },
+      select: { vapidPublicKey: true, vapidPrivateKey: true, vapidSubject: true },
     });
 
-    const cfg = app?.pushConfig;
-    if (!cfg?.vapidPublicKey || !cfg?.vapidPrivateKey) {
+    if (!app?.vapidPublicKey || !app?.vapidPrivateKey) {
       throw new Error(`VAPID keys not configured for app ${pwaAppId}`);
     }
 
     const vapidDetails = {
-      subject: cfg.vapidSubject || 'mailto:push@app.com',
-      publicKey: cfg.vapidPublicKey,
-      privateKey: cfg.vapidPrivateKey,
+      subject: app.vapidSubject || 'mailto:push@app.com',
+      publicKey: app.vapidPublicKey,
+      privateKey: app.vapidPrivateKey,
     };
 
     const payloadStr = JSON.stringify({

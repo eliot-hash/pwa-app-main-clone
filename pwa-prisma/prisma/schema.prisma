@@ -257,6 +257,9 @@ model PwaApp {
   terms                   PwaTerm[]
   versions                PwaVersion[]
   workingObjectLink       WorkingObjectPwa?
+  vapidPublicKey          String?           @map("vapid_public_key")
+  vapidPrivateKey         String?           @map("vapid_private_key")
+  vapidSubject            String?           @map("vapid_subject")
   pushConfigId            String?           @map("push_config_id")
   pushConfig              PushConfig?       @relation(fields: [pushConfigId], references: [id], onDelete: SetNull)
   pushCampaigns           PushCampaign[]
@@ -893,13 +896,10 @@ enum WorkingObjectUserRelation {
 }
 
 model PushConfig {
-  id              String   @id @default(uuid())
-  name            String
-  vapidPublicKey  String   @map("vapid_public_key")
-  vapidPrivateKey String   @map("vapid_private_key")
-  vapidSubject    String   @map("vapid_subject")
-  campaignId      String   @map("campaign_id")
-  createdAt       DateTime @default(now()) @map("created_at")
+  id         String   @id @default(uuid())
+  name       String
+  campaignId String   @map("campaign_id")
+  createdAt  DateTime @default(now()) @map("created_at")
 
   campaign Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   pwaApps  PwaApp[]
