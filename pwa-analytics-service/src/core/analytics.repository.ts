@@ -233,6 +233,7 @@ export class AnalyticsRepository {
         WHERE el.pwa_app_id IS NOT NULL AND ${joinWhereClause}
         GROUP BY pa.id, pa.name
         ORDER BY "viewContent" DESC
+        LIMIT 20
       `,
     ]);
 

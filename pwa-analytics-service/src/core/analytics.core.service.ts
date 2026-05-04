@@ -132,7 +132,7 @@ export class AnalyticsCoreService {
         date: point.date.toISOString(),
       })),
       countries,
-      topApps: topApps.slice(0, 20),
+      topApps,
     };
   }
 }
