@@ -151,6 +151,33 @@ services:
           cpus: "0.25"
           memory: "0.5g"
 
+  push-service:
+    build:
+      context: .
+      dockerfile: pwa-push-service/Dockerfile
+    container_name: push-service
+    env_file:
+      - ./.env
+    environment:
+      - PUSH_SERVICE_GRPC_URL=push-service:50054
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      prisma-migrator:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    networks:
+      - pwa-network
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: "0.5g"
+
   api-gateway:
     build:
       context: .
@@ -167,6 +194,7 @@ services:
       - PWA_DOMAIN_MANAGER_GRPC_URL=domain-manager:50057
       - CLOAK_SERVICE_GRPC_URL=cloak-service:50058
       - TELEGRAM_SERVICE_GRPC_URL=telegram-service:50060
+      - PUSH_SERVICE_GRPC_URL=push-service:50054
       - AUTH_JWKS_URL=http://auth-service:4040/.well-known/jwks.json
       - AUTH_AUDIENCE=api
     depends_on:
