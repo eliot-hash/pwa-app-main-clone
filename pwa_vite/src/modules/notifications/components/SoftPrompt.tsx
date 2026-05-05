@@ -1,18 +1,16 @@
-import React from "react";
-
 interface SoftPromptProps {
   onAccept: () => void;
   onDecline: () => void;
 }
 
-const SoftPrompt: React.FC<SoftPromptProps> = ({ onAccept, onDecline }) => {
+const SoftPrompt = ({ onAccept, onDecline }: SoftPromptProps) => {
   return (
-    <div className="fixed bottom-4 left-4 right-4 z-[9999] md:left-auto md:right-8 md:max-w-md animate-in fade-in slide-in-from-bottom-4 duration-300">
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl p-5 flex flex-col gap-4">
+    <div className="fixed top-4 right-4 z-[9999] w-[calc(100%-2rem)] md:w-[360px] animate-in fade-in slide-in-from-top-4 duration-300">
+      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-xl overflow-hidden flex flex-col p-5 gap-4">
         <div className="flex items-start gap-4">
-          <div className="w-12 h-12 rounded-xl bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center flex-shrink-0">
+          <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center flex-shrink-0 shadow-sm border border-emerald-100 dark:border-emerald-800">
             <svg
-              className="w-6 h-6 text-blue-600 dark:text-blue-400"
+              className="w-6 h-6 text-[#01875f] dark:text-emerald-400"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -25,27 +23,31 @@ const SoftPrompt: React.FC<SoftPromptProps> = ({ onAccept, onDecline }) => {
               />
             </svg>
           </div>
-          <div className="flex-1">
-            <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">
-              Enable Notifications
+          <div className="flex-1 pt-0.5">
+            <h3 className="text-[16px] font-medium text-zinc-900 dark:text-white leading-snug">
+              Get the latest updates
             </h3>
-            <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-              Stay updated with the latest news and features. You can disable them anytime.
+
+            <p className="text-[14px] text-zinc-500 dark:text-zinc-400 mt-1 leading-normal">
+              Stay updated with the latest news and features. You can change this in settings
+              anytime.
             </p>
           </div>
         </div>
-        <div className="flex gap-3 justify-end">
+
+        <div className="flex gap-2 justify-end mt-1">
           <button
             onClick={onDecline}
-            className="px-4 py-2 text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors"
+            className="px-4 py-2 text-sm font-medium text-[#01875f] dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 rounded-lg transition-colors"
           >
-            Later
+            No thanks
           </button>
+
           <button
             onClick={onAccept}
-            className="px-6 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-all shadow-lg shadow-blue-600/20 active:scale-95"
+            className="px-6 py-2 text-sm font-medium text-white bg-[#01875f] hover:bg-[#017654] rounded-lg transition-all shadow-sm active:scale-95"
           >
-            Subscribe
+            Turn on
           </button>
         </div>
       </div>
