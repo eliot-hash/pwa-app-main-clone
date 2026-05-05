@@ -10,6 +10,7 @@ import { CircularProgress, SmartImage } from "../ui";
 import PWAInstallContainer from "@/modules/pwa-installation/components/PWAInstallContainer";
 import WishlistButton from "./WishlistButton";
 import StatsRow from "./StatsRow";
+import { SubscribeButton } from "@/modules/notifications";
 
 const Description = memo(() => {
   const { isInstalling } = usePWAInstallContext();
@@ -82,6 +83,8 @@ const Description = memo(() => {
         <div className="flex justify-center md:block mt-3 md:mt-0">
           <WishlistButton />
         </div>
+
+        <SubscribeButton />
       </div>
 
       <div className="hidden md:block absolute top-10 right-0">

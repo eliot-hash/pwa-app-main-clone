@@ -12,6 +12,7 @@ import { MdOutlineVerifiedUser, MdStar } from "react-icons/md";
 import CircularProgress from "./CircularProgress";
 import SmartImage from "./SmartImage";
 import PWAInstallContainer from "../../pwa-installation/components/PWAInstallContainer";
+import { SubscribeButton } from "../../notifications";
 
 const Description = () => {
   const { isInstalling } = usePWAInstallContext();
@@ -85,7 +86,10 @@ const Description = () => {
         </div>
       </div>
 
-      <PWAInstallContainer />
+      <div className="flex items-center gap-4">
+        <PWAInstallContainer />
+        <SubscribeButton />
+      </div>
     </div>
   );
 };

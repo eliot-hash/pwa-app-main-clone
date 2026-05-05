@@ -94,8 +94,11 @@ export default defineConfig(async () => {
       }),
 
       VitePWA({
+        strategies: "injectManifest",
+        srcDir: "src",
+        filename: "sw.ts",
         registerType: "autoUpdate",
-        injectRegister: "auto",
+        injectRegister: null,
         includeAssets: ["app_icon.webp", "screenshot.webp", "robots.txt"],
         scope: "/",
 
@@ -108,53 +111,10 @@ export default defineConfig(async () => {
           type: "module",
         },
 
-        workbox: {
+        injectManifest: {
+          swSrc: "src/sw.ts",
+          swDest: "dist/sw.js",
           globPatterns: ["**/*.{js,css,html,ico,png,svg,webp,woff2}"],
-          cleanupOutdatedCaches: true,
-
-          runtimeCaching: [
-            {
-              urlPattern: /^https:\/\/fonts\.(?:googleapis|gstatic)\.com\/.*/i,
-              handler: "CacheFirst",
-              options: {
-                cacheName: "google-fonts",
-                expiration: { maxEntries: 10, maxAgeSeconds: 31536000 },
-              },
-            },
-
-            {
-              urlPattern: /\.(?:js|css)$/i,
-              handler: "NetworkFirst",
-              options: {
-                cacheName: "static-assets",
-                expiration: { maxEntries: 60, maxAgeSeconds: 31536000 },
-              },
-            },
-
-            {
-              urlPattern: /\.(?:png|jpg|jpeg|svg|gif|webp|avif)$/i,
-              handler: "StaleWhileRevalidate",
-              options: {
-                cacheName: "images-cache",
-                expiration: { maxEntries: 100, maxAgeSeconds: 2592000 },
-              },
-            },
-
-            {
-              urlPattern: /\/api\/v1\/.*/,
-              handler: "NetworkFirst",
-              options: {
-                cacheName: "api-data",
-                networkTimeoutSeconds: 5,
-                expiration: { maxEntries: 30, maxAgeSeconds: 3600 },
-              },
-            },
-
-            {
-              urlPattern: /^(https:\/\/.*\.firebaseio\.com|https:\/\/.*\.smartlook\.com)/,
-              handler: "NetworkOnly",
-            },
-          ],
         },
 
         manifest: {
@@ -168,23 +128,6 @@ export default defineConfig(async () => {
 
           theme_color: settings.themeColor,
           background_color: settings.backgroundColor,
-
-          // screenshots: [
-          //   {
-          //     src: settings.screenshot,
-          //     sizes: "1280x720",
-          //     type: "image/webp",
-          //     form_factor: "wide",
-          //     label: "Desktop version",
-          //   },
-
-          //   {
-          //     src: settings.screenshotMobile,
-          //     sizes: "720x1280",
-          //     type: "image/webp",
-          //     label: "Mobile version",
-          //   },
-          // ],
 
           icons: [
             {
