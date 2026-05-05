@@ -1,13 +1,11 @@
-const KEY = 'push_subscribed';
-
-export const saveTokenToLocalStorage = (endpoint: string): void => {
-  localStorage.setItem(KEY, endpoint);
+export const saveTokenToLocalStorage = (token: string): void => {
+  localStorage.setItem("push_token", token);
 };
 
 export const getTokenFromLocalStorage = (): string | null => {
-  return localStorage.getItem(KEY);
+  return localStorage.getItem("push_token");
 };
 
 export const removeTokenFromLocalStorage = (): void => {
-  localStorage.removeItem(KEY);
+  localStorage.removeItem("push_token");
 };

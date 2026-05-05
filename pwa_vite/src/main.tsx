@@ -7,9 +7,13 @@ import { redirectOnLaunch } from "@/modules/event-tracking";
 
 import { EventTrackerContextProvider } from "@/modules/event-tracking";
 import { PWAInstallContextProvider } from "@/modules/pwa-installation";
+import { PushNotificationsContextProvider } from "./modules/notifications";
 
 import App from "@/App";
 import "@/index.css";
+import { registerSW } from "virtual:pwa-register";
+
+registerSW({ immediate: true });
 
 window.deferredPrompt = null;
 
@@ -33,7 +37,9 @@ if (rootElement) {
       <BrowserRouter>
         <EventTrackerContextProvider>
           <PWAInstallContextProvider>
-            <App />
+            <PushNotificationsContextProvider>
+              <App />
+            </PushNotificationsContextProvider>
           </PWAInstallContextProvider>
         </EventTrackerContextProvider>
       </BrowserRouter>
