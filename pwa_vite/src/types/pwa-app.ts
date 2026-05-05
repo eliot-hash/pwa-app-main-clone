@@ -17,9 +17,6 @@ export interface LabelItem {
 
 export interface PwaAppData {
   domainId: string;
-  pwaAppId?: string;
-  vapidPublicKey?: string;
-  pushApiUrl?: string;
   status: ApplicayionStatusType;
   lang: string;
 

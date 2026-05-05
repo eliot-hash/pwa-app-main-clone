@@ -102,10 +102,6 @@ export default defineConfig(async () => {
         includeAssets: ["app_icon.webp", "screenshot.webp", "robots.txt"],
         scope: "/",
 
-        strategies: "injectManifest",
-        srcDir: "src",
-        filename: "sw.ts",
-
         devOptions: {
           enabled: true,
           type: "module",
