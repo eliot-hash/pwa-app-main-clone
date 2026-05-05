@@ -11,10 +11,17 @@ service SharingService {
     rpc RevokeShare (RevokeShareRequest) returns (org.common.Empty);
 }
 
+message CrudRules {
+    bool read = 1;
+    bool update = 2;
+    bool delete = 3;
+    bool create = 4;
+}
+
 message ShareWithRoleRequest {
     string working_object_id = 1;
     int32 role_id = 2;
-    string access_profile_id = 3;
+    CrudRules crud_rules = 3;
     optional string created_by_campaign_user_id = 4;
     optional string created_by_team_user_id = 5;
     optional string expires_at = 6;
@@ -23,7 +30,7 @@ message ShareWithRoleRequest {
 message ShareWithUserRequest {
     string working_object_id = 1;
     string target_user_profile_id = 2;
-    string access_profile_id = 3;
+    CrudRules crud_rules = 3;
     string created_by_user_profile_id = 4;
     optional string expires_at = 5;
 }
@@ -42,7 +49,7 @@ message ShareDTO {
     string type = 2;
     string target_id = 3;
     string target_name = 4;
-    string access_profile_name = 5;
+    CrudRules crud_rules = 5;
     optional string expires_at = 6;
 }
 
