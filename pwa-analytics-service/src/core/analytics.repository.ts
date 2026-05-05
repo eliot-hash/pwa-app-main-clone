@@ -120,7 +120,7 @@ export class AnalyticsRepository {
   }) {
     const { from, to, granularity, pwaAppId, campaignId, teamId } = params;
 
-    const truncUnit = Prisma.raw(`'${granularity}'`);
+    const truncUnit = granularity === "hour" ? Prisma.sql`'hour'` : Prisma.sql`'day'`;
 
     const conditions: Prisma.Sql[] = [
       Prisma.sql`created_at >= ${from}`,
