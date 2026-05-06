@@ -58,7 +58,9 @@ export class WebPushService {
           if (err.statusCode === 410 || err.statusCode === 404) {
             deadEndpoints.push(sub.endpoint);
           } else {
-            this.logger.warn(`Push failed for ${sub.endpoint.slice(0, 60)}: ${err.message}`);
+            this.logger.warn(
+              `Push failed for ${sub.endpoint.slice(0, 60)}: status=${err.statusCode} body=${JSON.stringify(err.body)} message=${err.message}`,
+            );
           }
         }
       }),
