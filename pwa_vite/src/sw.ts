@@ -32,45 +32,96 @@ registerRoute(
 
 // Script and Style caching
 registerRoute(
-  ({ request }) => request.destination === "script" || request.destination === "style",
+  ({ request }) => {
+    return request.destination === "script" || request.destination === "style";
+  },
 
   new StaleWhileRevalidate({
     cacheName: "static-resources",
   })
 );
 
-// Push event listener
-self.addEventListener("push", (event: PushEvent) => {
-  if (!event.data) return;
+const trackNotificationEvent = async (
+  messageId: string | undefined,
+  type: "DELIVERED" | "CLICKED" | "DISMISSED"
+) => {
+  if (!messageId) return;
+
+  const baseUrl = import.meta.env.VITE_APP_API_BASE_URL || "";
+  const url = `${baseUrl}/api/push-campaigns/analytics/`;
 
   try {
-    const payload = event.data.json();
-    const { title, body, icon, deeplink } = payload;
-
-    event.waitUntil(
-      self.registration.showNotification(title || "Notification", {
-        body: body || "",
-        icon: icon || "/app_icon.webp",
-        badge: "/app_icon.webp",
-        data: {
-          url: deeplink || "/",
-        },
-      })
-    );
+    await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messageId, type }),
+    });
   } catch (error) {
-    console.error("Push handling error:", error);
+    console.error(`[SW] Failed to track ${type} event:`, error);
   }
-});
+};
 
-// Notification click listener
-self.addEventListener("notificationclick", (event: NotificationEvent) => {
+const getPushMetadata = (data: PushMessageData | null) => {
+  const defaults = {
+    title: "Notification",
+    body: "",
+    icon: "/app_icon.webp",
+    badge: "/app_icon.webp",
+    deeplink: "/",
+    messageId: undefined as string | undefined,
+  };
+
+  if (!data) return defaults;
+
+  try {
+    const payload = data.json();
+
+    return {
+      title: payload.title || defaults.title,
+      body: payload.body || defaults.body,
+      icon: payload.icon || defaults.icon,
+      badge: payload.badge || defaults.badge,
+      deeplink: payload.deeplink || defaults.deeplink,
+      messageId: payload.messageId || payload.message_id || payload.id,
+    };
+  } catch {
+    return {
+      ...defaults,
+      body: data.text(),
+    };
+  }
+};
+
+const handlePushEvent = (event: PushEvent) => {
+  const { title, body, icon, badge, deeplink, messageId } = getPushMetadata(event.data);
+
+  const notificationPromise = self.registration.showNotification(title, {
+    body,
+    icon,
+    badge,
+    data: {
+      url: deeplink,
+      messageId,
+    },
+  });
+
+  const trackingPromise = trackNotificationEvent(messageId, "DELIVERED");
+
+  event.waitUntil(Promise.all([notificationPromise, trackingPromise]));
+};
+
+const handleNotificationClick = (event: NotificationEvent) => {
   const notification = event.notification;
   const targetUrl = notification.data?.url || "/";
+  const messageId = notification.data?.messageId;
 
   notification.close();
 
-  event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windowClients) => {
+  const trackingPromise = trackNotificationEvent(messageId, "CLICKED");
+
+  const navigationPromise = self.clients
+    .matchAll({ type: "window", includeUncontrolled: true })
+    .then((windowClients) => {
       // Try to find an existing window with the same URL and focus it
       for (const client of windowClients) {
         if (client.url === targetUrl && "focus" in client) {
@@ -89,9 +140,22 @@ self.addEventListener("notificationclick", (event: NotificationEvent) => {
       if (self.clients.openWindow) {
         return self.clients.openWindow(targetUrl);
       }
-    })
-  );
-});
+    });
+
+  event.waitUntil(Promise.all([trackingPromise, navigationPromise]));
+};
+
+const handleNotificationClose = (event: NotificationEvent) => {
+  const messageId = event.notification.data?.messageId;
+
+  event.waitUntil(trackNotificationEvent(messageId, "DISMISSED"));
+};
+
+// --- Listeners ---
+
+self.addEventListener("push", handlePushEvent);
+self.addEventListener("notificationclick", handleNotificationClick);
+self.addEventListener("notificationclose", handleNotificationClose);
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", () => self.clients.claim());
