@@ -377,40 +377,36 @@ export class PwaManagerRepository {
 
   async update(id: string, data: UpdateAppDto) {
     return this.prisma.$transaction(async (tx) => {
+      const defined = <T>(v: T | undefined): v is T => v !== undefined;
+
       await tx.pwaApp.update({
         where: { id },
         data: {
-          name: data.name,
-          status: data.status ? (data.status as any) : PwaAppStatus.PUBLISHED,
-          mainLocale: data.lang,
-          destinationUrl: data.destinationUrl,
-          productUrl: data.productUrl,
-          author: data.author,
-          rating: data.rating,
+          ...(defined(data.name)              && { name: data.name }),
+          ...(defined(data.status)            ? { status: data.status as any } : { status: PwaAppStatus.PUBLISHED }),
+          ...(defined(data.lang)              && { mainLocale: data.lang }),
+          ...(defined(data.destinationUrl)    && { destinationUrl: data.destinationUrl }),
+          ...(defined(data.productUrl)        && { productUrl: data.productUrl }),
+          ...(defined(data.author)            && { author: data.author }),
+          ...(defined(data.rating)            && { rating: data.rating }),
+          ...(defined(data.adsText)           && { adsText: data.adsText }),
+          ...(defined(data.category)          && { category: data.category }),
+          ...(defined(data.categorySubtitle)  && { categorySubtitle: data.categorySubtitle }),
+          ...(defined(data.installCount)      && { installCount: data.installCount }),
+          ...(defined(data.installCountLabel) && { installCountLabel: data.installCountLabel }),
+          ...(defined(data.reviewsCount)      && { reviewsCount: data.reviewsCount }),
+          ...(defined(data.reviewsCountLabel) && { reviewsCountLabel: data.reviewsCountLabel }),
+          ...(defined(data.appSize)           && { appSize: data.appSize }),
+          ...(defined(data.appSizeLabel)      && { appSizeLabel: data.appSizeLabel }),
+          ...(defined(data.ageLimit)          && { ageLimit: data.ageLimit }),
+          ...(defined(data.ageLimitLabel)     && { ageLimitLabel: data.ageLimitLabel }),
+          ...(defined(data.iconUrl)           && { iconUrl: data.iconUrl }),
+          ...(defined(data.galleryUrls)       && { galleryUrls: data.galleryUrls }),
+          ...(defined(data.geos)              && { geos: data.geos }),
+          ...(data.cloakId !== undefined      && { cloakId: data.cloakId || null }),
+          ...(data.domainId                   && { domainId: data.domainId }),
 
-          adsText: data.adsText,
-          category: data.category,
-          categorySubtitle: data.categorySubtitle,
-
-          installCount: data.installCount,
-          installCountLabel: data.installCountLabel,
-
-          reviewsCount: data.reviewsCount,
-          reviewsCountLabel: data.reviewsCountLabel,
-
-          appSize: data.appSize,
-          appSizeLabel: data.appSizeLabel,
-
-          ageLimit: data.ageLimit,
-          ageLimitLabel: data.ageLimitLabel,
-
-          iconUrl: data.iconUrl,
-          galleryUrls: data.galleryUrls,
-          cloakId: data.cloakId || null,
-          geos: data.geos,
-          ...(data.domainId ? { domainId: data.domainId } : {}),
-
-          details: { update: { publicName: data.name } },
+          ...(defined(data.name) && { details: { update: { publicName: data.name } } }),
         },
       });
 
