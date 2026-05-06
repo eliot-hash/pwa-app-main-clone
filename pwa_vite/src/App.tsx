@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { Fragment, useEffect } from "react";
+import { ToastContainer } from "react-toastify";
 import { useIsWebView } from "./hooks/useIsWebView";
 
 import { redirectFromWebView } from "./helpers/redirectFromWebView";
@@ -12,7 +13,12 @@ const App = () => {
     if (isWebView) redirectFromWebView();
   }, [isWebView]);
 
-  return <AppRouter />;
+  return (
+    <Fragment>
+      <AppRouter />
+      <ToastContainer position="top-right" autoClose={3000} />
+    </Fragment>
+  );
 };
 
 export default App;
