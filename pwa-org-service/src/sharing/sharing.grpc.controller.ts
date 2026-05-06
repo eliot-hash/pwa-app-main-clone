@@ -12,6 +12,8 @@ import {
 } from "../../../pwa-shared/src";
 import { GlobalSharingInterceptor } from "../../../pwa-shared/src/common/interceptors/global-sharing.interceptor";
 import { RequireGlobalAccess } from "../../../pwa-shared/src/common/decorators/access.decorators";
+import { GrpcUser } from "../../../pwa-shared/src/modules/auth/decorators/grpc-user.decorator";
+import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 
 @Controller()
 @UseInterceptors(GrpcAuthInterceptor, GlobalSharingInterceptor)
@@ -20,14 +22,14 @@ export class SharingGrpcController {
 
   @GrpcMethod("SharingService", "ShareWithRole")
   @RequireGlobalAccess(ResourceType.SHARING, AccessLevel.Manage)
-  async shareWithRole(@Payload() data: ShareWithRoleDto) {
-    return this.service.shareWithRole(data);
+  async shareWithRole(@Payload() data: ShareWithRoleDto, @GrpcUser() user: UserPayload) {
+    return this.service.shareWithRole(data, user);
   }
 
   @GrpcMethod("SharingService", "ShareWithUser")
   @RequireGlobalAccess(ResourceType.SHARING, AccessLevel.Manage)
-  async shareWithUser(@Payload() data: ShareWithUserDto) {
-    return this.service.shareWithUser(data);
+  async shareWithUser(@Payload() data: ShareWithUserDto, @GrpcUser() user: UserPayload) {
+    return this.service.shareWithUser(data, user);
   }
 
   @GrpcMethod("SharingService", "GetObjectShares")
