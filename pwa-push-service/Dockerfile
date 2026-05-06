@@ -51,5 +51,5 @@ COPY --from=build /workspace/pwa-push-service/node_modules ./node_modules
 COPY ./pwa-push-service/package*.json ./
 COPY --from=build /workspace/pwa-push-service/protos       ./protos
 
-CMD ["node", "dist/pwa-push-service/src/main.js"]
+CMD ["node", "dist/main.js"]
 
