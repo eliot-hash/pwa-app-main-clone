@@ -1,15 +1,26 @@
 import { axiosInstance } from "../../../axios/instance";
 
-export const registerSubscription = async (
-  pwaAppId: string,
-  subscription: PushSubscription,
-  language: string,
-  timezone: string
-) => {
+export const registerSubscription = async ({
+  pwaAppId,
+  endpoint,
+  p256dh,
+  authKey,
+  lang,
+  timezone,
+}: {
+  pwaAppId: string;
+  endpoint: string;
+  p256dh: string;
+  authKey: string;
+  lang: string;
+  timezone: string;
+}) => {
   try {
-    const { data } = await axiosInstance.post(`/api/push-compaigns/subscribe/${pwaAppId}`, {
-      subscription,
-      language,
+    const { data } = await axiosInstance.post(`/api/push-campaigns/subscribe/${pwaAppId}`, {
+      endpoint,
+      p256dh,
+      authKey,
+      lang,
       timezone,
     });
 
@@ -25,7 +36,7 @@ export const sendAnalytics = async (
   type: "DELIVERED" | "CLICKED" | "DISMISSED"
 ) => {
   try {
-    const { data } = await axiosInstance.post("/api/v1/analytics", {
+    const { data } = await axiosInstance.post(`/api/push-campaigns/`, {
       messageId,
       type,
     });
