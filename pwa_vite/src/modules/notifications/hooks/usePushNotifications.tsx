@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { toast } from "react-toastify";
 
-import { getVapidPublicKey, registerSubscription } from "../api/push";
+import { registerSubscription } from "../api/push";
 
 import { urlBase64ToUint8Array } from "../helpers/urlBase64ToUint8Array";
 import { getPWAData } from "../../../helpers/getPWAData";
@@ -16,10 +16,9 @@ const usePushNotifications = () => {
     typeof window !== "undefined" ? Notification.permission : "default"
   );
 
-  const [vapidKey, setVapidKey] = useState<string | null>(null);
-
   const isInitializing = useRef(false);
-  const appId = getPWAData("domainId");
+  const pwaAppId = getPWAData("pwaAppId");
+  const vapidKey = getPWAData("vapidPublicKey");
 
   const handleError = useCallback((error: unknown, userMessage: string) => {
     const technicalMessage = error instanceof Error ? error.message : String(error);
@@ -35,7 +34,7 @@ const usePushNotifications = () => {
   }, []);
 
   const init = useCallback(async () => {
-    if (isInitializing.current || vapidKey) return;
+    if (isInitializing.current) return;
 
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
       setLoading(false);
@@ -45,11 +44,7 @@ const usePushNotifications = () => {
 
     isInitializing.current = true;
     try {
-      // 1. Fetch VAPID key from backend
-      const key = await getVapidPublicKey(appId);
-      setVapidKey(key);
-
-      // 2. Check for existing subscription
+      // Check for existing subscription
       const registration = await navigator.serviceWorker.ready;
       const existingSubscription = await registration.pushManager.getSubscription();
       setSubscription(existingSubscription);
@@ -59,7 +54,7 @@ const usePushNotifications = () => {
       setLoading(false);
       isInitializing.current = false;
     }
-  }, [appId, handleError, vapidKey]);
+  }, [handleError]);
 
   useEffect(() => {
     init();
@@ -79,24 +74,16 @@ const usePushNotifications = () => {
         throw new Error("Permission not granted");
       }
 
-      // 2. Get VAPID key
-      let currentVapidKey = vapidKey;
-
-      if (!currentVapidKey) {
-        currentVapidKey = await getVapidPublicKey(appId);
-        setVapidKey(currentVapidKey);
-      }
-
       // 2. Subscribe via Push Manager
       const registration = await navigator.serviceWorker.ready;
       const sub = await registration.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(currentVapidKey),
+        applicationServerKey: urlBase64ToUint8Array(vapidKey),
       });
 
       // 3. Register subscription on backend
       await registerSubscription(
-        appId,
+        pwaAppId,
         sub,
         navigator.language,
         Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -109,7 +96,7 @@ const usePushNotifications = () => {
     } finally {
       setLoading(false);
     }
-  }, [appId, handleError, vapidKey]);
+  }, [pwaAppId, handleError, vapidKey]);
 
   const handleSubscribe = useCallback(() => {
     if (permission === "granted") {

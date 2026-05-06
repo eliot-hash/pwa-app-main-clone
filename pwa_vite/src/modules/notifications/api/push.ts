@@ -1,24 +1,13 @@
 import { axiosInstance } from "../../../axios/instance";
 
-export const getVapidPublicKey = async (appId: string): Promise<string> => {
-  try {
-    const { data } = await axiosInstance.get(`/api/push-compaigns/config/${appId}`);
-
-    return data.publicKey;
-  } catch (error) {
-    console.error(error);
-    throw error;
-  }
-};
-
 export const registerSubscription = async (
-  appId: string,
+  pwaAppId: string,
   subscription: PushSubscription,
   language: string,
   timezone: string
 ) => {
   try {
-    const { data } = await axiosInstance.post(`/api/push-compaigns/subscribe/${appId}`, {
+    const { data } = await axiosInstance.post(`/api/push-compaigns/subscribe/${pwaAppId}`, {
       subscription,
       language,
       timezone,
