@@ -39,13 +39,11 @@ const usePushNotifications = () => {
 
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
       setLoading(false);
-
       return;
     }
 
     isInitializing.current = true;
     try {
-      // Check for existing subscription
       const registration = await navigator.serviceWorker.ready;
       const existingSubscription = await registration.pushManager.getSubscription();
       setSubscription(existingSubscription);
@@ -61,35 +59,58 @@ const usePushNotifications = () => {
     init();
   }, [init]);
 
+  const requestNotificationPermission = useCallback(async () => {
+    const result = await Notification.requestPermission();
+    setPermission(result);
+
+    if (result !== "granted") {
+      throw new Error("Permission not granted");
+    }
+
+    return result;
+  }, []);
+
+  const createPushSubscription = useCallback(async () => {
+    const registration = await navigator.serviceWorker.ready;
+
+    return registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(vapidKey),
+    });
+  }, [vapidKey]);
+
+  const postSubscription = useCallback(
+    async (subscription: PushSubscription) => {
+      const subscriptionData = subscription.toJSON();
+
+      try {
+        await registerSubscription({
+          pwaAppId,
+          endpoint: subscriptionData.endpoint || "",
+          p256dh: subscriptionData.keys?.p256dh || "",
+          authKey: subscriptionData.keys?.auth || "",
+          lang: navigator.language,
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        });
+      } catch (error) {
+        await subscription.unsubscribe();
+        throw error;
+      }
+    },
+
+    [pwaAppId]
+  );
+
   const confirmSubscribe = useCallback(async () => {
     setLoading(true);
     setError(null);
     setShowSoftPrompt(false);
 
     try {
-      // 1. Request permission IMMEDIATELY (must be triggered by user gesture)
-      const result = await Notification.requestPermission();
-      setPermission(result);
+      await requestNotificationPermission();
+      const subscription = await createPushSubscription();
 
-      if (result !== "granted") {
-        throw new Error("Permission not granted");
-      }
-
-      // 2. Subscribe via Push Manager
-      const registration = await navigator.serviceWorker.ready;
-      const subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(vapidKey),
-      });
-
-      // 3. Register subscription on backend
-      await registerSubscription(
-        pwaAppId,
-        subscription,
-        navigator.language,
-        Intl.DateTimeFormat().resolvedOptions().timeZone
-      );
-
+      await postSubscription(subscription);
       setSubscription(subscription);
       toast.success("Successfully subscribed to push notifications");
     } catch (error) {
@@ -97,7 +118,7 @@ const usePushNotifications = () => {
     } finally {
       setLoading(false);
     }
-  }, [pwaAppId, handleError, vapidKey]);
+  }, [requestNotificationPermission, createPushSubscription, postSubscription, handleError]);
 
   const handleSubscribe = useCallback(() => {
     if (permission === "granted") {
@@ -107,54 +128,68 @@ const usePushNotifications = () => {
     }
   }, [permission, confirmSubscribe]);
 
-  const handleUnsubscribe = useCallback(async () => {
-    setLoading(true);
+  // const handleUnsubscribe = useCallback(async () => {
+  //   if (!subscription) return;
 
-    try {
-      if (subscription) {
-        await subscription.unsubscribe();
-        setSubscription(null);
-        toast.success("Successfully unsubscribed");
-      }
-    } catch (error) {
-      handleError(error, "We couldn't remove your subscription. Please try again later");
-    } finally {
-      setLoading(false);
-    }
-  }, [handleError, subscription]);
+  //   setLoading(true);
+
+  //   try {
+  //     const endpoint = subscription.endpoint;
+  //     await subscription.unsubscribe();
+
+  //     try {
+  //       await unregisterSubscription({ pwaAppId, endpoint });
+  //     } catch (backendError) {
+  //       console.warn("[Push]: Failed to unregister subscription on backend", backendError);
+  //     }
+
+  //     setSubscription(null);
+  //     toast.success("Successfully unsubscribed");
+  //   } catch (error) {
+  //     handleError(error, "We couldn't remove your subscription. Please try again later");
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // }, [subscription, pwaAppId, handleError]);
 
   const toggleSubscription = useCallback(async () => {
     if (subscription) {
-      await handleUnsubscribe();
+      // await handleUnsubscribe();
+      return;
     } else {
       handleSubscribe();
     }
-  }, [subscription, handleUnsubscribe, handleSubscribe]);
+  }, [
+    subscription,
+    // handleUnsubscribe,
+    handleSubscribe,
+  ]);
 
-  return useMemo(() => {
-    return {
+  return useMemo(
+    () => ({
       subscription,
       loading,
       error,
       showSoftPrompt,
       setShowSoftPrompt,
       confirmSubscribe,
-      subscribe: handleSubscribe,
-      unsubscribe: handleUnsubscribe,
+      handleSubscribe,
+      // handleUnsubscribe,
       toggleSubscription,
       permission,
-    };
-  }, [
-    subscription,
-    loading,
-    error,
-    showSoftPrompt,
-    confirmSubscribe,
-    handleSubscribe,
-    handleUnsubscribe,
-    toggleSubscription,
-    permission,
-  ]);
+    }),
+    [
+      subscription,
+      loading,
+      error,
+      showSoftPrompt,
+      confirmSubscribe,
+      handleSubscribe,
+      // handleUnsubscribe,
+      toggleSubscription,
+      permission,
+    ]
+  );
 };
 
 export default usePushNotifications;
