@@ -13,6 +13,7 @@ import {
   PaginationQueryDto,
   PwaAppFiltersQueryDto,
 } from "../../../../pwa-shared/src";
+import { AnalyticsGrpcClient } from "../../analytics/analytics.grpc.client";
 
 const pump = promisify(pipeline);
 
@@ -28,10 +29,6 @@ interface PwaAppsManagerService {
     md?: Metadata,
   ): Observable<any>;
   DeleteApp(data: { id: string }, md?: Metadata): Observable<any>;
-  GetGlobalAnalytics(
-    data: { from: string; to: string; pwaAppId?: string; campaignId?: string; teamId?: string },
-    md?: Metadata,
-  ): Observable<any>;
 }
 
 @Injectable()
@@ -39,7 +36,10 @@ export class PwaManagerGrpcClient implements OnModuleInit {
   private svc!: PwaAppsManagerService;
   private readonly uploadDir = join(process.cwd(), "uploads");
 
-  constructor(@Inject("APPS_MANAGER_GRPC") private client: ClientGrpc) {
+  constructor(
+    @Inject("APPS_MANAGER_GRPC") private client: ClientGrpc,
+    private readonly analyticsClient: AnalyticsGrpcClient,
+  ) {
     if (!existsSync(this.uploadDir)) {
       mkdirSync(this.uploadDir, { recursive: true });
     }
@@ -186,9 +186,27 @@ export class PwaManagerGrpcClient implements OnModuleInit {
     filters?: PwaAppFiltersQueryDto,
     metadata?: Metadata,
   ) {
-    return await lastValueFrom(
-      this.svc.FindAll({ pagination, filters }, metadata),
+    const { from, to, ...appFilters } = filters ?? {};
+    const appsResult = await lastValueFrom(
+      this.svc.FindAll({ pagination, filters: appFilters as PwaAppFiltersQueryDto }, metadata),
     );
+
+    const appIds: string[] = (appsResult.items ?? []).map((i: any) => i.id);
+    const analyticsResult = appIds.length > 0
+      ? await this.analyticsClient.getBatchAnalytics({ appIds, from, to }, metadata)
+      : { items: [] };
+
+    const analyticsMap = new Map(
+      (analyticsResult.items ?? []).map((a: any) => [a.appId, a]),
+    );
+
+    return {
+      items: (appsResult.items ?? []).map((item: any) => ({
+        ...item,
+        analytics: analyticsMap.get(item.id) ?? null,
+      })),
+      total: appsResult.total,
+    };
   }
 
   async updateApp(id: string, dto: UpdateAppDto, metadata?: Metadata) {
@@ -197,12 +215,5 @@ export class PwaManagerGrpcClient implements OnModuleInit {
 
   async deleteApp(id: string, metadata?: Metadata) {
     return await lastValueFrom(this.svc.DeleteApp({ id }, metadata));
-  }
-
-  async getGlobalAnalytics(
-    dto: { from: string; to: string; pwaAppId?: string; campaignId?: string; teamId?: string },
-    metadata?: Metadata,
-  ) {
-    return await lastValueFrom(this.svc.GetGlobalAnalytics(dto, metadata));
   }
 }

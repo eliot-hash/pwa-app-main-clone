@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "../pwa-analytics-service/tsconfig.app.json",
+  "compilerOptions": {
+    "outDir": "../pwa-analytics-service/dist",
+    "module": "commonjs",
+    "lib": ["ES2021", "DOM"],
+    "types": ["node"],
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "sourceMap": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "strictPropertyInitialization": false
+  },
+  "exclude": ["../pwa-analytics-service/node_modules", "dist", "test", "**/*.spec.ts"]
+}
