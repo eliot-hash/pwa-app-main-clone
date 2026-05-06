@@ -1,70 +1,160 @@
-import { useState, useCallback } from 'react';
-import { requestNotificationPermission } from '../helpers/permission';
-import { saveTokenToLocalStorage, getTokenFromLocalStorage, removeTokenFromLocalStorage } from '../helpers/storage';
-import { subscribeToPush, sendSubscriptionToServer, unsubscribeFromPush } from '../api';
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 
-interface PushNotificationState {
-  loading: boolean;
-  token: string | null;
-  error: string | null;
-}
+import { getVapidPublicKey, registerSubscription } from "../api/push";
+
+import { urlBase64ToUint8Array } from "../helpers/urlBase64ToUint8Array";
+import { getPWAData } from "../../../helpers/getPWAData";
 
 const usePushNotifications = () => {
-  const [state, setState] = useState<PushNotificationState>({
-    loading: false,
-    token: getTokenFromLocalStorage(),
-    error: null,
-  });
+  const [subscription, setSubscription] = useState<PushSubscription | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [showSoftPrompt, setShowSoftPrompt] = useState(false);
 
-  const setError = (message: string) =>
-    setState({ loading: false, token: null, error: message });
+  const [permission, setPermission] = useState<NotificationPermission>(
+    typeof window !== "undefined" ? Notification.permission : "default"
+  );
 
-  const requestPermission = useCallback(async () => {
-    setState({ loading: true, token: null, error: null });
+  const [vapidKey, setVapidKey] = useState<string | null>(null);
+
+  const isInitializing = useRef(false);
+  const appId = getPWAData("domainId");
+
+  const init = useCallback(async () => {
+    if (isInitializing.current || vapidKey) return;
+
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+      setLoading(false);
+
+      return;
+    }
+
+    isInitializing.current = true;
     try {
-      const permission = await requestNotificationPermission();
-      if (permission !== 'granted') {
-        setError('Notification permission not granted');
-        return;
+      // 1. Fetch VAPID key from backend
+      const key = await getVapidPublicKey(appId);
+      setVapidKey(key);
+
+      // 2. Check for existing subscription
+      const registration = await navigator.serviceWorker.ready;
+      const existingSubscription = await registration.pushManager.getSubscription();
+      setSubscription(existingSubscription);
+    } catch (err) {
+      console.error("Initialization error:", err);
+      setError("Failed to initialize push service");
+    } finally {
+      setLoading(false);
+      isInitializing.current = false;
+    }
+  }, [appId, vapidKey]);
+
+  useEffect(() => {
+    init();
+  }, [init]);
+
+  const confirmSubscribe = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    setShowSoftPrompt(false);
+
+    try {
+      // 1. Request permission IMMEDIATELY (must be triggered by user gesture)
+      const result = await Notification.requestPermission();
+      setPermission(result);
+
+      if (result !== "granted") {
+        throw new Error("Permission not granted");
       }
 
-      const subscription = await subscribeToPush();
-      await sendSubscriptionToServer(subscription);
+      // 2. Get VAPID key
+      let currentVapidKey = vapidKey;
 
-      const endpoint = subscription.endpoint;
-      saveTokenToLocalStorage(endpoint);
-      setState({ loading: false, token: endpoint, error: null });
+      if (!currentVapidKey) {
+        currentVapidKey = await getVapidPublicKey(appId);
+        setVapidKey(currentVapidKey);
+      }
+
+      // 2. Subscribe via Push Manager
+      const registration = await navigator.serviceWorker.ready;
+      const sub = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(currentVapidKey),
+      });
+
+      // 3. Register subscription on backend
+      await registerSubscription(
+        appId,
+        sub,
+        navigator.language,
+        Intl.DateTimeFormat().resolvedOptions().timeZone
+      );
+
+      setSubscription(sub);
+      console.log("Successfully subscribed to push notifications");
     } catch (error) {
-      setError(error instanceof Error ? error.message : 'Unexpected error');
+      const message = error instanceof Error ? error.message : "Subscription failed";
+      setError(message);
+      console.error(error);
+    } finally {
+      setLoading(false);
     }
-  }, []);
+  }, [appId, vapidKey]);
 
-  const getToken = useCallback(() => {
-    const token = getTokenFromLocalStorage();
-    setState((prev) => ({ ...prev, token }));
-  }, []);
+  const handleSubscribe = useCallback(() => {
+    if (permission === "granted") {
+      confirmSubscribe();
+    } else {
+      setShowSoftPrompt(true);
+    }
+  }, [permission, confirmSubscribe]);
 
-  const removeToken = useCallback(async () => {
-    setState((prev) => ({ ...prev, loading: true, error: null }));
+  const handleUnsubscribe = useCallback(async () => {
+    setLoading(true);
+
     try {
-      await unsubscribeFromPush();
-      removeTokenFromLocalStorage();
-      setState({ loading: false, token: null, error: null });
+      if (subscription) {
+        await subscription.unsubscribe();
+        setSubscription(null);
+      }
     } catch (error) {
-      setError(error instanceof Error ? error.message : 'Unexpected error');
+      console.error("Unsubscribe failed:", error);
+    } finally {
+      setLoading(false);
     }
-  }, []);
+  }, [subscription]);
 
   const toggleSubscription = useCallback(async () => {
-    const existing = getTokenFromLocalStorage();
-    if (existing) {
-      await removeToken();
+    if (subscription) {
+      await handleUnsubscribe();
     } else {
-      await requestPermission();
+      handleSubscribe();
     }
-  }, [removeToken, requestPermission]);
+  }, [subscription, handleUnsubscribe, handleSubscribe]);
 
-  return { state, requestPermission, getToken, removeToken, toggleSubscription };
+  return useMemo(() => {
+    return {
+      subscription,
+      loading,
+      error,
+      showSoftPrompt,
+      setShowSoftPrompt,
+      confirmSubscribe,
+      subscribe: handleSubscribe,
+      unsubscribe: handleUnsubscribe,
+      toggleSubscription,
+      permission,
+    };
+  }, [
+    subscription,
+    loading,
+    error,
+    showSoftPrompt,
+    confirmSubscribe,
+    handleSubscribe,
+    handleUnsubscribe,
+    toggleSubscription,
+    permission,
+  ]);
 };
 
 export default usePushNotifications;

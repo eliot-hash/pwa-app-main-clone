@@ -1,17 +1,12 @@
 import { classNames } from "../../../utils/classNames";
+import { usePushNotificationsContext } from "../context";
 
 import { LuBellOff, LuBellRing } from "react-icons/lu";
-
 import LoadingSpinner from "../../../ui/LoadingSpinner";
 
-interface SubscribeButtonProps {
-  loading: boolean;
-  token: string | null;
-  toggleSubscription: () => void;
-}
-
-const SubscribeButton = ({ loading, token, toggleSubscription }: SubscribeButtonProps) => {
-  const subscription = !!token && token.length > 0;
+const SubscribeButton = () => {
+  const { loading, subscription, toggleSubscription } = usePushNotificationsContext();
+  const isSubscribed = !!subscription;
 
   return (
     <button
@@ -22,12 +17,12 @@ const SubscribeButton = ({ loading, token, toggleSubscription }: SubscribeButton
         "flex items-center justify-center",
         "rounded-lg border-2 border-gray-500",
         loading ? "" : "cursor-pointer",
-        subscription ? "border-green-400 bg-green-200" : "bg-gray-200"
+        isSubscribed ? "border-green-400 bg-green-200" : "bg-gray-200"
       )}
     >
       {loading ? (
         <LoadingSpinner />
-      ) : subscription ? (
+      ) : isSubscribed ? (
         <LuBellRing size={20} />
       ) : (
         <LuBellOff size={20} />
