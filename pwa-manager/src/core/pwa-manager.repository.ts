@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { PrismaService, Prisma, PwaStatus } from "../../../pwa-prisma/src";
+import { PrismaService, Prisma, PwaStatus, WorkingObjectType } from "../../../pwa-prisma/src";
 import {
   CreateAppDto,
   UpdateAppDto,
@@ -152,7 +152,30 @@ export class PwaManagerRepository {
         include: appInclude,
       });
 
-      return pwaApp;
+      const workingObject = await tx.workingObject.create({
+        data: { type: WorkingObjectType.PWA },
+      });
+
+      await tx.workingObjectPwa.create({
+        data: { workingObjectId: workingObject.id, pwaAppId: pwaApp.id },
+      });
+
+      const crudRules = await tx.crudAccessRules.create({
+        data: { read: true, update: true, delete: true, create: true },
+      });
+      const accessProfile = await tx.accessProfile.create({
+        data: { name: `share-${crudRules.id}`, crudRulesId: crudRules.id },
+      });
+      await tx.shareUserProfile.create({
+        data: {
+          workingObjectId: workingObject.id,
+          userProfileId: data.ownerId,
+          accessProfileId: accessProfile.id,
+          createdBy: data.ownerId,
+        },
+      });
+
+      return tx.pwaApp.findUniqueOrThrow({ where: { id: pwaApp.id }, include: appInclude });
     });
   }
 
@@ -374,6 +397,47 @@ export class PwaManagerRepository {
         where: { pwaAppId: id },
         data: { pwaAppId: null },
       });
+
+      const workingObjectLink = await tx.workingObjectPwa.findUnique({
+        where: { pwaAppId: id },
+        select: { workingObjectId: true },
+      });
+
+      if (workingObjectLink) {
+        const { workingObjectId } = workingObjectLink;
+
+        const userShares = await tx.shareUserProfile.findMany({
+          where: { workingObjectId },
+          select: { id: true, accessProfileId: true },
+        });
+        for (const share of userShares) {
+          await tx.shareUserProfile.delete({ where: { id: share.id } });
+          const profile = await tx.accessProfile.delete({
+            where: { id: share.accessProfileId },
+            select: { crudRulesId: true },
+          });
+          if (profile.crudRulesId) {
+            await tx.crudAccessRules.delete({ where: { id: profile.crudRulesId } });
+          }
+        }
+
+        const roleShares = await tx.shareRole.findMany({
+          where: { workingObjectId },
+          select: { id: true, accessProfileId: true },
+        });
+        for (const share of roleShares) {
+          await tx.shareRole.delete({ where: { id: share.id } });
+          const profile = await tx.accessProfile.delete({
+            where: { id: share.accessProfileId },
+            select: { crudRulesId: true },
+          });
+          if (profile.crudRulesId) {
+            await tx.crudAccessRules.delete({ where: { id: profile.crudRulesId } });
+          }
+        }
+
+        await tx.workingObject.delete({ where: { id: workingObjectId } });
+      }
 
       return tx.pwaApp.delete({ where: { id } });
     });

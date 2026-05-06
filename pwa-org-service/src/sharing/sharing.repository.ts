@@ -103,7 +103,7 @@ export class SharingRepository {
     });
     return client.accessProfile.create({
       data: {
-        name: `auto-${crud.id}`,
+        name: `share-${crud.id}`,
         crudRulesId: crud.id,
       },
     });
