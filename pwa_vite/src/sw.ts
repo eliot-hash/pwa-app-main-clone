@@ -44,14 +44,17 @@ self.addEventListener("push", (event: PushEvent) => {
   if (!event.data) return;
 
   try {
-    const data = event.data.json();
-    const { title, body, icon, data: meta } = data;
+    const payload = event.data.json();
+    const { title, body, icon, deeplink } = payload;
 
     event.waitUntil(
-      self.registration.showNotification(title, {
-        body,
+      self.registration.showNotification(title || "Notification", {
+        body: body || "",
         icon: icon || "/app_icon.webp",
-        data: meta,
+        badge: "/app_icon.webp",
+        data: {
+          url: deeplink || "/",
+        },
       })
     );
   } catch (error) {
@@ -68,13 +71,24 @@ self.addEventListener("notificationclick", (event: NotificationEvent) => {
 
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windowClients) => {
+      // Try to find an existing window with the same URL and focus it
       for (const client of windowClients) {
         if (client.url === targetUrl && "focus" in client) {
-          return client.focus();
+          return (client as WindowClient).focus();
         }
       }
 
-      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+      // If no exact URL match, but there's an open window, navigate it to the target URL
+      if (windowClients.length > 0 && "navigate" in windowClients[0]) {
+        return (windowClients[0] as WindowClient)
+          .navigate(targetUrl)
+          .then((client) => client?.focus());
+      }
+
+      // Otherwise open a new window
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
     })
   );
 });
