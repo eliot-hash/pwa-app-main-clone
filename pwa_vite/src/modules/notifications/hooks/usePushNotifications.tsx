@@ -3,8 +3,8 @@ import { toast } from "react-toastify";
 
 import { registerSubscription } from "../api/push";
 
-import { urlBase64ToUint8Array } from "../helpers/urlBase64ToUint8Array";
 import { getPWAData } from "../../../helpers/getPWAData";
+import { urlBase64ToUint8Array } from "../helpers/urlBase64ToUint8Array";
 
 const usePushNotifications = () => {
   const [subscription, setSubscription] = useState<PushSubscription | null>(null);
@@ -17,6 +17,7 @@ const usePushNotifications = () => {
   );
 
   const isInitializing = useRef(false);
+
   const pwaAppId = getPWAData("pwaAppId");
   const vapidKey = getPWAData("vapidPublicKey");
 
@@ -76,7 +77,7 @@ const usePushNotifications = () => {
 
       // 2. Subscribe via Push Manager
       const registration = await navigator.serviceWorker.ready;
-      const sub = await registration.pushManager.subscribe({
+      const subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: urlBase64ToUint8Array(vapidKey),
       });
@@ -84,12 +85,12 @@ const usePushNotifications = () => {
       // 3. Register subscription on backend
       await registerSubscription(
         pwaAppId,
-        sub,
+        subscription,
         navigator.language,
         Intl.DateTimeFormat().resolvedOptions().timeZone
       );
 
-      setSubscription(sub);
+      setSubscription(subscription);
       toast.success("Successfully subscribed to push notifications");
     } catch (error) {
       handleError(error, "Could not complete your subscription. Please try again");
