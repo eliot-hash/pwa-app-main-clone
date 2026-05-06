@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { toast } from "react-toastify";
 
 import { getVapidPublicKey, registerSubscription } from "../api/push";
 
@@ -20,6 +21,19 @@ const usePushNotifications = () => {
   const isInitializing = useRef(false);
   const appId = getPWAData("domainId");
 
+  const handleError = useCallback((error: unknown, userMessage: string) => {
+    const technicalMessage = error instanceof Error ? error.message : String(error);
+    setError(technicalMessage);
+
+    let displayMessage = userMessage;
+    if (technicalMessage.includes("Permission not granted")) {
+      displayMessage = "Please enable notifications in your browser settings to receive updates";
+    }
+
+    toast.error(displayMessage);
+    console.error(`[Push Error]: ${userMessage}`, error);
+  }, []);
+
   const init = useCallback(async () => {
     if (isInitializing.current || vapidKey) return;
 
@@ -39,14 +53,13 @@ const usePushNotifications = () => {
       const registration = await navigator.serviceWorker.ready;
       const existingSubscription = await registration.pushManager.getSubscription();
       setSubscription(existingSubscription);
-    } catch (err) {
-      console.error("Initialization error:", err);
-      setError("Failed to initialize push service");
+    } catch (error) {
+      handleError(error, "Unable to initialize the notification service");
     } finally {
       setLoading(false);
       isInitializing.current = false;
     }
-  }, [appId, vapidKey]);
+  }, [appId, handleError, vapidKey]);
 
   useEffect(() => {
     init();
@@ -90,15 +103,13 @@ const usePushNotifications = () => {
       );
 
       setSubscription(sub);
-      console.log("Successfully subscribed to push notifications");
+      toast.success("Successfully subscribed to push notifications");
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Subscription failed";
-      setError(message);
-      console.error(error);
+      handleError(error, "Could not complete your subscription. Please try again");
     } finally {
       setLoading(false);
     }
-  }, [appId, vapidKey]);
+  }, [appId, handleError, vapidKey]);
 
   const handleSubscribe = useCallback(() => {
     if (permission === "granted") {
@@ -115,13 +126,14 @@ const usePushNotifications = () => {
       if (subscription) {
         await subscription.unsubscribe();
         setSubscription(null);
+        toast.success("Successfully unsubscribed");
       }
     } catch (error) {
-      console.error("Unsubscribe failed:", error);
+      handleError(error, "We couldn't remove your subscription. Please try again later");
     } finally {
       setLoading(false);
     }
-  }, [subscription]);
+  }, [handleError, subscription]);
 
   const toggleSubscription = useCallback(async () => {
     if (subscription) {

@@ -9,9 +9,11 @@ import { EventTrackerContextProvider } from "@/modules/event-tracking";
 import { PWAInstallContextProvider } from "@/modules/pwa-installation";
 import { PushNotificationsContextProvider } from "./modules/notifications";
 
+import { registerSW } from "virtual:pwa-register";
+
 import App from "@/App";
 import "@/index.css";
-import { registerSW } from "virtual:pwa-register";
+import "react-toastify/dist/ReactToastify.css";
 
 registerSW({ immediate: true });
 
