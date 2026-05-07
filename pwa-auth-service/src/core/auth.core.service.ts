@@ -4,6 +4,7 @@ import {
   generateKeyPair,
   importJWK,
   importPKCS8,
+  importSPKI,
   jwtVerify,
   SignJWT,
 } from 'jose'
@@ -72,10 +73,13 @@ export class AuthCoreService implements OnModuleInit {
       this.telegramClient.getService<TelegramGrpcService>('TelegramService')
 
     try {
-      const pem = process.env.AUTH_PRIVATE_KEY_PEM
+      const privatePem = process.env.AUTH_PRIVATE_KEY_PEM
+      const publicPem = process.env.AUTH_PUBLIC_KEY_PEM
 
-      if (pem) {
-        this.privateKey = await importPKCS8(pem, 'RS256')
+      if (privatePem && publicPem) {
+        this.privateKey = await importPKCS8(privatePem, 'RS256')
+        const publicKey = await importSPKI(publicPem, 'RS256')
+        this.publicJwk = await exportJWK(publicKey)
       } else {
         const { privateKey, publicKey } = await generateKeyPair('RS256')
         this.privateKey = privateKey
@@ -83,12 +87,6 @@ export class AuthCoreService implements OnModuleInit {
       }
 
       this.kid = process.env.AUTH_KEY_ID ?? 'dev-key'
-
-      if (!this.publicJwk) {
-        const { publicKey } = await generateKeyPair('RS256')
-        this.publicJwk = await exportJWK(publicKey)
-      }
-
       this.publicJwk.kid = this.kid
       this.publicJwk.use = 'sig'
       this.publicJwk.alg = 'RS256'
