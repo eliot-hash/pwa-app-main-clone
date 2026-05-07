@@ -15,7 +15,6 @@ import {
 } from '../../../pwa-shared/src'
 import { PwaSagaOrchestrator } from './pwa-saga.orchestrator'
 import { UserPayload } from '../../../pwa-shared/src/types/auth/dto/user-payload.dto'
-import { ScopeType } from '../../../pwa-shared/src/types/org/roles/enums/scope.enum'
 
 @Injectable()
 export class PwaManagerCoreService {
@@ -58,132 +57,15 @@ export class PwaManagerCoreService {
     return this.mapToResponse(app)
   }
 
-  private mapAnalytics(appId: string, stats: any[], totals: any[]) {
-    const totalEvents =
-      totals.find((t) => t.pwaAppId === appId)?._count?._all || 0
-    const appStats = stats.filter((s) => s.pwaAppId === appId)
-
-    const counts = {
-      viewContent: 0,
-      lead: 0,
-      completeRegistration: 0,
-      purchase: 0,
-      subscribe: 0,
-    }
-
-    for (const stat of appStats) {
-      if (!stat.eventType) continue
-      switch (stat.eventType.toString()) {
-        case 'ViewContent':
-          counts.viewContent = stat._count._all
-          break
-        case 'Lead':
-          counts.lead = stat._count._all
-          break
-        case 'CompleteRegistration':
-          counts.completeRegistration = stat._count._all
-          break
-        case 'Purchase':
-          counts.purchase = stat._count._all
-          break
-        case 'Subscribe':
-          counts.subscribe = stat._count._all
-          break
-      }
-    }
-
-    const ratio = (a: number, b: number) =>
-      b > 0 ? Math.round((a / b) * 10000) / 100 : 0
-
-    return {
-      appId,
-      totalEvents,
-      ...counts,
-      clickToInstall: ratio(counts.lead, counts.viewContent),
-      installToReg: ratio(counts.completeRegistration, counts.lead),
-      regToDep: ratio(counts.purchase, counts.completeRegistration),
-    }
-  }
-
   async getAllApps(
     pagination: PaginationQueryDto,
     filters: PwaAppFiltersQueryDto | undefined,
     user: UserPayload,
-    dateRange?: { from?: string; to?: string },
   ) {
     const { items, total } = await this.repo.findAll(pagination, filters, user)
-
-    const parsedRange =
-      dateRange?.from || dateRange?.to
-        ? {
-            from: dateRange.from ? new Date(dateRange.from) : undefined,
-            to: dateRange.to
-              ? new Date(new Date(dateRange.to).setHours(23, 59, 59, 999))
-              : undefined,
-          }
-        : undefined
-
-    const { stats, totals } = await this.repo.getBatchAnalytics(
-      items.map((item) => ({ id: item.id, domainId: item.domainId ?? null })),
-      parsedRange,
-    )
-
     return {
-      items: items.map((item) => ({
-        ...this.mapToResponse(item),
-        analytics: this.mapAnalytics(item.id, stats, totals),
-      })),
+      items: items.map((item) => this.mapToResponse(item)),
       total,
-    }
-  }
-
-  async getGlobalAnalytics(
-    params: {
-      from: string
-      to: string
-      pwaAppId?: string
-      campaignId?: string
-      teamId?: string
-    },
-    user: UserPayload,
-  ) {
-    const from = new Date(params.from)
-    const to = new Date(new Date(params.to).setHours(23, 59, 59, 999))
-    const granularity: 'hour' | 'day' =
-      params.from === params.to ? 'hour' : 'day'
-
-    let campaignId = params.campaignId
-    let teamId = params.teamId
-    if (user.scope === ScopeType.CAMPAIGN && user.contextId) {
-      campaignId = user.contextId
-    } else if (user.scope === ScopeType.TEAM && user.contextId) {
-      teamId = user.contextId
-    }
-
-    const { totals, timeline, countries, topApps } =
-      await this.repo.getGlobalAnalytics({
-        from,
-        to,
-        granularity,
-        pwaAppId: params.pwaAppId,
-        campaignId,
-        teamId,
-      })
-
-    return {
-      totals: totals[0] ?? {
-        viewContent: 0,
-        lead: 0,
-        completeRegistration: 0,
-        purchase: 0,
-        subscribe: 0,
-      },
-      timeline: timeline.map((point) => ({
-        ...point,
-        date: point.date.toISOString(),
-      })),
-      countries,
-      topApps: topApps.slice(0, 20),
     }
   }
 

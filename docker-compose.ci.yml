@@ -122,6 +122,21 @@ services:
       redis-test:
         condition: service_healthy
 
+  analytics-tests:
+    build:
+      context: .
+      dockerfile: pwa-analytics-service/Dockerfile.test
+      cache_from:
+        - type=local,src=/tmp/.buildx-cache
+      cache_to:
+        - type=local,dest=/tmp/.buildx-cache-new,mode=max
+    environment:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
+    depends_on:
+      prisma-migrator-test:
+        condition: service_completed_successfully
+
   telegram-tests:
     build:
       context: .

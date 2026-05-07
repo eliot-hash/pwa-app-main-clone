@@ -51,6 +51,15 @@
       "compilerOptions": {
         "tsConfigPath": "pwa-push-service/tsconfig.app.json"
       }
+    },
+    "pwa-analytics-service": {
+      "type": "application",
+      "root": "pwa-analytics-service",
+      "entryFile": "main",
+      "sourceRoot": "pwa-analytics-service/src",
+      "compilerOptions": {
+        "tsConfigPath": "pwa-analytics-service/tsconfig.app.json"
+      }
     }
   }
 }

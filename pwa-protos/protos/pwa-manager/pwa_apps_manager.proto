@@ -10,7 +10,6 @@ service PwaAppsManagerService {
     rpc FindAll (ListAppsRequest) returns (ListAppsResponse);
     rpc UpdateApp (UpdateAppRequest) returns (PwaAppResponse);
     rpc DeleteApp (DeleteAppRequest) returns (DeleteAppResponse);
-    rpc GetGlobalAnalytics (GetGlobalAnalyticsRequest) returns (GetGlobalAnalyticsResponse);
 }
 
 
@@ -83,8 +82,6 @@ message AppFilters {
     optional string campaign_name = 5;
     optional string team_name = 6;
     optional string owner_id = 7;
-    optional string from = 8;
-    optional string to = 9;
 }
 
 message UpdateAppRequest {
@@ -174,7 +171,6 @@ message PwaAppResponse {
     string domain_id = 15;
     optional string cloak_id = 16;
     repeated string geos = 17;
-    PwaAnalytics analytics = 18;
 }
 
 message ListAppsResponse {
@@ -185,71 +181,4 @@ message ListAppsResponse {
 message DeleteAppResponse {
     bool success = 1;
     string id = 2;
-}
-
-message PwaAnalytics {
-    string app_id = 1;
-    int32 total_events = 2;
-    int32 view_content = 3;
-    int32 lead = 4;
-    int32 complete_registration = 5;
-    int32 purchase = 6;
-    int32 subscribe = 7;
-    float click_to_install = 8;
-    float install_to_reg = 9;
-    float reg_to_dep = 10;
-}
-
-// --- Global Analytics ---
-
-message GetGlobalAnalyticsRequest {
-    string from = 1;
-    string to = 2;
-    optional string pwa_app_id  = 3;
-    optional string campaign_id = 4;
-    optional string team_id     = 5;
-}
-
-message GlobalAnalyticsTotals {
-    int32 view_content          = 1;
-    int32 lead                  = 2;
-    int32 complete_registration = 3;
-    int32 purchase              = 4;
-    int32 subscribe             = 5;
-}
-
-message GlobalAnalyticsTimelinePoint {
-    string date                 = 1;
-    int32 view_content          = 2;
-    int32 lead                  = 3;
-    int32 complete_registration = 4;
-    int32 purchase              = 5;
-    int32 subscribe             = 6;
-}
-
-message GlobalAnalyticsCountry {
-    string country_id           = 1;
-    string name                 = 2;
-    int32  view_content         = 3;
-    int32  lead                 = 4;
-    int32  complete_registration = 5;
-    int32  purchase             = 6;
-    int32  subscribe            = 7;
-}
-
-message GlobalAnalyticsTopApp {
-    string pwa_app_id           = 1;
-    string name                 = 2;
-    int32 view_content          = 3;
-    int32 lead                  = 4;
-    int32 complete_registration = 5;
-    int32 purchase              = 6;
-    int32 subscribe             = 7;
-}
-
-message GetGlobalAnalyticsResponse {
-    GlobalAnalyticsTotals                totals    = 1;
-    repeated GlobalAnalyticsTimelinePoint timeline  = 2;
-    repeated GlobalAnalyticsCountry      countries = 3;
-    repeated GlobalAnalyticsTopApp       top_apps  = 4;
 }
