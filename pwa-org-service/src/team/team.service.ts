@@ -417,6 +417,7 @@ export class TeamService {
             username: m.profile.username,
           }))
         : [],
+      workingObjectId: team.workingObjectLink?.workingObjectId ?? null,
     };
   }
 }

@@ -30,6 +30,7 @@ message PixelToken {
     PixelTokenStatus status = 5;
     string created_at = 6;
     string updated_at = 7;
+    optional string working_object_id = 8;
 }
 
 message CreatePixelTokenRequest {

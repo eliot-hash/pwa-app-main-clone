@@ -23,12 +23,16 @@ export class PixelTokenService {
       });
     }
 
-    return this.repository.create({
+    const token = await this.repository.create({
       ...dto,
       ownerId: user.id,
       campaignId: membership.campaignId || undefined,
       teamId: membership.teamId || undefined,
     });
+
+    await this.repository.createWorkingObjectWithShare(token.id, user.id);
+
+    return token;
   }
 
   async findAll(
@@ -41,7 +45,13 @@ export class PixelTokenService {
       filters,
       user,
     );
-    return { pixelTokens: items, total };
+    return {
+      pixelTokens: items.map((item) => ({
+        ...item,
+        workingObjectId: (item as any).workingObjectLink?.workingObjectId ?? null,
+      })),
+      total,
+    };
   }
 
   async findOne(id: string) {

@@ -24,18 +24,9 @@ export class TeamRepository {
     return this.prisma.team.findUnique({
       where: { id },
       include: {
-        teamLead: {
-          include: {
-            profile: true,
-            role: true,
-          },
-        },
-        members: {
-          include: {
-            profile: true,
-            role: true,
-          },
-        },
+        teamLead: { include: { profile: true, role: true } },
+        members: { include: { profile: true, role: true } },
+        workingObjectLink: { select: { workingObjectId: true } },
       },
     });
   }
@@ -50,18 +41,9 @@ export class TeamRepository {
         take,
         skip,
         include: {
-          teamLead: {
-            include: {
-              profile: true,
-              role: true,
-            },
-          },
-          members: {
-            include: {
-              profile: true,
-              role: true,
-            },
-          },
+          teamLead: { include: { profile: true, role: true } },
+          members: { include: { profile: true, role: true } },
+          workingObjectLink: { select: { workingObjectId: true } },
         },
         orderBy: { createdAt: "desc" },
       }),

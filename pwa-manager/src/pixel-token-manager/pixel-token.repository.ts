@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { Prisma, PrismaService } from "../../../pwa-prisma/src";
+import { Prisma, PrismaService, WorkingObjectType } from "../../../pwa-prisma/src";
 import {
   CreatePixelTokenDto,
   PaginationQueryDto,
@@ -17,6 +17,31 @@ export class PixelTokenRepository {
     const { id, token, description, ownerId, campaignId, teamId } = data;
     return this.prisma.pixelToken.create({
       data: { id, token, description, ownerId, campaignId, teamId },
+    });
+  }
+
+  async createWorkingObjectWithShare(pixelTokenId: string, creatorUserProfileId: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const crud = await tx.crudAccessRules.create({
+        data: { read: true, update: true, delete: true, create: true },
+      });
+      const profile = await tx.accessProfile.create({
+        data: { name: `auto-${crud.id}`, crudRulesId: crud.id },
+      });
+      const wo = await tx.workingObject.create({
+        data: { type: WorkingObjectType.PIXEL_TOKEN },
+      });
+      await tx.workingObjectPixelToken.create({
+        data: { workingObjectId: wo.id, pixelTokenId },
+      });
+      await tx.shareUserProfile.create({
+        data: {
+          workingObjectId: wo.id,
+          userProfileId: creatorUserProfileId,
+          accessProfileId: profile.id,
+          createdBy: creatorUserProfileId,
+        },
+      });
     });
   }
 
@@ -74,15 +99,10 @@ export class PixelTokenRepository {
         skip,
         orderBy: { createdAt: "desc" },
         include: {
-          owner: {
-            select: { username: true, email: true },
-          },
-          campaign: {
-            select: { id: true, name: true },
-          },
-          team: {
-            select: { id: true, name: true },
-          },
+          owner: { select: { username: true, email: true } },
+          campaign: { select: { id: true, name: true } },
+          team: { select: { id: true, name: true } },
+          workingObjectLink: { select: { workingObjectId: true } },
         },
       }),
       this.prisma.pixelToken.count({ where }),
@@ -94,6 +114,7 @@ export class PixelTokenRepository {
   async findOne(id: string) {
     return this.prisma.pixelToken.findUnique({
       where: { id },
+      include: { workingObjectLink: { select: { workingObjectId: true } } },
     });
   }
   async findOneByToken(token: string) {
