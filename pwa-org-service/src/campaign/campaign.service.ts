@@ -65,12 +65,14 @@ export class CampaignService {
     );
 
     if (woLink) {
-      const shareProfile = await this.repo.createFullCrudProfile(campaign.id);
-      await this.sharingService.shareWithRole({
-        workingObjectId: woLink.workingObjectId,
-        roleId: parseInt(ownerRole.id),
-        accessProfileId: shareProfile.id,
-      });
+      await this.sharingService.shareWithRole(
+        {
+          workingObjectId: woLink.workingObjectId,
+          roleId: parseInt(ownerRole.id),
+          crudRules: { read: true, update: true, delete: true, create: true },
+        },
+        { scope: ScopeType.SYSTEM } as UserPayload,
+      );
 
       this.logger.log(`Campaign WO shared with Role Owner`);
     }

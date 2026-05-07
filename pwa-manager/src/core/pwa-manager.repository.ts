@@ -288,6 +288,51 @@ export class PwaManagerRepository {
     return { items, total };
   }
 
+  async getUserCrudRulesMap(
+    userId: string,
+    scope: ScopeType,
+    contextId: string,
+    workingObjectIds: string[],
+  ): Promise<Map<string, { read: boolean; update: boolean; delete: boolean; create: boolean }>> {
+    const full = { read: true, update: true, delete: true, create: true };
+
+    if (scope === ScopeType.SYSTEM || scope === ScopeType.CAMPAIGN) {
+      return new Map(workingObjectIds.map((id) => [id, full]));
+    }
+
+    const teamUser = await this.prisma.teamUser.findFirst({
+      where: { userProfileId: userId, teamId: contextId },
+      select: { roleId: true },
+    });
+
+    const [roleShares, personalShares] = await Promise.all([
+      teamUser?.roleId
+        ? this.prisma.shareRole.findMany({
+            where: { roleId: teamUser.roleId, workingObjectId: { in: workingObjectIds } },
+            include: { accessProfile: { include: { crudRules: true } } },
+          })
+        : Promise.resolve([]),
+      this.prisma.shareUserProfile.findMany({
+        where: { userProfileId: userId, workingObjectId: { in: workingObjectIds } },
+        include: { accessProfile: { include: { crudRules: true } } },
+      }),
+    ]);
+
+    const result = new Map<string, typeof full>();
+
+    for (const share of roleShares) {
+      const r = share.accessProfile.crudRules;
+      if (r) result.set(share.workingObjectId, { read: r.read, update: r.update, delete: r.delete, create: r.create });
+    }
+
+    for (const share of personalShares) {
+      const r = share.accessProfile.crudRules;
+      if (r) result.set(share.workingObjectId, { read: r.read, update: r.update, delete: r.delete, create: r.create });
+    }
+
+    return result;
+  }
+
   async update(id: string, data: UpdateAppDto) {
     return this.prisma.$transaction(async (tx) => {
       const defined = <T>(v: T | undefined): v is T => v !== undefined;

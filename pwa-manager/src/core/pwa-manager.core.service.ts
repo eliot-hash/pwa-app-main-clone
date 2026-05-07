@@ -63,8 +63,36 @@ export class PwaManagerCoreService {
     user: UserPayload,
   ) {
     const { items, total } = await this.repo.findAll(pagination, filters, user)
+
+    const workingObjectIds = items.flatMap((item) =>
+      item.workingObjectLink?.workingObjectId ? [item.workingObjectLink.workingObjectId] : [],
+    )
+
+    const crudRulesMap = await this.repo.getUserCrudRulesMap(
+      user.id,
+      user.scope,
+      user.contextId ?? '',
+      workingObjectIds,
+    )
+
+    const full = { read: true, update: true, delete: true, create: true }
+    const readOnly = { read: true, update: false, delete: false, create: false }
+
     return {
-      items: items.map((item) => this.mapToResponse(item)),
+      items: items.map((item) => {
+        const woId = item.workingObjectLink?.workingObjectId
+        const ownerId = item.creatorCampaign?.userProfileId ?? item.creatorTeam?.userProfileId ?? ''
+        const isOwner = user.id === ownerId
+
+        let crudRules = readOnly
+        if (isOwner) {
+          crudRules = full
+        } else if (woId) {
+          crudRules = crudRulesMap.get(woId) ?? readOnly
+        }
+
+        return this.mapToResponse(item, crudRules)
+      }),
       total,
     }
   }
@@ -233,7 +261,10 @@ export class PwaManagerCoreService {
     }
   }
 
-  private mapToResponse(app: any) {
+  private mapToResponse(
+    app: any,
+    crudRules = { read: true, update: true, delete: true, create: true },
+  ) {
     const domainObj = app.domains?.[0]
     const hostname = domainObj?.hostname || ''
     const domainId = domainObj?.id || ''
@@ -266,6 +297,7 @@ export class PwaManagerCoreService {
       pushConfigId: app.pushConfigId || null,
       geos: app.geos || [],
       workingObjectId: app.workingObjectLink?.workingObjectId ?? null,
+      crudRules,
     }
   }
 }

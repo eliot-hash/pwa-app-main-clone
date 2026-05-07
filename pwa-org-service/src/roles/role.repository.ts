@@ -331,7 +331,7 @@ export class RoleRepository {
 
   async isCampaignOwner(userId: string, campaignId: string): Promise<boolean> {
     const membership = await this.prisma.campaignUser.findFirst({
-      where: { userProfileId: userId, campaignId, role: { priority: 10 } },
+      where: { userProfileId: userId, campaignId, role: { priority: { lte: 20 } } },
     });
     return !!membership;
   }

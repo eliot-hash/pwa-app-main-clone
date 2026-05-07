@@ -10,6 +10,7 @@ import {
   ShareWithUserDto,
   ShareType,
 } from "../../../pwa-shared/src";
+import { ScopeType } from "../../../pwa-shared/src/types/org/roles/enums/scope.enum";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 
 @Injectable()
@@ -17,12 +18,14 @@ export class SharingService {
   constructor(private readonly repo: SharingRepository) {}
 
   async shareWithRole(dto: ShareWithRoleDto, actor: UserPayload) {
-    const actorPriority = await this.repo.getActorPriority(actor.id, actor.scope, actor.contextId);
-    const targetPriority = await this.repo.getRolePriority(dto.roleId);
+    if (actor.scope !== ScopeType.SYSTEM) {
+      const actorPriority = await this.repo.getActorPriority(actor.id, actor.scope, actor.contextId);
+      const targetPriority = await this.repo.getRolePriority(dto.roleId);
 
-    if (targetPriority === null) throw new NotFoundException("Target role not found");
-    if (actorPriority >= targetPriority) {
-      throw new ForbiddenException("Cannot share with a role of equal or higher priority");
+      if (targetPriority === null) throw new NotFoundException("Target role not found");
+      if (actorPriority >= targetPriority) {
+        throw new ForbiddenException("Cannot share with a role of equal or higher priority");
+      }
     }
 
     const existing = await this.repo.findRoleShare(dto.workingObjectId, dto.roleId);
