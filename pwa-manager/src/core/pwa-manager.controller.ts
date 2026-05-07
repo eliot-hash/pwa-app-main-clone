@@ -7,13 +7,16 @@ import {
   GrpcAuthInterceptor,
   PaginationQueryDto,
   PwaAppFiltersQueryDto,
+  WorkingObjectType,
 } from "../../../pwa-shared/src";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 import { GrpcUser } from "../../../pwa-shared/src/modules/auth/decorators/grpc-user.decorator";
 import { IsDomainExists } from "../common/pipes/is-domain-exists.pipe";
+import { WorkingObjectSharingInterceptor } from "../../../pwa-shared/src/common/interceptors/working-object-sharing.interceptor";
+import { CanRead, CanUpdate, CanDelete } from "../../../pwa-shared/src/common/decorators/access.decorators";
 
 @Controller()
-@UseInterceptors(GrpcAuthInterceptor)
+@UseInterceptors(GrpcAuthInterceptor, WorkingObjectSharingInterceptor)
 export class PwaManagerController {
   constructor(private readonly coreService: PwaManagerCoreService) {}
 
@@ -26,6 +29,7 @@ export class PwaManagerController {
   }
 
   @GrpcMethod("PwaAppsManagerService", "FindOne")
+  @CanRead(WorkingObjectType.PWA, "appId")
   async findOne(@Payload() data: { app_id: string }) {
     return this.coreService.findOne(data.app_id);
   }
@@ -40,14 +44,15 @@ export class PwaManagerController {
   }
 
   @GrpcMethod("PwaAppsManagerService", "UpdateApp")
+  @CanUpdate(WorkingObjectType.PWA, "id")
   async updateApp(@Payload() data: UpdateAppDto & { id: string }) {
     const { id, ...updateDto } = data;
     return this.coreService.updateApp(id, updateDto);
   }
 
   @GrpcMethod("PwaAppsManagerService", "DeleteApp")
+  @CanDelete(WorkingObjectType.PWA, "id")
   async deleteApp(@Payload() data: { id: string }) {
     return this.coreService.deleteApp(data.id);
   }
-
 }
