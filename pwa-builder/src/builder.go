@@ -72,6 +72,8 @@ type AppConfig struct {
 	GalleryUrls       []string     `json:"galleryUrls,omitempty"`
 	Geos              []string     `json:"geos,omitempty"`
 	Cloak             *CloakConfig `json:"cloak,omitempty"`
+	PwaAppId          string       `json:"pwaAppId,omitempty"`
+	VapidPublicKey    string       `json:"vapidPublicKey,omitempty"`
 }
 
 type copyJob struct {
@@ -227,6 +229,12 @@ func updatePWAData(filePath string, config *AppConfig) error {
 		configData["galleryUrls"] = config.GalleryUrls
 		if config.Cloak != nil {
 			configData["cloak"] = config.Cloak
+		}
+		if config.PwaAppId != "" {
+			configData["pwaAppId"] = config.PwaAppId
+		}
+		if config.VapidPublicKey != "" {
+			configData["vapidPublicKey"] = config.VapidPublicKey
 		}
 	}
 
