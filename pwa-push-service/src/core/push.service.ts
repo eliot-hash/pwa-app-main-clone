@@ -5,6 +5,12 @@ import { PushValidatorService } from './validator.service';
 import { WebPushService } from './web-push.service';
 import { PrismaClient } from '@prisma/client';
 import { QUEUE_CAMPAIGN_RESOLVER } from './constants';
+import {
+  RegisterSubscriberDto,
+  TrackPushEventDto,
+  TestBroadcastDto,
+  RunCampaignDispatchDto,
+} from '../../../pwa-shared/src';
 
 @Injectable()
 export class PushService {
@@ -30,14 +36,7 @@ export class PushService {
     return { vapidPublicKey: app.vapidPublicKey };
   }
 
-  async registerSubscriber(data: {
-    endpoint: string;
-    pwaAppId: string;
-    p256dh: string;
-    authKey: string;
-    lang?: string;
-    timezone?: string;
-  }) {
+  async registerSubscriber(data: RegisterSubscriberDto) {
     this.logger.log(`Registering Web Push subscriber for app ${data.pwaAppId}`);
     try {
       await this.prisma.pushSubscriber.upsert({
@@ -72,7 +71,7 @@ export class PushService {
     }
   }
 
-  async trackPushEvent(data: { campaignId: string; eventType: string }) {
+  async trackPushEvent(data: TrackPushEventDto) {
     const today = new Date();
     today.setUTCHours(0, 0, 0, 0);
 
@@ -105,7 +104,7 @@ export class PushService {
     return { success: true };
   }
 
-  async runCampaignDispatch(data: { campaignId: string }) {
+  async runCampaignDispatch(data: RunCampaignDispatchDto) {
     this.logger.log(`Running campaign dispatch: ${data.campaignId}`);
     this.validator.validateCampaign(data);
 
@@ -132,7 +131,7 @@ export class PushService {
     return { success: true };
   }
 
-  async testBroadcast(data: { pwaAppId: string; title: string; body: string; deeplink?: string }) {
+  async testBroadcast(data: TestBroadcastDto) {
     this.logger.log(`Test broadcast for app ${data.pwaAppId}`);
 
     const subscribers = await this.prisma.pushSubscriber.findMany({

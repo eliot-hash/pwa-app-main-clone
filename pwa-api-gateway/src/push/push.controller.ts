@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Param, Get, UseGuards, ForbiddenException, Inject, OnModuleInit } from '@nestjs/common';
+import { Controller, Post, Body, Param, Get, UseGuards, ForbiddenException, Inject, OnModuleInit, Req } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { ClientGrpc } from '@nestjs/microservices';
 import { JwtAuthGuard } from '../common/jwt-auth.guard';
@@ -7,15 +7,21 @@ import { UserPayload } from '../../../pwa-shared/src/types/auth/dto/user-payload
 import { PwaManagerGrpcClient } from '../pwa-manager/apps-manager/pwa-manager.grpc.client';
 import { lastValueFrom, Observable } from 'rxjs';
 import { buildGrpcMetadata } from '../common/jwt-to-metadata';
-import { Req } from '@nestjs/common';
+import {
+  CreatePushCampaignDto,
+  RegisterSubscriberDto,
+  TestBroadcastDto,
+  RunCampaignDispatchDto,
+  GetPushConfigDto,
+} from '../../../pwa-shared/src';
 
 interface PushServiceClient {
-  CreateCampaign(data: any, md?: any): Observable<any>;
-  FindCampaigns(data: { pwaAppId: string }, md?: any): Observable<any>;
-  RunCampaignDispatch(data: { campaignId: string }, md?: any): Observable<any>;
-  GetPushConfig(data: { pwaAppId: string }): Observable<any>;
-  RegisterSubscriber(data: any): Observable<any>;
-  TestBroadcast(data: { pwaAppId: string; title: string; body: string; deeplink?: string }): Observable<any>;
+  CreateCampaign(data: CreatePushCampaignDto, md?: any): Observable<any>;
+  FindCampaigns(data: GetPushConfigDto, md?: any): Observable<any>;
+  RunCampaignDispatch(data: RunCampaignDispatchDto, md?: any): Observable<any>;
+  GetPushConfig(data: GetPushConfigDto): Observable<any>;
+  RegisterSubscriber(data: RegisterSubscriberDto): Observable<any>;
+  TestBroadcast(data: TestBroadcastDto): Observable<any>;
 }
 
 @ApiTags('Push Campaigns')

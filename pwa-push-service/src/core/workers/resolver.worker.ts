@@ -5,6 +5,7 @@ import { PrismaClient } from '@prisma/client';
 import { InjectQueue } from '@nestjs/bullmq';
 import { QUEUE_CAMPAIGN_RESOLVER, QUEUE_PUSH_DELIVERY } from '../constants';
 import { SegmentFilteringEngine } from '../segment-engine.service';
+import { ResolverJobPayload, DeliveryJobPayload } from '../../../../pwa-shared/src';
 
 @Processor(QUEUE_CAMPAIGN_RESOLVER)
 @Injectable()
@@ -13,7 +14,7 @@ export class ResolverWorker extends WorkerHost {
   private prisma = new PrismaClient();
 
   constructor(
-    @InjectQueue(QUEUE_PUSH_DELIVERY) private deliveryQueue: Queue,
+    @InjectQueue(QUEUE_PUSH_DELIVERY) private deliveryQueue: Queue<DeliveryJobPayload>,
     private segmentEngine: SegmentFilteringEngine,
   ) {
     super();
@@ -42,7 +43,7 @@ export class ResolverWorker extends WorkerHost {
     return quietZones;
   }
 
-  async process(job: Job<any>) {
+  async process(job: Job<ResolverJobPayload>) {
     const { campaignId, pwaAppId } = job.data;
     this.logger.log(`Starting resolver for campaign ${campaignId}`);
 
@@ -123,11 +124,11 @@ export class ResolverWorker extends WorkerHost {
               keys: { p256dh: c.p256dh, auth: c.authKey },
             })),
             userIds: chunk.map(c => c.id),
-            dailyFrequencyLimit: campaign.dailyFrequencyLimit,
+            dailyFrequencyLimit: campaign.dailyFrequencyLimit ?? undefined,
             content: {
-              title: content?.title,
-              body: content?.body,
-              deeplink: content?.deeplink,
+              title: content?.title ?? '',
+              body: content?.body ?? '',
+              deeplink: content?.deeplink ?? undefined,
             }
           });
         }

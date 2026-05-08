@@ -5,6 +5,7 @@ import { WebPushService } from '../web-push.service';
 import { QUEUE_PUSH_DELIVERY } from '../constants';
 import Redis from 'ioredis';
 import { ConfigService } from '@nestjs/config';
+import { DeliveryJobPayload } from '../../../../pwa-shared/src';
 
 @Processor(QUEUE_PUSH_DELIVERY)
 @Injectable()
@@ -24,7 +25,7 @@ export class DeliveryWorker extends WorkerHost {
     });
   }
 
-  async process(job: Job<any>) {
+  async process(job: Job<DeliveryJobPayload>) {
     const { campaignId, pwaAppId, subscriptions, userIds, dailyFrequencyLimit, content } = job.data;
     this.logger.log(`Delivery Worker: processing batch of ${subscriptions.length} for campaign ${campaignId}`);
 

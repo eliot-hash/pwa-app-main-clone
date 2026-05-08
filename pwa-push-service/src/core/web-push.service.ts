@@ -1,16 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as webpush from 'web-push';
 import { PrismaClient } from '@prisma/client';
-
-interface PushSubscription {
-  endpoint: string;
-  keys: { p256dh: string; auth: string };
-}
-
-interface SendResult {
-  successCount: number;
-  failureCount: number;
-}
+import { WebPushSubscription, WebPushPayload, WebPushSendResult } from '../../../pwa-shared/src';
 
 @Injectable()
 export class WebPushService {
@@ -19,9 +10,9 @@ export class WebPushService {
 
   async sendNotifications(
     pwaAppId: string,
-    subscriptions: PushSubscription[],
-    payload: { title: string; body: string; deeplink?: string; campaignId: string },
-  ): Promise<SendResult> {
+    subscriptions: WebPushSubscription[],
+    payload: WebPushPayload,
+  ): Promise<WebPushSendResult> {
     const app = await this.prisma.pwaApp.findUnique({
       where: { id: pwaAppId },
       select: { vapidPublicKey: true, vapidPrivateKey: true, vapidSubject: true },

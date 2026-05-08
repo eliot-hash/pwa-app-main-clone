@@ -3,6 +3,7 @@ import { Job, Queue } from 'bullmq';
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import { QUEUE_TRIGGER_EVENTS, QUEUE_PUSH_DELIVERY } from '../constants';
+import { TriggerJobPayload, DeliveryJobPayload } from '../../../../pwa-shared/src';
 
 @Processor(QUEUE_TRIGGER_EVENTS)
 @Injectable()
@@ -11,12 +12,12 @@ export class TriggerWorker extends WorkerHost {
   private prisma = new PrismaClient();
 
   constructor(
-    @InjectQueue(QUEUE_PUSH_DELIVERY) private deliveryQueue: Queue,
+    @InjectQueue(QUEUE_PUSH_DELIVERY) private deliveryQueue: Queue<DeliveryJobPayload>,
   ) {
     super();
   }
 
-  async process(job: Job<any>) {
+  async process(job: Job<TriggerJobPayload>) {
     const { eventType, pwaAppId, endpoint } = job.data;
     this.logger.log(`Trigger event ${eventType} received for app ${pwaAppId}`);
 
@@ -59,11 +60,11 @@ export class TriggerWorker extends WorkerHost {
             keys: { p256dh: subscriber.p256dh, auth: subscriber.authKey },
           }],
           userIds: [subscriber.id],
-          dailyFrequencyLimit: trigger.campaign.dailyFrequencyLimit,
+          dailyFrequencyLimit: trigger.campaign.dailyFrequencyLimit ?? undefined,
           content: {
-            title: content?.title,
-            body: content?.body,
-            deeplink: content?.deeplink,
+            title: content?.title ?? '',
+            body: content?.body ?? '',
+            deeplink: content?.deeplink ?? undefined,
           }
         },
         { delay: trigger.delayMinutes * 60 * 1000 }
