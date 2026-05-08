@@ -34,6 +34,7 @@ export class TeamService {
         type: WorkingObjectType.TEAM,
         status: "active",
       },
+      user.id,
     );
 
     let teamLeadId: string | null = null;

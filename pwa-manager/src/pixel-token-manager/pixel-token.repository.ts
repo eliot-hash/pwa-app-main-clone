@@ -133,8 +133,47 @@ export class PixelTokenRepository {
   }
 
   async delete(id: string) {
-    return this.prisma.pixelToken.delete({
-      where: { id },
+    return this.prisma.$transaction(async (tx) => {
+      const woLink = await tx.workingObjectPixelToken.findUnique({
+        where: { pixelTokenId: id },
+      });
+
+      if (woLink) {
+        const woId = woLink.workingObjectId;
+
+        const shares = await tx.shareUserProfile.findMany({
+          where: { workingObjectId: woId },
+          include: { accessProfile: true },
+        });
+        const roleShares = await tx.shareRole.findMany({
+          where: { workingObjectId: woId },
+          include: { accessProfile: true },
+        });
+
+        const accessProfileIds = [
+          ...shares.map((s) => s.accessProfileId),
+          ...roleShares.map((s) => s.accessProfileId),
+        ];
+        const crudRulesIds = [
+          ...shares.map((s) => s.accessProfile?.crudRulesId),
+          ...roleShares.map((s) => s.accessProfile?.crudRulesId),
+        ].filter(Boolean) as string[];
+
+        await tx.shareUserProfile.deleteMany({ where: { workingObjectId: woId } });
+        await tx.shareRole.deleteMany({ where: { workingObjectId: woId } });
+        await tx.workingObjectPixelToken.delete({ where: { pixelTokenId: id } });
+
+        if (accessProfileIds.length) {
+          await tx.accessProfile.deleteMany({ where: { id: { in: accessProfileIds } } });
+        }
+        if (crudRulesIds.length) {
+          await tx.crudAccessRules.deleteMany({ where: { id: { in: crudRulesIds } } });
+        }
+
+        await tx.workingObject.delete({ where: { id: woId } });
+      }
+
+      return tx.pixelToken.delete({ where: { id } });
     });
   }
 

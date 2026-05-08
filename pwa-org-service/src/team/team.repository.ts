@@ -9,6 +9,7 @@ export class TeamRepository {
   async createTeamTransaction(
     teamData: Prisma.TeamUncheckedCreateInput,
     woData: Prisma.WorkingObjectCreateInput,
+    creatorId: string,
   ) {
     return this.prisma.$transaction(async (tx) => {
       const team = await tx.team.create({ data: teamData });
@@ -16,6 +17,22 @@ export class TeamRepository {
       await tx.workingObjectTeam.create({
         data: { teamId: team.id, workingObjectId: wo.id },
       });
+
+      const crud = await tx.crudAccessRules.create({
+        data: { read: true, update: true, delete: true, create: true },
+      });
+      const profile = await tx.accessProfile.create({
+        data: { name: `auto-${crud.id}`, crudRulesId: crud.id },
+      });
+      await tx.shareUserProfile.create({
+        data: {
+          workingObjectId: wo.id,
+          userProfileId: creatorId,
+          accessProfileId: profile.id,
+          createdBy: creatorId,
+        },
+      });
+
       return team;
     });
   }
@@ -87,17 +104,47 @@ export class TeamRepository {
         });
       }
 
-      await tx.teamUser.deleteMany({
-        where: { teamId },
-      });
+      await tx.teamUser.deleteMany({ where: { teamId } });
+      await tx.role.deleteMany({ where: { scope: ScopeType.TEAM, teamId } });
 
-      await tx.role.deleteMany({
-        where: { scope: ScopeType.TEAM, teamId },
-      });
+      const woTeam = await tx.workingObjectTeam.findUnique({ where: { teamId } });
+      if (woTeam) {
+        const woId = woTeam.workingObjectId;
 
-      await tx.team.delete({
-        where: { id: teamId },
-      });
+        const shares = await tx.shareUserProfile.findMany({
+          where: { workingObjectId: woId },
+          include: { accessProfile: { include: { crudRules: true } } },
+        });
+        const roleShares = await tx.shareRole.findMany({
+          where: { workingObjectId: woId },
+          include: { accessProfile: { include: { crudRules: true } } },
+        });
+
+        const accessProfileIds = [
+          ...shares.map((s) => s.accessProfileId),
+          ...roleShares.map((s) => s.accessProfileId),
+        ];
+        const crudRulesIds = [
+          ...shares.map((s) => s.accessProfile?.crudRulesId),
+          ...roleShares.map((s) => s.accessProfile?.crudRulesId),
+        ].filter(Boolean) as string[];
+
+        await tx.shareUserProfile.deleteMany({ where: { workingObjectId: woId } });
+        await tx.shareRole.deleteMany({ where: { workingObjectId: woId } });
+        await tx.workingObjectTeam.delete({ where: { teamId } });
+        await tx.workingObjectTeamUser.deleteMany({ where: { workingObjectId: woId } });
+
+        if (accessProfileIds.length) {
+          await tx.accessProfile.deleteMany({ where: { id: { in: accessProfileIds } } });
+        }
+        if (crudRulesIds.length) {
+          await tx.crudAccessRules.deleteMany({ where: { id: { in: crudRulesIds } } });
+        }
+
+        await tx.workingObject.delete({ where: { id: woId } });
+      }
+
+      await tx.team.delete({ where: { id: teamId } });
     });
   }
 

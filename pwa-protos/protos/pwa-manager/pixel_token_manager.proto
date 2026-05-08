@@ -49,6 +49,7 @@ message FindAllPixelTokensRequest {
 
 message FindAllPixelTokensResponse {
     repeated PixelToken pixel_tokens = 1;
+    int32 total = 2;
 }
 
 message FindOnePixelTokenRequest {
