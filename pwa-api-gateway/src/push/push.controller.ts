@@ -16,10 +16,6 @@ import {
   UpdateSubscriberStateDto,
   CreateScenarioSetDto,
   UpdateScenarioSetDto,
-  CreateScenarioSlotDto,
-  UpdateScenarioSlotDto,
-  CreateScenarioRuleDto,
-  UpdateScenarioRuleDto,
 } from '../../../pwa-shared/src';
 
 interface PushServiceClient {
@@ -33,12 +29,10 @@ interface PushServiceClient {
   CreateScenario(data: any, md?: any): Observable<any>;
   UpdateScenario(data: any, md?: any): Observable<any>;
   DeleteScenario(data: any): Observable<any>;
-  CreateSlot(data: any): Observable<any>;
-  UpdateSlot(data: any): Observable<any>;
+  CreateItem(data: any): Observable<any>;
+  UpdateItem(data: any): Observable<any>;
   DeleteSlot(data: any): Observable<any>;
-  UpsertRule(data: any): Observable<any>;
-  UpdateRule(data: any): Observable<any>;
-  DeleteRule(data: any): Observable<any>;
+  CopyDayToAll(data: any): Observable<any>;
 }
 
 @ApiTags('Push')
@@ -123,49 +117,46 @@ export class PushController implements OnModuleInit {
     return lastValueFrom(this.svc.DeleteScenario({ id }));
   }
 
-  // ─── Slots ───────────────────────────────────────────────────
+  // ─── Items (slot + rule combined) ───────────────────────────
 
-  @Post('scenarios/:setId/slots')
+  @Post('scenarios/:setId/items')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  createSlot(@Param('setId') setId: string, @Body() dto: CreateScenarioSlotDto) {
-    return lastValueFrom(this.svc.CreateSlot({ ...dto, setId }));
+  @ApiOperation({ summary: 'Add notification item (slot + rule) to a scenario day' })
+  createItem(
+    @Param('setId') setId: string,
+    @Body() body: { dayOfWeek: number; timeLocal: string; conditionType: string; titleTemplate: string; bodyTemplate: string; baseLanguage?: string },
+  ) {
+    return lastValueFrom(this.svc.CreateItem({ ...body, setId }));
   }
 
-  @Put('slots/:slotId')
+  @Put('items/:slotId')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  updateSlot(@Param('slotId') slotId: string, @Body() dto: UpdateScenarioSlotDto) {
-    return lastValueFrom(this.svc.UpdateSlot({ ...dto, slotId }));
+  @ApiOperation({ summary: 'Update notification item (time + condition + text) in one request' })
+  updateItem(
+    @Param('slotId') slotId: string,
+    @Body() body: { timeLocal?: string; isActive?: boolean; conditionType?: string; titleTemplate?: string; bodyTemplate?: string },
+  ) {
+    return lastValueFrom(this.svc.UpdateItem({ ...body, slotId }));
   }
 
-  @Delete('slots/:slotId')
+  @Delete('items/:slotId')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  deleteSlot(@Param('slotId') slotId: string) {
+  @ApiOperation({ summary: 'Delete notification item' })
+  deleteItem(@Param('slotId') slotId: string) {
     return lastValueFrom(this.svc.DeleteSlot({ slotId }));
   }
 
-  // ─── Rules ───────────────────────────────────────────────────
-
-  @Post('slots/:slotId/rules')
+  @Post('scenarios/:setId/copy-day')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  upsertRule(@Param('slotId') slotId: string, @Body() dto: CreateScenarioRuleDto) {
-    return lastValueFrom(this.svc.UpsertRule({ ...dto, slotId }));
-  }
-
-  @Put('rules/:ruleId')
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
-  updateRule(@Param('ruleId') ruleId: string, @Body() dto: UpdateScenarioRuleDto) {
-    return lastValueFrom(this.svc.UpdateRule({ ...dto, ruleId }));
-  }
-
-  @Delete('rules/:ruleId')
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
-  deleteRule(@Param('ruleId') ruleId: string) {
-    return lastValueFrom(this.svc.DeleteRule({ ruleId }));
+  @ApiOperation({ summary: 'Copy all items from one day to all other days' })
+  copyDayToAll(
+    @Param('setId') setId: string,
+    @Body() body: { fromDay: number },
+  ) {
+    return lastValueFrom(this.svc.CopyDayToAll({ setId, fromDay: body.fromDay }));
   }
 }

@@ -9,10 +9,6 @@ import {
   TestBroadcastDto,
   CreateScenarioSetDto,
   UpdateScenarioSetDto,
-  CreateScenarioSlotDto,
-  UpdateScenarioSlotDto,
-  CreateScenarioRuleDto,
-  UpdateScenarioRuleDto,
 } from '../../../pwa-shared/src';
 
 @Controller()
@@ -71,16 +67,16 @@ export class PushController {
     return this.pushService.deleteScenario(data.id);
   }
 
-  @GrpcMethod('PushService', 'CreateSlot')
-  createSlot(data: CreateScenarioSlotDto & { setId: string }) {
+  @GrpcMethod('PushService', 'CreateItem')
+  createItem(data: any) {
     const { setId, ...dto } = data;
-    return this.pushService.createSlot(setId, dto);
+    return this.pushService.createItem(setId, dto);
   }
 
-  @GrpcMethod('PushService', 'UpdateSlot')
-  updateSlot(data: UpdateScenarioSlotDto & { slotId: string }) {
+  @GrpcMethod('PushService', 'UpdateItem')
+  updateItem(data: any) {
     const { slotId, ...dto } = data;
-    return this.pushService.updateSlot(slotId, dto);
+    return this.pushService.updateItem(slotId, dto);
   }
 
   @GrpcMethod('PushService', 'DeleteSlot')
@@ -88,20 +84,8 @@ export class PushController {
     return this.pushService.deleteSlot(data.slotId);
   }
 
-  @GrpcMethod('PushService', 'UpsertRule')
-  upsertRule(data: CreateScenarioRuleDto & { slotId: string }) {
-    const { slotId, ...dto } = data;
-    return this.pushService.upsertRule(slotId, dto);
-  }
-
-  @GrpcMethod('PushService', 'UpdateRule')
-  updateRule(data: UpdateScenarioRuleDto & { ruleId: string }) {
-    const { ruleId, ...dto } = data;
-    return this.pushService.updateRule(ruleId, dto);
-  }
-
-  @GrpcMethod('PushService', 'DeleteRule')
-  deleteRule(data: { ruleId: string }) {
-    return this.pushService.deleteRule(data.ruleId);
+  @GrpcMethod('PushService', 'CopyDayToAll')
+  copyDayToAll(data: { setId: string; fromDay: number }) {
+    return this.pushService.copyDayToAll(data.setId, data.fromDay);
   }
 }

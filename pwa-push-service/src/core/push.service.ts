@@ -127,6 +127,37 @@ export class PushService {
   async updateSlot(slotId: string, dto: UpdateScenarioSlotDto) { return this.repo.updateSlot(slotId, dto); }
   async deleteSlot(slotId: string) { return this.repo.deleteSlot(slotId); }
 
+  async createItem(setId: string, dto: {
+    dayOfWeek: number; timeLocal: string; isActive?: boolean;
+    conditionType: string; titleTemplate: string; bodyTemplate: string; baseLanguage?: string;
+  }) {
+    const slot = await this.repo.createItem(setId, dto);
+    for (const rule of slot.rules) {
+      await this.translationQueue.add('translate-rule', { ruleId: rule.id });
+    }
+    return slot;
+  }
+
+  async updateItem(slotId: string, dto: {
+    timeLocal?: string; isActive?: boolean;
+    conditionType?: string; titleTemplate?: string; bodyTemplate?: string; baseLanguage?: string;
+  }) {
+    const slot = await this.repo.updateItem(slotId, dto);
+    const ruleId = (slot as any).rules?.[0]?.id;
+    if (ruleId && (dto.titleTemplate || dto.bodyTemplate)) {
+      await this.translationQueue.add('translate-rule', { ruleId });
+    }
+    return slot;
+  }
+
+  async copyDayToAll(setId: string, fromDay: number) {
+    const { ruleIds } = await this.repo.copyDayToAll(setId, fromDay);
+    for (const ruleId of ruleIds) {
+      await this.translationQueue.add('translate-rule', { ruleId });
+    }
+    return { success: true };
+  }
+
   async upsertRule(slotId: string, dto: CreateScenarioRuleDto) {
     const rule = await this.repo.upsertRule(slotId, dto);
     await this.translationQueue.add('translate-rule', { ruleId: rule.id });
