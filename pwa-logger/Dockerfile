@@ -9,7 +9,7 @@ COPY ./pwa-prisma/package*.json ./pwa-prisma/
 COPY ./pwa-shared/package*.json ./pwa-shared/
 
 WORKDIR /workspace/pwa-logger
-RUN npm ci --legacy-peer-deps && npm i -g @nestjs/cli
+RUN npm ci --legacy-peer-deps
 
 WORKDIR /workspace/pwa-prisma
 RUN npm ci --legacy-peer-deps
@@ -38,6 +38,7 @@ ENV NODE_ENV=production
 
 COPY --from=build /workspace/pwa-logger/dist         ./dist
 COPY --from=build /workspace/pwa-logger/node_modules ./node_modules
+RUN npm prune --production
 COPY ./pwa-logger/package*.json ./
 
 CMD ["node", "dist/pwa-logger/src/main.js"]

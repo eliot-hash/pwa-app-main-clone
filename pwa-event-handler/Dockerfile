@@ -12,7 +12,7 @@ COPY ./pwa-shared/package*.json      ./pwa-shared/
 COPY ./pwa-protos/package*.json      ./pwa-protos/
 
 WORKDIR /workspace/pwa-event-handler
-RUN npm ci --legacy-peer-deps && npm i -g @nestjs/cli
+RUN npm ci --legacy-peer-deps
 
 WORKDIR /workspace/pwa-prisma
 RUN npm ci --legacy-peer-deps
@@ -49,6 +49,7 @@ ENV NODE_ENV=production
 
 COPY --from=build /workspace/pwa-event-handler/dist         ./dist
 COPY --from=build /workspace/pwa-event-handler/node_modules ./node_modules
+RUN npm prune --production
 COPY ./pwa-event-handler/package*.json ./
 COPY --from=build /workspace/pwa-event-handler/protos       ./protos
 

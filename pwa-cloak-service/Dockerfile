@@ -11,7 +11,7 @@ COPY ./pwa-shared/package*.json             ./pwa-shared/
 COPY ./pwa-protos/package*.json             ./pwa-protos/
 
 WORKDIR /workspace/pwa-cloak-service
-RUN npm ci --legacy-peer-deps && npm i -g @nestjs/cli
+RUN npm ci --legacy-peer-deps
 
 WORKDIR /workspace/pwa-prisma
 RUN npm ci --legacy-peer-deps
@@ -45,6 +45,7 @@ WORKDIR /workspace/pwa-cloak-service
 
 COPY --from=build /workspace/pwa-cloak-service/dist         ./dist
 COPY --from=build /workspace/pwa-cloak-service/node_modules ./node_modules
+RUN npm prune --production
 COPY ./pwa-cloak-service/package*.json ./
 COPY --from=build /workspace/pwa-cloak-service/protos ./protos
 

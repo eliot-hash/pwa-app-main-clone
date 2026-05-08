@@ -11,7 +11,7 @@ COPY ./pwa-shared/package*.json      ./pwa-shared/
 COPY ./pwa-protos/package*.json      ./pwa-protos/
 
 WORKDIR /workspace/pwa-org-service
-RUN npm ci --legacy-peer-deps && npm i -g @nestjs/cli
+RUN npm ci --legacy-peer-deps
 
 WORKDIR /workspace/pwa-prisma
 RUN npm ci --legacy-peer-deps
@@ -50,6 +50,7 @@ RUN apk add --no-cache openssl
 
 COPY --from=build /workspace/pwa-org-service/dist         ./dist
 COPY --from=build /workspace/pwa-org-service/node_modules ./node_modules
+RUN npm prune --production
 COPY ./pwa-org-service/package*.json ./
 COPY --from=build /workspace/pwa-org-service/protos       ./protos
 

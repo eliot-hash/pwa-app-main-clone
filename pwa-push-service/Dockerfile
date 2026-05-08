@@ -12,7 +12,7 @@ COPY ./pwa-shared/package*.json      ./pwa-shared/
 COPY ./pwa-protos/package*.json      ./pwa-protos/
 
 WORKDIR /workspace/pwa-push-service
-RUN npm ci --legacy-peer-deps && npm i -g @nestjs/cli
+RUN npm ci --legacy-peer-deps
 
 WORKDIR /workspace/pwa-prisma
 RUN npm ci --legacy-peer-deps
@@ -48,6 +48,7 @@ ENV NODE_ENV=production
 
 COPY --from=build /workspace/pwa-push-service/dist         ./dist
 COPY --from=build /workspace/pwa-push-service/node_modules ./node_modules
+RUN npm prune --production
 COPY ./pwa-push-service/package*.json ./
 COPY --from=build /workspace/pwa-push-service/protos       ./protos
 
