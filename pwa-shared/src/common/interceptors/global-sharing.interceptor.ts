@@ -46,6 +46,8 @@ export class GlobalSharingInterceptor implements NestInterceptor {
       );
     }
 
+    if (user.scope === 'SYSTEM') return next.handle();
+
     if (
       resource === ResourceType.SHARING &&
       user.access.sharingAccess !== AccessLevel.Manage
