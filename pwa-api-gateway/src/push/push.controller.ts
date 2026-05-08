@@ -30,8 +30,8 @@ interface PushServiceClient {
   TestBroadcast(data: any): Observable<any>;
   GetScenarios(data: any): Observable<any>;
   GetScenario(data: any): Observable<any>;
-  CreateScenario(data: any): Observable<any>;
-  UpdateScenario(data: any): Observable<any>;
+  CreateScenario(data: any, md?: any): Observable<any>;
+  UpdateScenario(data: any, md?: any): Observable<any>;
   DeleteScenario(data: any): Observable<any>;
   CreateSlot(data: any): Observable<any>;
   UpdateSlot(data: any): Observable<any>;
