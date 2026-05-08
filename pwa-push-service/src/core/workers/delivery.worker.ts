@@ -36,7 +36,7 @@ export class DeliveryWorker extends WorkerHost {
       const result = await this.webPushService.sendNotifications(
         pwaAppId,
         [{ endpoint, keys: { p256dh, auth: authKey } }],
-        { title, body, deeplink },
+        { title, body, deeplink, sendLogId },
       );
 
       if (result.successCount > 0) {

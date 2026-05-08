@@ -7,6 +7,7 @@ export interface WebPushPayload {
   title: string
   body: string
   deeplink?: string
+  sendLogId?: string
 }
 
 export interface WebPushSendResult {

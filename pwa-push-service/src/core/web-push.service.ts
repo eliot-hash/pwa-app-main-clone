@@ -32,7 +32,7 @@ export class WebPushService {
       title: payload.title,
       body: payload.body,
       deeplink: payload.deeplink || '',
-      campaignId: payload.campaignId,
+      sendLogId: payload.sendLogId,
     });
 
     let successCount = 0;
