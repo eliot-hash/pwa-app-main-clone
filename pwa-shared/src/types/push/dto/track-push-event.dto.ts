@@ -1,12 +1,14 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+
 export class TrackPushEventDto {
-  sendLogId!: string;
-  eventType!: 'opened' | 'clicked' | 'converted';
+  @ApiProperty() sendLogId!: string;
+  @ApiProperty({ enum: ['opened', 'clicked', 'converted'] }) eventType!: 'opened' | 'clicked' | 'converted';
 }
 
 export class UpdateSubscriberStateDto {
-  sessionId!: string;
-  pwaAppId!: string;
-  hasInstall?: boolean;
-  hasRegistration?: boolean;
-  hasDeposit?: boolean;
+  @ApiProperty() sessionId!: string;
+  @ApiProperty() pwaAppId!: string;
+  @ApiPropertyOptional() hasInstall?: boolean;
+  @ApiPropertyOptional() hasRegistration?: boolean;
+  @ApiPropertyOptional() hasDeposit?: boolean;
 }
