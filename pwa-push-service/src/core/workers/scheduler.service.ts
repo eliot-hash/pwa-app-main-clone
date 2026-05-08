@@ -88,6 +88,6 @@ export class SchedulerService {
       });
     }
 
-    this.logger.debug(`Scheduler tick: queued ${subscribers.length} dispatch jobs for ${timeLocal ?? 'UTC'}`);
+    this.logger.debug(`Scheduler tick: queued ${subscribers.length} dispatch jobs at ${now.toISOString()}`);
   }
 }

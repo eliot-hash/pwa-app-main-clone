@@ -7,7 +7,6 @@ export interface WebPushPayload {
   title: string
   body: string
   deeplink?: string
-  campaignId: string
 }
 
 export interface WebPushSendResult {
