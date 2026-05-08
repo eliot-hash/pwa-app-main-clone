@@ -24,8 +24,6 @@ services:
     build:
       context: .
       dockerfile: pwa-prisma/Dockerfile
-      cache_from:
-        - type=local,src=/tmp/.buildx-cache
     environment:
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
     depends_on:
@@ -38,8 +36,6 @@ services:
     build:
       context: .
       dockerfile: pwa-auth-service/Dockerfile.test
-      cache_from:
-        - type=local,src=/tmp/.buildx-cache
     environment:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
@@ -55,8 +51,6 @@ services:
     build:
       context: .
       dockerfile: pwa-event-handler/Dockerfile.test
-      cache_from:
-        - type=local,src=/tmp/.buildx-cache
     environment:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
@@ -72,8 +66,6 @@ services:
     build:
       context: .
       dockerfile: pwa-org-service/Dockerfile.test
-      cache_from:
-        - type=local,src=/tmp/.buildx-cache
     environment:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
@@ -92,8 +84,6 @@ services:
     build:
       context: .
       dockerfile: pwa-auth-service/Dockerfile
-      cache_from:
-        - type=local,src=/tmp/.buildx-cache
     environment:
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
       REDIS_HOST: redis-test
@@ -116,8 +106,6 @@ services:
     build:
       context: .
       dockerfile: pwa-analytics-service/Dockerfile.test
-      cache_from:
-        - type=local,src=/tmp/.buildx-cache
     environment:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
@@ -129,8 +117,6 @@ services:
     build:
       context: .
       dockerfile: pwa-telegram-service/Dockerfile.test
-      cache_from:
-        - type=local,src=/tmp/.buildx-cache
     environment:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
