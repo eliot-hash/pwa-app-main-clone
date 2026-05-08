@@ -32,7 +32,11 @@ export class PixelTokenService {
 
     await this.repository.createWorkingObjectWithShare(token.id, user.id);
 
-    return token;
+    const full = await this.repository.findOne(token.id);
+    return {
+      ...full,
+      workingObjectId: full?.workingObjectLink?.workingObjectId ?? null,
+    };
   }
 
   async findAll(
@@ -45,11 +49,23 @@ export class PixelTokenService {
       filters,
       user,
     );
+
+    const workingObjectIds = items
+      .map((item) => (item as any).workingObjectLink?.workingObjectId)
+      .filter(Boolean) as string[];
+
+    const crudRulesMap = await this.repository.getUserCrudRulesMap(
+      user.id,
+      user.scope,
+      workingObjectIds,
+    );
+
     return {
-      pixelTokens: items.map((item) => ({
-        ...item,
-        workingObjectId: (item as any).workingObjectLink?.workingObjectId ?? null,
-      })),
+      pixelTokens: items.map((item) => {
+        const workingObjectId = (item as any).workingObjectLink?.workingObjectId ?? null;
+        const crudRules = workingObjectId ? crudRulesMap.get(workingObjectId) ?? null : null;
+        return { ...item, workingObjectId, crudRules };
+      }),
       total,
     };
   }

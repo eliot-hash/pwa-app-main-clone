@@ -187,6 +187,55 @@ export class TeamRepository {
     });
   }
 
+  async getUserCrudRulesMap(
+    userId: string,
+    scope: ScopeType,
+    workingObjectIds: string[],
+  ): Promise<Map<string, { read: boolean; update: boolean; delete: boolean; create: boolean }>> {
+    const fullAccess = { read: true, update: true, delete: true, create: true };
+    const readOnly = { read: true, update: false, delete: false, create: false };
+
+    if (scope === ScopeType.SYSTEM || scope === ScopeType.CAMPAIGN) {
+      return new Map(workingObjectIds.map((id) => [id, fullAccess]));
+    }
+
+    const teamUser = await this.prisma.teamUser.findFirst({
+      where: { userProfileId: userId },
+      select: { roleId: true },
+    });
+
+    const [roleShares, personalShares] = await Promise.all([
+      teamUser?.roleId
+        ? this.prisma.shareRole.findMany({
+            where: { workingObjectId: { in: workingObjectIds }, roleId: teamUser.roleId },
+            include: { accessProfile: { include: { crudRules: true } } },
+          })
+        : Promise.resolve([]),
+      this.prisma.shareUserProfile.findMany({
+        where: { workingObjectId: { in: workingObjectIds }, userProfileId: userId },
+        include: { accessProfile: { include: { crudRules: true } } },
+      }),
+    ]);
+
+    const result = new Map<string, { read: boolean; update: boolean; delete: boolean; create: boolean }>();
+
+    for (const share of roleShares) {
+      const rules = share.accessProfile?.crudRules;
+      if (rules) result.set(share.workingObjectId, { read: rules.read, update: rules.update, delete: rules.delete, create: rules.create });
+    }
+
+    for (const share of personalShares) {
+      const rules = share.accessProfile?.crudRules;
+      if (rules) result.set(share.workingObjectId, { read: rules.read, update: rules.update, delete: rules.delete, create: rules.create });
+    }
+
+    for (const id of workingObjectIds) {
+      if (!result.has(id)) result.set(id, readOnly);
+    }
+
+    return result;
+  }
+
   async findCampaignMember(campaignId: string, userId: string) {
     return this.prisma.campaignUser.findFirst({
       where: { campaignId, userProfileId: userId },
