@@ -171,3 +171,4 @@ jobs:
             echo "Deploy COMPLETE: $(date)"
             docker compose ps
           EOF
+
