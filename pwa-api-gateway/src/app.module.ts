@@ -37,7 +37,7 @@ import { DomainHttpController } from './domain-manager/domain-manager.http.contr
 import { DomainGrpcClient } from './domain-manager/domain-manager.grpc.client'
 import { TelegramHttpController } from './telegram/telegram.http.controller'
 import { TelegramGrpcClient } from './telegram/telegram.grpc.client'
-import { PushCampaignController } from './push/push.controller'
+import { PushController } from './push/push.controller'
 import { AnalyticsGrpcClient } from './analytics/analytics.grpc.client'
 import { AnalyticsHttpController } from './analytics/analytics.http.controller'
 
@@ -69,7 +69,7 @@ import { AnalyticsHttpController } from './analytics/analytics.http.controller'
     DomainHttpController,
     CloakHttpController,
     TelegramHttpController,
-    PushCampaignController,
+    PushController,
     AnalyticsHttpController,
   ],
   providers: [

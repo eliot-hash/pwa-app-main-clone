@@ -141,7 +141,6 @@ model Campaign {
   tasks             Task[]
   teams             Team[]
   workingObjectLink WorkingObjectCampaign?
-  pushConfigs       PushConfig[]
 
   @@map("campaigns")
 }
@@ -260,9 +259,6 @@ model PwaApp {
   vapidPublicKey          String?           @map("vapid_public_key")
   vapidPrivateKey         String?           @map("vapid_private_key")
   vapidSubject            String?           @map("vapid_subject")
-  pushConfigId            String?           @map("push_config_id")
-  pushConfig              PushConfig?       @relation(fields: [pushConfigId], references: [id], onDelete: SetNull)
-  pushCampaigns           PushCampaign[]
   pushSubscribers         PushSubscriber[]
 
   @@map("pwa_apps")
@@ -895,119 +891,147 @@ enum WorkingObjectUserRelation {
   Viewer
 }
 
-model PushConfig {
-  id         String   @id @default(uuid())
-  name       String
-  campaignId String   @map("campaign_id")
-  createdAt  DateTime @default(now()) @map("created_at")
-
-  campaign Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  pwaApps  PwaApp[]
-
-  @@map("push_configs")
-}
-
-enum PushCampaignType {
-  one_shot
-  trigger
-}
-
-enum PushCampaignStatus {
-  draft
-  active
-  paused
-  completed
-}
-
 model PushSubscriber {
-  id         String    @id @default(uuid())
-  pwaAppId   String    @map("pwa_app_id")
-  endpoint   String    @unique
-  p256dh     String    @map("p256dh")
-  authKey    String    @map("auth_key")
-  locale     String?
-  lang       String?
-  timezone   String?
-  isActive   Boolean   @default(true) @map("is_active")
-  deviceOs   DeviceOs? @map("device_os")
-  lastSeenAt DateTime? @map("last_seen_at")
-  createdAt  DateTime  @default(now()) @map("created_at")
-  pwaApp     PwaApp    @relation(fields: [pwaAppId], references: [id], onDelete: Cascade)
+  id              String    @id @default(uuid())
+  sessionId       String    @map("session_id")
+  pwaAppId        String    @map("pwa_app_id")
+  endpoint        String    @unique
+  p256dh          String    @map("p256dh")
+  authKey         String    @map("auth_key")
+  geo             String?
+  lang            String?
+  timezone        String?
+  hasInstall      Boolean   @default(false) @map("has_install")
+  hasRegistration Boolean   @default(false) @map("has_registration")
+  hasDeposit      Boolean   @default(false) @map("has_deposit")
+  isPushEnabled   Boolean   @default(true) @map("is_push_enabled")
+  isActive        Boolean   @default(true) @map("is_active")
+  lastSeenAt      DateTime? @map("last_seen_at")
+  lastEventAt     DateTime? @map("last_event_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  pwaApp          PwaApp    @relation(fields: [pwaAppId], references: [id], onDelete: Cascade)
+  sendLogs        PushSendLog[]
 
-  @@unique([endpoint, pwaAppId])
+  @@unique([sessionId, pwaAppId])
+  @@index([pwaAppId, isActive])
   @@map("push_subscribers")
 }
 
-model PushCampaign {
-  id                  String             @id @default(uuid())
-  pwaAppId            String             @map("pwa_app_id")
-  name                String
-  type                PushCampaignType
-  status              PushCampaignStatus @default(draft)
-  scheduleTime        DateTime?          @map("schedule_time")
-  dailyFrequencyLimit Int?               @map("daily_frequency_limit")
-  lastCursorId        String?            @map("last_cursor_id")
-  createdAt           DateTime           @default(now()) @map("created_at")
-  updatedAt           DateTime           @updatedAt @map("updated_at")
-  pwaApp              PwaApp             @relation(fields: [pwaAppId], references: [id], onDelete: Cascade)
-
-  contents  PushContent[]
-  segments  PushSegment[]
-  triggers  PushTrigger[]
-  analytics PushAnalytics[]
-
-  @@map("push_campaigns")
+enum PushScenarioScopeType {
+  global
+  geo
+  pwa
 }
 
-model PushSegment {
-  id           String       @id @default(uuid())
-  campaignId   String       @map("campaign_id")
-  geos         String[]     @default([])
-  languages    String[]     @default([])
-  devices      String[]     @default([])
-  lastSeenDays Int?         @map("last_seen_days")
-  customIds    String[]     @default([]) @map("custom_ids")
-  campaign     PushCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-
-  @@map("push_segments")
+enum PushConditionType {
+  install_no_reg
+  reg_no_dep
+  dep_exists
 }
 
-model PushContent {
-  id          String       @id @default(uuid())
-  campaignId  String       @map("campaign_id")
-  variantName String       @default("A") @map("variant_name")
-  locale      String
-  title       String
-  body        String
-  deeplink    String?
-  mediaUrls   String[]     @default([]) @map("media_urls")
-  campaign    PushCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-
-  @@map("push_contents")
+enum PushTranslationStatus {
+  pending
+  done
+  failed
 }
 
-model PushTrigger {
-  id           String       @id @default(uuid())
-  campaignId   String       @unique @map("campaign_id")
-  eventName    String       @map("event_name")
-  delayMinutes Int          @default(0) @map("delay_minutes")
-  campaign     PushCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-
-  @@map("push_triggers")
+enum PushDeliveryStatus {
+  queued
+  sent
+  failed
+  skipped
 }
 
-model PushAnalytics {
-  id          String       @id @default(uuid())
-  campaignId  String       @map("campaign_id")
-  date        DateTime     @db.Date
-  sent        Int          @default(0)
-  delivered   Int          @default(0)
-  opened      Int          @default(0)
-  clicked     Int          @default(0)
-  dismissed   Int          @default(0)
-  conversions Int          @default(0)
-  campaign    PushCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+model PushScenarioSet {
+  id         String                @id @default(uuid())
+  name       String
+  scopeType  PushScenarioScopeType @map("scope_type")
+  scopeValue String?               @map("scope_value")
+  priority   Int                   @default(0)
+  isActive   Boolean               @default(true) @map("is_active")
+  createdBy  String                @map("created_by")
+  updatedBy  String?               @map("updated_by")
+  createdAt  DateTime              @default(now()) @map("created_at")
+  updatedAt  DateTime              @updatedAt @map("updated_at")
 
-  @@unique([campaignId, date])
-  @@map("push_analytics")
+  slots PushScenarioSlot[]
+
+  @@index([scopeType, scopeValue, isActive])
+  @@map("push_scenario_sets")
+}
+
+model PushScenarioSlot {
+  id            String          @id @default(uuid())
+  scenarioSetId String          @map("scenario_set_id")
+  dayOfWeek     Int             @map("day_of_week")
+  timeLocal     String          @map("time_local")
+  isActive      Boolean         @default(true) @map("is_active")
+
+  scenarioSet PushScenarioSet  @relation(fields: [scenarioSetId], references: [id], onDelete: Cascade)
+  rules       PushScenarioRule[]
+  sendLogs    PushSendLog[]
+
+  @@unique([scenarioSetId, dayOfWeek, timeLocal])
+  @@map("push_scenario_slots")
+}
+
+model PushScenarioRule {
+  id                  String            @id @default(uuid())
+  slotId              String            @map("slot_id")
+  conditionType       PushConditionType @map("condition_type")
+  titleTemplate       String            @map("title_template")
+  bodyTemplate        String            @map("body_template")
+  baseLanguage        String            @default("en") @map("base_language")
+  hasDynamicVariables Boolean           @default(false) @map("has_dynamic_variables")
+  isActive            Boolean           @default(true) @map("is_active")
+
+  slot         PushScenarioSlot       @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  translations PushTranslationCache[]
+  sendLogs     PushSendLog[]
+
+  @@unique([slotId, conditionType])
+  @@map("push_scenario_rules")
+}
+
+model PushTranslationCache {
+  id               String                @id @default(uuid())
+  ruleId           String                @map("rule_id")
+  languageCode     String                @map("language_code")
+  translatedTitle  String                @map("translated_title")
+  translatedBody   String                @map("translated_body")
+  status           PushTranslationStatus @default(pending)
+  updatedAt        DateTime              @updatedAt @map("updated_at")
+
+  rule PushScenarioRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+
+  @@unique([ruleId, languageCode])
+  @@map("push_translation_cache")
+}
+
+model PushSendLog {
+  id               String             @id @default(uuid())
+  subscriberId     String             @map("subscriber_id")
+  scenarioSetId    String             @map("scenario_set_id")
+  slotId           String             @map("slot_id")
+  ruleId           String             @map("rule_id")
+  pwaAppId         String             @map("pwa_app_id")
+  geo              String?
+  language         String?
+  conditionType    PushConditionType  @map("condition_type")
+  scheduledForUtc  DateTime           @map("scheduled_for_utc")
+  sentAt           DateTime?          @map("sent_at")
+  openAt           DateTime?          @map("open_at")
+  clickAt          DateTime?          @map("click_at")
+  deliveryStatus   PushDeliveryStatus @default(queued) @map("delivery_status")
+  conversionType   String?            @map("conversion_type")
+  conversionAt     DateTime?          @map("conversion_at")
+
+  subscriber PushSubscriber   @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
+  slot       PushScenarioSlot @relation(fields: [slotId], references: [id])
+  rule       PushScenarioRule @relation(fields: [ruleId], references: [id])
+
+  @@index([pwaAppId, scheduledForUtc])
+  @@index([subscriberId, scheduledForUtc])
+  @@map("push_send_logs")
 }

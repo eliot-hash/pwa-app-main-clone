@@ -1,67 +1,68 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-import { PushValidatorService } from './validator.service';
-import { WebPushService } from './web-push.service';
 import { PrismaClient } from '@prisma/client';
-import { QUEUE_CAMPAIGN_RESOLVER } from './constants';
+import { WebPushService } from './web-push.service';
+import { ScenarioRepository } from './scenario.repository';
+import { QUEUE_PUSH_TRANSLATION } from './constants';
 import {
   RegisterSubscriberDto,
-  TrackPushEventDto,
   TestBroadcastDto,
-  RunCampaignDispatchDto,
+  TrackPushEventDto,
+  UpdateSubscriberStateDto,
+  CreateScenarioSetDto,
+  UpdateScenarioSetDto,
+  CreateScenarioSlotDto,
+  UpdateScenarioSlotDto,
+  CreateScenarioRuleDto,
+  UpdateScenarioRuleDto,
 } from '../../../pwa-shared/src';
 
 @Injectable()
 export class PushService {
-  private prisma: PrismaClient;
+  private prisma = new PrismaClient();
   private logger = new Logger(PushService.name);
 
   constructor(
-    private readonly validator: PushValidatorService,
     private readonly webPushService: WebPushService,
-    @InjectQueue(QUEUE_CAMPAIGN_RESOLVER) private readonly resolverQueue: Queue,
-  ) {
-    this.prisma = new PrismaClient();
-  }
+    private readonly repo: ScenarioRepository,
+    @InjectQueue(QUEUE_PUSH_TRANSLATION) private readonly translationQueue: Queue,
+  ) {}
 
   async getPushConfig(pwaAppId: string) {
     const app = await this.prisma.pwaApp.findUnique({
       where: { id: pwaAppId },
       select: { vapidPublicKey: true },
     });
-    if (!app?.vapidPublicKey) {
-      throw new Error('VAPID not configured for this PWA');
-    }
+    if (!app?.vapidPublicKey) throw new Error('VAPID not configured for this PWA');
     return { vapidPublicKey: app.vapidPublicKey };
   }
 
   async registerSubscriber(data: RegisterSubscriberDto) {
-    this.logger.log(`Registering Web Push subscriber for app ${data.pwaAppId}`);
     try {
       await this.prisma.pushSubscriber.upsert({
-        where: {
-          endpoint_pwaAppId: {
-            endpoint: data.endpoint,
-            pwaAppId: data.pwaAppId,
-          },
-        },
+        where: { endpoint: data.endpoint },
         update: {
+          sessionId: data.sessionId,
+          pwaAppId: data.pwaAppId,
           p256dh: data.p256dh,
           authKey: data.authKey,
+          geo: data.geo,
           lang: data.lang,
           timezone: data.timezone,
           lastSeenAt: new Date(),
           isActive: true,
+          isPushEnabled: true,
         },
         create: {
-          endpoint: data.endpoint,
+          sessionId: data.sessionId,
           pwaAppId: data.pwaAppId,
+          endpoint: data.endpoint,
           p256dh: data.p256dh,
           authKey: data.authKey,
+          geo: data.geo,
           lang: data.lang,
           timezone: data.timezone,
-          lastSeenAt: new Date(),
         },
       });
       return { success: true };
@@ -71,94 +72,74 @@ export class PushService {
     }
   }
 
-  async trackPushEvent(data: TrackPushEventDto) {
-    const today = new Date();
-    today.setUTCHours(0, 0, 0, 0);
-
-    const updateQuery: any = {};
-    if (data.eventType === 'delivered') updateQuery['delivered'] = { increment: 1 };
-    if (data.eventType === 'opened') updateQuery['opened'] = { increment: 1 };
-    if (data.eventType === 'clicked') updateQuery['clicked'] = { increment: 1 };
-    if (data.eventType === 'dismissed') updateQuery['dismissed'] = { increment: 1 };
-    if (data.eventType === 'converted') updateQuery['conversions'] = { increment: 1 };
-
-    await this.prisma.pushAnalytics.upsert({
-      where: {
-        campaignId_date: {
-          campaignId: data.campaignId,
-          date: today,
-        },
-      },
-      update: updateQuery,
-      create: {
-        campaignId: data.campaignId,
-        date: today,
-        sent: data.eventType === 'sent' ? 1 : 0,
-        delivered: data.eventType === 'delivered' ? 1 : 0,
-        opened: data.eventType === 'opened' ? 1 : 0,
-        clicked: data.eventType === 'clicked' ? 1 : 0,
-        dismissed: data.eventType === 'dismissed' ? 1 : 0,
-        conversions: data.eventType === 'converted' ? 1 : 0,
-      },
+  async updateSubscriberState(data: UpdateSubscriberStateDto) {
+    const update: any = { lastEventAt: new Date() };
+    if (data.hasInstall !== undefined) update.hasInstall = data.hasInstall;
+    if (data.hasRegistration !== undefined) update.hasRegistration = data.hasRegistration;
+    if (data.hasDeposit !== undefined) update.hasDeposit = data.hasDeposit;
+    await this.prisma.pushSubscriber.updateMany({
+      where: { sessionId: data.sessionId, pwaAppId: data.pwaAppId },
+      data: update,
     });
     return { success: true };
   }
 
-  async runCampaignDispatch(data: RunCampaignDispatchDto) {
-    this.logger.log(`Running campaign dispatch: ${data.campaignId}`);
-    this.validator.validateCampaign(data);
-
-    const campaign = await this.prisma.pushCampaign.findUnique({
-      where: { id: data.campaignId },
-      select: { id: true, pwaAppId: true, dailyFrequencyLimit: true },
-    });
-
-    if (!campaign) {
-      throw new Error(`Campaign ${data.campaignId} not found`);
+  async trackPushEvent(data: TrackPushEventDto) {
+    const update: any = {};
+    if (data.eventType === 'opened') update.openAt = new Date();
+    if (data.eventType === 'clicked') update.clickAt = new Date();
+    if (data.eventType === 'converted') {
+      update.conversionAt = new Date();
+      update.conversionType = 'conversion';
     }
-
-    await this.resolverQueue.add('resolve-audience', {
-      campaignId: campaign.id,
-      pwaAppId: campaign.pwaAppId,
-      dailyFrequencyLimit: campaign.dailyFrequencyLimit,
-    });
-
-    await this.prisma.pushCampaign.update({
-      where: { id: campaign.id },
-      data: { status: 'active' },
-    });
-
+    await this.repo.updateSendLog(data.sendLogId, update);
     return { success: true };
   }
 
   async testBroadcast(data: TestBroadcastDto) {
-    this.logger.log(`Test broadcast for app ${data.pwaAppId}`);
-
-    const subscribers = await this.prisma.pushSubscriber.findMany({
-      where: { pwaAppId: data.pwaAppId, isActive: true },
-      select: { endpoint: true, p256dh: true, authKey: true },
+    const subs = await this.prisma.pushSubscriber.findMany({
+      where: { pwaAppId: data.pwaAppId, isActive: true, isPushEnabled: true },
+      take: 100,
     });
-
-    if (subscribers.length === 0) {
-      return { sent: 0, failed: 0 };
-    }
-
-    const subscriptions = subscribers.map((s) => ({
-      endpoint: s.endpoint,
-      keys: { p256dh: s.p256dh, auth: s.authKey },
-    }));
-
-    const result = await this.webPushService.sendNotifications(
-      data.pwaAppId,
-      subscriptions,
-      {
-        title: data.title,
-        body: data.body,
-        deeplink: data.deeplink,
-        campaignId: 'test',
-      },
-    );
-
-    return { sent: result.successCount, failed: result.failureCount };
+    if (!subs.length) return { successCount: 0, failureCount: 0 };
+    const subscriptions = subs.map((s) => ({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.authKey } }));
+    return this.webPushService.sendNotifications(data.pwaAppId, subscriptions, {
+      title: data.title,
+      body: data.body,
+      deeplink: data.deeplink,
+    });
   }
+
+  async getScenarios() { return this.repo.getAllSets(); }
+  async getScenario(id: string) { return this.repo.getSetById(id); }
+  async createScenario(dto: CreateScenarioSetDto, userId: string) { return this.repo.createSet(dto, userId); }
+  async updateScenario(id: string, dto: UpdateScenarioSetDto, userId: string) { return this.repo.updateSet(id, dto, userId); }
+  async deleteScenario(id: string) { return this.repo.deleteSet(id); }
+
+  async createSlot(setId: string, dto: CreateScenarioSlotDto) {
+    const slot = await this.repo.createSlot(setId, dto);
+    for (const rule of slot.rules) {
+      await this.translationQueue.add('translate-rule', { ruleId: rule.id });
+    }
+    return slot;
+  }
+
+  async updateSlot(slotId: string, dto: UpdateScenarioSlotDto) { return this.repo.updateSlot(slotId, dto); }
+  async deleteSlot(slotId: string) { return this.repo.deleteSlot(slotId); }
+
+  async upsertRule(slotId: string, dto: CreateScenarioRuleDto) {
+    const rule = await this.repo.upsertRule(slotId, dto);
+    await this.translationQueue.add('translate-rule', { ruleId: rule.id });
+    return rule;
+  }
+
+  async updateRule(ruleId: string, dto: UpdateScenarioRuleDto) {
+    const rule = await this.repo.updateRule(ruleId, dto);
+    if (dto.titleTemplate || dto.bodyTemplate) {
+      await this.translationQueue.add('translate-rule', { ruleId: rule.id });
+    }
+    return rule;
+  }
+
+  async deleteRule(ruleId: string) { return this.repo.deleteRule(ruleId); }
 }

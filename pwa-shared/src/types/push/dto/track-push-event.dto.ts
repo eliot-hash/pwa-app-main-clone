@@ -1,9 +1,12 @@
-import { IsString, IsIn } from 'class-validator'
-
 export class TrackPushEventDto {
-  @IsString()
-  campaignId!: string
+  sendLogId!: string;
+  eventType!: 'opened' | 'clicked' | 'converted';
+}
 
-  @IsIn(['sent', 'delivered', 'opened', 'clicked', 'dismissed', 'converted'])
-  eventType!: 'sent' | 'delivered' | 'opened' | 'clicked' | 'dismissed' | 'converted'
+export class UpdateSubscriberStateDto {
+  sessionId!: string;
+  pwaAppId!: string;
+  hasInstall?: boolean;
+  hasRegistration?: boolean;
+  hasDeposit?: boolean;
 }

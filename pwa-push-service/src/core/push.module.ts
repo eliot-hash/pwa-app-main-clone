@@ -4,44 +4,35 @@ import { BullModule } from '@nestjs/bullmq';
 import { PushController } from './push.controller';
 import { PushService } from './push.service';
 import { WebPushService } from './web-push.service';
-import { PushValidatorService } from './validator.service';
-import { SegmentFilteringEngine } from './segment-engine.service';
+import { ScenarioRepository } from './scenario.repository';
 import { SchedulerService } from './workers/scheduler.service';
-import { ResolverWorker } from './workers/resolver.worker';
+import { DispatchWorker } from './workers/dispatch.worker';
 import { DeliveryWorker } from './workers/delivery.worker';
-import { TriggerWorker } from './workers/trigger.worker';
-import { AnalyticsWorker } from './workers/analytics.worker';
-
-import { 
-  QUEUE_CAMPAIGN_SCHEDULER,
-  QUEUE_CAMPAIGN_RESOLVER,
+import { TranslationWorker } from './workers/translation.worker';
+import {
+  QUEUE_SCENARIO_DISPATCH,
   QUEUE_PUSH_DELIVERY,
-  QUEUE_TRIGGER_EVENTS,
-  QUEUE_ANALYTICS_EVENTS
+  QUEUE_PUSH_TRANSLATION,
 } from './constants';
 
 @Module({
   imports: [
     ScheduleModule.forRoot(),
     BullModule.registerQueue(
-      { name: QUEUE_CAMPAIGN_SCHEDULER },
-      { name: QUEUE_CAMPAIGN_RESOLVER },
+      { name: QUEUE_SCENARIO_DISPATCH },
       { name: QUEUE_PUSH_DELIVERY },
-      { name: QUEUE_TRIGGER_EVENTS },
-      { name: QUEUE_ANALYTICS_EVENTS },
+      { name: QUEUE_PUSH_TRANSLATION },
     ),
   ],
   controllers: [PushController],
   providers: [
     PushService,
     WebPushService,
-    PushValidatorService,
-    SegmentFilteringEngine,
+    ScenarioRepository,
     SchedulerService,
-    ResolverWorker,
+    DispatchWorker,
     DeliveryWorker,
-    TriggerWorker,
-    AnalyticsWorker
+    TranslationWorker,
   ],
 })
 export class PushModule {}

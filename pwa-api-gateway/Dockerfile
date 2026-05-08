@@ -37,7 +37,7 @@ WORKDIR /workspace/pwa-api-gateway
 RUN mkdir -p ./prisma && cp ../pwa-prisma/prisma/schema.prisma ./prisma/schema.prisma
 RUN npx prisma generate --schema=./prisma/schema.prisma
 RUN mkdir -p ./protos && cp -r ../pwa-protos/protos/* ./protos/
-RUN npx nest build -p tsconfig.json
+RUN npx nest build -p tsconfig.build.json
 
 FROM node:22-alpine AS runner
 WORKDIR /workspace/pwa-api-gateway
