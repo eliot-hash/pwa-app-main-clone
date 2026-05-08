@@ -26,8 +26,6 @@ services:
       dockerfile: pwa-prisma/Dockerfile
       cache_from:
         - type=local,src=/tmp/.buildx-cache
-      cache_to:
-        - type=local,dest=/tmp/.buildx-cache-new,mode=max
     environment:
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
     depends_on:
@@ -42,8 +40,6 @@ services:
       dockerfile: pwa-auth-service/Dockerfile.test
       cache_from:
         - type=local,src=/tmp/.buildx-cache
-      cache_to:
-        - type=local,dest=/tmp/.buildx-cache-new,mode=max
     environment:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
@@ -61,8 +57,6 @@ services:
       dockerfile: pwa-event-handler/Dockerfile.test
       cache_from:
         - type=local,src=/tmp/.buildx-cache
-      cache_to:
-        - type=local,dest=/tmp/.buildx-cache-new,mode=max
     environment:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
@@ -80,8 +74,6 @@ services:
       dockerfile: pwa-org-service/Dockerfile.test
       cache_from:
         - type=local,src=/tmp/.buildx-cache
-      cache_to:
-        - type=local,dest=/tmp/.buildx-cache-new,mode=max
     environment:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
@@ -102,8 +94,6 @@ services:
       dockerfile: pwa-auth-service/Dockerfile
       cache_from:
         - type=local,src=/tmp/.buildx-cache
-      cache_to:
-        - type=local,dest=/tmp/.buildx-cache-new,mode=max
     environment:
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
       REDIS_HOST: redis-test
@@ -128,8 +118,6 @@ services:
       dockerfile: pwa-analytics-service/Dockerfile.test
       cache_from:
         - type=local,src=/tmp/.buildx-cache
-      cache_to:
-        - type=local,dest=/tmp/.buildx-cache-new,mode=max
     environment:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
@@ -143,8 +131,6 @@ services:
       dockerfile: pwa-telegram-service/Dockerfile.test
       cache_from:
         - type=local,src=/tmp/.buildx-cache
-      cache_to:
-        - type=local,dest=/tmp/.buildx-cache-new,mode=max
     environment:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
