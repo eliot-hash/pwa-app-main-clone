@@ -653,6 +653,7 @@ export class AuthCoreService implements OnModuleInit {
     const roleRules =
       contextUser?.role?.accessProfile?.accessProfile?.globalRules
     const effectiveRules = personalRules || roleRules
+    const isSystem = profile.scope === ScopeType.SYSTEM
 
     return {
       id: profile.id,
@@ -667,11 +668,11 @@ export class AuthCoreService implements OnModuleInit {
       tgId: profile.tgId ? String(profile.tgId) : null,
       hasPassword: !!profile.passwordHash,
       access: {
-        statAccess: effectiveRules?.statAccess || 'None',
-        finAccess: effectiveRules?.finAccess || 'None',
-        logAccess: effectiveRules?.logAccess || 'None',
-        usersAccess: effectiveRules?.usersAccess || 'None',
-        sharingAccess: effectiveRules?.sharingAccess || 'View',
+        statAccess: isSystem ? AccessLevel.Manage : (effectiveRules?.statAccess || 'None'),
+        finAccess: isSystem ? AccessLevel.Manage : (effectiveRules?.finAccess || 'None'),
+        logAccess: isSystem ? AccessLevel.Manage : (effectiveRules?.logAccess || 'None'),
+        usersAccess: isSystem ? AccessLevel.Manage : (effectiveRules?.usersAccess || 'None'),
+        sharingAccess: isSystem ? AccessLevel.Manage : (effectiveRules?.sharingAccess || 'View'),
       },
     }
   }
