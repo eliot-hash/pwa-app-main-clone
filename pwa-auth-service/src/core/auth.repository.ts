@@ -106,7 +106,7 @@ export class AuthRepository {
 
   async updateCreds(
     userId: string,
-    data: { email?: string; passwordHash?: string },
+    data: { email?: string; passwordHash?: string; username?: string },
   ) {
     return this.prisma.userProfile.update({
       where: { id: userId },

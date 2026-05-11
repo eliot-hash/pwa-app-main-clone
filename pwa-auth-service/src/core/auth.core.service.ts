@@ -367,6 +367,7 @@ export class AuthCoreService implements OnModuleInit {
     userId: string
     email?: string
     password?: string
+    username?: string
   }) {
     const user = await this.repo.findById(dto.userId)
     if (!user)
@@ -375,7 +376,18 @@ export class AuthCoreService implements OnModuleInit {
         message: 'User not found',
       })
 
-    const updateData: { email?: string; passwordHash?: string } = {}
+    const updateData: { email?: string; passwordHash?: string; username?: string } = {}
+
+    if (dto.username) {
+      const existing = await this.repo.findByUsername(dto.username)
+      if (existing && existing.id !== dto.userId) {
+        throw new RpcException({
+          code: status.ALREADY_EXISTS,
+          message: 'Username already in use',
+        })
+      }
+      updateData.username = dto.username
+    }
 
     if (dto.email) {
       const existing = await this.repo.findByEmail(dto.email)
@@ -400,7 +412,7 @@ export class AuthCoreService implements OnModuleInit {
     }
 
     const updated = await this.repo.updateCreds(dto.userId, updateData)
-    return { userId: updated.id, email: updated.email ?? '' }
+    return { userId: updated.id, email: updated.email ?? '', username: updated.username ?? '' }
   }
 
   async restorePassword(input: RestorePasswordDto) {

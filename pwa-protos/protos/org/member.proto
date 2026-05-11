@@ -68,4 +68,5 @@ message UpdateUserRequest {
     string id = 1;
     optional string email = 2;
     optional string password = 3;
+    optional string username = 4;
 }
