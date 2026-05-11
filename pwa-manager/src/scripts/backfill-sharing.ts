@@ -76,49 +76,6 @@ const backfillPwaShares = async (): Promise<void> => {
   console.log(`[backfill] PWA done: ${created} created, ${skipped} skipped`);
 };
 
-const backfillTokenShares = async (): Promise<void> => {
-  console.log("[backfill] Starting Token shares backfill...");
-
-  const tokensWithoutWo = await prisma.pixelToken.findMany({
-    where: { workingObjectLink: null },
-    select: { id: true, ownerId: true },
-  });
-
-  let created = 0;
-  let skipped = 0;
-
-  for (const token of tokensWithoutWo) {
-    const ownerId = token.ownerId;
-    if (!ownerId) { skipped++; continue; }
-
-    await prisma.$transaction(async (tx) => {
-      const crud = await tx.crudAccessRules.create({
-        data: { read: true, update: true, delete: true, create: true },
-      });
-      const profile = await tx.accessProfile.create({
-        data: { name: `auto-${crud.id}`, crudRulesId: crud.id },
-      });
-      const wo = await tx.workingObject.create({
-        data: { type: WorkingObjectType.PIXEL_TOKEN },
-      });
-      await tx.workingObjectPixelToken.create({
-        data: { workingObjectId: wo.id, pixelTokenId: token.id },
-      });
-      await tx.shareUserProfile.create({
-        data: {
-          workingObjectId: wo.id,
-          userProfileId: ownerId,
-          accessProfileId: profile.id,
-          createdBy: ownerId,
-        },
-      });
-    });
-
-    created++;
-  }
-
-  console.log(`[backfill] Token done: ${created} created, ${skipped} skipped`);
-};
 
 const backfillTeamShares = async (): Promise<void> => {
   console.log("[backfill] Starting Team shares backfill...");
@@ -193,7 +150,6 @@ const run = async (): Promise<void> => {
 
   try {
     await backfillPwaShares();
-    await backfillTokenShares();
     await backfillTeamShares();
     console.log("[backfill] Completed successfully");
   } finally {

@@ -9,7 +9,6 @@ import { APP_INTERCEPTOR } from "@nestjs/core";
 import { ClientsModule, Transport } from "@nestjs/microservices";
 import { join, isAbsolute } from "path";
 import { IsPixelTokenExistsInterceptor } from "../common/interceptors/is-pxiel-token-exists.interceptor";
-import { WorkingObjectSharingInterceptor } from "../../../pwa-shared/src/common/interceptors/working-object-sharing.interceptor";
 
 const PROTO_DIR = process.env.PROTO_DIR || process.cwd();
 const AUTH_PROTO_DIR = join(PROTO_DIR, "protos", "auth.proto");
@@ -40,7 +39,6 @@ const AUTH_PROTO_DIR = join(PROTO_DIR, "protos", "auth.proto");
   controllers: [PixelTokenController],
   providers: [
     IsPixelTokenExistsInterceptor,
-    WorkingObjectSharingInterceptor,
     { provide: APP_INTERCEPTOR, useClass: GrpcAuthInterceptor },
     PixelTokenService,
     PixelTokenRepository,

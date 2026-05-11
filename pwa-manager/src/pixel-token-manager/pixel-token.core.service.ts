@@ -23,20 +23,12 @@ export class PixelTokenService {
       });
     }
 
-    const token = await this.repository.create({
+    return this.repository.create({
       ...dto,
       ownerId: user.id,
       campaignId: membership.campaignId || undefined,
       teamId: membership.teamId || undefined,
     });
-
-    await this.repository.createWorkingObjectWithShare(token.id, user.id);
-
-    const full = await this.repository.findOne(token.id);
-    return {
-      ...full,
-      workingObjectId: full?.workingObjectLink?.workingObjectId ?? null,
-    };
   }
 
   async findAll(
@@ -50,24 +42,7 @@ export class PixelTokenService {
       user,
     );
 
-    const workingObjectIds = items
-      .map((item) => (item as any).workingObjectLink?.workingObjectId)
-      .filter(Boolean) as string[];
-
-    const crudRulesMap = await this.repository.getUserCrudRulesMap(
-      user.id,
-      user.scope,
-      workingObjectIds,
-    );
-
-    return {
-      pixelTokens: items.map((item) => {
-        const workingObjectId = (item as any).workingObjectLink?.workingObjectId ?? null;
-        const crudRules = workingObjectId ? crudRulesMap.get(workingObjectId) ?? null : null;
-        return { ...item, workingObjectId, crudRules };
-      }),
-      total,
-    };
+    return { pixelTokens: items, total };
   }
 
   async findOne(id: string) {
