@@ -34,7 +34,6 @@ const appInclude = {
     },
   },
   domains: true,
-  pushConfig: { select: { id: true, name: true } },
   workingObjectLink: { select: { workingObjectId: true } },
   selectedCloak: {
     include: {
