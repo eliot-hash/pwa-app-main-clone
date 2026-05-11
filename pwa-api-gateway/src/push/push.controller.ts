@@ -15,28 +15,8 @@ import {
   TrackPushEventDto,
   UpdateSubscriberStateDto,
   CreateScenarioSetDto,
+  UpsertScenarioDto,
 } from '../../../pwa-shared/src';
-
-interface ScenarioSlotInput {
-  dayOfWeek: number;
-  timeLocal: string;
-  isActive?: boolean;
-  rules: {
-    conditionType: string;
-    titleTemplate: string;
-    bodyTemplate: string;
-    baseLanguage?: string;
-    isActive?: boolean;
-  }[];
-}
-
-interface UpsertScenarioBody {
-  name?: string;
-  scopeType?: string;
-  scopeValue?: string;
-  isActive?: boolean;
-  slots: ScenarioSlotInput[];
-}
 
 interface PushServiceClient {
   GetPushConfig(data: any): Observable<any>;
@@ -123,7 +103,7 @@ export class PushController implements OnModuleInit {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Save full scenario config (metadata + all slots + rules). Frontend manages structure locally.' })
-  upsertScenario(@Param('id') id: string, @Body() dto: UpsertScenarioBody, @GrpcUser() user: UserPayload, @Req() req: any) {
+  upsertScenario(@Param('id') id: string, @Body() dto: UpsertScenarioDto, @GrpcUser() user: UserPayload, @Req() req: any) {
     return lastValueFrom(this.svc.UpsertScenario({ ...dto, id, userId: user.id }, buildGrpcMetadata(req)));
   }
 
