@@ -216,7 +216,7 @@ export class PwaManagerRepository {
             ...(team ? [{ campaignId: team.campaignId, teamId: null }] : []),
           ];
         } else {
-          const sharedPwaIds = await this.getSharedPwaIds(user.id, user.contextId);
+          const sharedPwaIds = await this.getSharedPwaIds(user.id, user.contextId, team?.campaignId ?? null);
           where.OR = [
             { teamId: user.contextId, ownerId: user.id },
             ...(team
@@ -228,32 +228,15 @@ export class PwaManagerRepository {
       }
     }
 
+    const scopeOrConditions = where.OR ? [...where.OR] : undefined;
+    if (scopeOrConditions) delete where.OR;
+
     if (filters?.status) {
       where.status = filters.status as PwaAppStatus.PUBLISHED;
     }
 
-    if (filters?.campaignId) {
+    if (filters?.campaignId && (!user || user.scope === ScopeType.SYSTEM)) {
       where.campaignId = filters.campaignId;
-    }
-
-    if (filters?.ownerName) {
-      where.OR = [
-        ...(where.OR || []),
-        {
-          creatorCampaign: {
-            profile: {
-              username: { contains: filters.ownerName, mode: "insensitive" },
-            },
-          },
-        },
-        {
-          creatorTeam: {
-            profile: {
-              username: { contains: filters.ownerName, mode: "insensitive" },
-            },
-          },
-        },
-      ];
     }
 
     if (filters?.campaignName) {
@@ -268,11 +251,38 @@ export class PwaManagerRepository {
       };
     }
 
+    const filterAndConditions: Prisma.PwaAppWhereInput[] = [];
+
+    if (filters?.ownerName) {
+      filterAndConditions.push({
+        OR: [
+          {
+            creatorCampaign: {
+              profile: { username: { contains: filters.ownerName, mode: "insensitive" } },
+            },
+          },
+          {
+            creatorTeam: {
+              profile: { username: { contains: filters.ownerName, mode: "insensitive" } },
+            },
+          },
+        ],
+      });
+    }
+
     if (filters?.ownerId) {
-      where.OR = [
-        ...(where.OR || []),
-        { creatorCampaign: { userProfileId: filters.ownerId } },
-        { creatorTeam: { userProfileId: filters.ownerId } },
+      filterAndConditions.push({
+        OR: [
+          { creatorCampaign: { userProfileId: filters.ownerId } },
+          { creatorTeam: { userProfileId: filters.ownerId } },
+        ],
+      });
+    }
+
+    if (scopeOrConditions || filterAndConditions.length) {
+      where.AND = [
+        ...(scopeOrConditions ? [{ OR: scopeOrConditions }] : []),
+        ...filterAndConditions,
       ];
     }
 
@@ -306,15 +316,25 @@ export class PwaManagerRepository {
       select: { roleId: true },
     });
 
+    const now = new Date();
+
     const [roleShares, personalShares] = await Promise.all([
       teamUser?.roleId
         ? this.prisma.shareRole.findMany({
-            where: { roleId: teamUser.roleId, workingObjectId: { in: workingObjectIds } },
+            where: {
+              roleId: teamUser.roleId,
+              workingObjectId: { in: workingObjectIds },
+              OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+            },
             include: { accessProfile: { include: { crudRules: true } } },
           })
         : Promise.resolve([]),
       this.prisma.shareUserProfile.findMany({
-        where: { userProfileId: userId, workingObjectId: { in: workingObjectIds } },
+        where: {
+          userProfileId: userId,
+          workingObjectId: { in: workingObjectIds },
+          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+        },
         include: { accessProfile: { include: { crudRules: true } } },
       }),
     ]);
@@ -540,7 +560,11 @@ export class PwaManagerRepository {
     };
   }
 
-  private async getSharedPwaIds(userId: string, teamId: string): Promise<string[]> {
+  private async getSharedPwaIds(
+    userId: string,
+    teamId: string,
+    campaignId: string | null,
+  ): Promise<string[]> {
     const teamUser = await this.prisma.teamUser.findFirst({
       where: { userProfileId: userId, teamId },
       select: { roleId: true },
@@ -569,8 +593,12 @@ export class PwaManagerRepository {
 
     if (!workingObjectIds.length) return [];
 
+    // Scope to current campaign to prevent stale shares from previous contexts leaking in
+    const pwaWhere: Prisma.WorkingObjectPwaWhereInput = { workingObjectId: { in: workingObjectIds } };
+    if (campaignId) pwaWhere.pwaApp = { campaignId };
+
     const links = await this.prisma.workingObjectPwa.findMany({
-      where: { workingObjectId: { in: workingObjectIds } },
+      where: pwaWhere,
       select: { pwaAppId: true },
     });
 

@@ -54,7 +54,7 @@ export class WorkingObjectSharingInterceptor implements NestInterceptor {
       );
     }
 
-    if (user.scope === ScopeType.SYSTEM) {
+    if (user.scope === ScopeType.SYSTEM || user.scope === ScopeType.CAMPAIGN) {
       return next.handle();
     }
 
@@ -105,12 +105,7 @@ export class WorkingObjectSharingInterceptor implements NestInterceptor {
 
     let roleId: number | null = null;
 
-    if (user.scope === ScopeType.CAMPAIGN && user.contextId) {
-      const member = await this.prisma.campaignUser.findFirst({
-        where: { userProfileId: user.id, campaignId: user.contextId },
-      });
-      roleId = member?.roleId ?? null;
-    } else if (user.scope === ScopeType.TEAM && user.contextId) {
+    if (user.scope === ScopeType.TEAM && user.contextId) {
       const member = await this.prisma.teamUser.findFirst({
         where: { userProfileId: user.id, teamId: user.contextId },
       });

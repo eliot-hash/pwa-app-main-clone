@@ -73,16 +73,24 @@ export class SharingRepository {
   }
 
   async getAllSharesForObject(workingObjectId: string): Promise<ObjectSharesResult> {
+    const now = new Date();
+
     const [roleShares, userShares] = await Promise.all([
       this.prisma.shareRole.findMany({
-        where: { workingObjectId },
+        where: {
+          workingObjectId,
+          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+        },
         include: {
           role: true,
           accessProfile: { include: { crudRules: true } },
         },
       }),
       this.prisma.shareUserProfile.findMany({
-        where: { workingObjectId },
+        where: {
+          workingObjectId,
+          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+        },
         include: {
           userProfile: true,
           accessProfile: { include: { crudRules: true } },

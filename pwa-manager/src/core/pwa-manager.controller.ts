@@ -30,8 +30,8 @@ export class PwaManagerController {
 
   @GrpcMethod("PwaAppsManagerService", "FindOne")
   @CanRead(WorkingObjectType.PWA, "appId")
-  async findOne(@Payload() data: { app_id: string }) {
-    return this.coreService.findOne(data.app_id);
+  async findOne(@Payload() data: { appId: string }) {
+    return this.coreService.findOne(data.appId);
   }
 
   @GrpcMethod("PwaAppsManagerService", "FindAll")

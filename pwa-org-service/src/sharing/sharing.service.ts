@@ -47,15 +47,17 @@ export class SharingService {
   }
 
   async shareWithUser(dto: ShareWithUserDto, actor: UserPayload) {
-    const actorPriority = await this.repo.getActorPriority(actor.id, actor.scope, actor.contextId);
-    const targetPriority = await this.repo.getTargetUserPriority(
-      dto.targetUserProfileId,
-      actor.scope,
-      actor.contextId,
-    );
+    if (actor.scope !== ScopeType.SYSTEM) {
+      const actorPriority = await this.repo.getActorPriority(actor.id, actor.scope, actor.contextId);
+      const targetPriority = await this.repo.getTargetUserPriority(
+        dto.targetUserProfileId,
+        actor.scope,
+        actor.contextId,
+      );
 
-    if (actorPriority >= targetPriority) {
-      throw new ForbiddenException("Cannot share with a user of equal or higher priority");
+      if (actorPriority >= targetPriority) {
+        throw new ForbiddenException("Cannot share with a user of equal or higher priority");
+      }
     }
 
     const existing = await this.repo.findUserShare(dto.workingObjectId, dto.targetUserProfileId);

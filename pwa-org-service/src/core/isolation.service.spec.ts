@@ -128,12 +128,16 @@ describe("Multi-Tenant Isolation Security Tests", () => {
 
     await prisma.workingObjectTeamUser.deleteMany();
     await prisma.teamUser.deleteMany();
+    await prisma.shareUserProfile.deleteMany();
+    await prisma.shareRole.deleteMany();
     await prisma.team.deleteMany();
     await prisma.campaignUser.deleteMany();
     await prisma.roleAccess.deleteMany();
     await prisma.role.deleteMany({
       where: { name: { not: SystemRoleName.PRODUCT_OWNER } },
     });
+    await prisma.workingObject.deleteMany();
+    await prisma.crudAccessRules.deleteMany();
     await prisma.pwaDetails.deleteMany();
     await prisma.pwaVersion.deleteMany();
     await prisma.cloak.deleteMany();

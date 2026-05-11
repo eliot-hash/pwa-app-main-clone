@@ -82,23 +82,15 @@ const backfillTeamShares = async (): Promise<void> => {
 
   const teamsWithoutWo = await prisma.team.findMany({
     where: { workingObjectLink: null },
-    select: { id: true, campaignId: true },
+    select: { id: true, teamLead: { select: { userProfileId: true } } },
   });
 
   let created = 0;
   let skipped = 0;
 
   for (const team of teamsWithoutWo) {
-    // Teams don't have a single ownerId — skip teams without a campaign lead
-    const campaignOwner = await prisma.campaignUser.findFirst({
-      where: { campaignId: team.campaignId },
-      include: { role: true },
-      orderBy: { role: { priority: "asc" } },
-    });
-
-    if (!campaignOwner) { skipped++; continue; }
-
-    const ownerId = campaignOwner.userProfileId;
+    const ownerId = team.teamLead?.userProfileId;
+    if (!ownerId) { skipped++; continue; }
 
     await prisma.$transaction(async (tx) => {
       const wo = await tx.workingObject.create({
@@ -112,29 +104,20 @@ const backfillTeamShares = async (): Promise<void> => {
     created++;
   }
 
-  // Teams that have WO but no share for the campaign's top-priority member
   const teamsWithWo = await prisma.workingObjectTeam.findMany({
-    include: { team: { select: { campaignId: true } } },
+    include: { team: { select: { teamLead: { select: { userProfileId: true } } } } },
   });
 
   for (const link of teamsWithWo) {
     const { workingObjectId } = link;
-    const campaignId = link.team?.campaignId;
-    if (!campaignId) { skipped++; continue; }
+    const ownerId = link.team?.teamLead?.userProfileId;
+    if (!ownerId) { skipped++; continue; }
 
     const existing = await prisma.shareUserProfile.findFirst({
-      where: { workingObjectId },
+      where: { workingObjectId, userProfileId: ownerId },
     });
     if (existing) { skipped++; continue; }
 
-    const campaignOwner = await prisma.campaignUser.findFirst({
-      where: { campaignId },
-      include: { role: true },
-      orderBy: { role: { priority: "asc" } },
-    });
-    if (!campaignOwner) { skipped++; continue; }
-
-    const ownerId = campaignOwner.userProfileId;
     await prisma.$transaction((tx) =>
       createFullAccessShare(tx, workingObjectId, ownerId),
     );

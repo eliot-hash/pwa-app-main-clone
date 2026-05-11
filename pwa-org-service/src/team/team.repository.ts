@@ -9,7 +9,7 @@ export class TeamRepository {
   async createTeamTransaction(
     teamData: Prisma.TeamUncheckedCreateInput,
     woData: Prisma.WorkingObjectCreateInput,
-    creatorId: string,
+    creatorId: string | undefined,
   ) {
     return this.prisma.$transaction(async (tx) => {
       const team = await tx.team.create({ data: teamData });
@@ -18,20 +18,22 @@ export class TeamRepository {
         data: { teamId: team.id, workingObjectId: wo.id },
       });
 
-      const crud = await tx.crudAccessRules.create({
-        data: { read: true, update: true, delete: true, create: true },
-      });
-      const profile = await tx.accessProfile.create({
-        data: { name: `auto-${crud.id}`, crudRulesId: crud.id },
-      });
-      await tx.shareUserProfile.create({
-        data: {
-          workingObjectId: wo.id,
-          userProfileId: creatorId,
-          accessProfileId: profile.id,
-          createdBy: creatorId,
-        },
-      });
+      if (creatorId) {
+        const crud = await tx.crudAccessRules.create({
+          data: { read: true, update: true, delete: true, create: true },
+        });
+        const profile = await tx.accessProfile.create({
+          data: { name: `auto-${crud.id}`, crudRulesId: crud.id },
+        });
+        await tx.shareUserProfile.create({
+          data: {
+            workingObjectId: wo.id,
+            userProfileId: creatorId,
+            accessProfileId: profile.id,
+            createdBy: creatorId,
+          },
+        });
+      }
 
       return team;
     });
