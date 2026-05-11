@@ -53,4 +53,4 @@ COPY --from=build /workspace/node_modules/.prisma ./node_modules/.prisma
 COPY --from=build /workspace/pwa-push-service/dist           ./dist
 COPY --from=build /workspace/pwa-push-service/protos ./protos
 
-CMD ["node", "dist/main.js"]
+CMD ["node", "dist/pwa-push-service/src/main.js"]

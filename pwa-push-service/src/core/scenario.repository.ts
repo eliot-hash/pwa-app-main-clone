@@ -3,10 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import {
   CreateScenarioSetDto,
   UpdateScenarioSetDto,
-  CreateScenarioSlotDto,
-  UpdateScenarioSlotDto,
-  CreateScenarioRuleDto,
-  UpdateScenarioRuleDto,
+  UpsertScenarioDto,
   PushScenarioScopeType,
 } from '../../../pwa-shared/src';
 
@@ -67,185 +64,65 @@ export class ScenarioRepository {
     return this.prisma.pushScenarioSet.delete({ where: { id } });
   }
 
-  async createSlot(setId: string, dto: CreateScenarioSlotDto) {
-    return this.prisma.pushScenarioSlot.create({
-      data: {
-        scenarioSetId: setId,
-        dayOfWeek: dto.dayOfWeek,
-        timeLocal: dto.timeLocal,
-        isActive: dto.isActive ?? true,
-        rules: dto.rules
-          ? {
-              create: dto.rules.map((r) => ({
-                conditionType: r.conditionType,
+  async upsertFullScenario(
+    id: string,
+    dto: UpsertScenarioDto,
+    updatedBy: string,
+  ): Promise<{ scenario: any; newRuleIds: string[] }> {
+    const newRuleIds: string[] = [];
+
+    const scenario = await this.prisma.$transaction(async (tx) => {
+      // 1. Update scenario metadata
+      const data: any = { updatedBy };
+      if (dto.name !== undefined) data.name = dto.name;
+      if (dto.scopeType !== undefined) {
+        data.scopeType = dto.scopeType;
+        data.priority = this.scopePriority(dto.scopeType);
+      }
+      if (dto.scopeValue !== undefined) data.scopeValue = dto.scopeValue;
+      if (dto.isActive !== undefined) data.isActive = dto.isActive;
+
+      await tx.pushScenarioSet.update({ where: { id }, data });
+
+      // 2. Delete all existing slots (cascade removes rules too)
+      await tx.pushScenarioSlot.deleteMany({ where: { scenarioSetId: id } });
+
+      // 3. Recreate slots + rules
+      for (const slot of dto.slots ?? []) {
+        const created = await tx.pushScenarioSlot.create({
+          data: {
+            scenarioSetId: id,
+            dayOfWeek: slot.dayOfWeek,
+            timeLocal: slot.timeLocal,
+            isActive: slot.isActive ?? true,
+            rules: {
+              create: (slot.rules ?? []).map((r) => ({
+                conditionType: r.conditionType as any,
                 titleTemplate: r.titleTemplate,
                 bodyTemplate: r.bodyTemplate,
                 baseLanguage: r.baseLanguage ?? 'en',
                 isActive: r.isActive ?? true,
               })),
-            }
-          : undefined,
-      },
-      include: { rules: true },
-    });
-  }
+            },
+          },
+          include: { rules: true },
+        });
+        newRuleIds.push(...created.rules.map((r) => r.id));
+      }
 
-  async updateSlot(slotId: string, dto: UpdateScenarioSlotDto) {
-    return this.prisma.pushScenarioSlot.update({
-      where: { id: slotId },
-      data: dto,
-      include: { rules: true },
-    });
-  }
-
-  async deleteSlot(slotId: string) {
-    return this.prisma.pushScenarioSlot.delete({ where: { id: slotId } });
-  }
-
-  async createItem(setId: string, dto: {
-    dayOfWeek: number;
-    timeLocal: string;
-    isActive?: boolean;
-    conditionType: string;
-    titleTemplate: string;
-    bodyTemplate: string;
-    baseLanguage?: string;
-  }) {
-    return this.prisma.pushScenarioSlot.create({
-      data: {
-        scenarioSetId: setId,
-        dayOfWeek: dto.dayOfWeek,
-        timeLocal: dto.timeLocal,
-        isActive: dto.isActive ?? true,
-        rules: {
-          create: {
-            conditionType: dto.conditionType as any,
-            titleTemplate: dto.titleTemplate,
-            bodyTemplate: dto.bodyTemplate,
-            baseLanguage: dto.baseLanguage ?? 'en',
-            isActive: true,
+      // 4. Return full updated scenario
+      return tx.pushScenarioSet.findUnique({
+        where: { id },
+        include: {
+          slots: {
+            include: { rules: true },
+            orderBy: [{ dayOfWeek: 'asc' }, { timeLocal: 'asc' }],
           },
         },
-      },
-      include: { rules: true },
-    });
-  }
-
-  async updateItem(slotId: string, dto: {
-    timeLocal?: string;
-    isActive?: boolean;
-    conditionType?: string;
-    titleTemplate?: string;
-    bodyTemplate?: string;
-    baseLanguage?: string;
-  }) {
-    const slot = await this.prisma.pushScenarioSlot.findUnique({
-      where: { id: slotId },
-      include: { rules: true },
-    });
-    if (!slot) throw new Error(`Slot ${slotId} not found`);
-
-    const ruleId = slot.rules[0]?.id;
-
-    const [updatedSlot] = await this.prisma.$transaction([
-      this.prisma.pushScenarioSlot.update({
-        where: { id: slotId },
-        data: {
-          ...(dto.timeLocal !== undefined && { timeLocal: dto.timeLocal }),
-          ...(dto.isActive !== undefined && { isActive: dto.isActive }),
-        },
-        include: { rules: true },
-      }),
-      ...(ruleId
-        ? [this.prisma.pushScenarioRule.update({
-            where: { id: ruleId },
-            data: {
-              ...(dto.conditionType && { conditionType: dto.conditionType as any }),
-              ...(dto.titleTemplate && { titleTemplate: dto.titleTemplate }),
-              ...(dto.bodyTemplate && { bodyTemplate: dto.bodyTemplate }),
-              ...(dto.baseLanguage && { baseLanguage: dto.baseLanguage }),
-            },
-          })]
-        : []),
-    ]);
-
-    return updatedSlot;
-  }
-
-  async copyDayToAll(setId: string, fromDay: number) {
-    const slots = await this.prisma.pushScenarioSlot.findMany({
-      where: { scenarioSetId: setId, dayOfWeek: fromDay },
-      include: { rules: true },
-    });
-
-    const targetDays = [0, 1, 2, 3, 4, 5, 6].filter((d) => d !== fromDay);
-
-    const ruleIds: string[] = [];
-
-    await this.prisma.$transaction(async (tx) => {
-      // Delete existing slots for target days
-      await tx.pushScenarioSlot.deleteMany({
-        where: { scenarioSetId: setId, dayOfWeek: { in: targetDays } },
       });
-
-      // Recreate for each target day
-      for (const day of targetDays) {
-        for (const slot of slots) {
-          const created = await tx.pushScenarioSlot.create({
-            data: {
-              scenarioSetId: setId,
-              dayOfWeek: day,
-              timeLocal: slot.timeLocal,
-              isActive: slot.isActive,
-              rules: {
-                create: slot.rules.map((r) => ({
-                  conditionType: r.conditionType,
-                  titleTemplate: r.titleTemplate,
-                  bodyTemplate: r.bodyTemplate,
-                  baseLanguage: r.baseLanguage,
-                  isActive: r.isActive,
-                })),
-              },
-            },
-            include: { rules: true },
-          });
-          ruleIds.push(...created.rules.map((r) => r.id));
-        }
-      }
     });
 
-    return { ruleIds };
-  }
-
-  async upsertRule(slotId: string, dto: CreateScenarioRuleDto) {
-    return this.prisma.pushScenarioRule.upsert({
-      where: { slotId_conditionType: { slotId, conditionType: dto.conditionType } },
-      create: {
-        slotId,
-        conditionType: dto.conditionType,
-        titleTemplate: dto.titleTemplate,
-        bodyTemplate: dto.bodyTemplate,
-        baseLanguage: dto.baseLanguage ?? 'en',
-        isActive: dto.isActive ?? true,
-      },
-      update: {
-        titleTemplate: dto.titleTemplate,
-        bodyTemplate: dto.bodyTemplate,
-        baseLanguage: dto.baseLanguage ?? 'en',
-        isActive: dto.isActive ?? true,
-      },
-    });
-  }
-
-  async updateRule(ruleId: string, dto: UpdateScenarioRuleDto) {
-    return this.prisma.pushScenarioRule.update({
-      where: { id: ruleId },
-      data: dto,
-    });
-  }
-
-  async deleteRule(ruleId: string) {
-    return this.prisma.pushScenarioRule.delete({ where: { id: ruleId } });
+    return { scenario, newRuleIds };
   }
 
   async getActiveSetsForScheduler() {

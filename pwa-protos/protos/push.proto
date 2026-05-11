@@ -3,90 +3,65 @@ syntax = "proto3";
 package push.v1;
 
 service PushService {
+  // Subscriber management
   rpc RegisterSubscriber(RegisterSubscriberRequest) returns (RegisterSubscriberResponse) {}
-  rpc TrackPushEvent(TrackPushEventRequest) returns (TrackPushEventResponse) {}
-  rpc RunCampaignDispatch(RunCampaignDispatchRequest) returns (RunCampaignDispatchResponse) {}
-  
-  // Campaign CRUD
-  rpc CreateCampaign(CreateCampaignRequest) returns (CampaignResponse) {}
-  rpc FindCampaigns(FindCampaignsRequest) returns (FindCampaignsResponse) {}
+  rpc UpdateSubscriberState(UpdateSubscriberStateRequest) returns (BoolResponse) {}
+  rpc TrackPushEvent(TrackPushEventRequest) returns (BoolResponse) {}
 
-  // VAPID / Web Push config
+  // VAPID / Web Push config (public)
   rpc GetPushConfig(GetPushConfigRequest) returns (GetPushConfigResponse) {}
 
-  // Test broadcast — no auth, sends to all active subscribers of a PWA
+  // Test broadcast — sends to all active subscribers of a PWA
   rpc TestBroadcast(TestBroadcastRequest) returns (TestBroadcastResponse) {}
+
+  // Scenario CRUD
+  rpc GetScenarios(EmptyRequest) returns (GetScenariosResponse) {}
+  rpc GetScenario(GetScenarioRequest) returns (ScenarioResponse) {}
+  rpc CreateScenario(CreateScenarioRequest) returns (ScenarioResponse) {}
+  rpc UpsertScenario(UpsertScenarioRequest) returns (ScenarioResponse) {}
+  rpc DeleteScenario(DeleteScenarioRequest) returns (BoolResponse) {}
 }
 
+// ─── Common ──────────────────────────────────────────────────────────────────
+
+message BoolResponse {
+  bool success = 1;
+}
+
+message EmptyRequest {}
+
+// ─── Subscriber ──────────────────────────────────────────────────────────────
+
 message RegisterSubscriberRequest {
-  string endpoint = 1;
-  string pwaAppId = 2;
-  string p256dh = 3;
-  string authKey = 4;
-  string lang = 5;
-  string timezone = 6;
+  string endpoint  = 1;
+  string pwaAppId  = 2;
+  string p256dh    = 3;
+  string authKey   = 4;
+  string lang      = 5;
+  string timezone  = 6;
+  string sessionId = 7;
+  string geo       = 8;
 }
 
 message RegisterSubscriberResponse {
   bool success = 1;
 }
 
+message UpdateSubscriberStateRequest {
+  string sessionId        = 1;
+  string pwaAppId         = 2;
+  bool   hasInstall       = 3;
+  bool   hasRegistration  = 4;
+  bool   hasDeposit       = 5;
+}
+
 message TrackPushEventRequest {
-  string campaignId = 1;
-  string eventType = 2; // delivered, opened, clicked, dismissed, converted
+  string sendLogId  = 1;
+  string eventType  = 2; // opened, clicked, converted
 }
 
-message TrackPushEventResponse {
-  bool success = 1;
-}
+// ─── VAPID config ────────────────────────────────────────────────────────────
 
-message RunCampaignDispatchRequest {
-  string campaignId = 1;
-}
-
-message RunCampaignDispatchResponse {
-  bool success = 1;
-}
-
-// Minimal Campaign DTOs for microservice boundary
-message CreateCampaignRequest {
-  string pwaAppId = 1;
-  string name = 2;
-  string type = 3; // e.g. mass, trigger, recurring
-  int32 dailyFrequencyLimit = 4;
-  string scheduleTime = 5; // ISO string 
-  repeated SegmentDto segments = 6;
-  repeated ContentDto contents = 7;
-}
-
-message SegmentDto {
-  repeated string geos = 1;
-  repeated string languages = 2;
-  repeated string devices = 3;
-}
-
-message ContentDto {
-  string locale = 1;
-  string title = 2;
-  string body = 3;
-  string deeplink = 4;
-}
-
-message FindCampaignsRequest {
-  string pwaAppId = 1;
-}
-
-message CampaignResponse {
-  string id = 1;
-  string name = 2;
-  string status = 3;
-}
-
-message FindCampaignsResponse {
-  repeated CampaignResponse items = 1;
-}
-
-// VAPID config for frontend Service Worker
 message GetPushConfigRequest {
   string pwaAppId = 1;
 }
@@ -95,14 +70,72 @@ message GetPushConfigResponse {
   string vapidPublicKey = 1;
 }
 
+// ─── Test broadcast ──────────────────────────────────────────────────────────
+
 message TestBroadcastRequest {
-  string pwaAppId  = 1;
-  string title     = 2;
-  string body      = 3;
-  string deeplink  = 4;
+  string pwaAppId = 1;
+  string title    = 2;
+  string body     = 3;
+  string deeplink = 4;
 }
 
 message TestBroadcastResponse {
-  int32 sent   = 1;
-  int32 failed = 2;
+  int32 successCount = 1;
+  int32 failureCount = 2;
+}
+
+// ─── Scenario ────────────────────────────────────────────────────────────────
+
+message ScenarioRuleProto {
+  string conditionType  = 1;
+  string titleTemplate  = 2;
+  string bodyTemplate   = 3;
+  string baseLanguage   = 4;
+  bool   isActive       = 5;
+}
+
+message ScenarioSlotProto {
+  int32  dayOfWeek = 1;
+  string timeLocal = 2;
+  bool   isActive  = 3;
+  repeated ScenarioRuleProto rules = 4;
+}
+
+message CreateScenarioRequest {
+  string name       = 1;
+  string scopeType  = 2;
+  string scopeValue = 3;
+  bool   isActive   = 4;
+  string userId     = 5;
+}
+
+message UpsertScenarioRequest {
+  string id         = 1;
+  string name       = 2;
+  string scopeType  = 3;
+  string scopeValue = 4;
+  bool   isActive   = 5;
+  string userId     = 6;
+  repeated ScenarioSlotProto slots = 7;
+}
+
+message GetScenarioRequest {
+  string id = 1;
+}
+
+message DeleteScenarioRequest {
+  string id = 1;
+}
+
+message ScenarioResponse {
+  string id         = 1;
+  string name       = 2;
+  string scopeType  = 3;
+  string scopeValue = 4;
+  bool   isActive   = 5;
+  repeated ScenarioSlotProto slots = 6;
+}
+
+message GetScenariosResponse {
+  repeated ScenarioResponse items = 1;
 }

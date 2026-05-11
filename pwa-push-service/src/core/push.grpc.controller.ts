@@ -8,11 +8,11 @@ import {
   UpdateSubscriberStateDto,
   TestBroadcastDto,
   CreateScenarioSetDto,
-  UpdateScenarioSetDto,
+  UpsertScenarioDto,
 } from '../../../pwa-shared/src';
 
 @Controller()
-export class PushController {
+export class PushGrpcController {
   constructor(private readonly pushService: PushService) {}
 
   @GrpcMethod('PushService', 'GetPushConfig')
@@ -40,6 +40,8 @@ export class PushController {
     return this.pushService.testBroadcast(data);
   }
 
+  // ─── Scenario CRUD ─────────────────────────────────────────────────────
+
   @GrpcMethod('PushService', 'GetScenarios')
   getScenarios(_: any) {
     return this.pushService.getScenarios();
@@ -56,36 +58,15 @@ export class PushController {
     return this.pushService.createScenario(dto, userId);
   }
 
-  @GrpcMethod('PushService', 'UpdateScenario')
-  updateScenario(data: UpdateScenarioSetDto & { id: string; userId: string }) {
+  /** Replaces full scenario config in one call */
+  @GrpcMethod('PushService', 'UpsertScenario')
+  upsertScenario(data: UpsertScenarioDto & { id: string; userId: string }) {
     const { id, userId, ...dto } = data;
-    return this.pushService.updateScenario(id, dto, userId);
+    return this.pushService.upsertScenario(id, dto, userId);
   }
 
   @GrpcMethod('PushService', 'DeleteScenario')
   deleteScenario(data: { id: string }) {
     return this.pushService.deleteScenario(data.id);
-  }
-
-  @GrpcMethod('PushService', 'CreateItem')
-  createItem(data: any) {
-    const { setId, ...dto } = data;
-    return this.pushService.createItem(setId, dto);
-  }
-
-  @GrpcMethod('PushService', 'UpdateItem')
-  updateItem(data: any) {
-    const { slotId, ...dto } = data;
-    return this.pushService.updateItem(slotId, dto);
-  }
-
-  @GrpcMethod('PushService', 'DeleteSlot')
-  deleteSlot(data: { slotId: string }) {
-    return this.pushService.deleteSlot(data.slotId);
-  }
-
-  @GrpcMethod('PushService', 'CopyDayToAll')
-  copyDayToAll(data: { setId: string; fromDay: number }) {
-    return this.pushService.copyDayToAll(data.setId, data.fromDay);
   }
 }

@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
 import { BullModule } from '@nestjs/bullmq';
-import { PushController } from './push.controller';
+import { PushGrpcController } from './push.grpc.controller';
 import { PushService } from './push.service';
 import { WebPushService } from './web-push.service';
 import { ScenarioRepository } from './scenario.repository';
@@ -24,7 +24,7 @@ import {
       { name: QUEUE_PUSH_TRANSLATION },
     ),
   ],
-  controllers: [PushController],
+  controllers: [PushGrpcController],
   providers: [
     PushService,
     WebPushService,

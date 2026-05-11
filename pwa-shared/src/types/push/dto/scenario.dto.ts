@@ -90,6 +90,11 @@ export class UpdateScenarioSetDto {
   isActive?: boolean;
 }
 
+export class UpsertScenarioDto extends UpdateScenarioSetDto {
+  @ApiProperty({ type: () => [CreateScenarioSlotDto] })
+  slots!: CreateScenarioSlotDto[];
+}
+
 export class ScenarioRuleResponse {
   @ApiProperty() id!: string;
   @ApiProperty({ enum: ['install_no_reg', 'reg_no_dep', 'dep_exists'] }) conditionType!: PushConditionType;

@@ -11,11 +11,7 @@ import {
   TrackPushEventDto,
   UpdateSubscriberStateDto,
   CreateScenarioSetDto,
-  UpdateScenarioSetDto,
-  CreateScenarioSlotDto,
-  UpdateScenarioSlotDto,
-  CreateScenarioRuleDto,
-  UpdateScenarioRuleDto,
+  UpsertScenarioDto,
 } from '../../../pwa-shared/src';
 
 @Injectable()
@@ -102,7 +98,10 @@ export class PushService {
       take: 100,
     });
     if (!subs.length) return { successCount: 0, failureCount: 0 };
-    const subscriptions = subs.map((s) => ({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.authKey } }));
+    const subscriptions = subs.map((s) => ({
+      endpoint: s.endpoint,
+      keys: { p256dh: s.p256dh, auth: s.authKey },
+    }));
     return this.webPushService.sendNotifications(data.pwaAppId, subscriptions, {
       title: data.title,
       body: data.body,
@@ -110,67 +109,30 @@ export class PushService {
     });
   }
 
-  async getScenarios() { return this.repo.getAllSets(); }
-  async getScenario(id: string) { return this.repo.getSetById(id); }
-  async createScenario(dto: CreateScenarioSetDto, userId: string) { return this.repo.createSet(dto, userId); }
-  async updateScenario(id: string, dto: UpdateScenarioSetDto, userId: string) { return this.repo.updateSet(id, dto, userId); }
-  async deleteScenario(id: string) { return this.repo.deleteSet(id); }
-
-  async createSlot(setId: string, dto: CreateScenarioSlotDto) {
-    const slot = await this.repo.createSlot(setId, dto);
-    for (const rule of slot.rules) {
-      await this.translationQueue.add('translate-rule', { ruleId: rule.id });
-    }
-    return slot;
+  async getScenarios() {
+    return this.repo.getAllSets();
   }
 
-  async updateSlot(slotId: string, dto: UpdateScenarioSlotDto) { return this.repo.updateSlot(slotId, dto); }
-  async deleteSlot(slotId: string) { return this.repo.deleteSlot(slotId); }
-
-  async createItem(setId: string, dto: {
-    dayOfWeek: number; timeLocal: string; isActive?: boolean;
-    conditionType: string; titleTemplate: string; bodyTemplate: string; baseLanguage?: string;
-  }) {
-    const slot = await this.repo.createItem(setId, dto);
-    for (const rule of slot.rules) {
-      await this.translationQueue.add('translate-rule', { ruleId: rule.id });
-    }
-    return slot;
+  async getScenario(id: string) {
+    return this.repo.getSetById(id);
   }
 
-  async updateItem(slotId: string, dto: {
-    timeLocal?: string; isActive?: boolean;
-    conditionType?: string; titleTemplate?: string; bodyTemplate?: string; baseLanguage?: string;
-  }) {
-    const slot = await this.repo.updateItem(slotId, dto);
-    const ruleId = (slot as any).rules?.[0]?.id;
-    if (ruleId && (dto.titleTemplate || dto.bodyTemplate)) {
+  async createScenario(dto: CreateScenarioSetDto, userId: string) {
+    return this.repo.createSet(dto, userId);
+  }
+
+  async upsertScenario(id: string, dto: UpsertScenarioDto, userId: string) {
+    const { scenario, newRuleIds } = await this.repo.upsertFullScenario(id, dto, userId);
+
+    for (const ruleId of newRuleIds) {
       await this.translationQueue.add('translate-rule', { ruleId });
     }
-    return slot;
+
+    this.logger.log(`Upserted scenario ${id}: ${newRuleIds.length} rules queued for translation`);
+    return scenario;
   }
 
-  async copyDayToAll(setId: string, fromDay: number) {
-    const { ruleIds } = await this.repo.copyDayToAll(setId, fromDay);
-    for (const ruleId of ruleIds) {
-      await this.translationQueue.add('translate-rule', { ruleId });
-    }
-    return { success: true };
+  async deleteScenario(id: string) {
+    return this.repo.deleteSet(id);
   }
-
-  async upsertRule(slotId: string, dto: CreateScenarioRuleDto) {
-    const rule = await this.repo.upsertRule(slotId, dto);
-    await this.translationQueue.add('translate-rule', { ruleId: rule.id });
-    return rule;
-  }
-
-  async updateRule(ruleId: string, dto: UpdateScenarioRuleDto) {
-    const rule = await this.repo.updateRule(ruleId, dto);
-    if (dto.titleTemplate || dto.bodyTemplate) {
-      await this.translationQueue.add('translate-rule', { ruleId: rule.id });
-    }
-    return rule;
-  }
-
-  async deleteRule(ruleId: string) { return this.repo.deleteRule(ruleId); }
 }
