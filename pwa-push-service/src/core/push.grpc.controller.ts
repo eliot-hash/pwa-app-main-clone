@@ -43,8 +43,9 @@ export class PushGrpcController {
   // ─── Scenario CRUD ─────────────────────────────────────────────────────
 
   @GrpcMethod('PushService', 'GetScenarios')
-  getScenarios(_: any) {
-    return this.pushService.getScenarios();
+  async getScenarios(_: any) {
+    const items = await this.pushService.getScenarios();
+    return { items };
   }
 
   @GrpcMethod('PushService', 'GetScenario')
