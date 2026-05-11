@@ -216,11 +216,13 @@ export class PwaManagerRepository {
             ...(team ? [{ campaignId: team.campaignId, teamId: null }] : []),
           ];
         } else {
+          const sharedPwaIds = await this.getSharedPwaIds(user.id, user.contextId);
           where.OR = [
             { teamId: user.contextId, ownerId: user.id },
             ...(team
               ? [{ campaignId: team.campaignId, teamId: null, ownerId: user.id }]
               : []),
+            ...(sharedPwaIds.length ? [{ id: { in: sharedPwaIds } }] : []),
           ];
         }
       }
@@ -536,5 +538,42 @@ export class PwaManagerRepository {
       dep: events.includes("dep"),
       redep: events.includes("redep"),
     };
+  }
+
+  private async getSharedPwaIds(userId: string, teamId: string): Promise<string[]> {
+    const teamUser = await this.prisma.teamUser.findFirst({
+      where: { userProfileId: userId, teamId },
+      select: { roleId: true },
+    });
+
+    const now = new Date();
+    const notExpired = { OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] };
+
+    const [personalShares, roleShares] = await Promise.all([
+      this.prisma.shareUserProfile.findMany({
+        where: { userProfileId: userId, ...notExpired },
+        select: { workingObjectId: true },
+      }),
+      teamUser?.roleId
+        ? this.prisma.shareRole.findMany({
+            where: { roleId: teamUser.roleId, ...notExpired },
+            select: { workingObjectId: true },
+          })
+        : Promise.resolve([]),
+    ]);
+
+    const workingObjectIds = [
+      ...personalShares.map((s) => s.workingObjectId),
+      ...roleShares.map((s) => s.workingObjectId),
+    ];
+
+    if (!workingObjectIds.length) return [];
+
+    const links = await this.prisma.workingObjectPwa.findMany({
+      where: { workingObjectId: { in: workingObjectIds } },
+      select: { pwaAppId: true },
+    });
+
+    return links.map((l) => l.pwaAppId);
   }
 }
