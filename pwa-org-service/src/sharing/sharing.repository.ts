@@ -157,6 +157,33 @@ export class SharingRepository {
     });
   }
 
+  async updateShareCrudRules(shareId: string, type: string, crudRules: CrudRulesInput) {
+    const getCrudRulesId = async () => {
+      if (type === "ROLE") {
+        const share = await this.prisma.shareRole.findUnique({
+          where: { id: shareId },
+          select: { accessProfile: { select: { crudRulesId: true } } },
+        });
+        return share?.accessProfile?.crudRulesId ?? null;
+      }
+      const share = await this.prisma.shareUserProfile.findUnique({
+        where: { id: shareId },
+        select: { accessProfile: { select: { crudRulesId: true } } },
+      });
+      return share?.accessProfile?.crudRulesId ?? null;
+    };
+
+    const crudRulesId = await getCrudRulesId();
+    if (!crudRulesId) return null;
+
+    await this.prisma.crudAccessRules.update({
+      where: { id: crudRulesId },
+      data: crudRules,
+    });
+
+    return { success: true, shareId };
+  }
+
   async getActorPriority(userId: string, scope: ScopeType, contextId?: string): Promise<number> {
     if (scope === ScopeType.SYSTEM) {
       const u = await this.prisma.systemUser.findUnique({

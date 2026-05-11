@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Patch,
   Post,
   Query,
   Req,
@@ -14,6 +15,7 @@ import {
   ShareWithRoleDto,
   ShareWithUserDto,
   RevokeShareDto,
+  UpdateShareDto,
 } from "../../../../pwa-shared/src";
 import { buildGrpcMetadata } from "../../common/jwt-to-metadata";
 
@@ -49,5 +51,11 @@ export class SharingHttpController {
   @ApiOperation({ summary: "Revoke access (Role or User share)" })
   async revokeShare(@Body() dto: RevokeShareDto, @Req() req: any) {
     return this.client.revokeShare(dto, buildGrpcMetadata(req));
+  }
+
+  @Patch("update")
+  @ApiOperation({ summary: "Update CRUD rules for an existing share" })
+  async updateShare(@Body() dto: UpdateShareDto, @Req() req: any) {
+    return this.client.updateShare(dto, buildGrpcMetadata(req));
   }
 }

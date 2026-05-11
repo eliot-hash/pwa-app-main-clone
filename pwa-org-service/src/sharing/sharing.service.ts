@@ -8,6 +8,7 @@ import { SharingRepository } from "./sharing.repository";
 import {
   ShareWithRoleDto,
   ShareWithUserDto,
+  UpdateShareDto,
   ShareType,
 } from "../../../pwa-shared/src";
 import { ScopeType } from "../../../pwa-shared/src/types/org/roles/enums/scope.enum";
@@ -105,6 +106,12 @@ export class SharingService {
     }));
 
     return { shares: [...mappedRoles, ...mappedUsers] };
+  }
+
+  async updateShare(dto: UpdateShareDto) {
+    const result = await this.repo.updateShareCrudRules(dto.shareId, dto.type, dto.crudRules);
+    if (!result) throw new NotFoundException("Share not found");
+    return result;
   }
 
   async revokeShare(shareId: string, type: ShareType) {

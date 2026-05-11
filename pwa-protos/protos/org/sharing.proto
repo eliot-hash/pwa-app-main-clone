@@ -9,6 +9,7 @@ service SharingService {
     rpc ShareWithUser (ShareWithUserRequest) returns (ShareResponse);
     rpc GetObjectShares (GetObjectSharesRequest) returns (GetObjectSharesResponse);
     rpc RevokeShare (RevokeShareRequest) returns (org.common.Empty);
+    rpc UpdateShare (UpdateShareRequest) returns (ShareResponse);
 }
 
 message CrudRules {
@@ -60,4 +61,10 @@ message GetObjectSharesResponse {
 message RevokeShareRequest {
     string share_id = 1;
     string type = 2;
+}
+
+message UpdateShareRequest {
+    string share_id = 1;
+    string type = 2;
+    CrudRules crud_rules = 3;
 }

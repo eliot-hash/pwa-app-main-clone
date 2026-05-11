@@ -7,6 +7,7 @@ import {
   ShareWithUserDto,
   GetObjectSharesDto,
   RevokeShareDto,
+  UpdateShareDto,
 } from "../../../../pwa-shared/src";
 
 interface ISharingGrpcService {
@@ -14,6 +15,7 @@ interface ISharingGrpcService {
   ShareWithUser(data: ShareWithUserDto, md?: Metadata): Observable<any>;
   GetObjectShares(data: GetObjectSharesDto, md?: Metadata): Observable<any>;
   RevokeShare(data: RevokeShareDto, md?: Metadata): Observable<any>;
+  UpdateShare(data: UpdateShareDto, md?: Metadata): Observable<any>;
 }
 
 @Injectable()
@@ -44,5 +46,9 @@ export class SharingGrpcClient implements OnModuleInit {
 
   async revokeShare(data: RevokeShareDto, metadata?: Metadata) {
     return lastValueFrom(this.svc.RevokeShare(data, metadata));
+  }
+
+  async updateShare(data: UpdateShareDto, metadata?: Metadata) {
+    return lastValueFrom(this.svc.UpdateShare(data, metadata));
   }
 }
