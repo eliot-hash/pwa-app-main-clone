@@ -74,7 +74,6 @@ export class PushController implements OnModuleInit {
     return lastValueFrom(this.svc.TestBroadcast({ ...body, pwaAppId }));
   }
 
-  // ─── Scenarios (JWT required) ────────────────────────────────
 
   @Get('scenarios')
   @UseGuards(JwtAuthGuard)
