@@ -41,8 +41,8 @@ export class SharingGrpcController {
 
   @GrpcMethod("SharingService", "RevokeShare")
   @RequireGlobalAccess(ResourceType.SHARING, AccessLevel.Manage)
-  async revokeShare(@Payload() data: RevokeShareDto) {
-    return this.service.revokeShare(data.shareId, data.type);
+  async revokeShare(@Payload() data: RevokeShareDto, @GrpcUser() user: UserPayload) {
+    return this.service.revokeShare(data.shareId, data.type, user);
   }
 
   @GrpcMethod("SharingService", "UpdateShare")

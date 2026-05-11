@@ -116,11 +116,15 @@ export class SharingService {
     return result;
   }
 
-  async revokeShare(shareId: string, type: ShareType) {
-    if (type === ShareType.ROLE) {
-      await this.repo.deleteRoleShare(shareId);
-    } else {
+  async revokeShare(shareId: string, type: ShareType, actor: UserPayload) {
+    if (type === ShareType.USER) {
+      const share = await this.repo.findUserShareById(shareId);
+      if (share && share.createdBy === share.userProfileId && actor.scope !== ScopeType.SYSTEM) {
+        throw new ForbiddenException("Cannot revoke the owner's access");
+      }
       await this.repo.deleteUserShare(shareId);
+    } else {
+      await this.repo.deleteRoleShare(shareId);
     }
     return { success: true, shareId };
   }

@@ -59,6 +59,13 @@ export class SharingRepository {
     });
   }
 
+  async findUserShareById(id: string) {
+    return this.prisma.shareUserProfile.findUnique({
+      where: { id },
+      select: { userProfileId: true, createdBy: true },
+    });
+  }
+
   async deleteUserShare(id: string) {
     return this.prisma.$transaction(async (tx) => {
       const share = await tx.shareUserProfile.delete({ where: { id }, select: { accessProfileId: true } });
