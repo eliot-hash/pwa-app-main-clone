@@ -22,7 +22,7 @@ COPY pwa-telegram-service/package*.json  ./pwa-telegram-service/
 COPY pwa-logger/package*.json            ./pwa-logger/
 COPY pwa-cloak-service/package*.json     ./pwa-cloak-service/
 
-RUN npm install --legacy-peer-deps
+RUN npm ci --legacy-peer-deps
 
 FROM deps AS build
 WORKDIR /workspace

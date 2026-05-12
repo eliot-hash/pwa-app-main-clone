@@ -3,19 +3,16 @@ WORKDIR /workspace
 RUN apk add --no-cache python3 make g++ openssl
 
 FROM base AS deps
+WORKDIR /workspace
+
 COPY ./pwa-analytics-service/package*.json ./pwa-analytics-service/
 COPY ./pwa-prisma/package*.json            ./pwa-prisma/
 COPY ./pwa-shared/package*.json            ./pwa-shared/
 COPY ./pwa-protos/package*.json            ./pwa-protos/
 
-WORKDIR /workspace/pwa-analytics-service
-RUN npm ci
-
-WORKDIR /workspace/pwa-prisma
-RUN npm ci
-
-WORKDIR /workspace/pwa-shared
-RUN npm ci
+RUN npm ci --prefix /workspace/pwa-analytics-service \
+ && npm ci --prefix /workspace/pwa-prisma \
+ && npm ci --prefix /workspace/pwa-shared
 
 FROM base AS test-runner
 WORKDIR /workspace

@@ -4,19 +4,16 @@ RUN apk add --no-cache python3 make g++ openssl
 
 # ── deps stage: install node_modules (cached unless package-lock changes) ──
 FROM base AS deps
+WORKDIR /workspace
+
 COPY ./pwa-org-service/package*.json  ./pwa-org-service/
 COPY ./pwa-prisma/package*.json       ./pwa-prisma/
 COPY ./pwa-shared/package*.json       ./pwa-shared/
 COPY ./pwa-protos/package*.json       ./pwa-protos/
 
-WORKDIR /workspace/pwa-org-service
-RUN npm ci --legacy-peer-deps
-
-WORKDIR /workspace/pwa-prisma
-RUN npm ci --legacy-peer-deps
-
-WORKDIR /workspace/pwa-shared
-RUN npm ci --legacy-peer-deps
+RUN npm ci --legacy-peer-deps --prefix /workspace/pwa-org-service \
+ && npm ci --legacy-peer-deps --prefix /workspace/pwa-prisma \
+ && npm ci --legacy-peer-deps --prefix /workspace/pwa-shared
 
 # ── runner stage ──────────────────────────────────────────────────────────
 FROM base AS test-runner

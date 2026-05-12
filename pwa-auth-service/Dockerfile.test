@@ -10,14 +10,9 @@ COPY ./pwa-prisma/package*.json      ./pwa-prisma/
 COPY ./pwa-shared/package*.json      ./pwa-shared/
 COPY ./pwa-protos/package*.json      ./pwa-protos/
 
-WORKDIR /workspace/pwa-shared
-RUN npm ci
-
-WORKDIR /workspace/pwa-prisma
-RUN npm ci
-
-WORKDIR /workspace/pwa-auth-service
-RUN npm install
+RUN npm ci --prefix /workspace/pwa-shared \
+ && npm ci --prefix /workspace/pwa-prisma \
+ && npm ci --prefix /workspace/pwa-auth-service
 
 FROM base AS test-runner
 WORKDIR /workspace
