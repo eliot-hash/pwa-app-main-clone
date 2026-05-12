@@ -56,7 +56,12 @@ export class ScenarioRepository {
     return this.prisma.pushScenarioSet.update({
       where: { id },
       data,
-      include: { slots: { include: { rules: true } } },
+      include: {
+        slots: {
+          include: { rules: true },
+          orderBy: [{ dayOfWeek: 'asc' }, { timeLocal: 'asc' }],
+        },
+      },
     });
   }
 
