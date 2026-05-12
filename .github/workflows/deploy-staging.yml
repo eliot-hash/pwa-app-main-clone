@@ -168,6 +168,62 @@ jobs:
               sleep 1
             done
 
+            echo "*********** Checking services status ***********"
+            MAX_TRIES=30
+            COUNT=0
+            
+            while [ $COUNT -lt $MAX_TRIES ]; do
+              COUNT=$((COUNT+1))
+              echo "Checking services... ($COUNT/$MAX_TRIES)"
+              
+              # Get status of all containers
+              STATUS_OUTPUT=$(docker compose ps --format "table {{.Name}}\t{{.Status}}")
+              
+              # Check if there are any unhealthy containers
+              UNHEALTHY=$(echo "$STATUS_OUTPUT" | grep -i "unhealthy" || true)
+              
+              if [ ! -z "$UNHEALTHY" ]; then
+                echo "Found unhealthy services:"
+                echo "$UNHEALTHY"
+                
+                if [ $COUNT -eq $MAX_TRIES ]; then
+                  echo "Services failed to become healthy"
+                  docker compose ps
+                  docker compose logs --tail=100
+                  exit 1
+                fi
+                
+                echo ""
+                sleep 1
+                continue
+              fi
+              
+              # Check that all containers are in Up status (except one-time containers)
+              NOT_UP=$(docker compose ps --format "{{.Name}} {{.Status}}" | grep -v "Up" | grep -v "Exited" | grep -v "NAME" | grep -v "prisma-migrator" || true)
+              
+              if [ ! -z "$NOT_UP" ]; then
+                echo "Waiting for services to start:"
+                echo "$NOT_UP"
+                
+                if [ $COUNT -eq $MAX_TRIES ]; then
+                  echo "Services failed to start"
+                  docker compose ps
+                  docker compose logs --tail=100
+                  exit 1
+                fi
+                
+                echo ""
+                sleep 5
+                continue
+              fi
+
+              # All OK
+              echo "All services are running!"
+              echo ""
+              docker compose ps
+              break
+            done
+            
             echo "Cleanup unused"
             docker image prune -f
             docker container prune -f
