@@ -32,6 +32,7 @@ interface PushServiceClient {
 }
 
 @ApiTags('Push')
+@Controller('push')
 export class PushController implements OnModuleInit {
   private svc!: PushServiceClient;
 

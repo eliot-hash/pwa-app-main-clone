@@ -227,17 +227,17 @@ services:
       - ANALYTICS_SERVICE_GRPC_URL=analytics-service:50059
       - AUTH_JWKS_URL=http://auth-service:4040/.well-known/jwks.json
       - AUTH_AUDIENCE=api
-    depends_on:
-      auth-service:
-        condition: service_started
-      telegram-service:
-        condition: service_started
-      cloak-service:
-        condition: service_started
-      push-service:
-        condition: service_started
-      analytics-service:
-        condition: service_started
+    # depends_on:
+      # auth-service:
+      #   condition: service_started
+      # telegram-service:
+      #   condition: service_started
+      # cloak-service:
+      #   condition: service_started
+      # push-service:
+      #   condition: service_started
+      # analytics-service:
+      #   condition: service_started
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.api-gateway.rule=Host(`${DNS}`)"
