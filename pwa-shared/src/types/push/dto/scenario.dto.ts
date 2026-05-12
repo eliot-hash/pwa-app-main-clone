@@ -18,6 +18,10 @@ export class CreateScenarioRuleDto {
   @ApiProperty({ enum: PushConditionType })
   @IsEnum(PushConditionType)
   conditionType!: PushConditionType;
+  
+  @ApiProperty({ example: '09:00', description: 'HH:MM local time' })
+  @IsString()
+  timeLocal!: string;
 
   @ApiProperty({ example: 'Register now in {pwa_name}!' })
   @IsString()
@@ -43,6 +47,11 @@ export class UpdateScenarioRuleDto {
   @IsEnum(PushConditionType)
   @IsOptional()
   conditionType?: PushConditionType;
+  
+  @ApiPropertyOptional()
+  @IsString()
+  @IsOptional()
+  timeLocal?: string;
 
   @ApiPropertyOptional()
   @IsString()
@@ -70,10 +79,6 @@ export class CreateScenarioSlotDto {
   @IsNumber()
   dayOfWeek!: number;
 
-  @ApiProperty({ example: '09:00', description: 'HH:MM local time' })
-  @IsString()
-  timeLocal!: string;
-
   @ApiPropertyOptional({ default: true })
   @IsBoolean()
   @IsOptional()
@@ -92,11 +97,6 @@ export class UpdateScenarioSlotDto {
   @IsNumber()
   @IsOptional()
   dayOfWeek?: number;
-
-  @ApiPropertyOptional()
-  @IsString()
-  @IsOptional()
-  timeLocal?: string;
 
   @ApiPropertyOptional()
   @IsBoolean()
@@ -156,7 +156,8 @@ export class UpsertScenarioDto extends UpdateScenarioSetDto {
 
 export class ScenarioRuleResponse {
   @ApiProperty() id!: string;
-  @ApiProperty({ enum: ['install_no_reg', 'reg_no_dep', 'dep_exists'] }) conditionType!: PushConditionType;
+  @ApiProperty({ enum: PushConditionType }) conditionType!: PushConditionType;
+  @ApiProperty() timeLocal!: string;
   @ApiProperty() titleTemplate!: string;
   @ApiProperty() bodyTemplate!: string;
   @ApiProperty() baseLanguage!: string;
@@ -166,7 +167,6 @@ export class ScenarioRuleResponse {
 export class ScenarioSlotResponse {
   @ApiProperty() id!: string;
   @ApiProperty() dayOfWeek!: number;
-  @ApiProperty() timeLocal!: string;
   @ApiProperty() isActive!: boolean;
   @ApiProperty({ type: () => [ScenarioRuleResponse] }) rules!: ScenarioRuleResponse[];
 }

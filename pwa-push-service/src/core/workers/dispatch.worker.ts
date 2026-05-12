@@ -35,9 +35,9 @@ export class DispatchWorker extends WorkerHost {
     const matchedSet = this.resolveSet(sets, subscriber.pwaAppId, subscriber.geo);
     if (!matchedSet) return;
 
-    // Find a slot matching day + time
+    // Find a slot matching day
     const slot = matchedSet.slots.find(
-      (s: any) => s.dayOfWeek === dayOfWeek && s.timeLocal === timeLocal && s.isActive,
+      (s: any) => s.dayOfWeek === dayOfWeek && s.isActive,
     );
     if (!slot || !slot.rules.length) return;
 
@@ -45,8 +45,10 @@ export class DispatchWorker extends WorkerHost {
     const condition = this.resolveCondition(subscriber);
     if (!condition) return;
 
-    // Find rule matching condition
-    const rule = slot.rules.find((r: any) => r.conditionType === condition && r.isActive);
+    // Find rule matching condition AND timeLocal
+    const rule = slot.rules.find(
+      (r: any) => r.conditionType === condition && r.timeLocal === timeLocal && r.isActive,
+    );
     if (!rule) return;
 
     // Get translation

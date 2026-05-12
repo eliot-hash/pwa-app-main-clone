@@ -15,8 +15,12 @@ export class ScenarioRepository {
     return this.prisma.pushScenarioSet.findMany({
       include: {
         slots: {
-          include: { rules: true },
-          orderBy: [{ dayOfWeek: 'asc' }, { timeLocal: 'asc' }],
+          include: {
+            rules: {
+              orderBy: { timeLocal: 'asc' },
+            },
+          },
+          orderBy: { dayOfWeek: 'asc' },
         },
       },
       orderBy: { priority: 'desc' },
@@ -28,8 +32,12 @@ export class ScenarioRepository {
       where: { id },
       include: {
         slots: {
-          include: { rules: true },
-          orderBy: [{ dayOfWeek: 'asc' }, { timeLocal: 'asc' }],
+          include: {
+            rules: {
+              orderBy: { timeLocal: 'asc' },
+            },
+          },
+          orderBy: { dayOfWeek: 'asc' },
         },
       },
     });
@@ -58,8 +66,12 @@ export class ScenarioRepository {
       data,
       include: {
         slots: {
-          include: { rules: true },
-          orderBy: [{ dayOfWeek: 'asc' }, { timeLocal: 'asc' }],
+          include: {
+            rules: {
+              orderBy: { timeLocal: 'asc' },
+            },
+          },
+          orderBy: { dayOfWeek: 'asc' },
         },
       },
     });
@@ -98,11 +110,11 @@ export class ScenarioRepository {
           data: {
             scenarioSetId: id,
             dayOfWeek: slot.dayOfWeek,
-            timeLocal: slot.timeLocal,
             isActive: slot.isActive ?? true,
             rules: {
               create: (slot.rules ?? []).map((r) => ({
                 conditionType: r.conditionType as any,
+                timeLocal: r.timeLocal,
                 titleTemplate: r.titleTemplate,
                 bodyTemplate: r.bodyTemplate,
                 baseLanguage: r.baseLanguage ?? 'en',

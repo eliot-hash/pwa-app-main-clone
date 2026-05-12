@@ -89,18 +89,18 @@ message TestBroadcastResponse {
 message ScenarioRuleProto {
   string id             = 1;
   string conditionType  = 2;
-  string titleTemplate  = 3;
-  string bodyTemplate   = 4;
-  string baseLanguage   = 5;
-  bool   isActive       = 6;
+  string timeLocal      = 3;
+  string titleTemplate  = 4;
+  string bodyTemplate   = 5;
+  string baseLanguage   = 6;
+  bool   isActive       = 7;
 }
 
 message ScenarioSlotProto {
   string id        = 1;
   int32  dayOfWeek = 2;
-  string timeLocal = 3;
-  bool   isActive  = 4;
-  repeated ScenarioRuleProto rules = 5;
+  bool   isActive  = 3;
+  repeated ScenarioRuleProto rules = 4;
 }
 
 message CreateScenarioRequest {

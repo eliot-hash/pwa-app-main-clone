@@ -965,20 +965,20 @@ model PushScenarioSlot {
   id            String          @id @default(uuid())
   scenarioSetId String          @map("scenario_set_id")
   dayOfWeek     Int             @map("day_of_week")
-  timeLocal     String          @map("time_local")
   isActive      Boolean         @default(true) @map("is_active")
 
   scenarioSet PushScenarioSet  @relation(fields: [scenarioSetId], references: [id], onDelete: Cascade)
   rules       PushScenarioRule[]
   sendLogs    PushSendLog[]
 
-  @@unique([scenarioSetId, dayOfWeek, timeLocal])
+  @@unique([scenarioSetId, dayOfWeek])
   @@map("push_scenario_slots")
 }
 
 model PushScenarioRule {
   id                  String            @id @default(uuid())
   slotId              String            @map("slot_id")
+  timeLocal           String            @map("time_local")
   conditionType       PushConditionType @map("condition_type")
   titleTemplate       String            @map("title_template")
   bodyTemplate        String            @map("body_template")
@@ -990,7 +990,7 @@ model PushScenarioRule {
   translations PushTranslationCache[]
   sendLogs     PushSendLog[]
 
-  @@unique([slotId, conditionType])
+  @@unique([slotId, timeLocal, conditionType])
   @@map("push_scenario_rules")
 }
 
