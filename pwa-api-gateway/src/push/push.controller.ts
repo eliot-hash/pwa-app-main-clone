@@ -16,7 +16,6 @@ import {
   UpdateSubscriberStateDto,
   CreateScenarioSetDto,
   UpsertScenarioDto,
-  GetPushAnalyticsDto,
 } from '../../../pwa-shared/src';
 
 interface PushServiceClient {
@@ -30,15 +29,15 @@ interface PushServiceClient {
   CreateScenario(data: any, md?: any): Observable<any>;
   UpsertScenario(data: any, md?: any): Observable<any>;
   DeleteScenario(data: any): Observable<any>;
-  GetAnalytics(data: any): Observable<any>;
 }
 
 @ApiTags('Push')
-@Controller('push')
 export class PushController implements OnModuleInit {
   private svc!: PushServiceClient;
 
-  constructor(@Inject('PUSH_SERVICE') private client: ClientGrpc) {}
+  constructor(
+    @Inject('PUSH_SERVICE') private client: ClientGrpc,
+  ) {}
 
   onModuleInit() {
     this.svc = this.client.getService<PushServiceClient>('PushService');
@@ -112,13 +111,5 @@ export class PushController implements OnModuleInit {
   @ApiBearerAuth()
   deleteScenario(@Param('id') id: string) {
     return lastValueFrom(this.svc.DeleteScenario({ id }));
-  }
-
-  @Get('analytics')
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
-  @ApiOperation({ summary: 'Get push notification analytics' })
-  getAnalytics(@Query() query: GetPushAnalyticsDto) {
-    return lastValueFrom(this.svc.GetAnalytics(query));
   }
 }

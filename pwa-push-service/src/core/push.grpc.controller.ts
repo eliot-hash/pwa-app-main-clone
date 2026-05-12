@@ -9,7 +9,6 @@ import {
   TestBroadcastDto,
   CreateScenarioSetDto,
   UpsertScenarioDto,
-  GetPushAnalyticsDto,
 } from '../../../pwa-shared/src';
 
 @Controller()
@@ -41,8 +40,6 @@ export class PushGrpcController {
     return this.pushService.testBroadcast(data);
   }
 
-  // ─── Scenario CRUD ─────────────────────────────────────────────────────
-
   @GrpcMethod('PushService', 'GetScenarios')
   async getScenarios(_: any) {
     const items = await this.pushService.getScenarios();
@@ -60,7 +57,6 @@ export class PushGrpcController {
     return this.pushService.createScenario(dto, userId);
   }
 
-  /** Replaces full scenario config in one call */
   @GrpcMethod('PushService', 'UpsertScenario')
   upsertScenario(data: UpsertScenarioDto & { id: string; userId: string }) {
     const { id, userId, ...dto } = data;
@@ -70,10 +66,5 @@ export class PushGrpcController {
   @GrpcMethod('PushService', 'DeleteScenario')
   deleteScenario(data: { id: string }) {
     return this.pushService.deleteScenario(data.id);
-  }
-
-  @GrpcMethod('PushService', 'GetAnalytics')
-  getAnalytics(data: GetPushAnalyticsDto) {
-    return this.pushService.getAnalytics(data);
   }
 }

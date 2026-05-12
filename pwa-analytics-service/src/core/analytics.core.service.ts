@@ -135,4 +135,16 @@ export class AnalyticsCoreService {
       topApps,
     };
   }
+  async getPushAnalytics(params: {
+    pwaAppId?: string;
+    geo?: string;
+    startDate?: string;
+    endDate?: string;
+  }) {
+    return this.repo.getPushAnalytics({
+      ...params,
+      startDate: params.startDate ? new Date(params.startDate) : undefined,
+      endDate: params.endDate ? new Date(params.endDate) : undefined,
+    });
+  }
 }

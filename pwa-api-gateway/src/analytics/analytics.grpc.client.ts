@@ -12,6 +12,10 @@ interface AnalyticsService {
     data: { appIds: string[]; from?: string; to?: string },
     md?: Metadata,
   ): Observable<any>;
+  GetPushAnalytics(
+    data: any,
+    md?: Metadata,
+  ): Observable<any>;
 }
 
 @Injectable()
@@ -36,5 +40,9 @@ export class AnalyticsGrpcClient implements OnModuleInit {
     metadata?: Metadata,
   ) {
     return await lastValueFrom(this.svc.GetBatchAnalytics(dto, metadata));
+  }
+
+  async getPushAnalytics(dto: any, metadata?: Metadata) {
+    return await lastValueFrom(this.svc.GetPushAnalytics(dto, metadata));
   }
 }

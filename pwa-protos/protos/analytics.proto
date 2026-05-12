@@ -4,6 +4,7 @@ package analytics.v1;
 service AnalyticsService {
   rpc GetGlobalAnalytics (GetGlobalAnalyticsRequest)  returns (GetGlobalAnalyticsResponse);
   rpc GetBatchAnalytics  (GetBatchAnalyticsRequest)   returns (GetBatchAnalyticsResponse);
+  rpc GetPushAnalytics   (GetPushAnalyticsRequest)    returns (PushAnalyticsResponse);
 }
 
 // --- Batch Analytics ---
@@ -83,4 +84,22 @@ message GlobalAnalyticsTopApp {
   int32  complete_registration = 5;
   int32  purchase              = 6;
   int32  subscribe             = 7;
+}
+
+// --- Push Analytics ---
+
+message GetPushAnalyticsRequest {
+  optional string pwa_app_id = 1;
+  optional string geo        = 2;
+  optional string start_date = 3;
+  optional string end_date   = 4;
+}
+
+message PushAnalyticsResponse {
+  int32 total_sent      = 1;
+  int32 total_opened    = 2;
+  int32 total_clicked   = 3;
+  int32 total_converted = 4;
+  float ctr             = 5;
+  float open_rate       = 6;
 }

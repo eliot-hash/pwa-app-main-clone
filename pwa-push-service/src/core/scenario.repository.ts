@@ -225,34 +225,4 @@ export class ScenarioRepository {
     if (scope === 'geo') return 20;
     return 10;
   }
-
-  async getAnalytics(dto: GetPushAnalyticsDto) {
-    const where: any = {};
-    if (dto.pwaAppId) where.pwaAppId = dto.pwaAppId;
-    if (dto.geo) where.geo = dto.geo;
-    if (dto.startDate || dto.endDate) {
-      where.scheduledForUtc = {};
-      if (dto.startDate) where.scheduledForUtc.gte = new Date(dto.startDate);
-      if (dto.endDate) where.scheduledForUtc.lte = new Date(dto.endDate);
-    }
-
-    const [totalSent, totalOpened, totalClicked, totalConverted] = await Promise.all([
-      this.prisma.pushSendLog.count({ where: { ...where, sentAt: { not: null } } }),
-      this.prisma.pushSendLog.count({ where: { ...where, openAt: { not: null } } }),
-      this.prisma.pushSendLog.count({ where: { ...where, clickAt: { not: null } } }),
-      this.prisma.pushSendLog.count({ where: { ...where, conversionAt: { not: null } } }),
-    ]);
-
-    const ctr = totalSent > 0 ? (totalClicked / totalSent) * 100 : 0;
-    const openRate = totalSent > 0 ? (totalOpened / totalSent) * 100 : 0;
-
-    return {
-      totalSent,
-      totalOpened,
-      totalClicked,
-      totalConverted,
-      ctr: parseFloat(ctr.toFixed(2)),
-      openRate: parseFloat(openRate.toFixed(2)),
-    };
-  }
 }

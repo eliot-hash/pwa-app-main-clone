@@ -239,4 +239,38 @@ export class AnalyticsRepository {
 
     return { totals, timeline, countries, topApps };
   }
+  async getPushAnalytics(params: {
+    pwaAppId?: string;
+    geo?: string;
+    startDate?: Date;
+    endDate?: Date;
+  }) {
+    const where: any = {};
+    if (params.pwaAppId) where.pwaAppId = params.pwaAppId;
+    if (params.geo) where.geo = params.geo;
+    if (params.startDate || params.endDate) {
+      where.scheduledForUtc = {};
+      if (params.startDate) where.scheduledForUtc.gte = params.startDate;
+      if (params.endDate) where.scheduledForUtc.lte = params.endDate;
+    }
+
+    const [totalSent, totalOpened, totalClicked, totalConverted] = await Promise.all([
+      this.prisma.pushSendLog.count({ where: { ...where, sentAt: { not: null } } }),
+      this.prisma.pushSendLog.count({ where: { ...where, openAt: { not: null } } }),
+      this.prisma.pushSendLog.count({ where: { ...where, clickAt: { not: null } } }),
+      this.prisma.pushSendLog.count({ where: { ...where, conversionAt: { not: null } } }),
+    ]);
+
+    const ctr = totalSent > 0 ? (totalClicked / totalSent) * 100 : 0;
+    const openRate = totalSent > 0 ? (totalOpened / totalSent) * 100 : 0;
+
+    return {
+      totalSent,
+      totalOpened,
+      totalClicked,
+      totalConverted,
+      ctr: parseFloat(ctr.toFixed(2)),
+      openRate: parseFloat(openRate.toFixed(2)),
+    };
+  }
 }

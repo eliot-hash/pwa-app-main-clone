@@ -47,4 +47,12 @@ export class AnalyticsController {
   ) {
     return this.coreService.getBatchAnalytics(data)
   }
+
+  @GrpcMethod('AnalyticsService', 'GetPushAnalytics')
+  @RequireGlobalAccess(ResourceType.STAT, AccessLevel.View)
+  async getPushAnalytics(
+    @Payload() data: { pwaAppId?: string; geo?: string; startDate?: string; endDate?: string },
+  ) {
+    return this.coreService.getPushAnalytics(data)
+  }
 }
