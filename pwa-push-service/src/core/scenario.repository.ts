@@ -43,7 +43,10 @@ export class ScenarioRepository {
         },
       },
     });
-    return set ? this.mapDates(set) : null;
+    if (!set) {
+      throw new Error(`Scenario with ID ${id} not found`);
+    }
+    return this.mapDates(set);
   }
 
   async createSet(dto: CreateScenarioSetDto, createdBy: string) {
