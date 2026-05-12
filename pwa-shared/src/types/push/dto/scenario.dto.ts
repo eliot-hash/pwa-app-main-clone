@@ -2,12 +2,21 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsString, IsEnum, IsOptional, IsBoolean, IsNumber, ValidateNested, IsArray } from 'class-validator';
 import { Type } from 'class-transformer';
 
-export type PushScenarioScopeType = 'global' | 'geo' | 'pwa';
-export type PushConditionType = 'install_no_reg' | 'reg_no_dep' | 'dep_exists';
+export enum PushScenarioScopeType {
+  GLOBAL = 'global',
+  GEO = 'geo',
+  PWA = 'pwa',
+}
+
+export enum PushConditionType {
+  INSTALL_NO_REG = 'install_no_reg',
+  REG_NO_DEP = 'reg_no_dep',
+  DEP_EXISTS = 'dep_exists',
+}
 
 export class CreateScenarioRuleDto {
-  @ApiProperty({ enum: ['install_no_reg', 'reg_no_dep', 'dep_exists'] })
-  @IsEnum(['install_no_reg', 'reg_no_dep', 'dep_exists'])
+  @ApiProperty({ enum: PushConditionType })
+  @IsEnum(PushConditionType)
   conditionType!: PushConditionType;
 
   @ApiProperty({ example: 'Register now in {pwa_name}!' })
@@ -30,8 +39,8 @@ export class CreateScenarioRuleDto {
 }
 
 export class UpdateScenarioRuleDto {
-  @ApiPropertyOptional({ enum: ['install_no_reg', 'reg_no_dep', 'dep_exists'] })
-  @IsEnum(['install_no_reg', 'reg_no_dep', 'dep_exists'])
+  @ApiPropertyOptional({ enum: PushConditionType })
+  @IsEnum(PushConditionType)
   @IsOptional()
   conditionType?: PushConditionType;
 
@@ -100,8 +109,8 @@ export class CreateScenarioSetDto {
   @IsString()
   name!: string;
 
-  @ApiProperty({ enum: ['global', 'geo', 'pwa'] })
-  @IsEnum(['global', 'geo', 'pwa'])
+  @ApiProperty({ enum: PushScenarioScopeType })
+  @IsEnum(PushScenarioScopeType)
   scopeType!: PushScenarioScopeType;
 
   @ApiPropertyOptional({ example: 'BR', description: 'GEO code or PWA app id depending on scopeType' })
@@ -121,8 +130,8 @@ export class UpdateScenarioSetDto {
   @IsOptional()
   name?: string;
 
-  @ApiPropertyOptional({ enum: ['global', 'geo', 'pwa'] })
-  @IsEnum(['global', 'geo', 'pwa'])
+  @ApiPropertyOptional({ enum: PushScenarioScopeType })
+  @IsEnum(PushScenarioScopeType)
   @IsOptional()
   scopeType?: PushScenarioScopeType;
 
