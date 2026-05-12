@@ -89,6 +89,7 @@ export class ScenarioRepository {
     dto: UpsertScenarioDto,
     updatedBy: string,
   ): Promise<{ scenario: any; newRuleIds: string[] }> {
+    console.log(`[ScenarioRepository] Upserting scenario with ID: "${id}" by user: "${updatedBy}"`);
     const newRuleIds: string[] = [];
 
     const scenario = await this.prisma.$transaction(async (tx) => {
