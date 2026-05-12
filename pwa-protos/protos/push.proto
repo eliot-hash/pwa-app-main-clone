@@ -20,6 +20,9 @@ service PushService {
   rpc CreateScenario(CreateScenarioRequest) returns (ScenarioResponse) {}
   rpc UpsertScenario(UpsertScenarioRequest) returns (ScenarioResponse) {}
   rpc DeleteScenario(DeleteScenarioRequest) returns (BoolResponse) {}
+  
+  // Analytics
+  rpc GetAnalytics(GetPushAnalyticsRequest) returns (PushAnalyticsProtoResponse) {}
 }
 
 // ─── Common ──────────────────────────────────────────────────────────────────
@@ -143,4 +146,20 @@ message ScenarioResponse {
 
 message GetScenariosResponse {
   repeated ScenarioResponse items = 1;
+}
+
+message GetPushAnalyticsRequest {
+  string pwaAppId = 1;
+  string geo      = 2;
+  string startDate = 3;
+  string endDate   = 4;
+}
+
+message PushAnalyticsProtoResponse {
+  int32 totalSent      = 1;
+  int32 totalOpened    = 2;
+  int32 totalClicked   = 3;
+  int32 totalConverted = 4;
+  float ctr            = 5;
+  float openRate       = 6;
 }

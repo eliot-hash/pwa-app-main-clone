@@ -12,6 +12,7 @@ import {
   UpdateSubscriberStateDto,
   CreateScenarioSetDto,
   UpsertScenarioDto,
+  GetPushAnalyticsDto,
 } from '../../../pwa-shared/src';
 
 @Injectable()
@@ -134,5 +135,9 @@ export class PushService {
 
   async deleteScenario(id: string) {
     return this.repo.deleteSet(id);
+  }
+
+  async getAnalytics(dto: GetPushAnalyticsDto) {
+    return this.repo.getAnalytics(dto);
   }
 }

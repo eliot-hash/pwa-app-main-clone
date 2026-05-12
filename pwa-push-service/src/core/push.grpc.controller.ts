@@ -9,6 +9,7 @@ import {
   TestBroadcastDto,
   CreateScenarioSetDto,
   UpsertScenarioDto,
+  GetPushAnalyticsDto,
 } from '../../../pwa-shared/src';
 
 @Controller()
@@ -69,5 +70,10 @@ export class PushGrpcController {
   @GrpcMethod('PushService', 'DeleteScenario')
   deleteScenario(data: { id: string }) {
     return this.pushService.deleteScenario(data.id);
+  }
+
+  @GrpcMethod('PushService', 'GetAnalytics')
+  getAnalytics(data: GetPushAnalyticsDto) {
+    return this.pushService.getAnalytics(data);
   }
 }

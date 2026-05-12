@@ -1,5 +1,5 @@
 import {
-  Controller, Get, Post, Put, Delete, Body, Param,
+  Controller, Get, Post, Put, Delete, Body, Param, Query,
   UseGuards, Inject, OnModuleInit, Req,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
@@ -16,6 +16,7 @@ import {
   UpdateSubscriberStateDto,
   CreateScenarioSetDto,
   UpsertScenarioDto,
+  GetPushAnalyticsDto,
 } from '../../../pwa-shared/src';
 
 interface PushServiceClient {
@@ -29,6 +30,7 @@ interface PushServiceClient {
   CreateScenario(data: any, md?: any): Observable<any>;
   UpsertScenario(data: any, md?: any): Observable<any>;
   DeleteScenario(data: any): Observable<any>;
+  GetAnalytics(data: any): Observable<any>;
 }
 
 @ApiTags('Push')
@@ -42,7 +44,6 @@ export class PushController implements OnModuleInit {
     this.svc = this.client.getService<PushServiceClient>('PushService');
   }
 
-  // ─── Public ─────────────────────────────────────────────────
 
   @Get('config/:pwaAppId')
   @ApiOperation({ summary: 'Get VAPID public key (public)' })
@@ -111,5 +112,13 @@ export class PushController implements OnModuleInit {
   @ApiBearerAuth()
   deleteScenario(@Param('id') id: string) {
     return lastValueFrom(this.svc.DeleteScenario({ id }));
+  }
+
+  @Get('analytics')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get push notification analytics' })
+  getAnalytics(@Query() query: GetPushAnalyticsDto) {
+    return lastValueFrom(this.svc.GetAnalytics(query));
   }
 }

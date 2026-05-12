@@ -4,6 +4,7 @@ import {
   CreateScenarioSetDto,
   UpdateScenarioSetDto,
   UpsertScenarioDto,
+  GetPushAnalyticsDto,
   PushScenarioScopeType,
 } from '../../../pwa-shared/src';
 
@@ -12,7 +13,7 @@ export class ScenarioRepository {
   private prisma = new PrismaClient();
 
   async getAllSets() {
-    return this.prisma.pushScenarioSet.findMany({
+    const sets = await this.prisma.pushScenarioSet.findMany({
       include: {
         slots: {
           include: {
@@ -25,10 +26,11 @@ export class ScenarioRepository {
       },
       orderBy: { priority: 'desc' },
     });
+    return sets.map(s => this.mapDates(s));
   }
 
   async getSetById(id: string) {
-    return this.prisma.pushScenarioSet.findUnique({
+    const set = await this.prisma.pushScenarioSet.findUnique({
       where: { id },
       include: {
         slots: {
@@ -41,6 +43,7 @@ export class ScenarioRepository {
         },
       },
     });
+    return set ? this.mapDates(set) : null;
   }
 
   async createSet(dto: CreateScenarioSetDto, createdBy: string) {
@@ -128,18 +131,31 @@ export class ScenarioRepository {
       }
 
       // 4. Return full updated scenario
-      return tx.pushScenarioSet.findUnique({
+      const full = await tx.pushScenarioSet.findUnique({
         where: { id },
         include: {
           slots: {
-            include: { rules: true },
-            orderBy: [{ dayOfWeek: 'asc' }, { timeLocal: 'asc' }],
+            include: {
+              rules: {
+                orderBy: { timeLocal: 'asc' },
+              },
+            },
+            orderBy: { dayOfWeek: 'asc' },
           },
         },
       });
+      return this.mapDates(full!);
     });
 
     return { scenario, newRuleIds };
+  }
+
+  private mapDates(data: any) {
+    return {
+      ...data,
+      createdAt: data.createdAt?.toISOString(),
+      updatedAt: data.updatedAt?.toISOString(),
+    };
   }
 
   async getActiveSetsForScheduler() {
@@ -208,5 +224,35 @@ export class ScenarioRepository {
     if (scope === 'pwa') return 30;
     if (scope === 'geo') return 20;
     return 10;
+  }
+
+  async getAnalytics(dto: GetPushAnalyticsDto) {
+    const where: any = {};
+    if (dto.pwaAppId) where.pwaAppId = dto.pwaAppId;
+    if (dto.geo) where.geo = dto.geo;
+    if (dto.startDate || dto.endDate) {
+      where.scheduledForUtc = {};
+      if (dto.startDate) where.scheduledForUtc.gte = new Date(dto.startDate);
+      if (dto.endDate) where.scheduledForUtc.lte = new Date(dto.endDate);
+    }
+
+    const [totalSent, totalOpened, totalClicked, totalConverted] = await Promise.all([
+      this.prisma.pushSendLog.count({ where: { ...where, sentAt: { not: null } } }),
+      this.prisma.pushSendLog.count({ where: { ...where, openAt: { not: null } } }),
+      this.prisma.pushSendLog.count({ where: { ...where, clickAt: { not: null } } }),
+      this.prisma.pushSendLog.count({ where: { ...where, conversionAt: { not: null } } }),
+    ]);
+
+    const ctr = totalSent > 0 ? (totalClicked / totalSent) * 100 : 0;
+    const openRate = totalSent > 0 ? (totalOpened / totalSent) * 100 : 0;
+
+    return {
+      totalSent,
+      totalOpened,
+      totalClicked,
+      totalConverted,
+      ctr: parseFloat(ctr.toFixed(2)),
+      openRate: parseFloat(openRate.toFixed(2)),
+    };
   }
 }
