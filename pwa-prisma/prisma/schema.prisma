@@ -162,6 +162,9 @@ model Team {
   campaign           Campaign           @relation(fields: [campaignId], references: [id])
   teamLead           TeamUser?          @relation("TeamLeader", fields: [teamLeadId], references: [id])
   workingObjectLink  WorkingObjectTeam?
+  teamBalance        TeamBalance?
+  balanceOperations  BalanceOperation[]
+  cryptoPayments     CryptoPayment[]
 
   @@map("teams")
 }
@@ -1047,4 +1050,117 @@ model OutboxEvent {
 
   @@index([processedAt, createdAt])
   @@map("outbox_events")
+}
+
+enum BalanceOperationType {
+  crypto_topup
+  manual_credit
+  manual_debit
+  install_charge
+  domain_purchase
+  refund
+  correction
+}
+
+enum OperationStatus {
+  pending
+  completed
+  failed
+  reversed
+}
+
+enum CryptoPaymentStatus {
+  waiting
+  confirming
+  confirmed
+  sending
+  finished
+  partially_paid
+  failed
+  expired
+}
+
+model TeamBalance {
+  id        String   @id @default(uuid())
+  teamId    String   @unique @map("team_id")
+  balance   Decimal  @default(0) @db.Decimal(18, 8)
+  currency  String   @default("USD")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@map("team_balances")
+}
+
+model BalanceOperation {
+  id            String               @id @default(uuid())
+  teamId        String               @map("team_id")
+  type          BalanceOperationType
+  amount        Decimal              @db.Decimal(18, 8)
+  currency      String               @default("USD")
+  balanceBefore Decimal              @map("balance_before") @db.Decimal(18, 8)
+  balanceAfter  Decimal              @map("balance_after") @db.Decimal(18, 8)
+  status        OperationStatus      @default(completed)
+  referenceType String?              @map("reference_type")
+  referenceId   String?              @map("reference_id")
+  createdById   String?              @map("created_by_id")
+  reason        String?
+  comment       String?
+  createdAt     DateTime             @default(now()) @map("created_at")
+  team          Team                 @relation(fields: [teamId], references: [id])
+
+  @@index([teamId, createdAt])
+  @@index([referenceType, referenceId])
+  @@map("balance_operations")
+}
+
+model CryptoPayment {
+  id                String              @id @default(uuid())
+  teamId            String              @map("team_id")
+  provider          String              @default("nowpayments")
+  network           String              @default("TRC20")
+  currency          String              @default("USDT")
+  amount            Decimal             @db.Decimal(18, 8)
+  providerPaymentId String?             @unique @map("provider_payment_id")
+  walletAddress     String?             @map("wallet_address")
+  status            CryptoPaymentStatus @default(waiting)
+  confirmations     Int                 @default(0)
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @updatedAt @map("updated_at")
+  confirmedAt       DateTime?           @map("confirmed_at")
+  team              Team                @relation(fields: [teamId], references: [id])
+
+  @@index([teamId, status])
+  @@map("crypto_payments")
+}
+
+model BillingAuditLog {
+  id         String   @id @default(uuid())
+  userId     String?  @map("user_id")
+  teamId     String?  @map("team_id")
+  action     String
+  entityType String?  @map("entity_type")
+  entityId   String?  @map("entity_id")
+  oldValue   Json?    @map("old_value")
+  newValue   Json?    @map("new_value")
+  ip         String?
+  userAgent  String?  @map("user_agent")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([teamId, createdAt])
+  @@index([userId, createdAt])
+  @@index([entityType, entityId])
+  @@map("billing_audit_logs")
+}
+
+model InstallCostConfig {
+  id             String   @id @default(uuid())
+  scopeType      String   @default("global") @map("scope_type")
+  scopeId        String?  @map("scope_id")
+  costPerInstall Decimal  @default(0) @db.Decimal(18, 8) @map("cost_per_install")
+  currency       String   @default("USD")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  updatedById    String?  @map("updated_by_id")
+
+  @@unique([scopeType, scopeId])
+  @@map("install_cost_config")
 }
