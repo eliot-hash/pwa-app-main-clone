@@ -93,9 +93,9 @@ export class PushService {
     return { success: true };
   }
 
-  async testBroadcast(data: TestBroadcastDto) {
+  async testBroadcast(pwaAppId: string, data: TestBroadcastDto) {
     const subs = await this.prisma.pushSubscriber.findMany({
-      where: { pwaAppId: data.pwaAppId, isActive: true, isPushEnabled: true },
+      where: { pwaAppId, isActive: true, isPushEnabled: true },
       take: 100,
     });
     if (!subs.length) return { successCount: 0, failureCount: 0 };
@@ -103,7 +103,7 @@ export class PushService {
       endpoint: s.endpoint,
       keys: { p256dh: s.p256dh, auth: s.authKey },
     }));
-    return this.webPushService.sendNotifications(data.pwaAppId, subscriptions, {
+    return this.webPushService.sendNotifications(pwaAppId, subscriptions, {
       title: data.title,
       body: data.body,
       deeplink: data.deeplink,

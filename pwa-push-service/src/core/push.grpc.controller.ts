@@ -36,8 +36,9 @@ export class PushGrpcController {
   }
 
   @GrpcMethod('PushService', 'TestBroadcast')
-  testBroadcast(data: TestBroadcastDto) {
-    return this.pushService.testBroadcast(data);
+  testBroadcast(data: TestBroadcastDto & { pwaAppId: string }) {
+    const { pwaAppId, ...dto } = data;
+    return this.pushService.testBroadcast(pwaAppId, dto);
   }
 
   @GrpcMethod('PushService', 'GetScenarios')
