@@ -122,6 +122,13 @@ export class CreateScenarioSetDto {
   @IsBoolean()
   @IsOptional()
   isActive?: boolean;
+
+  @ApiPropertyOptional({ type: () => [CreateScenarioSlotDto] })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CreateScenarioSlotDto)
+  @IsOptional()
+  slots?: CreateScenarioSlotDto[];
 }
 
 export class UpdateScenarioSetDto {

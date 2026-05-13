@@ -119,7 +119,12 @@ export class PushService {
   }
 
   async createScenario(dto: CreateScenarioSetDto, userId: string) {
-    return this.repo.createSet(dto, userId);
+    const scenario = await this.repo.createSet(dto, userId);
+    const ruleIds = (scenario.slots as any[]).flatMap((s: any) => s.rules.map((r: any) => r.id));
+    for (const ruleId of ruleIds) {
+      await this.translationQueue.add('translate-rule', { ruleId });
+    }
+    return scenario;
   }
 
   async upsertScenario(id: string, dto: UpsertScenarioDto, userId: string) {

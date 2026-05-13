@@ -51,7 +51,7 @@ export class ScenarioRepository {
 
   async createSet(dto: CreateScenarioSetDto, createdBy: string) {
     const priority = this.scopePriority(dto.scopeType);
-    return this.prisma.pushScenarioSet.create({
+    const set = await this.prisma.pushScenarioSet.create({
       data: {
         name: dto.name,
         scopeType: dto.scopeType,
@@ -59,9 +59,33 @@ export class ScenarioRepository {
         priority,
         isActive: dto.isActive ?? true,
         createdBy,
+        slots: dto.slots?.length
+          ? {
+              create: dto.slots.map((slot) => ({
+                dayOfWeek: slot.dayOfWeek,
+                isActive: slot.isActive ?? true,
+                rules: {
+                  create: (slot.rules ?? []).map((r) => ({
+                    conditionType: r.conditionType as any,
+                    timeLocal: r.timeLocal,
+                    titleTemplate: r.titleTemplate,
+                    bodyTemplate: r.bodyTemplate,
+                    baseLanguage: r.baseLanguage ?? 'en',
+                    isActive: r.isActive ?? true,
+                  })),
+                },
+              })),
+            }
+          : undefined,
       },
-      include: { slots: { include: { rules: true } } },
+      include: {
+        slots: {
+          include: { rules: { orderBy: { timeLocal: 'asc' } } },
+          orderBy: { dayOfWeek: 'asc' },
+        },
+      },
     });
+    return this.mapDates(set);
   }
 
   async updateSet(id: string, dto: UpdateScenarioSetDto, updatedBy: string) {
