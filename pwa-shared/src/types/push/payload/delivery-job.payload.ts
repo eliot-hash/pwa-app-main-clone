@@ -1,6 +1,5 @@
 export interface PushSubscriptionRecord {
   subscriberId: string;
-  sessionId: string;
   endpoint: string;
   p256dh: string;
   authKey: string;
@@ -14,7 +13,6 @@ export interface PushSubscriptionRecord {
 
 export interface ScenarioDeliveryPayload {
   subscriberId: string;
-  sessionId: string;
   pwaAppId: string;
   endpoint: string;
   p256dh: string;

@@ -85,7 +85,6 @@ export class DispatchWorker extends WorkerHost {
 
     const payload: ScenarioDeliveryPayload = {
       subscriberId: subscriber.subscriberId,
-      sessionId: subscriber.sessionId,
       pwaAppId: subscriber.pwaAppId,
       endpoint: subscriber.endpoint,
       p256dh: subscriber.p256dh,

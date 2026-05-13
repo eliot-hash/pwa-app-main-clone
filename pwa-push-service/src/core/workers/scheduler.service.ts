@@ -27,7 +27,6 @@ export class SchedulerService {
       where: { isActive: true, isPushEnabled: true },
       select: {
         id: true,
-        sessionId: true,
         pwaAppId: true,
         endpoint: true,
         p256dh: true,
@@ -66,7 +65,6 @@ export class SchedulerService {
       const payload: DispatchJobPayload = {
         subscriber: {
           subscriberId: sub.id,
-          sessionId: sub.sessionId,
           pwaAppId: sub.pwaAppId,
           endpoint: sub.endpoint,
           p256dh: sub.p256dh,
