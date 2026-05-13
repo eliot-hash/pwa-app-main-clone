@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnModuleInit } from "@nestjs/common";
+import { Injectable, Logger, OnModuleInit, Inject } from "@nestjs/common";
 import axios, { AxiosError } from "axios";
 import { EventType, LogStatus } from "@prisma/client";
 import { EventHandlerRepository } from "./event-handler.repository";
@@ -11,12 +11,17 @@ import { CompleteRegistrationDto } from "../../../pwa-shared/src/types/event-han
 import { PurchaseDto } from "../../../pwa-shared/src/types/event-handler/dto/purchase.dto";
 import { SubscribeDto } from "../../../pwa-shared/src/types/event-handler/dto/subscribe.dto";
 import * as geo from "geoip-country";
-import { RpcException } from "@nestjs/microservices";
+import { ClientGrpc, RpcException } from "@nestjs/microservices";
 import { status } from "@grpc/grpc-js";
 import { FbEventDto } from "../../../pwa-shared/src/types/event-handler/dto/event.dto";
 import { PwaSession } from "@prisma/client";
 import { InjectMetric } from "@willsoto/nestjs-prometheus";
 import { Counter, Histogram } from "prom-client";
+import { Observable } from "rxjs";
+
+interface PushServiceClient {
+  UpdateSubscriberState(data: { pwaAppId: string; hasInstall?: boolean; hasRegistration?: boolean; hasDeposit?: boolean }): Observable<any>;
+}
 
 const eventMap = new Map<FbEventEnum, EventType>([
   [FbEventEnum.Dep, EventType.Purchase],
@@ -45,9 +50,12 @@ export class EventHandlerCoreService implements OnModuleInit {
   private readonly baseGraphUrl =
     process.env.BASE_GRAPH_URL || "https://graph.facebook.com";
 
+  private pushSvc!: PushServiceClient;
+
   constructor(
     private readonly repo: EventHandlerRepository,
     private readonly logs: EventLogKafkaProducer,
+    @Inject("PUSH_SERVICE") private readonly pushClient: ClientGrpc,
     @InjectMetric("fb_capi_events_total") public eventsCounter: Counter<string>,
     @InjectMetric("fb_capi_duration_seconds")
     public durationHistogram: Histogram<string>,
@@ -55,6 +63,14 @@ export class EventHandlerCoreService implements OnModuleInit {
 
   onModuleInit() {
     this.eventsCounter.labels("Init", "boot").inc(0);
+    this.pushSvc = this.pushClient.getService<PushServiceClient>("PushService");
+  }
+
+  private updatePushState(pwaAppId: string | null | undefined, state: { hasInstall?: boolean; hasRegistration?: boolean; hasDeposit?: boolean }) {
+    if (!pwaAppId) return;
+    this.pushSvc.UpdateSubscriberState({ pwaAppId, ...state }).subscribe({
+      error: (e) => this.log.error({ tag: "push:updateState:error", pwaAppId, state, error: e?.message }),
+    });
   }
 
   async viewContent(event: ViewContentDto) {
@@ -163,6 +179,7 @@ export class EventHandlerCoreService implements OnModuleInit {
         payload,
       );
       this.log.log({ tag: "pwaFirstOpen:fb-response", fb: fbResponse });
+      this.updatePushState(sess.pwaAppId, { hasInstall: true });
     } catch (e: any) {
       success = false;
       if (e instanceof FacebookApiError) {
@@ -307,6 +324,11 @@ export class EventHandlerCoreService implements OnModuleInit {
         payload,
       );
       this.log.log({ tag: `${event}:fb-response`, fb });
+      if (event === FbEventEnum.Reg) {
+        this.updatePushState(sess.pwaAppId, { hasRegistration: true });
+      } else if (event === FbEventEnum.Dep || event === FbEventEnum.Redep) {
+        this.updatePushState(sess.pwaAppId, { hasDeposit: true });
+      }
       return { success: true, fb };
     } catch (e: any) {
       if (e instanceof FacebookApiError) {

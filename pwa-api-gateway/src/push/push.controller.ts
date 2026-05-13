@@ -13,7 +13,6 @@ import {
   RegisterSubscriberDto,
   TestBroadcastDto,
   TrackPushEventDto,
-  UpdateSubscriberStateDto,
   CreateScenarioSetDto,
   UpsertScenarioDto,
 } from '../../../pwa-shared/src';
@@ -55,12 +54,6 @@ export class PushController implements OnModuleInit {
   @ApiOperation({ summary: 'Register Web Push subscription (public)' })
   registerSubscription(@Param('pwaAppId') pwaAppId: string, @Body() body: RegisterSubscriberDto) {
     return lastValueFrom(this.svc.RegisterSubscriber({ ...body, pwaAppId }));
-  }
-
-  @Post('state')
-  @ApiOperation({ summary: 'Update subscriber funnel state (public)' })
-  updateState(@Body() body: UpdateSubscriberStateDto) {
-    return lastValueFrom(this.svc.UpdateSubscriberState(body));
   }
 
   @Post('track')

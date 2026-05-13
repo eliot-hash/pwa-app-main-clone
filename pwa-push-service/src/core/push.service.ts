@@ -72,8 +72,8 @@ export class PushService {
     if (data.hasInstall !== undefined) update.hasInstall = data.hasInstall;
     if (data.hasRegistration !== undefined) update.hasRegistration = data.hasRegistration;
     if (data.hasDeposit !== undefined) update.hasDeposit = data.hasDeposit;
-    await this.prisma.pushSubscriber.update({
-      where: { endpoint: data.endpoint },
+    await this.prisma.pushSubscriber.updateMany({
+      where: { pwaAppId: data.pwaAppId },
       data: update,
     });
     return { success: true };

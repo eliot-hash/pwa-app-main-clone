@@ -47,7 +47,6 @@ message RegisterSubscriberResponse {
 }
 
 message UpdateSubscriberStateRequest {
-  string endpoint         = 1;
   string pwaAppId         = 2;
   bool   hasInstall       = 3;
   bool   hasRegistration  = 4;

@@ -7,13 +7,40 @@ import { APP_INTERCEPTOR } from "@nestjs/core";
 import { GrpcClientMetaInterceptor } from "../common/interceptors/grpc-client-meta.interceptor";
 import { EventLogKafkaModule } from "../kafka/event-log.kafka.module";
 import { MonitoringModule } from "../../../pwa-shared/src/modules/monitoring/monitoring.module";
+import { ClientsModule, Transport } from "@nestjs/microservices";
+import { join } from "path";
 import {
   makeCounterProvider,
   makeHistogramProvider,
 } from "@willsoto/nestjs-prometheus";
 
+const PROTOS_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
+
 @Module({
-  imports: [PrismaModule, EventLogKafkaModule, MonitoringModule],
+  imports: [
+    PrismaModule,
+    EventLogKafkaModule,
+    MonitoringModule,
+    ClientsModule.register([
+      {
+        name: "PUSH_SERVICE",
+        transport: Transport.GRPC,
+        options: {
+          package: "push.v1",
+          protoPath: join(PROTOS_DIR, "push.proto"),
+          url: process.env.PUSH_SERVICE_GRPC_URL || "push-service:50054",
+          loader: {
+            includeDirs: [PROTOS_DIR],
+            keepCase: false,
+            longs: String,
+            enums: String,
+            defaults: true,
+            oneofs: true,
+          },
+        },
+      },
+    ]),
+  ],
   controllers: [EventHandlerGrpcController],
   providers: [
     EventHandlerCoreService,

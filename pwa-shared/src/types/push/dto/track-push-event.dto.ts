@@ -9,7 +9,7 @@ export class TrackPushEventDto {
 }
 
 export class UpdateSubscriberStateDto {
-  @ApiProperty() @IsString() @IsNotEmpty() endpoint!: string;
+  @ApiProperty() @IsString() @IsNotEmpty() pwaAppId!: string;
   @ApiPropertyOptional() @IsBoolean() @IsOptional() hasInstall?: boolean;
   @ApiPropertyOptional() @IsBoolean() @IsOptional() hasRegistration?: boolean;
   @ApiPropertyOptional() @IsBoolean() @IsOptional() hasDeposit?: boolean;
