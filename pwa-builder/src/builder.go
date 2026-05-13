@@ -282,8 +282,6 @@ func runBuild(reactAppPath string, traeficConfSrc string, domain string, config 
 	if err != nil {
 		return "", errors.Wrapf(err, "Error during creating copy of directory %s", localBuildDir)
 	}
-	log.Printf("BUILDER: Starting npm install for App: %s at %s", domain, localBuildDir)
-
 	absLocalBuildDir, err := filepath.Abs(localBuildDir)
 	if err != nil {
 		return "", errors.Wrap(err, "failed to get absolute path for build dir")
@@ -294,14 +292,17 @@ func runBuild(reactAppPath string, traeficConfSrc string, domain string, config 
 	}
 	log.Printf("pwa-data.json updated successfully.")
 
-	installCmd := exec.Command("npm", "i", "--prefix", localBuildDir)
-	installCmd.Dir = "."
-	installOutput, err := installCmd.CombinedOutput()
+	// Reuse node_modules from the pre-installed template (avoids npm install on every build)
+	absReactAppPath, err := filepath.Abs(reactAppPath)
 	if err != nil {
-		log.Printf("NPM INSTALL FAILED for %s \nOutput:%s", err.Error(), string(installOutput))
-		return "", errors.Wrapf(err, "npm install failed for %s", domain)
+		return "", errors.Wrap(err, "failed to resolve absolute path for react app template")
 	}
-	log.Printf("NPM INSTALL SUCCESS for %s", domain)
+	templateNodeModules := filepath.Join(absReactAppPath, "node_modules")
+	buildNodeModules := filepath.Join(absLocalBuildDir, "node_modules")
+	if err := os.Symlink(templateNodeModules, buildNodeModules); err != nil {
+		return "", errors.Wrapf(err, "failed to symlink node_modules from template to build dir")
+	}
+	log.Printf("node_modules symlinked from template, skipping npm install")
 	log.Printf("BUILDER: Starting npm build for App: %s", domain)
 
 	cmd := exec.Command("npm", "run", "build", "--prefix", localBuildDir)
