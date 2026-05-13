@@ -15,7 +15,8 @@
     "pwa-event-handler",
     "pwa-telegram-service",
     "pwa-logger",
-    "pwa-cloak-service"
+    "pwa-cloak-service",
+    "pwa-billing-service"
   ],
   "scripts": {
     "lint": "eslint \"{pwa-*,pwa_vite}/**/*.ts\"",
