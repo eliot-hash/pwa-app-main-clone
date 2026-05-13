@@ -1,0 +1,150 @@
+syntax = "proto3";
+
+package billing.v1;
+
+import "shared.proto";
+
+service BillingService {
+  rpc GetTeamBalance (GetTeamBalanceRequest) returns (TeamBalanceResponse);
+  rpc GetCampaignBalance (GetCampaignBalanceRequest) returns (CampaignBalanceResponse);
+  rpc GetOperationsHistory (OperationsHistoryRequest) returns (OperationsHistoryResponse);
+  rpc ManualCredit (ManualAdjustmentRequest) returns (OperationResponse);
+  rpc ManualDebit (ManualAdjustmentRequest) returns (OperationResponse);
+  rpc CreateCryptoPayment (CreateCryptoPaymentRequest) returns (CryptoPaymentResponse);
+  rpc ProcessPaymentWebhook (WebhookPayload) returns (WebhookResult);
+  rpc ReserveDomainFunds (ReserveFundsRequest) returns (ReservationResponse);
+  rpc ConfirmDomainCharge (ConfirmChargeRequest) returns (OperationResponse);
+  rpc RefundDomainCharge (RefundRequest) returns (OperationResponse);
+}
+
+// Balance
+
+message GetTeamBalanceRequest {
+  string team_id = 1;
+}
+
+message TeamBalanceResponse {
+  string team_id = 1;
+  string balance = 2;
+  string currency = 3;
+  string updated_at = 4;
+}
+
+message GetCampaignBalanceRequest {
+  string campaign_id = 1;
+}
+
+message TeamBalanceSummary {
+  string team_id = 1;
+  string team_name = 2;
+  string balance = 3;
+}
+
+message CampaignBalanceResponse {
+  string campaign_id = 1;
+  string total_balance = 2;
+  string currency = 3;
+  repeated TeamBalanceSummary teams = 4;
+}
+
+// Operations history
+
+message OperationsHistoryRequest {
+  string team_id = 1;
+  shared.PaginationParams pagination = 2;
+  optional string type = 3;
+  optional string date_from = 4;
+  optional string date_to = 5;
+}
+
+message OperationRecord {
+  string id = 1;
+  string type = 2;
+  string amount = 3;
+  string currency = 4;
+  string balance_before = 5;
+  string balance_after = 6;
+  string status = 7;
+  string created_at = 8;
+  optional string reference_type = 9;
+  optional string reference_id = 10;
+  optional string reason = 11;
+  optional string comment = 12;
+}
+
+message OperationsHistoryResponse {
+  repeated OperationRecord items = 1;
+  int32 total = 2;
+}
+
+// Manual adjustment
+
+message ManualAdjustmentRequest {
+  string team_id = 1;
+  string amount = 2;
+  string currency = 3;
+  string reason = 4;
+  optional string comment = 5;
+  string created_by_id = 6;
+}
+
+message OperationResponse {
+  string id = 1;
+  string type = 2;
+  string amount = 3;
+  string balance_before = 4;
+  string balance_after = 5;
+  string status = 6;
+  string created_at = 7;
+}
+
+// Crypto payment
+
+message CreateCryptoPaymentRequest {
+  string team_id = 1;
+  string amount = 2;
+}
+
+message CryptoPaymentResponse {
+  string payment_id = 1;
+  string wallet_address = 2;
+  string amount = 3;
+  string currency = 4;
+  string network = 5;
+  string status = 6;
+  string qr_code = 7;
+}
+
+message WebhookPayload {
+  string provider_payment_id = 1;
+  string status = 2;
+  string amount = 3;
+  string currency = 4;
+}
+
+message WebhookResult {
+  bool success = 1;
+}
+
+// Domain charge
+
+message ReserveFundsRequest {
+  string team_id = 1;
+  string amount = 2;
+  string reference_id = 3;
+}
+
+message ReservationResponse {
+  string reservation_id = 1;
+  string balance_before = 2;
+  string balance_after = 3;
+}
+
+message ConfirmChargeRequest {
+  string reservation_id = 1;
+}
+
+message RefundRequest {
+  string reservation_id = 1;
+}
+
