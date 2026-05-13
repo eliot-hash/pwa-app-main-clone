@@ -35,13 +35,12 @@ export class PushService {
     return { vapidPublicKey: app.vapidPublicKey };
   }
 
-  async registerSubscriber(data: RegisterSubscriberDto) {
+  async registerSubscriber(pwaAppId: string, data: RegisterSubscriberDto) {
     try {
       await this.prisma.pushSubscriber.upsert({
         where: { endpoint: data.endpoint },
         update: {
-          sessionId: data.sessionId,
-          pwaAppId: data.pwaAppId,
+          pwaAppId,
           p256dh: data.p256dh,
           authKey: data.authKey,
           geo: data.geo,
@@ -52,8 +51,7 @@ export class PushService {
           isPushEnabled: true,
         },
         create: {
-          sessionId: data.sessionId,
-          pwaAppId: data.pwaAppId,
+          pwaAppId,
           endpoint: data.endpoint,
           p256dh: data.p256dh,
           authKey: data.authKey,
@@ -74,8 +72,8 @@ export class PushService {
     if (data.hasInstall !== undefined) update.hasInstall = data.hasInstall;
     if (data.hasRegistration !== undefined) update.hasRegistration = data.hasRegistration;
     if (data.hasDeposit !== undefined) update.hasDeposit = data.hasDeposit;
-    await this.prisma.pushSubscriber.updateMany({
-      where: { sessionId: data.sessionId, pwaAppId: data.pwaAppId },
+    await this.prisma.pushSubscriber.update({
+      where: { endpoint: data.endpoint },
       data: update,
     });
     return { success: true };

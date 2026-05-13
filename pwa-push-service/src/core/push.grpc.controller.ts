@@ -21,8 +21,9 @@ export class PushGrpcController {
   }
 
   @GrpcMethod('PushService', 'RegisterSubscriber')
-  registerSubscriber(data: RegisterSubscriberDto) {
-    return this.pushService.registerSubscriber(data);
+  registerSubscriber(data: RegisterSubscriberDto & { pwaAppId: string }) {
+    const { pwaAppId, ...dto } = data;
+    return this.pushService.registerSubscriber(pwaAppId, dto);
   }
 
   @GrpcMethod('PushService', 'UpdateSubscriberState')

@@ -2,8 +2,6 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsString, IsNotEmpty, IsOptional } from 'class-validator';
 
 export class RegisterSubscriberDto {
-  @ApiProperty() @IsString() @IsNotEmpty() sessionId!: string;
-  @ApiProperty() @IsString() @IsNotEmpty() pwaAppId!: string;
   @ApiProperty() @IsString() @IsNotEmpty() endpoint!: string;
   @ApiProperty() @IsString() @IsNotEmpty() p256dh!: string;
   @ApiProperty() @IsString() @IsNotEmpty() authKey!: string;

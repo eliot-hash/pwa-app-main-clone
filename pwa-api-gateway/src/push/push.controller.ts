@@ -57,10 +57,10 @@ export class PushController implements OnModuleInit {
     return lastValueFrom(this.svc.RegisterSubscriber({ ...body, pwaAppId }));
   }
 
-  @Post('state/:pwaAppId')
+  @Post('state')
   @ApiOperation({ summary: 'Update subscriber funnel state (public)' })
-  updateState(@Param('pwaAppId') pwaAppId: string, @Body() body: UpdateSubscriberStateDto) {
-    return lastValueFrom(this.svc.UpdateSubscriberState({ ...body, pwaAppId }));
+  updateState(@Body() body: UpdateSubscriberStateDto) {
+    return lastValueFrom(this.svc.UpdateSubscriberState(body));
   }
 
   @Post('track')
