@@ -893,7 +893,7 @@ enum WorkingObjectUserRelation {
 
 model PushSubscriber {
   id              String    @id @default(uuid())
-  sessionId       String    @map("session_id")
+  sessionId       String?   @map("session_id")
   pwaAppId        String    @map("pwa_app_id")
   endpoint        String    @unique
   p256dh          String    @map("p256dh")
@@ -913,7 +913,6 @@ model PushSubscriber {
   pwaApp          PwaApp    @relation(fields: [pwaAppId], references: [id], onDelete: Cascade)
   sendLogs        PushSendLog[]
 
-  @@unique([sessionId, pwaAppId])
   @@index([pwaAppId, isActive])
   @@map("push_subscribers")
 }
