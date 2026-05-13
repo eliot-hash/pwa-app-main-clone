@@ -59,6 +59,7 @@ export class PushGrpcController {
 
   @GrpcMethod('PushService', 'UpsertScenario')
   upsertScenario(data: UpsertScenarioDto & { id: string; userId: string }) {
+    console.log('[UpsertScenario] received slots count:', data.slots?.length, 'raw:', JSON.stringify(data.slots));
     const { id, userId, ...dto } = data;
     return this.pushService.upsertScenario(id, dto, userId);
   }

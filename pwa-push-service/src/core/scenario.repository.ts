@@ -92,7 +92,8 @@ export class ScenarioRepository {
     dto: UpsertScenarioDto,
     updatedBy: string,
   ): Promise<{ scenario: any; newRuleIds: string[] }> {
-    console.log(`[ScenarioRepository] Upserting scenario with ID: "${id}" by user: "${updatedBy}"`);
+    console.log(`[ScenarioRepository] Upserting scenario ID: "${id}", slots incoming: ${dto.slots?.length ?? 'undefined'}`);
+    if (dto.slots?.length) console.log('[ScenarioRepository] first slot:', JSON.stringify(dto.slots[0]));
     const newRuleIds: string[] = [];
 
     const scenario = await this.prisma.$transaction(async (tx) => {
@@ -148,6 +149,7 @@ export class ScenarioRepository {
           },
         },
       });
+      console.log(`[ScenarioRepository] transaction complete, slots in DB: ${full?.slots?.length ?? 0}`);
       return this.mapDates(full!);
     });
 
