@@ -16,7 +16,7 @@ export const registerSubscription = async ({
   timezone: string;
 }) => {
   try {
-    const { data } = await axiosInstance.post(`/api/push-campaigns/subscribe/${pwaAppId}`, {
+    const { data } = await axiosInstance.post(`/api/push/subscribe/${pwaAppId}`, {
       endpoint,
       p256dh,
       authKey,
@@ -36,7 +36,7 @@ export const sendAnalytics = async (
   type: "DELIVERED" | "CLICKED" | "DISMISSED"
 ) => {
   try {
-    const { data } = await axiosInstance.post(`/api/push-campaigns/`, {
+    const { data } = await axiosInstance.post(`/api/push/track`, {
       messageId,
       type,
     });
