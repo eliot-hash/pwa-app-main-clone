@@ -1,0 +1,137 @@
+import { Injectable } from "@nestjs/common";
+import { PrismaService, Prisma, BalanceOperationType, OperationStatus } from "../../../pwa-prisma/src";
+import Decimal from "decimal.js";
+
+export interface CreateOperationParams {
+  teamId: string;
+  type: BalanceOperationType;
+  amount: Decimal;
+  balanceBefore: Decimal;
+  balanceAfter: Decimal;
+  status?: OperationStatus;
+  referenceType?: string;
+  referenceId?: string;
+  createdById?: string;
+  reason?: string;
+  comment?: string;
+  currency?: string;
+}
+
+export interface FindOperationsParams {
+  teamId: string;
+  type?: BalanceOperationType;
+  dateFrom?: Date;
+  dateTo?: Date;
+  skip?: number;
+  take?: number;
+}
+
+@Injectable()
+export class BalanceRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  getOrCreateTeamBalance = async (
+    tx: Prisma.TransactionClient,
+    teamId: string,
+  ) => {
+    return tx.teamBalance.upsert({
+      where: { teamId },
+      create: { teamId, balance: new Decimal(0), currency: "USD" },
+      update: {},
+    });
+  };
+
+  updateTeamBalance = async (
+    tx: Prisma.TransactionClient,
+    teamId: string,
+    balance: Decimal,
+  ) => {
+    return tx.teamBalance.update({
+      where: { teamId },
+      data: { balance },
+    });
+  };
+
+  createOperation = async (
+    tx: Prisma.TransactionClient,
+    params: CreateOperationParams,
+  ) => {
+    return tx.balanceOperation.create({
+      data: {
+        teamId: params.teamId,
+        type: params.type,
+        amount: params.amount,
+        balanceBefore: params.balanceBefore,
+        balanceAfter: params.balanceAfter,
+        status: params.status ?? OperationStatus.completed,
+        referenceType: params.referenceType ?? null,
+        referenceId: params.referenceId ?? null,
+        createdById: params.createdById ?? null,
+        reason: params.reason ?? null,
+        comment: params.comment ?? null,
+        currency: params.currency ?? "USD",
+      },
+    });
+  };
+
+  findOperationByReference = async (referenceType: string, referenceId: string) => {
+    return this.prisma.balanceOperation.findFirst({
+      where: { referenceType, referenceId },
+    });
+  };
+
+  findOperationById = async (id: string) => {
+    return this.prisma.balanceOperation.findUnique({ where: { id } });
+  };
+
+  updateOperationStatus = async (
+    tx: Prisma.TransactionClient,
+    id: string,
+    status: OperationStatus,
+  ) => {
+    return tx.balanceOperation.update({
+      where: { id },
+      data: { status },
+    });
+  };
+
+  findOperations = async (params: FindOperationsParams) => {
+    const where: Prisma.BalanceOperationWhereInput = {
+      teamId: params.teamId,
+      ...(params.type && { type: params.type }),
+      ...(params.dateFrom || params.dateTo
+        ? {
+            createdAt: {
+              ...(params.dateFrom && { gte: params.dateFrom }),
+              ...(params.dateTo && { lte: params.dateTo }),
+            },
+          }
+        : {}),
+    };
+
+    const [items, total] = await Promise.all([
+      this.prisma.balanceOperation.findMany({
+        where,
+        skip: params.skip ?? 0,
+        take: params.take ?? 20,
+        orderBy: { createdAt: "desc" },
+      }),
+      this.prisma.balanceOperation.count({ where }),
+    ]);
+
+    return { items, total };
+  };
+
+  getTeamBalance = async (teamId: string) => {
+    return this.prisma.teamBalance.findUnique({ where: { teamId } });
+  };
+
+  getCampaignTeamBalances = async (campaignId: string) => {
+    return this.prisma.teamBalance.findMany({
+      where: { team: { campaignId } },
+      include: { team: { select: { id: true, name: true } } },
+    });
+  };
+
+  prismaClient = () => this.prisma;
+}
