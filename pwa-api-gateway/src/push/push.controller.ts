@@ -96,7 +96,8 @@ export class PushController implements OnModuleInit {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Create push scenario set' })
   createScenario(@Body() dto: CreateScenarioSetDto, @GrpcUser() user: UserPayload, @Req() req: any) {
-    return lastValueFrom(this.svc.CreateScenario({ ...dto, userId: user.id }, buildGrpcMetadata(req)));
+    const payload = JSON.parse(JSON.stringify({ ...dto, userId: user.id }));
+    return lastValueFrom(this.svc.CreateScenario(payload, buildGrpcMetadata(req)));
   }
 
   @Put('scenarios/:id')
@@ -104,7 +105,8 @@ export class PushController implements OnModuleInit {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Save full scenario config (metadata + all slots + rules). Frontend manages structure locally.' })
   upsertScenario(@Param('id') id: string, @Body() dto: UpsertScenarioDto, @GrpcUser() user: UserPayload, @Req() req: any) {
-    return lastValueFrom(this.svc.UpsertScenario({ ...dto, id, userId: user.id }, buildGrpcMetadata(req)));
+    const payload = JSON.parse(JSON.stringify({ ...dto, id, userId: user.id }));
+    return lastValueFrom(this.svc.UpsertScenario(payload, buildGrpcMetadata(req)));
   }
 
   @Delete('scenarios/:id')
