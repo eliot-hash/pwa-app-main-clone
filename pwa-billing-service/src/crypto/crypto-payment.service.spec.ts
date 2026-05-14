@@ -55,7 +55,7 @@ describe("CryptoPaymentService", () => {
       const result = await service.createPayment({
         teamId: "team-1",
         amount: new Decimal("100"),
-        paymentMethod: "crypto",
+        paymentMethod: "direct",
       });
 
       expect(mockNowPayments.createPayment).toHaveBeenCalledWith({ amount: 100, teamId: "team-1" });
@@ -88,7 +88,7 @@ describe("CryptoPaymentService", () => {
       const result = await service.createPayment({
         teamId: "team-2",
         amount: new Decimal("200"),
-        paymentMethod: "fiat",
+        paymentMethod: "invoice",
       });
 
       expect(mockNowPayments.createInvoice).toHaveBeenCalledWith({ amount: 200, teamId: "team-2" });

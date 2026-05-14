@@ -19,8 +19,8 @@ class CreateDepositDto {
   @IsString()
   amount: string;
 
-  @IsIn(["crypto", "fiat"])
-  paymentMethod: "crypto" | "fiat";
+  @IsIn(["direct", "invoice"])
+  paymentMethod: "direct" | "invoice";
 }
 
 class ManualAdjustmentDto {

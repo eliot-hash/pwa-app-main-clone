@@ -164,7 +164,7 @@ export class BillingGrpcController {
     const result = await this.cryptoPaymentService.createPayment({
       teamId: data.teamId,
       amount: new Decimal(data.amount),
-      paymentMethod: data.paymentMethod as "crypto" | "fiat",
+      paymentMethod: data.paymentMethod as "direct" | "invoice",
     });
     return {
       paymentId: result.paymentId,

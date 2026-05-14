@@ -34,11 +34,11 @@ export class CryptoPaymentService {
   createPayment = async (params: {
     teamId: string;
     amount: Decimal;
-    paymentMethod: "crypto" | "fiat";
+    paymentMethod: "direct" | "invoice";
   }) => {
     const amountNum = params.amount.toNumber();
 
-    if (params.paymentMethod === "fiat") {
+    if (params.paymentMethod === "invoice") {
       const invoice = await this.nowPayments.createInvoice({
         amount: amountNum,
         teamId: params.teamId,

@@ -118,14 +118,14 @@ describe("BillingGrpcController", () => {
       const result = await controller.createCryptoPayment({
         teamId: "team-1",
         amount: "100",
-        paymentMethod: "crypto",
+        paymentMethod: "direct",
       });
 
       expect(mockCryptoPaymentService.createPayment).toHaveBeenCalledWith(
         expect.objectContaining({
           teamId: "team-1",
           amount: new Decimal("100"),
-          paymentMethod: "crypto",
+          paymentMethod: "direct",
         }),
       );
       expect(result.paymentId).toBe("cp-1");
