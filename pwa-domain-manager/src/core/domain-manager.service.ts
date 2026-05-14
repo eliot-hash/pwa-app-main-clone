@@ -17,6 +17,7 @@ import {
 import { Prisma } from "../../../pwa-prisma/src";
 import { NamecheapService } from "./namecheap.service";
 import { CloudflareService } from "./cloudflare.service";
+import { BillingGrpcClient } from "./billing.grpc.client";
 
 @Injectable()
 export class DomainManagerService {
@@ -26,6 +27,7 @@ export class DomainManagerService {
     private readonly repository: DomainManagerRepository,
     private readonly namecheapService: NamecheapService,
     private readonly cloudflareService: CloudflareService,
+    private readonly billingClient: BillingGrpcClient,
   ) {}
 
   async create(dto: CreateDomainDto) {
@@ -46,53 +48,90 @@ export class DomainManagerService {
   }
 
   async purchaseDomain(dto: PurchaseDomainDto, ownerId: string) {
-    try {
-      await this.repository.create({
-        hostname: dto.hostname,
-        status: Status.inactive,
-        ownerId,
-      } as any);
+    // 1. Get actual price from Namecheap (source of truth)
+    const check = await this.namecheapService.checkDomain(dto.hostname);
 
+    // 2. Create domain record (inactive) before reservation
+    const domain = await this.repository.create({
+      hostname: dto.hostname,
+      status: Status.inactive,
+      ownerId,
+    } as any);
+
+    // 3. Reserve funds — throws FAILED_PRECONDITION if insufficient
+    const reservation = await this.billingClient.reserveDomainFunds(
+      dto.teamId,
+      String(check.price),
+      domain.id,
+    );
+
+    try {
+      // 4. Cloudflare zone + DNS setup
       const zone = await this.cloudflareService.createZone(dto.hostname);
       const nameservers = zone.name_servers;
+
+      // 5. Purchase domain via Namecheap (original order: before DNS records)
       await this.namecheapService.purchaseDomain(dto.hostname, nameservers);
 
       try {
-        await this.namecheapService.setCustomNameservers(dto.hostname, nameservers);
-        this.logger.log(`Set custom nameservers for ${dto.hostname}: ${nameservers.join(', ')}`);
+        await this.namecheapService.setCustomNameservers(
+          dto.hostname,
+          nameservers,
+        );
+        this.logger.log(
+          `Set custom nameservers for ${dto.hostname}: ${nameservers.join(", ")}`,
+        );
       } catch (error) {
-        this.logger.error(`Failed to set custom nameservers for ${dto.hostname}`, error);
+        this.logger.error(
+          `Failed to set custom nameservers for ${dto.hostname}`,
+          error,
+        );
         throw error;
       }
 
       const originIp = this.cloudflareService.getOriginIp();
-     
+
       await this.cloudflareService.createDnsRecord(zone.id, {
-        type: 'A',
-        name: '@',
+        type: "A",
+        name: "@",
         content: originIp,
       });
 
       try {
-        await this.cloudflareService.updateSslMode(zone.id, 'flexible');
+        await this.cloudflareService.updateSslMode(zone.id, "flexible");
       } catch (error) {
-        this.logger.warn(`Failed to set SSL mode to flexible for ${dto.hostname}: ${error instanceof Error ? error.message : String(error)}`);
+        this.logger.warn(
+          `Failed to set SSL mode to flexible for ${dto.hostname}: ${error instanceof Error ? error.message : String(error)}`,
+        );
       }
 
       await this.cloudflareService.createDnsRecord(zone.id, {
-        type: 'A',
-        name: 'www',
+        type: "A",
+        name: "www",
         content: originIp,
       });
 
-      const domain = await this.repository.findOneByHostname(dto.hostname);
-      if (domain) {
-        await this.repository.update(domain.id, { status: Status.staging });
+      // 6. Confirm billing charge (purchase succeeded)
+      await this.billingClient.confirmDomainCharge(reservation.reservationId);
+
+      // 7. Update domain status to staging
+      const updated = await this.repository.findOneByHostname(dto.hostname);
+      if (updated) {
+        await this.repository.update(updated.id, { status: Status.staging });
       }
 
-      return domain;
+      return updated;
     } catch (error) {
-       throw error;
+      // Refund reservation on any failure after reservation
+      try {
+        await this.billingClient.refundDomainCharge(reservation.reservationId);
+      } catch (refundErr) {
+        this.logger.error(
+          `Failed to refund reservation ${reservation.reservationId} for domain ${dto.hostname}`,
+          refundErr,
+        );
+      }
+      throw error;
     }
   }
 
@@ -115,7 +154,9 @@ export class DomainManagerService {
   async unbindDomain(domainId: string) {
     const domain = await this.repository.findOne(domainId);
     if (!domain) {
-      this.logger.warn(`Cannot unbind domain ${domainId} because it was not found`);
+      this.logger.warn(
+        `Cannot unbind domain ${domainId} because it was not found`,
+      );
       return null;
     }
 

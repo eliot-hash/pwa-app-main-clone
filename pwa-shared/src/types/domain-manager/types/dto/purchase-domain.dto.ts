@@ -7,6 +7,11 @@ export class PurchaseDomainDto {
   @IsNotEmpty()
   hostname: string;
 
+  @ApiProperty({ description: "Team ID whose balance will be charged" })
+  @IsString()
+  @IsNotEmpty()
+  teamId: string;
+
   @ApiProperty({ required: false })
   @IsString()
   @IsOptional()
