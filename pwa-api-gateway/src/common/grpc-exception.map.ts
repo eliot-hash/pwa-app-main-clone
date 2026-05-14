@@ -19,7 +19,7 @@ export function mapGrpcError(e: any): HttpException {
     case status.ALREADY_EXISTS:
       return new HttpException(msg, HttpStatus.CONFLICT);
     case status.FAILED_PRECONDITION:
-      return new HttpException(msg, HttpStatus.UNPROCESSABLE_ENTITY);
+      return new HttpException(msg, HttpStatus.PAYMENT_REQUIRED);
     case status.RESOURCE_EXHAUSTED:
       return new HttpException(msg, HttpStatus.TOO_MANY_REQUESTS);
     case status.DEADLINE_EXCEEDED:

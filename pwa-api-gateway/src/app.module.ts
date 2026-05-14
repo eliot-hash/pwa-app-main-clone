@@ -12,6 +12,7 @@ import {
   telegramClient,
   pushClient,
   analyticsClient,
+  billingClient,
 } from './common/grpc.factory'
 import { CloakHttpController } from './cloak/cloak.http.controller'
 import { CloakGrpcClient } from './cloak/cloak.grpc.client'
@@ -55,6 +56,7 @@ import { AnalyticsHttpController } from './analytics/analytics.http.controller'
       telegramClient,
       pushClient,
       analyticsClient,
+      billingClient,
     ]),
   ],
   controllers: [
