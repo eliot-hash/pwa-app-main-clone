@@ -125,6 +125,7 @@ message WebhookPayload {
   string status = 2;
   string actually_paid = 3;
   string order_id = 4;
+  optional string invoice_id = 5;
 }
 
 message WebhookResult {

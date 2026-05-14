@@ -1,5 +1,8 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { BalanceOperationType, CryptoPaymentStatus } from "../../../pwa-prisma/src";
+import {
+  BalanceOperationType,
+  CryptoPaymentStatus,
+} from "../../../pwa-prisma/src";
 import { RpcException } from "@nestjs/microservices";
 import { status } from "@grpc/grpc-js";
 import Decimal from "decimal.js";
@@ -78,18 +81,42 @@ export class CryptoPaymentService {
 
   processWebhook = async (params: {
     providerPaymentId: string;
+    invoiceId?: string;
     status: string;
     actuallyPaid: string;
     orderId: string;
   }) => {
-    const payment = await this.cryptoRepo.findByProviderPaymentId(params.providerPaymentId);
+    // For direct payments: payment_id matches providerPaymentId stored at creation
+    // For invoice payments: payment_id is a NEW id (created when user selects crypto on the invoice page),
+    //   invoice_id = original invoice ID stored in DB as providerPaymentId
+    let payment = await this.cryptoRepo.findByProviderPaymentId(
+      params.providerPaymentId,
+    );
+
+    if (!payment && params.invoiceId) {
+      payment = await this.cryptoRepo.findByProviderPaymentId(params.invoiceId);
+      if (payment) {
+        // Update to real payment_id for future webhook lookups (e.g. confirming → finished)
+        await this.cryptoRepo.update(payment.id, {
+          providerPaymentId: params.providerPaymentId,
+        });
+        payment = { ...payment, providerPaymentId: params.providerPaymentId };
+        this.logger.log(
+          `Invoice payment matched via invoice_id=${params.invoiceId}, updated to payment_id=${params.providerPaymentId}`,
+        );
+      }
+    }
+
     if (!payment) {
-      this.logger.warn(`Webhook for unknown payment: ${params.providerPaymentId}`);
+      this.logger.warn(
+        `Webhook for unknown payment: payment_id=${params.providerPaymentId} invoice_id=${params.invoiceId ?? "n/a"}`,
+      );
       return { processed: false };
     }
 
     try {
-      const newStatus = NOW_PAYMENTS_STATUS_MAP[params.status] ?? CryptoPaymentStatus.failed;
+      const newStatus =
+        NOW_PAYMENTS_STATUS_MAP[params.status] ?? CryptoPaymentStatus.failed;
       const updateData: {
         status: CryptoPaymentStatus;
         confirmedAt?: Date;
@@ -103,7 +130,7 @@ export class CryptoPaymentService {
       if (newStatus === CryptoPaymentStatus.finished) {
         await this.balanceService.credit({
           teamId: payment.teamId,
-          amount: new Decimal(params.actuallyPaid),
+          amount: payment.amount,
           type: BalanceOperationType.crypto_topup,
           referenceType: "crypto_payment",
           referenceId: payment.id,
@@ -122,7 +149,10 @@ export class CryptoPaymentService {
   getPaymentStatus = async (paymentId: string) => {
     const payment = await this.cryptoRepo.findById(paymentId);
     if (!payment) {
-      throw new RpcException({ code: status.NOT_FOUND, message: "Payment not found" });
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: "Payment not found",
+      });
     }
     return {
       id: payment.id,

@@ -25,7 +25,9 @@ export class BillingGrpcController {
 
   @GrpcMethod("BillingService", "GetCampaignBalance")
   async getCampaignBalance(data: { campaignId: string }) {
-    const result = await this.balanceService.getCampaignBalance(data.campaignId);
+    const result = await this.balanceService.getCampaignBalance(
+      data.campaignId,
+    );
     return {
       campaignId: result.campaignId,
       totalBalance: result.totalBalance.toString(),
@@ -122,7 +124,11 @@ export class BillingGrpcController {
   }
 
   @GrpcMethod("BillingService", "ReserveDomainFunds")
-  async reserveDomainFunds(data: { teamId: string; amount: string; referenceId: string }) {
+  async reserveDomainFunds(data: {
+    teamId: string;
+    amount: string;
+    referenceId: string;
+  }) {
     const result = await this.balanceService.reserveForDomain(
       data.teamId,
       new Decimal(data.amount),
@@ -137,7 +143,9 @@ export class BillingGrpcController {
 
   @GrpcMethod("BillingService", "ConfirmDomainCharge")
   async confirmDomainCharge(data: { reservationId: string }) {
-    const op = await this.balanceService.confirmDomainCharge(data.reservationId);
+    const op = await this.balanceService.confirmDomainCharge(
+      data.reservationId,
+    );
     return this.mapOperationResponse(op);
   }
 
@@ -173,6 +181,7 @@ export class BillingGrpcController {
   @GrpcMethod("BillingService", "ProcessPaymentWebhook")
   async processPaymentWebhook(data: {
     providerPaymentId: string;
+    invoiceId?: string;
     status: string;
     actuallyPaid: string;
     orderId: string;
@@ -182,7 +191,9 @@ export class BillingGrpcController {
 
   @GrpcMethod("BillingService", "GetPaymentStatus")
   async getPaymentStatus(data: { paymentId: string }) {
-    const result = await this.cryptoPaymentService.getPaymentStatus(data.paymentId);
+    const result = await this.cryptoPaymentService.getPaymentStatus(
+      data.paymentId,
+    );
     return {
       paymentId: result.id,
       status: result.status,

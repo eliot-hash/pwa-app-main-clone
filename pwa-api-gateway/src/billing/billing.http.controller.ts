@@ -9,21 +9,32 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
+import { IsIn, IsOptional, IsString } from "class-validator";
 import { JwtAuthGuard } from "../common/jwt-auth.guard";
 import { SystemScopeGuard } from "../common/system-scope.guard";
 import { BillingGrpcClient } from "./billing.grpc.client";
 import { buildGrpcMetadata } from "../common/jwt-to-metadata";
-import { mapGrpcError } from "../common/grpc-exception.map";
 
 class CreateDepositDto {
+  @IsString()
   amount: string;
+
+  @IsIn(["crypto", "fiat"])
   paymentMethod: "crypto" | "fiat";
 }
 
 class ManualAdjustmentDto {
+  @IsString()
   amount: string;
+
+  @IsString()
   currency: string;
+
+  @IsString()
   reason: string;
+
+  @IsOptional()
+  @IsString()
   comment?: string;
 }
 
@@ -37,11 +48,7 @@ export class BillingHttpController {
   @Get("team/:teamId/balance")
   @ApiOperation({ summary: "Get team balance" })
   async getTeamBalance(@Param("teamId") teamId: string, @Req() req: any) {
-    try {
-      return await this.billing.getTeamBalance(teamId, buildGrpcMetadata(req));
-    } catch (e) {
-      throw mapGrpcError(e);
-    }
+    return this.billing.getTeamBalance(teamId, buildGrpcMetadata(req));
   }
 
   @Get("campaign/:campaignId/balance")
@@ -50,14 +57,7 @@ export class BillingHttpController {
     @Param("campaignId") campaignId: string,
     @Req() req: any,
   ) {
-    try {
-      return await this.billing.getCampaignBalance(
-        campaignId,
-        buildGrpcMetadata(req),
-      );
-    } catch (e) {
-      throw mapGrpcError(e);
-    }
+    return this.billing.getCampaignBalance(campaignId, buildGrpcMetadata(req));
   }
 
   @Get("team/:teamId/operations")
@@ -71,21 +71,17 @@ export class BillingHttpController {
     @Query("dateTo") dateTo?: string,
     @Req() req?: any,
   ) {
-    try {
-      return await this.billing.getOperationsHistory(
-        {
-          teamId,
-          limit: limit ? parseInt(limit, 10) : 20,
-          offset: offset ? parseInt(offset, 10) : 0,
-          type,
-          dateFrom,
-          dateTo,
-        },
-        buildGrpcMetadata(req),
-      );
-    } catch (e) {
-      throw mapGrpcError(e);
-    }
+    return this.billing.getOperationsHistory(
+      {
+        teamId,
+        limit: limit ? parseInt(limit, 10) : 20,
+        offset: offset ? parseInt(offset, 10) : 0,
+        type,
+        dateFrom,
+        dateTo,
+      },
+      buildGrpcMetadata(req),
+    );
   }
 
   @Post("team/:teamId/deposit/create")
@@ -95,16 +91,12 @@ export class BillingHttpController {
     @Body() dto: CreateDepositDto,
     @Req() req: any,
   ) {
-    try {
-      return await this.billing.createCryptoPayment(
-        teamId,
-        dto.amount,
-        dto.paymentMethod,
-        buildGrpcMetadata(req),
-      );
-    } catch (e) {
-      throw mapGrpcError(e);
-    }
+    return this.billing.createCryptoPayment(
+      teamId,
+      dto.amount,
+      dto.paymentMethod,
+      buildGrpcMetadata(req),
+    );
   }
 
   @Get("team/:teamId/deposit/:paymentId/status")
@@ -113,14 +105,7 @@ export class BillingHttpController {
     @Param("paymentId") paymentId: string,
     @Req() req: any,
   ) {
-    try {
-      return await this.billing.getPaymentStatus(
-        paymentId,
-        buildGrpcMetadata(req),
-      );
-    } catch (e) {
-      throw mapGrpcError(e);
-    }
+    return this.billing.getPaymentStatus(paymentId, buildGrpcMetadata(req));
   }
 
   @Post("team/:teamId/manual-credit")
@@ -131,22 +116,18 @@ export class BillingHttpController {
     @Body() dto: ManualAdjustmentDto,
     @Req() req: any,
   ) {
-    try {
-      return await this.billing.manualCredit(
-        {
-          teamId,
-          amount: dto.amount,
-          currency: dto.currency,
-          reason: dto.reason,
-          comment: dto.comment,
-          createdById: req.user.id,
-          createdByName: req.user.username,
-        },
-        buildGrpcMetadata(req),
-      );
-    } catch (e) {
-      throw mapGrpcError(e);
-    }
+    return this.billing.manualCredit(
+      {
+        teamId,
+        amount: dto.amount,
+        currency: dto.currency,
+        reason: dto.reason,
+        comment: dto.comment,
+        createdById: req.user.id,
+        createdByName: req.user.username,
+      },
+      buildGrpcMetadata(req),
+    );
   }
 
   @Post("team/:teamId/manual-debit")
@@ -157,21 +138,17 @@ export class BillingHttpController {
     @Body() dto: ManualAdjustmentDto,
     @Req() req: any,
   ) {
-    try {
-      return await this.billing.manualDebit(
-        {
-          teamId,
-          amount: dto.amount,
-          currency: dto.currency,
-          reason: dto.reason,
-          comment: dto.comment,
-          createdById: req.user.id,
-          createdByName: req.user.username,
-        },
-        buildGrpcMetadata(req),
-      );
-    } catch (e) {
-      throw mapGrpcError(e);
-    }
+    return this.billing.manualDebit(
+      {
+        teamId,
+        amount: dto.amount,
+        currency: dto.currency,
+        reason: dto.reason,
+        comment: dto.comment,
+        createdById: req.user.id,
+        createdByName: req.user.username,
+      },
+      buildGrpcMetadata(req),
+    );
   }
 }

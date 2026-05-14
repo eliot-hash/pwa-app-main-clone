@@ -9,7 +9,6 @@ import {
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { createHmac } from "crypto";
 import { BillingGrpcClient } from "./billing.grpc.client";
-import { mapGrpcError } from "../common/grpc-exception.map";
 
 @ApiTags("Billing Webhook")
 @Controller("billing/webhook")
@@ -39,22 +38,19 @@ export class BillingWebhookController {
       req.headers["x-nowpayments-sig"] as string | undefined,
     );
 
-    const { payment_id, payment_status, actually_paid, order_id } = body;
+    const { payment_id, payment_status, actually_paid, order_id, invoice_id } = body;
 
     this.logger.log(
-      `[Webhook] NOWPayments payment_id=${payment_id} status=${payment_status}`,
+      `[Webhook] NOWPayments payment_id=${payment_id} invoice_id=${invoice_id ?? "n/a"} status=${payment_status}`,
     );
 
-    try {
-      return await this.billing.processPaymentWebhook({
-        providerPaymentId: String(payment_id ?? ""),
-        status: String(payment_status ?? ""),
-        actuallyPaid: String(actually_paid ?? "0"),
-        orderId: String(order_id ?? ""),
-      });
-    } catch (e) {
-      throw mapGrpcError(e);
-    }
+    return this.billing.processPaymentWebhook({
+      providerPaymentId: String(payment_id ?? ""),
+      invoiceId: invoice_id ? String(invoice_id) : undefined,
+      status: String(payment_status ?? ""),
+      actuallyPaid: String(actually_paid ?? "0"),
+      orderId: String(order_id ?? ""),
+    });
   }
 
   private verifyHmac(

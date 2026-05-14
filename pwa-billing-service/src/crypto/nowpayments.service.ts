@@ -17,16 +17,20 @@ export interface CreateInvoiceResult {
 export class NowPaymentsService {
   private readonly baseUrl: string;
   private readonly apiKey: string;
-
+  private readonly ipnCallbackUrl: string | undefined;
   constructor(private readonly config: ConfigService) {
     const sandbox = config.get<string>("NOWPAYMENTS_SANDBOX") === "true";
     this.baseUrl = sandbox
       ? "https://api-sandbox.nowpayments.io/v1"
       : "https://api.nowpayments.io/v1";
     this.apiKey = config.getOrThrow<string>("NOWPAYMENTS_API_KEY");
+    this.ipnCallbackUrl = config.get<string>("NOWPAYMENTS_IPN_CALLBACK_URL");
   }
 
-  createPayment = async (params: { amount: number; teamId: string }): Promise<CreatePaymentResult> => {
+  createPayment = async (params: {
+    amount: number;
+    teamId: string;
+  }): Promise<CreatePaymentResult> => {
     const response = await fetch(`${this.baseUrl}/payment`, {
       method: "POST",
       headers: {
@@ -38,12 +42,19 @@ export class NowPaymentsService {
         price_currency: "usd",
         pay_currency: "usdttrc20",
         order_id: params.teamId,
+        is_fixed_rate: true,
+        is_fee_paid_by_user: true,
+        ...(this.ipnCallbackUrl
+          ? { ipn_callback_url: this.ipnCallbackUrl }
+          : {}),
       }),
     });
 
     if (!response.ok) {
       const error = await response.text();
-      throw new Error(`NOWPayments createPayment failed: ${response.status} ${error}`);
+      throw new Error(
+        `NOWPayments createPayment failed: ${response.status} ${error}`,
+      );
     }
 
     const data = (await response.json()) as {
@@ -60,7 +71,10 @@ export class NowPaymentsService {
     };
   };
 
-  createInvoice = async (params: { amount: number; teamId: string }): Promise<CreateInvoiceResult> => {
+  createInvoice = async (params: {
+    amount: number;
+    teamId: string;
+  }): Promise<CreateInvoiceResult> => {
     const response = await fetch(`${this.baseUrl}/invoice`, {
       method: "POST",
       headers: {
@@ -74,12 +88,17 @@ export class NowPaymentsService {
         order_id: params.teamId,
         is_fixed_rate: false,
         is_fee_paid_by_user: true,
+        ...(this.ipnCallbackUrl
+          ? { ipn_callback_url: this.ipnCallbackUrl }
+          : {}),
       }),
     });
 
     if (!response.ok) {
       const error = await response.text();
-      throw new Error(`NOWPayments createInvoice failed: ${response.status} ${error}`);
+      throw new Error(
+        `NOWPayments createInvoice failed: ${response.status} ${error}`,
+      );
     }
 
     const data = (await response.json()) as {

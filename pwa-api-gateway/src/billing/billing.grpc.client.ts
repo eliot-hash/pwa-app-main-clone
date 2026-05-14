@@ -4,8 +4,14 @@ import { lastValueFrom, Observable } from "rxjs";
 import { Metadata } from "@grpc/grpc-js";
 
 interface IBillingGrpcService {
-  GetTeamBalance(data: { teamId: string }, metadata?: Metadata): Observable<any>;
-  GetCampaignBalance(data: { campaignId: string }, metadata?: Metadata): Observable<any>;
+  GetTeamBalance(
+    data: { teamId: string },
+    metadata?: Metadata,
+  ): Observable<any>;
+  GetCampaignBalance(
+    data: { campaignId: string },
+    metadata?: Metadata,
+  ): Observable<any>;
   GetOperationsHistory(
     data: {
       teamId: string;
@@ -45,13 +51,17 @@ interface IBillingGrpcService {
   ProcessPaymentWebhook(
     data: {
       providerPaymentId: string;
+      invoiceId?: string;
       status: string;
       actuallyPaid: string;
       orderId: string;
     },
     metadata?: Metadata,
   ): Observable<any>;
-  GetPaymentStatus(data: { paymentId: string }, metadata?: Metadata): Observable<any>;
+  GetPaymentStatus(
+    data: { paymentId: string },
+    metadata?: Metadata,
+  ): Observable<any>;
 }
 
 @Injectable()
@@ -143,13 +153,16 @@ export class BillingGrpcClient implements OnModuleInit {
   async processPaymentWebhook(
     data: {
       providerPaymentId: string;
+      invoiceId?: string;
       status: string;
       actuallyPaid: string;
       orderId: string;
     },
     metadata?: Metadata,
   ) {
-    return lastValueFrom(this.svc.ProcessPaymentWebhook(data, metadata));
+    return lastValueFrom(
+      this.svc.ProcessPaymentWebhook(data, metadata ?? new Metadata()),
+    );
   }
 
   async getPaymentStatus(paymentId: string, metadata?: Metadata) {
