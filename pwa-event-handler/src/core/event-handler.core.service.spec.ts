@@ -66,6 +66,10 @@ describe("EventHandlerCoreService", () => {
           useValue: histogramMock,
         },
         { provide: EventLogKafkaProducer, useClass: MockLogsProducer },
+        {
+          provide: "PUSH_SERVICE",
+          useValue: { getService: () => ({ UpdateSubscriberState: () => ({ subscribe: jest.fn() }) }) },
+        },
       ],
     }).compile();
 
