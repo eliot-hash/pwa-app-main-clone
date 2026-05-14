@@ -1,0 +1,269 @@
+import { Injectable } from "@nestjs/common";
+import { RpcException } from "@nestjs/microservices";
+import { status } from "@grpc/grpc-js";
+import { BalanceOperationType, OperationStatus, Prisma } from "../../../pwa-prisma/src";
+import Decimal from "decimal.js";
+import { BalanceRepository } from "./balance.repository";
+import { AuditService } from "../audit/audit.service";
+
+export interface CreditParams {
+  teamId: string;
+  amount: Decimal;
+  type: BalanceOperationType;
+  referenceType?: string;
+  referenceId?: string;
+  createdById?: string;
+  reason?: string;
+  comment?: string;
+}
+
+export interface DebitParams {
+  teamId: string;
+  amount: Decimal;
+  type: BalanceOperationType;
+  allowNegative: boolean;
+  referenceType?: string;
+  referenceId?: string;
+  createdById?: string;
+  reason?: string;
+  comment?: string;
+}
+
+@Injectable()
+export class BalanceService {
+  constructor(
+    private readonly repo: BalanceRepository,
+    private readonly audit: AuditService,
+  ) {}
+
+  credit = async (params: CreditParams) => {
+    if (params.referenceType && params.referenceId) {
+      const existing = await this.repo.findOperationByReference(
+        params.referenceType,
+        params.referenceId,
+      );
+      if (existing) return existing;
+    }
+
+    return this.repo.prismaClient().$transaction(
+      async (tx: Prisma.TransactionClient) => {
+        const teamBalance = await this.repo.getOrCreateTeamBalance(tx, params.teamId);
+        const balanceBefore = new Decimal(teamBalance.balance.toString());
+        const balanceAfter = balanceBefore.plus(params.amount);
+
+        const operation = await this.repo.createOperation(tx, {
+          teamId: params.teamId,
+          type: params.type,
+          amount: params.amount,
+          balanceBefore,
+          balanceAfter,
+          status: OperationStatus.completed,
+          referenceType: params.referenceType,
+          referenceId: params.referenceId,
+          createdById: params.createdById,
+          reason: params.reason,
+          comment: params.comment,
+        });
+
+        await this.repo.updateTeamBalance(tx, params.teamId, balanceAfter);
+
+        await this.audit.log({
+          userId: params.createdById,
+          teamId: params.teamId,
+          action: `balance.${params.type}`,
+          entityType: "BalanceOperation",
+          entityId: operation.id,
+          newValue: { amount: params.amount.toString(), balanceAfter: balanceAfter.toString() },
+        });
+
+        return { ...operation, balanceAfter };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
+  };
+
+  debit = async (params: DebitParams) => {
+    if (params.referenceType && params.referenceId) {
+      const existing = await this.repo.findOperationByReference(
+        params.referenceType,
+        params.referenceId,
+      );
+      if (existing) return existing;
+    }
+
+    return this.repo.prismaClient().$transaction(
+      async (tx: Prisma.TransactionClient) => {
+        const teamBalance = await this.repo.getOrCreateTeamBalance(tx, params.teamId);
+        const balanceBefore = new Decimal(teamBalance.balance.toString());
+        const balanceAfter = balanceBefore.minus(params.amount);
+
+        if (!params.allowNegative && balanceAfter.isNegative()) {
+          throw new RpcException({
+            code: status.FAILED_PRECONDITION,
+            message: "Insufficient balance",
+          });
+        }
+
+        const operation = await this.repo.createOperation(tx, {
+          teamId: params.teamId,
+          type: params.type,
+          amount: params.amount.negated(),
+          balanceBefore,
+          balanceAfter,
+          status: OperationStatus.completed,
+          referenceType: params.referenceType,
+          referenceId: params.referenceId,
+          createdById: params.createdById,
+          reason: params.reason,
+          comment: params.comment,
+        });
+
+        await this.repo.updateTeamBalance(tx, params.teamId, balanceAfter);
+
+        await this.audit.log({
+          userId: params.createdById,
+          teamId: params.teamId,
+          action: `balance.${params.type}`,
+          entityType: "BalanceOperation",
+          entityId: operation.id,
+          newValue: { amount: operation.amount.toString(), balanceAfter: balanceAfter.toString() },
+        });
+
+        return { ...operation, balanceAfter };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
+  };
+
+  reserveForDomain = async (teamId: string, amount: Decimal, referenceId: string) => {
+    return this.repo.prismaClient().$transaction(
+      async (tx: Prisma.TransactionClient) => {
+        const teamBalance = await this.repo.getOrCreateTeamBalance(tx, teamId);
+        const balanceBefore = new Decimal(teamBalance.balance.toString());
+        const balanceAfter = balanceBefore.minus(amount);
+
+        if (balanceAfter.isNegative()) {
+          throw new RpcException({
+            code: status.FAILED_PRECONDITION,
+            message: "Insufficient balance",
+          });
+        }
+
+        const operation = await this.repo.createOperation(tx, {
+          teamId,
+          type: BalanceOperationType.domain_purchase,
+          amount: amount.negated(),
+          balanceBefore,
+          balanceAfter,
+          status: OperationStatus.pending,
+          referenceType: "domain",
+          referenceId,
+        });
+
+        await this.repo.updateTeamBalance(tx, teamId, balanceAfter);
+
+        await this.audit.log({
+          teamId,
+          action: `balance.${BalanceOperationType.domain_purchase}.reserve`,
+          entityType: "BalanceOperation",
+          entityId: operation.id,
+          newValue: { amount: operation.amount.toString(), balanceAfter: balanceAfter.toString() },
+        });
+
+        return { reservationId: operation.id, balanceBefore, balanceAfter };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
+  };
+
+  confirmDomainCharge = async (reservationId: string) => {
+    const operation = await this.repo.findOperationById(reservationId);
+    if (!operation) {
+      throw new RpcException({ code: status.NOT_FOUND, message: "Reservation not found" });
+    }
+    return this.repo.prismaClient().$transaction(async (tx: Prisma.TransactionClient) => {
+      return this.repo.updateOperationStatus(tx, reservationId, OperationStatus.completed);
+    });
+  };
+
+  refundDomainCharge = async (reservationId: string) => {
+    const operation = await this.repo.findOperationById(reservationId);
+    if (!operation) {
+      throw new RpcException({ code: status.NOT_FOUND, message: "Reservation not found" });
+    }
+
+    return this.repo.prismaClient().$transaction(
+      async (tx: Prisma.TransactionClient) => {
+        await this.repo.updateOperationStatus(tx, reservationId, OperationStatus.reversed);
+
+        const refundAmount = new Decimal(operation.amount.toString()).abs();
+        const teamBalance = await this.repo.getOrCreateTeamBalance(tx, operation.teamId);
+        const balanceBefore = new Decimal(teamBalance.balance.toString());
+        const balanceAfter = balanceBefore.plus(refundAmount);
+
+        const refundOp = await this.repo.createOperation(tx, {
+          teamId: operation.teamId,
+          type: BalanceOperationType.refund,
+          amount: refundAmount,
+          balanceBefore,
+          balanceAfter,
+          status: OperationStatus.completed,
+          referenceType: "domain_reservation",
+          referenceId: reservationId,
+        });
+
+        await this.repo.updateTeamBalance(tx, operation.teamId, balanceAfter);
+
+        await this.audit.log({
+          teamId: operation.teamId,
+          action: `balance.${BalanceOperationType.refund}`,
+          entityType: "BalanceOperation",
+          entityId: refundOp.id,
+          newValue: { amount: refundOp.amount.toString(), balanceAfter: balanceAfter.toString() },
+        });
+
+        return refundOp;
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
+  };
+
+  getTeamBalance = async (teamId: string) => {
+    const record = await this.repo.getTeamBalance(teamId);
+    return {
+      teamId,
+      balance: record ? new Decimal(record.balance.toString()) : new Decimal(0),
+      currency: record?.currency ?? "USD",
+      updatedAt: record?.updatedAt ?? new Date(),
+    };
+  };
+
+  getCampaignBalance = async (campaignId: string) => {
+    const teamBalances = await this.repo.getCampaignTeamBalances(campaignId);
+    const total = teamBalances.reduce(
+      (sum, tb) => sum.plus(new Decimal(tb.balance.toString())),
+      new Decimal(0),
+    );
+    return {
+      campaignId,
+      totalBalance: total,
+      currency: "USD",
+      teams: teamBalances.map((tb) => ({
+        teamId: tb.teamId,
+        teamName: tb.team.name,
+        balance: new Decimal(tb.balance.toString()),
+      })),
+    };
+  };
+
+  getOperationsHistory = async (params: {
+    teamId: string;
+    type?: BalanceOperationType;
+    dateFrom?: Date;
+    dateTo?: Date;
+    skip?: number;
+    take?: number;
+  }) => {
+    return this.repo.findOperations(params);
+  };
+}
