@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { randomUUID } from 'crypto';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { PrismaClient } from '@prisma/client';
@@ -98,16 +97,34 @@ export class PushService {
       take: 100,
     });
     if (!subs.length) return { successCount: 0, failureCount: 0 };
-    const subscriptions = subs.map((s) => ({
-      endpoint: s.endpoint,
-      keys: { p256dh: s.p256dh, auth: s.authKey },
+
+    const now = new Date();
+    let successCount = 0;
+    let failureCount = 0;
+
+    await Promise.all(subs.map(async (s) => {
+      const log = await this.repo.createSendLog({
+        subscriberId: s.id,
+        pwaAppId,
+        scheduledForUtc: now,
+      });
+
+      const result = await this.webPushService.sendNotifications(
+        pwaAppId,
+        [{ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.authKey } }],
+        { title: data.title, body: data.body, deeplink: data.deeplink, sendLogId: log.id },
+      );
+
+      if (result.successCount > 0) {
+        await this.repo.updateSendLog(log.id, { deliveryStatus: 'sent', sentAt: now });
+        successCount++;
+      } else {
+        await this.repo.updateSendLog(log.id, { deliveryStatus: 'failed' });
+        failureCount++;
+      }
     }));
-    return this.webPushService.sendNotifications(pwaAppId, subscriptions, {
-      title: data.title,
-      body: data.body,
-      deeplink: data.deeplink,
-      sendLogId: randomUUID(),
-    });
+
+    return { successCount, failureCount };
   }
 
   async getScenarios() {

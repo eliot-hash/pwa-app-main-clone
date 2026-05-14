@@ -1009,26 +1009,26 @@ model PushTranslationCache {
 }
 
 model PushSendLog {
-  id               String             @id @default(uuid())
-  subscriberId     String             @map("subscriber_id")
-  scenarioSetId    String             @map("scenario_set_id")
-  slotId           String             @map("slot_id")
-  ruleId           String             @map("rule_id")
-  pwaAppId         String             @map("pwa_app_id")
+  id               String              @id @default(uuid())
+  subscriberId     String              @map("subscriber_id")
+  scenarioSetId    String?             @map("scenario_set_id")
+  slotId           String?             @map("slot_id")
+  ruleId           String?             @map("rule_id")
+  pwaAppId         String              @map("pwa_app_id")
   geo              String?
   language         String?
-  conditionType    PushConditionType  @map("condition_type")
-  scheduledForUtc  DateTime           @map("scheduled_for_utc")
-  sentAt           DateTime?          @map("sent_at")
-  openAt           DateTime?          @map("open_at")
-  clickAt          DateTime?          @map("click_at")
-  deliveryStatus   PushDeliveryStatus @default(queued) @map("delivery_status")
-  conversionType   String?            @map("conversion_type")
-  conversionAt     DateTime?          @map("conversion_at")
+  conditionType    PushConditionType?  @map("condition_type")
+  scheduledForUtc  DateTime            @map("scheduled_for_utc")
+  sentAt           DateTime?           @map("sent_at")
+  openAt           DateTime?           @map("open_at")
+  clickAt          DateTime?           @map("click_at")
+  deliveryStatus   PushDeliveryStatus  @default(queued) @map("delivery_status")
+  conversionType   String?             @map("conversion_type")
+  conversionAt     DateTime?           @map("conversion_at")
 
-  subscriber PushSubscriber   @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
-  slot       PushScenarioSlot @relation(fields: [slotId], references: [id])
-  rule       PushScenarioRule @relation(fields: [ruleId], references: [id])
+  subscriber PushSubscriber    @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
+  slot       PushScenarioSlot? @relation(fields: [slotId], references: [id])
+  rule       PushScenarioRule? @relation(fields: [ruleId], references: [id])
 
   @@index([pwaAppId, scheduledForUtc])
   @@index([subscriberId, scheduledForUtc])

@@ -216,14 +216,14 @@ export class ScenarioRepository {
 
   async createSendLog(data: {
     subscriberId: string;
-    scenarioSetId: string;
-    slotId: string;
-    ruleId: string;
     pwaAppId: string;
+    scheduledForUtc: Date;
+    scenarioSetId?: string;
+    slotId?: string;
+    ruleId?: string;
     geo?: string;
     language?: string;
-    conditionType: string;
-    scheduledForUtc: Date;
+    conditionType?: string;
   }) {
     return this.prisma.pushSendLog.create({ data: data as any });
   }
