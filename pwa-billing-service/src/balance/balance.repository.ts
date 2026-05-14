@@ -133,5 +133,16 @@ export class BalanceRepository {
     });
   };
 
+  findExpiredReservations = async (olderThanMinutes: number) => {
+    const cutoff = new Date(Date.now() - olderThanMinutes * 60 * 1000);
+    return this.prisma.balanceOperation.findMany({
+      where: {
+        type: BalanceOperationType.domain_purchase,
+        status: OperationStatus.pending,
+        createdAt: { lt: cutoff },
+      },
+    });
+  };
+
   prismaClient = () => this.prisma;
 }
