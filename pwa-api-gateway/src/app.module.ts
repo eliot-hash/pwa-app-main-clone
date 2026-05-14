@@ -44,6 +44,7 @@ import { AnalyticsGrpcClient } from './analytics/analytics.grpc.client'
 import { AnalyticsHttpController } from './analytics/analytics.http.controller'
 import { BillingGrpcClient } from './billing/billing.grpc.client'
 import { BillingHttpController } from './billing/billing.http.controller'
+import { BillingWebhookController } from './billing/billing.webhook.controller'
 
 @Module({
   imports: [
@@ -77,6 +78,7 @@ import { BillingHttpController } from './billing/billing.http.controller'
     PushController,
     AnalyticsHttpController,
     BillingHttpController,
+    BillingWebhookController,
   ],
   providers: [
     JwtAuthGuard,
