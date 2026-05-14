@@ -1,5 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { BalanceOperationType, CryptoPaymentStatus } from "../../../pwa-prisma/src";
+import { RpcException } from "@nestjs/microservices";
+import { status } from "@grpc/grpc-js";
 import Decimal from "decimal.js";
 import { NowPaymentsService } from "./nowpayments.service";
 import { CryptoPaymentRepository } from "./crypto-payment.repository";
@@ -115,5 +117,17 @@ export class CryptoPaymentService {
     }
 
     return { processed: true };
+  };
+
+  getPaymentStatus = async (paymentId: string) => {
+    const payment = await this.cryptoRepo.findById(paymentId);
+    if (!payment) {
+      throw new RpcException({ code: status.NOT_FOUND, message: "Payment not found" });
+    }
+    return {
+      id: payment.id,
+      status: String(payment.status),
+      confirmations: payment.confirmations,
+    };
   };
 }

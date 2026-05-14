@@ -15,6 +15,7 @@ service BillingService {
   rpc ReserveDomainFunds (ReserveFundsRequest) returns (ReservationResponse);
   rpc ConfirmDomainCharge (ConfirmChargeRequest) returns (OperationResponse);
   rpc RefundDomainCharge (RefundRequest) returns (OperationResponse);
+  rpc GetPaymentStatus (GetPaymentStatusRequest) returns (PaymentStatusResponse);
 }
 
 // Balance
@@ -148,5 +149,17 @@ message ConfirmChargeRequest {
 
 message RefundRequest {
   string reservation_id = 1;
+}
+
+// Payment status
+
+message GetPaymentStatusRequest {
+  string payment_id = 1;
+}
+
+message PaymentStatusResponse {
+  string payment_id = 1;
+  string status = 2;
+  int32 confirmations = 3;
 }
 

@@ -19,6 +19,7 @@ const mockBalanceService = {
 const mockCryptoPaymentService = {
   createPayment: jest.fn(),
   processWebhook: jest.fn(),
+  getPaymentStatus: jest.fn(),
 };
 
 describe("BillingGrpcController", () => {
@@ -151,6 +152,21 @@ describe("BillingGrpcController", () => {
         orderId: "team-1",
       });
       expect(result.processed).toBe(true);
+    });
+  });
+
+  describe("getPaymentStatus", () => {
+    it("should return payment status and confirmations", async () => {
+      mockCryptoPaymentService.getPaymentStatus.mockResolvedValueOnce({
+        id: "pay-1",
+        status: "waiting",
+        confirmations: 2,
+      });
+
+      const result = await controller.getPaymentStatus({ paymentId: "pay-1" });
+
+      expect(mockCryptoPaymentService.getPaymentStatus).toHaveBeenCalledWith("pay-1");
+      expect(result).toEqual({ paymentId: "pay-1", status: "waiting", confirmations: 2 });
     });
   });
 });

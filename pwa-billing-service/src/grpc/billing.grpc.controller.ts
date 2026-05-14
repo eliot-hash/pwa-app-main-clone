@@ -174,6 +174,16 @@ export class BillingGrpcController {
     return this.cryptoPaymentService.processWebhook(data);
   }
 
+  @GrpcMethod("BillingService", "GetPaymentStatus")
+  async getPaymentStatus(data: { paymentId: string }) {
+    const result = await this.cryptoPaymentService.getPaymentStatus(data.paymentId);
+    return {
+      paymentId: result.id,
+      status: result.status,
+      confirmations: result.confirmations,
+    };
+  }
+
   private mapOperationResponse = (op: {
     id: string;
     type: string;

@@ -1,0 +1,156 @@
+import { Inject, Injectable, OnModuleInit } from "@nestjs/common";
+import { ClientGrpc } from "@nestjs/microservices";
+import { lastValueFrom, Observable } from "rxjs";
+import { Metadata } from "@grpc/grpc-js";
+
+interface IBillingGrpcService {
+  GetTeamBalance(data: { teamId: string }, metadata?: Metadata): Observable<any>;
+  GetCampaignBalance(data: { campaignId: string }, metadata?: Metadata): Observable<any>;
+  GetOperationsHistory(
+    data: {
+      teamId: string;
+      pagination?: { limit?: number; offset?: number };
+      type?: string;
+      dateFrom?: string;
+      dateTo?: string;
+    },
+    metadata?: Metadata,
+  ): Observable<any>;
+  ManualCredit(
+    data: {
+      teamId: string;
+      amount: string;
+      currency: string;
+      reason: string;
+      comment?: string;
+      createdById: string;
+    },
+    metadata?: Metadata,
+  ): Observable<any>;
+  ManualDebit(
+    data: {
+      teamId: string;
+      amount: string;
+      currency: string;
+      reason: string;
+      comment?: string;
+      createdById: string;
+    },
+    metadata?: Metadata,
+  ): Observable<any>;
+  CreateCryptoPayment(
+    data: { teamId: string; amount: string; paymentMethod: string },
+    metadata?: Metadata,
+  ): Observable<any>;
+  ProcessPaymentWebhook(
+    data: {
+      providerPaymentId: string;
+      status: string;
+      actuallyPaid: string;
+      orderId: string;
+    },
+    metadata?: Metadata,
+  ): Observable<any>;
+  GetPaymentStatus(data: { paymentId: string }, metadata?: Metadata): Observable<any>;
+}
+
+@Injectable()
+export class BillingGrpcClient implements OnModuleInit {
+  private svc!: IBillingGrpcService;
+
+  constructor(
+    @Inject("BILLING_SERVICE_GRPC") private readonly client: ClientGrpc,
+  ) {}
+
+  onModuleInit() {
+    this.svc = this.client.getService<IBillingGrpcService>("BillingService");
+  }
+
+  async getTeamBalance(teamId: string, metadata?: Metadata) {
+    return lastValueFrom(this.svc.GetTeamBalance({ teamId }, metadata));
+  }
+
+  async getCampaignBalance(campaignId: string, metadata?: Metadata) {
+    return lastValueFrom(this.svc.GetCampaignBalance({ campaignId }, metadata));
+  }
+
+  async getOperationsHistory(
+    params: {
+      teamId: string;
+      limit?: number;
+      offset?: number;
+      type?: string;
+      dateFrom?: string;
+      dateTo?: string;
+    },
+    metadata?: Metadata,
+  ) {
+    return lastValueFrom(
+      this.svc.GetOperationsHistory(
+        {
+          teamId: params.teamId,
+          pagination: { limit: params.limit, offset: params.offset },
+          type: params.type,
+          dateFrom: params.dateFrom,
+          dateTo: params.dateTo,
+        },
+        metadata,
+      ),
+    );
+  }
+
+  async manualCredit(
+    data: {
+      teamId: string;
+      amount: string;
+      currency: string;
+      reason: string;
+      comment?: string;
+      createdById: string;
+    },
+    metadata?: Metadata,
+  ) {
+    return lastValueFrom(this.svc.ManualCredit(data, metadata));
+  }
+
+  async manualDebit(
+    data: {
+      teamId: string;
+      amount: string;
+      currency: string;
+      reason: string;
+      comment?: string;
+      createdById: string;
+    },
+    metadata?: Metadata,
+  ) {
+    return lastValueFrom(this.svc.ManualDebit(data, metadata));
+  }
+
+  async createCryptoPayment(
+    teamId: string,
+    amount: string,
+    paymentMethod: string,
+    metadata?: Metadata,
+  ) {
+    return lastValueFrom(
+      this.svc.CreateCryptoPayment({ teamId, amount, paymentMethod }, metadata),
+    );
+  }
+
+  async processPaymentWebhook(
+    data: {
+      providerPaymentId: string;
+      status: string;
+      actuallyPaid: string;
+      orderId: string;
+    },
+    metadata?: Metadata,
+  ) {
+    return lastValueFrom(this.svc.ProcessPaymentWebhook(data, metadata));
+  }
+
+  async getPaymentStatus(paymentId: string, metadata?: Metadata) {
+    return lastValueFrom(this.svc.GetPaymentStatus({ paymentId }, metadata));
+  }
+}

@@ -42,6 +42,8 @@ import { TelegramGrpcClient } from './telegram/telegram.grpc.client'
 import { PushController } from './push/push.controller'
 import { AnalyticsGrpcClient } from './analytics/analytics.grpc.client'
 import { AnalyticsHttpController } from './analytics/analytics.http.controller'
+import { BillingGrpcClient } from './billing/billing.grpc.client'
+import { BillingHttpController } from './billing/billing.http.controller'
 
 @Module({
   imports: [
@@ -74,6 +76,7 @@ import { AnalyticsHttpController } from './analytics/analytics.http.controller'
     TelegramHttpController,
     PushController,
     AnalyticsHttpController,
+    BillingHttpController,
   ],
   providers: [
     JwtAuthGuard,
@@ -90,6 +93,7 @@ import { AnalyticsHttpController } from './analytics/analytics.http.controller'
     CloakGrpcClient,
     TelegramGrpcClient,
     AnalyticsGrpcClient,
+    BillingGrpcClient,
   ],
 })
 export class AppModule implements NestModule {
