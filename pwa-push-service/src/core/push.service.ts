@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { PrismaClient } from '@prisma/client';
@@ -105,6 +106,7 @@ export class PushService {
       title: data.title,
       body: data.body,
       deeplink: data.deeplink,
+      sendLogId: randomUUID(),
     });
   }
 

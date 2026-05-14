@@ -27,6 +27,7 @@ export interface ScenarioDeliveryPayload {
   geo?: string;
   scheduledForUtc: string;
   deeplink?: string;
+  sendLogId: string;
 }
 
 export interface DispatchJobPayload {

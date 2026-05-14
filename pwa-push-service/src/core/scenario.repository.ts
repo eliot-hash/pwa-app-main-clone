@@ -229,7 +229,7 @@ export class ScenarioRepository {
   }
 
   async updateSendLog(id: string, data: any) {
-    return this.prisma.pushSendLog.update({ where: { id }, data });
+    return this.prisma.pushSendLog.updateMany({ where: { id }, data });
   }
 
   async getDailyLogCount(subscriberId: string, date: Date) {

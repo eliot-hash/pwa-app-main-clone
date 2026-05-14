@@ -100,7 +100,7 @@ export class DispatchWorker extends WorkerHost {
       scheduledForUtc,
       deeplink,
       sendLogId: log.id,
-    } as any;
+    };
 
     await this.deliveryQueue.add('deliver', payload, {
       removeOnComplete: 500,
