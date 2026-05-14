@@ -5,6 +5,7 @@ import { precacheAndRoute, cleanupOutdatedCaches, type PrecacheEntry } from "wor
 import { registerRoute } from "workbox-routing";
 import { StaleWhileRevalidate, CacheFirst } from "workbox-strategies";
 import { ExpirationPlugin } from "workbox-expiration";
+import type { AnalyticsPayload } from "./modules/notifications";
 
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: (string | PrecacheEntry)[] };
 
@@ -41,23 +42,18 @@ registerRoute(
   })
 );
 
-const trackNotificationEvent = async (
-  messageId: string | undefined,
-  type: "DELIVERED" | "CLICKED" | "DISMISSED"
-) => {
-  if (!messageId) return;
-
+const trackPushEvent = async ({ sendLogId, eventType }: AnalyticsPayload) => {
   const baseUrl = import.meta.env.VITE_APP_API_BASE_URL || "";
-  const url = `${baseUrl}/api/push-campaigns/analytics/`;
+  const url = `${baseUrl}/api/push/track`;
 
   try {
     await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messageId, type }),
+      body: JSON.stringify({ sendLogId, eventType }),
     });
   } catch (error) {
-    console.error(`[SW] Failed to track ${type} event:`, error);
+    console.error(`[SW] Failed to track ${eventType} event:`, error);
   }
 };
 
@@ -68,7 +64,7 @@ const getPushMetadata = (data: PushMessageData | null) => {
     icon: "/app_icon.webp",
     badge: "/app_icon.webp",
     deeplink: "/",
-    messageId: undefined as string | undefined,
+    sendLogId: undefined as string | undefined,
   };
 
   if (!data) return defaults;
@@ -82,7 +78,7 @@ const getPushMetadata = (data: PushMessageData | null) => {
       icon: payload.icon || defaults.icon,
       badge: payload.badge || defaults.badge,
       deeplink: payload.deeplink || defaults.deeplink,
-      messageId: payload.messageId || payload.message_id || payload.id,
+      sendLogId: payload.sendLogId,
     };
   } catch {
     return {
@@ -93,7 +89,8 @@ const getPushMetadata = (data: PushMessageData | null) => {
 };
 
 const handlePushEvent = (event: PushEvent) => {
-  const { title, body, icon, badge, deeplink, messageId } = getPushMetadata(event.data);
+  const { title, body, icon, badge, deeplink, sendLogId } = getPushMetadata(event.data);
+  console.log({ title, body, icon, badge, deeplink, sendLogId });
 
   const notificationPromise = self.registration.showNotification(title, {
     body,
@@ -101,42 +98,41 @@ const handlePushEvent = (event: PushEvent) => {
     badge,
     data: {
       url: deeplink,
-      messageId,
+      sendLogId,
     },
   });
 
-  const trackingPromise = trackNotificationEvent(messageId, "DELIVERED");
-
+  const trackingPromise = trackPushEvent({ sendLogId, eventType: "opened" });
   event.waitUntil(Promise.all([notificationPromise, trackingPromise]));
 };
 
 const handleNotificationClick = (event: NotificationEvent) => {
   const notification = event.notification;
   const targetUrl = notification.data?.url || "/";
-  const messageId = notification.data?.messageId;
+  const sendLogId = notification.data?.sendLogId;
 
   notification.close();
 
-  const trackingPromise = trackNotificationEvent(messageId, "CLICKED");
+  const trackingPromise = trackPushEvent({ sendLogId, eventType: "clicked" });
 
   const navigationPromise = self.clients
     .matchAll({ type: "window", includeUncontrolled: true })
     .then((windowClients) => {
-      // Try to find an existing window with the same URL and focus it
+      // try to find an existing window with the same URL and focus it
       for (const client of windowClients) {
         if (client.url === targetUrl && "focus" in client) {
           return (client as WindowClient).focus();
         }
       }
 
-      // If no exact URL match, but there's an open window, navigate it to the target URL
+      // if no exact URL match, but there's an open window, navigate it to the target URL
       if (windowClients.length > 0 && "navigate" in windowClients[0]) {
         return (windowClients[0] as WindowClient)
           .navigate(targetUrl)
           .then((client) => client?.focus());
       }
 
-      // Otherwise open a new window
+      // otherwise open a new window
       if (self.clients.openWindow) {
         return self.clients.openWindow(targetUrl);
       }
@@ -145,17 +141,8 @@ const handleNotificationClick = (event: NotificationEvent) => {
   event.waitUntil(Promise.all([trackingPromise, navigationPromise]));
 };
 
-const handleNotificationClose = (event: NotificationEvent) => {
-  const messageId = event.notification.data?.messageId;
-
-  event.waitUntil(trackNotificationEvent(messageId, "DISMISSED"));
-};
-
-// --- Listeners ---
-
 self.addEventListener("push", handlePushEvent);
 self.addEventListener("notificationclick", handleNotificationClick);
-self.addEventListener("notificationclose", handleNotificationClose);
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", () => self.clients.claim());

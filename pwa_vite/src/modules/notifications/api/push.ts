@@ -1,4 +1,5 @@
 import { axiosInstance } from "../../../axios/instance";
+import type { AnalyticsPayload, SubscriptionPayload } from "../types";
 
 export const registerSubscription = async ({
   pwaAppId,
@@ -7,14 +8,7 @@ export const registerSubscription = async ({
   authKey,
   lang,
   timezone,
-}: {
-  pwaAppId: string;
-  endpoint: string;
-  p256dh: string;
-  authKey: string;
-  lang: string;
-  timezone: string;
-}) => {
+}: SubscriptionPayload) => {
   try {
     const { data } = await axiosInstance.post(`/api/push/subscribe/${pwaAppId}`, {
       endpoint,
@@ -31,14 +25,11 @@ export const registerSubscription = async ({
   }
 };
 
-export const sendAnalytics = async (
-  messageId: string,
-  type: "DELIVERED" | "CLICKED" | "DISMISSED"
-) => {
+export const sendAnalytics = async ({ sendLogId, eventType }: AnalyticsPayload) => {
   try {
     const { data } = await axiosInstance.post(`/api/push/track`, {
-      messageId,
-      type,
+      sendLogId,
+      eventType,
     });
 
     return data;
