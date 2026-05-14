@@ -1,0 +1,119 @@
+import { Injectable, Logger } from "@nestjs/common";
+import { BalanceOperationType, CryptoPaymentStatus } from "../../../pwa-prisma/src";
+import Decimal from "decimal.js";
+import { NowPaymentsService } from "./nowpayments.service";
+import { CryptoPaymentRepository } from "./crypto-payment.repository";
+import { BalanceService } from "../balance/balance.service";
+
+const NOW_PAYMENTS_STATUS_MAP: Record<string, CryptoPaymentStatus> = {
+  waiting: CryptoPaymentStatus.waiting,
+  confirming: CryptoPaymentStatus.confirming,
+  confirmed: CryptoPaymentStatus.confirmed,
+  sending: CryptoPaymentStatus.sending,
+  finished: CryptoPaymentStatus.finished,
+  partially_paid: CryptoPaymentStatus.partially_paid,
+  failed: CryptoPaymentStatus.failed,
+  expired: CryptoPaymentStatus.expired,
+};
+
+@Injectable()
+export class CryptoPaymentService {
+  private readonly logger = new Logger(CryptoPaymentService.name);
+
+  constructor(
+    private readonly nowPayments: NowPaymentsService,
+    private readonly cryptoRepo: CryptoPaymentRepository,
+    private readonly balanceService: BalanceService,
+  ) {}
+
+  createPayment = async (params: {
+    teamId: string;
+    amount: Decimal;
+    paymentMethod: "crypto" | "fiat";
+  }) => {
+    const amountNum = params.amount.toNumber();
+
+    if (params.paymentMethod === "fiat") {
+      const invoice = await this.nowPayments.createInvoice({
+        amount: amountNum,
+        teamId: params.teamId,
+      });
+      const payment = await this.cryptoRepo.create({
+        teamId: params.teamId,
+        amount: params.amount,
+        providerPaymentId: invoice.providerPaymentId,
+      });
+      return {
+        paymentId: payment.id,
+        invoiceUrl: invoice.invoiceUrl,
+        amount: params.amount.toString(),
+        currency: "USDT",
+        network: "TRC20",
+        status: payment.status,
+      };
+    }
+
+    const result = await this.nowPayments.createPayment({
+      amount: amountNum,
+      teamId: params.teamId,
+    });
+    const payment = await this.cryptoRepo.create({
+      teamId: params.teamId,
+      amount: params.amount,
+      providerPaymentId: result.providerPaymentId,
+      walletAddress: result.walletAddress,
+    });
+    return {
+      paymentId: payment.id,
+      walletAddress: result.walletAddress,
+      qrCode: result.qrCode,
+      amount: params.amount.toString(),
+      currency: "USDT",
+      network: "TRC20",
+      status: payment.status,
+    };
+  };
+
+  processWebhook = async (params: {
+    providerPaymentId: string;
+    status: string;
+    actuallyPaid: string;
+    orderId: string;
+  }) => {
+    const payment = await this.cryptoRepo.findByProviderPaymentId(params.providerPaymentId);
+    if (!payment) {
+      this.logger.warn(`Webhook for unknown payment: ${params.providerPaymentId}`);
+      return { processed: false };
+    }
+
+    try {
+      const newStatus = NOW_PAYMENTS_STATUS_MAP[params.status] ?? CryptoPaymentStatus.failed;
+      const updateData: {
+        status: CryptoPaymentStatus;
+        confirmedAt?: Date;
+      } = { status: newStatus };
+
+      if (newStatus === CryptoPaymentStatus.finished) {
+        updateData.confirmedAt = new Date();
+      }
+      await this.cryptoRepo.update(payment.id, updateData);
+
+      if (newStatus === CryptoPaymentStatus.finished) {
+        await this.balanceService.credit({
+          teamId: payment.teamId,
+          amount: new Decimal(params.actuallyPaid),
+          type: BalanceOperationType.crypto_topup,
+          referenceType: "crypto_payment",
+          referenceId: payment.id,
+        });
+      }
+    } catch (err) {
+      this.logger.error(
+        `processWebhook failed for payment=${payment.id} providerPaymentId=${params.providerPaymentId}`,
+        err,
+      );
+    }
+
+    return { processed: true };
+  };
+}
