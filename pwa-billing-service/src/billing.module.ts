@@ -6,18 +6,25 @@ import { BalanceService } from "./balance/balance.service";
 import { InstallCostService } from "./install-cost/install-cost.service";
 import { AuditService } from "./audit/audit.service";
 import { BillingGrpcController } from "./grpc/billing.grpc.controller";
+import { NowPaymentsService } from "./crypto/nowpayments.service";
+import { CryptoPaymentRepository } from "./crypto/crypto-payment.repository";
+import { CryptoPaymentService } from "./crypto/crypto-payment.service";
+import { InstallChargeConsumer } from "./install/install-charge.consumer";
 
 @Module({
   imports: [
     PrismaModule,
     ConfigModule.forRoot({ isGlobal: true }),
   ],
-  controllers: [BillingGrpcController],
+  controllers: [BillingGrpcController, InstallChargeConsumer],
   providers: [
     BalanceRepository,
     BalanceService,
     InstallCostService,
     AuditService,
+    NowPaymentsService,
+    CryptoPaymentRepository,
+    CryptoPaymentService,
   ],
 })
 export class BillingModule {}

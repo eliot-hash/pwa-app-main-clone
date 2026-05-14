@@ -1,12 +1,16 @@
 import { Controller } from "@nestjs/common";
 import { GrpcMethod } from "@nestjs/microservices";
 import { BalanceService } from "../balance/balance.service";
+import { CryptoPaymentService } from "../crypto/crypto-payment.service";
 import { BalanceOperationType } from "../../../pwa-prisma/src";
 import Decimal from "decimal.js";
 
 @Controller()
 export class BillingGrpcController {
-  constructor(private readonly balanceService: BalanceService) {}
+  constructor(
+    private readonly balanceService: BalanceService,
+    private readonly cryptoPaymentService: CryptoPaymentService,
+  ) {}
 
   @GrpcMethod("BillingService", "GetTeamBalance")
   async getTeamBalance(data: { teamId: string }) {
@@ -135,6 +139,39 @@ export class BillingGrpcController {
   async refundDomainCharge(data: { reservationId: string }) {
     const op = await this.balanceService.refundDomainCharge(data.reservationId);
     return this.mapOperationResponse(op);
+  }
+
+  @GrpcMethod("BillingService", "CreateCryptoPayment")
+  async createCryptoPayment(data: {
+    teamId: string;
+    amount: string;
+    paymentMethod: string;
+  }) {
+    const result = await this.cryptoPaymentService.createPayment({
+      teamId: data.teamId,
+      amount: new Decimal(data.amount),
+      paymentMethod: data.paymentMethod as "crypto" | "fiat",
+    });
+    return {
+      paymentId: result.paymentId,
+      walletAddress: result.walletAddress ?? undefined,
+      invoiceUrl: result.invoiceUrl ?? undefined,
+      qrCode: result.qrCode ?? undefined,
+      amount: result.amount,
+      currency: result.currency,
+      network: result.network,
+      status: String(result.status),
+    };
+  }
+
+  @GrpcMethod("BillingService", "ProcessPaymentWebhook")
+  async processPaymentWebhook(data: {
+    providerPaymentId: string;
+    status: string;
+    actuallyPaid: string;
+    orderId: string;
+  }) {
+    return this.cryptoPaymentService.processWebhook(data);
   }
 
   private mapOperationResponse = (op: {
