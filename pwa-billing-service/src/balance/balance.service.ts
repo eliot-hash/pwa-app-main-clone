@@ -13,6 +13,7 @@ export interface CreditParams {
   referenceType?: string;
   referenceId?: string;
   createdById?: string;
+  createdByName?: string;
   reason?: string;
   comment?: string;
 }
@@ -25,6 +26,7 @@ export interface DebitParams {
   referenceType?: string;
   referenceId?: string;
   createdById?: string;
+  createdByName?: string;
   reason?: string;
   comment?: string;
 }
@@ -61,6 +63,7 @@ export class BalanceService {
           referenceType: params.referenceType,
           referenceId: params.referenceId,
           createdById: params.createdById,
+          createdByName: params.createdByName,
           reason: params.reason,
           comment: params.comment,
         });
@@ -114,6 +117,7 @@ export class BalanceService {
           referenceType: params.referenceType,
           referenceId: params.referenceId,
           createdById: params.createdById,
+          createdByName: params.createdByName,
           reason: params.reason,
           comment: params.comment,
         });

@@ -1103,6 +1103,7 @@ model BalanceOperation {
   referenceType String?              @map("reference_type")
   referenceId   String?              @map("reference_id")
   createdById   String?              @map("created_by_id")
+  createdByName String?              @map("created_by_name")
   reason        String?
   comment       String?
   createdAt     DateTime             @default(now()) @map("created_at")

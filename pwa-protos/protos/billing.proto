@@ -71,6 +71,7 @@ message OperationRecord {
   optional string reference_id = 10;
   optional string reason = 11;
   optional string comment = 12;
+  optional string created_by_id = 13;
 }
 
 message OperationsHistoryResponse {
@@ -87,6 +88,7 @@ message ManualAdjustmentRequest {
   string reason = 4;
   optional string comment = 5;
   string created_by_id = 6;
+  optional string created_by_name = 7;
 }
 
 message OperationResponse {

@@ -107,6 +107,7 @@ export class BillingGrpcClient implements OnModuleInit {
       reason: string;
       comment?: string;
       createdById: string;
+      createdByName?: string;
     },
     metadata?: Metadata,
   ) {
@@ -121,6 +122,7 @@ export class BillingGrpcClient implements OnModuleInit {
       reason: string;
       comment?: string;
       createdById: string;
+      createdByName?: string;
     },
     metadata?: Metadata,
   ) {

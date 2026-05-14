@@ -140,6 +140,7 @@ export class BillingHttpController {
           reason: dto.reason,
           comment: dto.comment,
           createdById: req.user.id,
+          createdByName: req.user.username,
         },
         buildGrpcMetadata(req),
       );
@@ -165,6 +166,7 @@ export class BillingHttpController {
           reason: dto.reason,
           comment: dto.comment,
           createdById: req.user.id,
+          createdByName: req.user.username,
         },
         buildGrpcMetadata(req),
       );

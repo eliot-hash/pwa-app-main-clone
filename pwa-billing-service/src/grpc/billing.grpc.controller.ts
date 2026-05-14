@@ -70,6 +70,8 @@ export class BillingGrpcController {
         referenceId: op.referenceId ?? undefined,
         reason: op.reason ?? undefined,
         comment: op.comment ?? undefined,
+        createdById: op.createdById ?? undefined,
+        createdByName: op.createdByName ?? undefined,
       })),
     };
   }
@@ -82,12 +84,14 @@ export class BillingGrpcController {
     reason: string;
     comment?: string;
     createdById: string;
+    createdByName?: string;
   }) {
     const op = await this.balanceService.credit({
       teamId: data.teamId,
       amount: new Decimal(data.amount),
       type: BalanceOperationType.manual_credit,
       createdById: data.createdById,
+      createdByName: data.createdByName,
       reason: data.reason,
       comment: data.comment,
     });
@@ -102,6 +106,7 @@ export class BillingGrpcController {
     reason: string;
     comment?: string;
     createdById: string;
+    createdByName?: string;
   }) {
     const op = await this.balanceService.debit({
       teamId: data.teamId,
@@ -109,6 +114,7 @@ export class BillingGrpcController {
       type: BalanceOperationType.manual_debit,
       allowNegative: true,
       createdById: data.createdById,
+      createdByName: data.createdByName,
       reason: data.reason,
       comment: data.comment,
     });
