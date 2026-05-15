@@ -5,6 +5,7 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { createRemoteJWKSet, jwtVerify } from "jose";
+import { RefreshStore } from "../../../pwa-shared/src/modules/auth/common/refresh.store";
 
 const JWKS = createRemoteJWKSet(
   new URL(
@@ -16,6 +17,8 @@ const AUD = process.env.AUTH_AUDIENCE ?? "api";
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
+  constructor(private readonly blacklist: RefreshStore) {}
+
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const req: any = ctx.switchToHttp().getRequest();
     const auth = req.headers?.authorization as string | undefined;
@@ -29,9 +32,15 @@ export class JwtAuthGuard implements CanActivate {
         audience: AUD,
         algorithms: ["RS256"],
       });
+
+      if (payload.jti && (await this.blacklist.isBlacklisted(payload.jti))) {
+        throw new UnauthorizedException("Token has been revoked");
+      }
+
       req.user = { id: payload.sub, ...payload };
       return true;
     } catch (e: any) {
+      if (e instanceof UnauthorizedException) throw e;
       throw new UnauthorizedException("Invalid or expired access token");
     }
   }

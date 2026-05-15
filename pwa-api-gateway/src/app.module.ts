@@ -1,5 +1,6 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common'
 import { ClientsModule } from '@nestjs/microservices'
+import { RefreshStore } from '../../pwa-shared/src/modules/auth/common/refresh.store'
 import {
   appsManager,
   authClient,
@@ -73,6 +74,7 @@ import { AnalyticsHttpController } from './analytics/analytics.http.controller'
     AnalyticsHttpController,
   ],
   providers: [
+    RefreshStore,
     AuthGrpcClient,
     EventHandlerGrpcClient,
     PwaManagerGrpcClient,

@@ -250,6 +250,24 @@ export class PwaManagerRepository {
       ];
     }
 
+    if (filters?.name) {
+      where.name = { contains: filters.name, mode: 'insensitive' };
+    }
+
+    if (filters?.domain) {
+      where.domains = {
+        some: { hostname: { contains: filters.domain, mode: 'insensitive' } },
+      };
+    }
+
+    if (filters?.search) {
+      where.OR = [
+        ...(where.OR || []),
+        { name: { contains: filters.search, mode: 'insensitive' } },
+        { domains: { some: { hostname: { contains: filters.search, mode: 'insensitive' } } } },
+      ];
+    }
+
     const [items, total] = await this.prisma.$transaction([
       this.prisma.pwaApp.findMany({
         where,

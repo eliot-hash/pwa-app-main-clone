@@ -414,4 +414,94 @@ describe('AuthCoreService', () => {
       ).rejects.toBeInstanceOf(RpcException)
     })
   })
+
+  describe('JWT blacklist on sign-out', () => {
+    let signOutAccessToken: string
+    let signOutUserId: string
+
+    it('issues access token with jti claim', async () => {
+      const payload = await service.validateUser({
+        email: testEmail,
+        password: 'NewPassword123!',
+      } as any)
+
+      signOutUserId = payload.id
+      const tokens = await service.issueTokens(payload)
+      signOutAccessToken = tokens.accessToken
+
+      const jwks = service.getJwks()
+      const [jwk] = jwks.keys
+      const publicKey = await importJWK(jwk, 'RS256')
+      const { payload: decoded } = await jwtVerify(signOutAccessToken, publicKey, {
+        issuer: process.env.AUTH_ISSUER,
+        audience: process.env.AUTH_AUDIENCE,
+      })
+
+      expect(decoded.jti).toBeDefined()
+      expect(typeof decoded.jti).toBe('string')
+    })
+
+    it('access token jti is NOT blacklisted before sign-out', async () => {
+      const jwks = service.getJwks()
+      const [jwk] = jwks.keys
+      const publicKey = await importJWK(jwk, 'RS256')
+      const { payload } = await jwtVerify(signOutAccessToken, publicKey, {
+        issuer: process.env.AUTH_ISSUER,
+        audience: process.env.AUTH_AUDIENCE,
+      })
+
+      const blacklisted = await store.isBlacklisted(payload.jti!)
+      expect(blacklisted).toBe(false)
+    })
+
+    it('singOut blacklists the access token jti in Redis', async () => {
+      await service.singOut(signOutUserId, signOutAccessToken)
+
+      const jwks = service.getJwks()
+      const [jwk] = jwks.keys
+      const publicKey = await importJWK(jwk, 'RS256')
+      const { payload } = await jwtVerify(signOutAccessToken, publicKey, {
+        issuer: process.env.AUTH_ISSUER,
+        audience: process.env.AUTH_AUDIENCE,
+      })
+
+      const blacklisted = await store.isBlacklisted(payload.jti!)
+      expect(blacklisted).toBe(true)
+    })
+
+    it('refresh token is revoked after sign-out', async () => {
+      const ok = await store.check(signOutUserId, 'any-token')
+      expect(ok).toBe(false)
+    })
+
+    it('singOut without accessToken still revokes refresh token', async () => {
+      const payload = await service.validateUser({
+        email: testEmail,
+        password: 'NewPassword123!',
+      } as any)
+      const tokens = await service.issueTokens(payload)
+      const ok = await store.check(payload.id, tokens.refreshToken)
+      expect(ok).toBe(true)
+
+      await service.singOut(payload.id)
+
+      const okAfter = await store.check(payload.id, tokens.refreshToken)
+      expect(okAfter).toBe(false)
+    })
+
+    it('singOut with invalid/expired accessToken does not throw', async () => {
+      await expect(
+        service.singOut(signOutUserId, 'invalid.token.value'),
+      ).resolves.not.toThrow()
+    })
+
+    it('singOut without id throws INVALID_ARGUMENT', async () => {
+      await expect(service.singOut(undefined, signOutAccessToken)).rejects.toEqual(
+        new RpcException({
+          code: status.INVALID_ARGUMENT,
+          message: 'Invalid user id',
+        }),
+      )
+    })
+  })
 })

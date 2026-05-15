@@ -82,6 +82,8 @@ message AppFilters {
     optional string campaign_name = 5;
     optional string team_name = 6;
     optional string owner_id = 7;
+    optional string name = 8;
+    optional string domain = 9;
 }
 
 message UpdateAppRequest {

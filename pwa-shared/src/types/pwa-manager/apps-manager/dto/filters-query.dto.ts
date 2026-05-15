@@ -5,11 +5,21 @@ import { PwaAppStatus } from "../enum/pwa-status.enum";
 export class PwaAppFiltersQueryDto {
   @ApiProperty({
     required: false,
-    description: "Search by name or description",
+    description: "Search across name and domain (case-insensitive)",
   })
   @IsOptional()
   @IsString()
   search?: string;
+
+  @ApiProperty({ required: false, description: "Filter by PWA name (case-insensitive contains)" })
+  @IsOptional()
+  @IsString()
+  name?: string;
+
+  @ApiProperty({ required: false, description: "Filter by domain hostname (case-insensitive contains)" })
+  @IsOptional()
+  @IsString()
+  domain?: string;
 
   @ApiProperty({
     required: false,

@@ -55,4 +55,16 @@ export class RefreshStore implements OnModuleInit, OnModuleDestroy {
     }
     return null;
   }
+
+  async blacklistToken(jti: string, exp: number) {
+    const ttl = exp - Math.floor(Date.now() / 1000);
+    if (ttl > 0) {
+      await this.redis.setEx(`blacklist:${jti}`, ttl, '1');
+    }
+  }
+
+  async isBlacklisted(jti: string): Promise<boolean> {
+    const val = await this.redis.get(`blacklist:${jti}`);
+    return val !== null;
+  }
 }

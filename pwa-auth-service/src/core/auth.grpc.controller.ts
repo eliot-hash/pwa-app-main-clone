@@ -78,7 +78,11 @@ export class AuthGrpcController {
     md: Metadata,
     @GrpcUser() user: UserPayload | null,
   ) {
-    return this.auth.singOut(user?.id);
+    const authHeader = md.get('authorization')[0];
+    const token = typeof authHeader === 'string'
+      ? authHeader.replace(/^Bearer\s+/i, '')
+      : undefined;
+    return this.auth.singOut(user?.id, token);
   }
 
   @AllowAnonymous()

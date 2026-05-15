@@ -149,6 +149,7 @@ export class AuthCoreService implements OnModuleInit {
         .setIssuer(ISS)
         .setAudience(AUD)
         .setExpirationTime(now + accessTtl)
+        .setJti(crypto.randomUUID())
         .sign(this.privateKey)
 
       const refreshToken = await new SignJWT({ sub: user.id, typ: 'refresh' })
@@ -354,13 +355,27 @@ export class AuthCoreService implements OnModuleInit {
     }
   }
 
-  async singOut(id?: string) {
+  async singOut(id?: string, accessToken?: string) {
     if (!id)
       throw new RpcException({
         code: status.INVALID_ARGUMENT,
         message: 'Invalid user id',
       })
     await this.store.revoke(id)
+    if (accessToken) {
+      try {
+        const pub = await importJWK(this.publicJwk, 'RS256')
+        const { payload } = await jwtVerify(accessToken, pub, {
+          issuer: process.env.AUTH_ISSUER ?? 'https://auth.local/',
+          audience: process.env.AUTH_AUDIENCE ?? 'api',
+        })
+        if (payload.jti && payload.exp) {
+          await this.store.blacklistToken(payload.jti, payload.exp)
+        }
+      } catch {
+        // token already expired — no need to blacklist
+      }
+    }
   }
 
   async updateCreds(dto: {
