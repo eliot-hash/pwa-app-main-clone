@@ -1,9 +1,13 @@
 import { Injectable } from "@nestjs/common";
 import { Prisma, PrismaService, TeamUser } from "../../../pwa-prisma/src";
 import { PaginationQueryDto, ScopeType } from "../../../pwa-shared/src";
+import {
+  SharableEntityRepository,
+  CrudRules,
+} from "../../../pwa-shared/src/common/abstracts/sharable-entity.repository";
 
 @Injectable()
-export class TeamRepository {
+export class TeamRepository extends SharableEntityRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async createTeamTransaction(
@@ -109,7 +113,9 @@ export class TeamRepository {
       await tx.teamUser.deleteMany({ where: { teamId } });
       await tx.role.deleteMany({ where: { scope: ScopeType.TEAM, teamId } });
 
-      const woTeam = await tx.workingObjectTeam.findUnique({ where: { teamId } });
+      const woTeam = await tx.workingObjectTeam.findUnique({
+        where: { teamId },
+      });
       if (woTeam) {
         const woId = woTeam.workingObjectId;
 
@@ -131,16 +137,24 @@ export class TeamRepository {
           ...roleShares.map((s) => s.accessProfile?.crudRulesId),
         ].filter(Boolean) as string[];
 
-        await tx.shareUserProfile.deleteMany({ where: { workingObjectId: woId } });
+        await tx.shareUserProfile.deleteMany({
+          where: { workingObjectId: woId },
+        });
         await tx.shareRole.deleteMany({ where: { workingObjectId: woId } });
         await tx.workingObjectTeam.delete({ where: { teamId } });
-        await tx.workingObjectTeamUser.deleteMany({ where: { workingObjectId: woId } });
+        await tx.workingObjectTeamUser.deleteMany({
+          where: { workingObjectId: woId },
+        });
 
         if (accessProfileIds.length) {
-          await tx.accessProfile.deleteMany({ where: { id: { in: accessProfileIds } } });
+          await tx.accessProfile.deleteMany({
+            where: { id: { in: accessProfileIds } },
+          });
         }
         if (crudRulesIds.length) {
-          await tx.crudAccessRules.deleteMany({ where: { id: { in: crudRulesIds } } });
+          await tx.crudAccessRules.deleteMany({
+            where: { id: { in: crudRulesIds } },
+          });
         }
 
         await tx.workingObject.delete({ where: { id: woId } });
@@ -236,16 +250,21 @@ export class TeamRepository {
     });
   }
 
-  async getUserCrudRulesMap(
+  async getCrudRulesMap(
     userId: string,
     scope: ScopeType,
+    contextId: string | undefined,
     workingObjectIds: string[],
-  ): Promise<Map<string, { read: boolean; update: boolean; delete: boolean; create: boolean }>> {
-    const fullAccess = { read: true, update: true, delete: true, create: true };
-    const readOnly = { read: true, update: false, delete: false, create: false };
+  ): Promise<Map<string, CrudRules>> {
+    const full: CrudRules = {
+      read: true,
+      update: true,
+      delete: true,
+      create: true,
+    };
 
     if (scope === ScopeType.SYSTEM || scope === ScopeType.CAMPAIGN) {
-      return new Map(workingObjectIds.map((id) => [id, fullAccess]));
+      return new Map(workingObjectIds.map((id) => [id, full]));
     }
 
     const teamUser = await this.prisma.teamUser.findFirst({
@@ -256,30 +275,44 @@ export class TeamRepository {
     const [roleShares, personalShares] = await Promise.all([
       teamUser?.roleId
         ? this.prisma.shareRole.findMany({
-            where: { workingObjectId: { in: workingObjectIds }, roleId: teamUser.roleId },
+            where: {
+              workingObjectId: { in: workingObjectIds },
+              roleId: teamUser.roleId,
+            },
             include: { accessProfile: { include: { crudRules: true } } },
           })
         : Promise.resolve([]),
       this.prisma.shareUserProfile.findMany({
-        where: { workingObjectId: { in: workingObjectIds }, userProfileId: userId },
+        where: {
+          workingObjectId: { in: workingObjectIds },
+          userProfileId: userId,
+        },
         include: { accessProfile: { include: { crudRules: true } } },
       }),
     ]);
 
-    const result = new Map<string, { read: boolean; update: boolean; delete: boolean; create: boolean }>();
+    const result = new Map<string, CrudRules>();
 
     for (const share of roleShares) {
-      const rules = share.accessProfile?.crudRules;
-      if (rules) result.set(share.workingObjectId, { read: rules.read, update: rules.update, delete: rules.delete, create: rules.create });
+      const r = share.accessProfile?.crudRules;
+      if (r)
+        result.set(share.workingObjectId, {
+          read: r.read,
+          update: r.update,
+          delete: r.delete,
+          create: r.create,
+        });
     }
 
     for (const share of personalShares) {
-      const rules = share.accessProfile?.crudRules;
-      if (rules) result.set(share.workingObjectId, { read: rules.read, update: rules.update, delete: rules.delete, create: rules.create });
-    }
-
-    for (const id of workingObjectIds) {
-      if (!result.has(id)) result.set(id, readOnly);
+      const r = share.accessProfile?.crudRules;
+      if (r)
+        result.set(share.workingObjectId, {
+          read: r.read,
+          update: r.update,
+          delete: r.delete,
+          create: r.create,
+        });
     }
 
     return result;
