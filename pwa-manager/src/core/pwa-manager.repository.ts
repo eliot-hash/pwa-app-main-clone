@@ -1,5 +1,10 @@
 import { Injectable } from "@nestjs/common";
-import { PrismaService, Prisma, PwaStatus, WorkingObjectType } from "../../../pwa-prisma/src";
+import {
+  PrismaService,
+  Prisma,
+  PwaStatus,
+  WorkingObjectType,
+} from "../../../pwa-prisma/src";
 import {
   CreateAppDto,
   UpdateAppDto,
@@ -9,6 +14,10 @@ import {
 } from "../../../pwa-shared/src";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 import { ScopeType } from "../../../pwa-shared/src/types/org/roles/enums/scope.enum";
+import {
+  SharableEntityRepository,
+  CrudRules,
+} from "../../../pwa-shared/src/common/abstracts/sharable-entity.repository";
 
 const appInclude = {
   details: true,
@@ -49,7 +58,7 @@ export type PwaAppWithRelations = Prisma.PwaAppGetPayload<{
 }>;
 
 @Injectable()
-export class PwaManagerRepository {
+export class PwaManagerRepository extends SharableEntityRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async createApp(data: CreateAppDto, scope: ScopeType) {
@@ -119,7 +128,9 @@ export class PwaManagerRepository {
           cloakId: data.cloakId || null,
           ...(teamId ? { teamId } : {}),
 
-          ...(campaignUserId ? { createdByCampaignUserId: campaignUserId } : {}),
+          ...(campaignUserId
+            ? { createdByCampaignUserId: campaignUserId }
+            : {}),
           ...(teamUserId ? { createdByTeamUserId: teamUserId } : {}),
 
           geos: data.geos || [],
@@ -174,7 +185,10 @@ export class PwaManagerRepository {
         },
       });
 
-      return tx.pwaApp.findUniqueOrThrow({ where: { id: pwaApp.id }, include: appInclude });
+      return tx.pwaApp.findUniqueOrThrow({
+        where: { id: pwaApp.id },
+        include: appInclude,
+      });
     });
   }
 
@@ -216,11 +230,21 @@ export class PwaManagerRepository {
             ...(team ? [{ campaignId: team.campaignId, teamId: null }] : []),
           ];
         } else {
-          const sharedPwaIds = await this.getSharedPwaIds(user.id, user.contextId, team?.campaignId ?? null);
+          const sharedPwaIds = await this.getSharedPwaIds(
+            user.id,
+            user.contextId,
+            team?.campaignId ?? null,
+          );
           where.OR = [
             { teamId: user.contextId, ownerId: user.id },
             ...(team
-              ? [{ campaignId: team.campaignId, teamId: null, ownerId: user.id }]
+              ? [
+                  {
+                    campaignId: team.campaignId,
+                    teamId: null,
+                    ownerId: user.id,
+                  },
+                ]
               : []),
             ...(sharedPwaIds.length ? [{ id: { in: sharedPwaIds } }] : []),
           ];
@@ -258,12 +282,16 @@ export class PwaManagerRepository {
         OR: [
           {
             creatorCampaign: {
-              profile: { username: { contains: filters.ownerName, mode: "insensitive" } },
+              profile: {
+                username: { contains: filters.ownerName, mode: "insensitive" },
+              },
             },
           },
           {
             creatorTeam: {
-              profile: { username: { contains: filters.ownerName, mode: "insensitive" } },
+              profile: {
+                username: { contains: filters.ownerName, mode: "insensitive" },
+              },
             },
           },
         ],
@@ -299,13 +327,18 @@ export class PwaManagerRepository {
     return { items, total };
   }
 
-  async getUserCrudRulesMap(
+  async getCrudRulesMap(
     userId: string,
     scope: ScopeType,
-    contextId: string,
+    contextId: string | undefined,
     workingObjectIds: string[],
-  ): Promise<Map<string, { read: boolean; update: boolean; delete: boolean; create: boolean }>> {
-    const full = { read: true, update: true, delete: true, create: true };
+  ): Promise<Map<string, CrudRules>> {
+    const full: CrudRules = {
+      read: true,
+      update: true,
+      delete: true,
+      create: true,
+    };
 
     if (scope === ScopeType.SYSTEM || scope === ScopeType.CAMPAIGN) {
       return new Map(workingObjectIds.map((id) => [id, full]));
@@ -339,16 +372,28 @@ export class PwaManagerRepository {
       }),
     ]);
 
-    const result = new Map<string, typeof full>();
+    const result = new Map<string, CrudRules>();
 
     for (const share of roleShares) {
       const r = share.accessProfile.crudRules;
-      if (r) result.set(share.workingObjectId, { read: r.read, update: r.update, delete: r.delete, create: r.create });
+      if (r)
+        result.set(share.workingObjectId, {
+          read: r.read,
+          update: r.update,
+          delete: r.delete,
+          create: r.create,
+        });
     }
 
     for (const share of personalShares) {
       const r = share.accessProfile.crudRules;
-      if (r) result.set(share.workingObjectId, { read: r.read, update: r.update, delete: r.delete, create: r.create });
+      if (r)
+        result.set(share.workingObjectId, {
+          read: r.read,
+          update: r.update,
+          delete: r.delete,
+          create: r.create,
+        });
     }
 
     return result;
@@ -361,31 +406,51 @@ export class PwaManagerRepository {
       await tx.pwaApp.update({
         where: { id },
         data: {
-          ...(defined(data.name)              && { name: data.name }),
-          ...(defined(data.status)            ? { status: data.status as any } : { status: PwaAppStatus.PUBLISHED }),
-          ...(defined(data.lang)              && { mainLocale: data.lang }),
-          ...(defined(data.destinationUrl)    && { destinationUrl: data.destinationUrl }),
-          ...(defined(data.productUrl)        && { productUrl: data.productUrl }),
-          ...(defined(data.author)            && { author: data.author }),
-          ...(defined(data.rating)            && { rating: data.rating }),
-          ...(defined(data.adsText)           && { adsText: data.adsText }),
-          ...(defined(data.category)          && { category: data.category }),
-          ...(defined(data.categorySubtitle)  && { categorySubtitle: data.categorySubtitle }),
-          ...(defined(data.installCount)      && { installCount: data.installCount }),
-          ...(defined(data.installCountLabel) && { installCountLabel: data.installCountLabel }),
-          ...(defined(data.reviewsCount)      && { reviewsCount: data.reviewsCount }),
-          ...(defined(data.reviewsCountLabel) && { reviewsCountLabel: data.reviewsCountLabel }),
-          ...(defined(data.appSize)           && { appSize: data.appSize }),
-          ...(defined(data.appSizeLabel)      && { appSizeLabel: data.appSizeLabel }),
-          ...(defined(data.ageLimit)          && { ageLimit: data.ageLimit }),
-          ...(defined(data.ageLimitLabel)     && { ageLimitLabel: data.ageLimitLabel }),
-          ...(defined(data.iconUrl)           && { iconUrl: data.iconUrl }),
-          ...(defined(data.galleryUrls)       && { galleryUrls: data.galleryUrls }),
-          ...(defined(data.geos)              && { geos: data.geos }),
-          ...(data.cloakId !== undefined      && { cloakId: data.cloakId || null }),
-          ...(data.domainId                   && { domainId: data.domainId }),
+          ...(defined(data.name) && { name: data.name }),
+          ...(defined(data.status)
+            ? { status: data.status as any }
+            : { status: PwaAppStatus.PUBLISHED }),
+          ...(defined(data.lang) && { mainLocale: data.lang }),
+          ...(defined(data.destinationUrl) && {
+            destinationUrl: data.destinationUrl,
+          }),
+          ...(defined(data.productUrl) && { productUrl: data.productUrl }),
+          ...(defined(data.author) && { author: data.author }),
+          ...(defined(data.rating) && { rating: data.rating }),
+          ...(defined(data.adsText) && { adsText: data.adsText }),
+          ...(defined(data.category) && { category: data.category }),
+          ...(defined(data.categorySubtitle) && {
+            categorySubtitle: data.categorySubtitle,
+          }),
+          ...(defined(data.installCount) && {
+            installCount: data.installCount,
+          }),
+          ...(defined(data.installCountLabel) && {
+            installCountLabel: data.installCountLabel,
+          }),
+          ...(defined(data.reviewsCount) && {
+            reviewsCount: data.reviewsCount,
+          }),
+          ...(defined(data.reviewsCountLabel) && {
+            reviewsCountLabel: data.reviewsCountLabel,
+          }),
+          ...(defined(data.appSize) && { appSize: data.appSize }),
+          ...(defined(data.appSizeLabel) && {
+            appSizeLabel: data.appSizeLabel,
+          }),
+          ...(defined(data.ageLimit) && { ageLimit: data.ageLimit }),
+          ...(defined(data.ageLimitLabel) && {
+            ageLimitLabel: data.ageLimitLabel,
+          }),
+          ...(defined(data.iconUrl) && { iconUrl: data.iconUrl }),
+          ...(defined(data.galleryUrls) && { galleryUrls: data.galleryUrls }),
+          ...(defined(data.geos) && { geos: data.geos }),
+          ...(data.cloakId !== undefined && { cloakId: data.cloakId || null }),
+          ...(data.domainId && { domainId: data.domainId }),
 
-          ...(defined(data.name) && { details: { update: { publicName: data.name } } }),
+          ...(defined(data.name) && {
+            details: { update: { publicName: data.name } },
+          }),
         },
       });
 
@@ -483,7 +548,9 @@ export class PwaManagerRepository {
             select: { crudRulesId: true },
           });
           if (profile.crudRulesId) {
-            await tx.crudAccessRules.delete({ where: { id: profile.crudRulesId } });
+            await tx.crudAccessRules.delete({
+              where: { id: profile.crudRulesId },
+            });
           }
         }
 
@@ -498,7 +565,9 @@ export class PwaManagerRepository {
             select: { crudRulesId: true },
           });
           if (profile.crudRulesId) {
-            await tx.crudAccessRules.delete({ where: { id: profile.crudRulesId } });
+            await tx.crudAccessRules.delete({
+              where: { id: profile.crudRulesId },
+            });
           }
         }
 
@@ -516,7 +585,10 @@ export class PwaManagerRepository {
         data: { status: status as unknown as PwaStatus },
       });
     } catch (err: any) {
-      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2025") {
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === "P2025"
+      ) {
         return null;
       }
       throw err;
@@ -527,7 +599,10 @@ export class PwaManagerRepository {
     try {
       return await this.delete(id);
     } catch (err: any) {
-      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2025") {
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === "P2025"
+      ) {
         return null;
       }
       throw err;
@@ -571,7 +646,9 @@ export class PwaManagerRepository {
     });
 
     const now = new Date();
-    const notExpired = { OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] };
+    const notExpired = {
+      OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+    };
 
     const [personalShares, roleShares] = await Promise.all([
       this.prisma.shareUserProfile.findMany({
@@ -594,7 +671,9 @@ export class PwaManagerRepository {
     if (!workingObjectIds.length) return [];
 
     // Scope to current campaign to prevent stale shares from previous contexts leaking in
-    const pwaWhere: Prisma.WorkingObjectPwaWhereInput = { workingObjectId: { in: workingObjectIds } };
+    const pwaWhere: Prisma.WorkingObjectPwaWhereInput = {
+      workingObjectId: { in: workingObjectIds },
+    };
     if (campaignId) pwaWhere.pwaApp = { campaignId };
 
     const links = await this.prisma.workingObjectPwa.findMany({
