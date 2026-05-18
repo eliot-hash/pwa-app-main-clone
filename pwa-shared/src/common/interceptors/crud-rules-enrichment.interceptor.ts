@@ -17,13 +17,17 @@ import { SHARABLE_REPO_TOKEN } from "../abstracts/sharable-entity.repository";
 export class CrudRulesEnrichmentInterceptor implements NestInterceptor {
   constructor(
     private readonly reflector: Reflector,
-    @Inject(SHARABLE_REPO_TOKEN) private readonly repo: SharableEntityRepository,
+    @Inject(SHARABLE_REPO_TOKEN)
+    private readonly repo: SharableEntityRepository,
   ) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
     if (context.getType() !== "rpc") return next.handle();
 
-    const enabled = this.reflector.get<boolean>(ENRICH_CRUD_RULES_KEY, context.getHandler());
+    const enabled = this.reflector.get<boolean>(
+      ENRICH_CRUD_RULES_KEY,
+      context.getHandler(),
+    );
     if (!enabled) return next.handle();
 
     const ctx = context.switchToRpc();
@@ -32,9 +36,9 @@ export class CrudRulesEnrichmentInterceptor implements NestInterceptor {
 
     if (!user) return next.handle();
 
-    return next.handle().pipe(
-      switchMap((response) => from(this.enrich(response, user))),
-    );
+    return next
+      .handle()
+      .pipe(switchMap((response) => from(this.enrich(response, user))));
   }
 
   private async enrich(response: any, user: UserPayload): Promise<any> {

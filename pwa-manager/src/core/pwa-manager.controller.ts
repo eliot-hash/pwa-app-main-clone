@@ -13,7 +13,8 @@ import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload
 import { GrpcUser } from "../../../pwa-shared/src/modules/auth/decorators/grpc-user.decorator";
 import { IsDomainExists } from "../common/pipes/is-domain-exists.pipe";
 import { WorkingObjectSharingInterceptor } from "../../../pwa-shared/src/common/interceptors/working-object-sharing.interceptor";
-import { CanRead, CanUpdate, CanDelete } from "../../../pwa-shared/src/common/decorators/access.decorators";
+import { CrudRulesEnrichmentInterceptor } from "../../../pwa-shared/src/common/interceptors/crud-rules-enrichment.interceptor";
+import { CanRead, CanUpdate, CanDelete, WithCrudRules } from "../../../pwa-shared/src/common/decorators/access.decorators";
 
 @Controller()
 @UseInterceptors(GrpcAuthInterceptor, WorkingObjectSharingInterceptor)
@@ -30,11 +31,15 @@ export class PwaManagerController {
 
   @GrpcMethod("PwaAppsManagerService", "FindOne")
   @CanRead(WorkingObjectType.PWA, "appId")
+  @WithCrudRules()
+  @UseInterceptors(CrudRulesEnrichmentInterceptor)
   async findOne(@Payload() data: { appId: string }) {
     return this.coreService.findOne(data.appId);
   }
 
   @GrpcMethod("PwaAppsManagerService", "FindAll")
+  @WithCrudRules()
+  @UseInterceptors(CrudRulesEnrichmentInterceptor)
   async findAll(
     @Payload()
     data: { pagination: PaginationQueryDto; filters?: PwaAppFiltersQueryDto },

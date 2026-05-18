@@ -22,6 +22,8 @@ import { IsLeadBelongsToCampaignInterceptor } from "../common/interceptors/is-le
 import { IsCampaignExists } from "../common/pipes/is-campaign-exists.pipe";
 import { IsTeamExists } from "../common/pipes/is-team-exists.pipe";
 import { IsUserProfileExists } from "../common/pipes/is-user-profile-exists.pipe";
+import { CrudRulesEnrichmentInterceptor } from "../../../pwa-shared/src/common/interceptors/crud-rules-enrichment.interceptor";
+import { WithCrudRules } from "../../../pwa-shared/src/common/decorators/access.decorators";
 
 @Controller()
 @UseInterceptors(GrpcAuthInterceptor, ScopeInterceptor)
@@ -39,6 +41,8 @@ export class TeamGrpcController {
   }
 
   @GrpcMethod("TeamService", "FindOne")
+  @WithCrudRules()
+  @UseInterceptors(CrudRulesEnrichmentInterceptor)
   async findOne(
     @Payload() data: { id: string },
     @GrpcUser() user: UserPayload,
@@ -59,6 +63,8 @@ export class TeamGrpcController {
 
   @GrpcMethod("TeamService", "FindAll")
   @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN)
+  @WithCrudRules()
+  @UseInterceptors(CrudRulesEnrichmentInterceptor)
   async findAll(
     @GrpcPagination() pagination: PaginationQueryDto,
     @GrpcFilters() filters: TeamFilterQueryDto,
