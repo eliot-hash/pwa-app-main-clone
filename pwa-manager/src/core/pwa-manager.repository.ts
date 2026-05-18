@@ -59,7 +59,9 @@ export type PwaAppWithRelations = Prisma.PwaAppGetPayload<{
 
 @Injectable()
 export class PwaManagerRepository extends SharableEntityRepository {
-  constructor(private readonly prisma: PrismaService) { super(); }
+  constructor(private readonly prisma: PrismaService) {
+    super();
+  }
 
   async createApp(data: CreateAppDto, scope: ScopeType) {
     const eventsConfig = this.mapEventsToProfile(data.events);

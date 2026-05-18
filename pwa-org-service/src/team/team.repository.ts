@@ -8,7 +8,9 @@ import {
 
 @Injectable()
 export class TeamRepository extends SharableEntityRepository {
-  constructor(private readonly prisma: PrismaService) { super(); }
+  constructor(private readonly prisma: PrismaService) {
+    super();
+  }
 
   async createTeamTransaction(
     teamData: Prisma.TeamUncheckedCreateInput,
