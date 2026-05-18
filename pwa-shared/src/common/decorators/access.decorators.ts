@@ -8,6 +8,10 @@ import {
 
 export const GLOBAL_ACCESS_KEY = "global_access";
 export const WO_ACCESS_KEY = "wo_access";
+export const ENRICH_CRUD_RULES_KEY = "enrich_crud_rules";
+
+export const WithCrudRules = (): CustomDecorator =>
+  SetMetadata(ENRICH_CRUD_RULES_KEY, true);
 
 export const RequireGlobalAccess = (
   resource: ResourceType,
