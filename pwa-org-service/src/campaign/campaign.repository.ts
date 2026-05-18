@@ -2,14 +2,19 @@ import { Injectable } from "@nestjs/common";
 import {
   CreateCampaignDto,
   PaginationQueryDto,
+  ScopeType,
   UpdateCampaignDto,
 } from "../../../pwa-shared/src";
 import { PrismaService } from "../../../pwa-prisma/src";
 import { CampaignFiltersQueryDto } from "../../../pwa-shared/src/types/org/campaign/dto/filters-query.dto";
 import { Prisma } from "../../../pwa-prisma/src";
+import {
+  SharableEntityRepository,
+  CrudRules,
+} from "../../../pwa-shared/src/common/abstracts/sharable-entity.repository";
 
 @Injectable()
-export class CampaignRepository {
+export class CampaignRepository extends SharableEntityRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(data: CreateCampaignDto) {
@@ -25,19 +30,72 @@ export class CampaignRepository {
     });
   }
 
-  async createFullCrudProfile(campaignId: string) {
-    return this.prisma.accessProfile.create({
-      data: {
-        name: `WO_Share_Owner_${campaignId}_${Date.now()}`,
-        crudRules: {
-          create: {
-            read: true,
-            update: true,
-            delete: true,
-          },
-        },
-      },
+  async getCrudRulesMap(
+    userId: string,
+    scope: ScopeType,
+    contextId: string | undefined,
+    workingObjectIds: string[],
+  ): Promise<Map<string, CrudRules>> {
+    const full: CrudRules = {
+      read: true,
+      update: true,
+      delete: true,
+      create: true,
+    };
+
+    if (scope === ScopeType.SYSTEM || scope === ScopeType.CAMPAIGN) {
+      return new Map(workingObjectIds.map((id) => [id, full]));
+    }
+
+    const teamUser = await this.prisma.teamUser.findFirst({
+      where: { userProfileId: userId },
+      select: { roleId: true },
     });
+
+    const [roleShares, personalShares] = await Promise.all([
+      teamUser?.roleId
+        ? this.prisma.shareRole.findMany({
+            where: {
+              workingObjectId: { in: workingObjectIds },
+              roleId: teamUser.roleId,
+            },
+            include: { accessProfile: { include: { crudRules: true } } },
+          })
+        : Promise.resolve([]),
+      this.prisma.shareUserProfile.findMany({
+        where: {
+          workingObjectId: { in: workingObjectIds },
+          userProfileId: userId,
+        },
+        include: { accessProfile: { include: { crudRules: true } } },
+      }),
+    ]);
+
+    const result = new Map<string, CrudRules>();
+
+    for (const share of roleShares) {
+      const r = share.accessProfile?.crudRules;
+      if (r)
+        result.set(share.workingObjectId, {
+          read: r.read,
+          update: r.update,
+          delete: r.delete,
+          create: r.create,
+        });
+    }
+
+    for (const share of personalShares) {
+      const r = share.accessProfile?.crudRules;
+      if (r)
+        result.set(share.workingObjectId, {
+          read: r.read,
+          update: r.update,
+          delete: r.delete,
+          create: r.create,
+        });
+    }
+
+    return result;
   }
 
   async findWorkingObjectLink(campaignId: string) {
