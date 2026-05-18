@@ -197,22 +197,8 @@ export class TeamService {
 
     const { items, total } = await this.repo.findAll(pagination, where);
 
-    const workingObjectIds = items
-      .map((t) => t.workingObjectLink?.workingObjectId)
-      .filter(Boolean) as string[];
-
-    const crudRulesMap = await this.repo.getUserCrudRulesMap(
-      user.id,
-      user.scope,
-      workingObjectIds,
-    );
-
     return {
-      teams: items.map((t) => {
-        const workingObjectId = t.workingObjectLink?.workingObjectId ?? null;
-        const crudRules = workingObjectId ? crudRulesMap.get(workingObjectId) ?? null : null;
-        return this.mapToResponse(t, crudRules);
-      }),
+      teams: items.map((t) => this.mapToResponse(t)),
       total,
     };
   }
@@ -414,10 +400,7 @@ export class TeamService {
     return newLead.id;
   }
 
-  private mapToResponse(
-    team: any,
-    crudRules?: { read: boolean; update: boolean; delete: boolean; create: boolean } | null,
-  ) {
+  private mapToResponse(team: any) {
     return {
       id: team.id,
       name: team.name,
@@ -436,7 +419,7 @@ export class TeamService {
           }))
         : [],
       workingObjectId: team.workingObjectLink?.workingObjectId ?? null,
-      crudRules: crudRules ?? null,
+      crudRules: null,
     };
   }
 }
