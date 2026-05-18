@@ -22,6 +22,8 @@ export class PwaManagerController {
   constructor(private readonly coreService: PwaManagerCoreService) {}
 
   @GrpcMethod("PwaAppsManagerService", "CreateApp")
+  @WithCrudRules()
+  @UseInterceptors(CrudRulesEnrichmentInterceptor)
   async createApp(
     @Payload(IsDomainExists) data: CreateAppDto,
     @GrpcUser() user: UserPayload,
@@ -50,6 +52,8 @@ export class PwaManagerController {
 
   @GrpcMethod("PwaAppsManagerService", "UpdateApp")
   @CanUpdate(WorkingObjectType.PWA, "id")
+  @WithCrudRules()
+  @UseInterceptors(CrudRulesEnrichmentInterceptor)
   async updateApp(@Payload() data: UpdateAppDto & { id: string }) {
     const { id, ...updateDto } = data;
     return this.coreService.updateApp(id, updateDto);

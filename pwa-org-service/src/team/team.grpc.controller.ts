@@ -33,6 +33,8 @@ export class TeamGrpcController {
   @UseInterceptors(ScopeInterceptor, IsLeadBelongsToCampaignInterceptor)
   @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN)
   @GrpcMethod("TeamService", "Create")
+  @WithCrudRules()
+  @UseInterceptors(CrudRulesEnrichmentInterceptor)
   async create(
     @Payload(IsCampaignExists, IsUserProfileExists) data: CreateTeamDto,
     @GrpcUser() user: UserPayload,
@@ -51,6 +53,8 @@ export class TeamGrpcController {
   }
 
   @GrpcMethod("TeamService", "Update")
+  @WithCrudRules()
+  @UseInterceptors(CrudRulesEnrichmentInterceptor)
   async update(@Payload() data: UpdateTeamDto, @GrpcUser() user: UserPayload) {
     return this.service.update(data, user);
   }
