@@ -523,6 +523,16 @@ export class AuthCoreService implements OnModuleInit {
         })
       }
 
+      if (payload.jti) {
+        const blacklisted = await this.store.isBlacklisted(String(payload.jti))
+        if (blacklisted) {
+          throw new RpcException({
+            code: status.UNAUTHENTICATED,
+            message: 'Token has been revoked',
+          })
+        }
+      }
+
       const user = await this.repo.findById(sub)
       if (!user)
         throw new RpcException({

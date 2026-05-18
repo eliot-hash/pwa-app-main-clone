@@ -1,6 +1,6 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common'
 import { ClientsModule } from '@nestjs/microservices'
-import { RefreshStore } from '../../pwa-shared/src/modules/auth/common/refresh.store'
+import { JwtAuthGuard } from './common/jwt-auth.guard'
 import {
   appsManager,
   authClient,
@@ -74,7 +74,7 @@ import { AnalyticsHttpController } from './analytics/analytics.http.controller'
     AnalyticsHttpController,
   ],
   providers: [
-    RefreshStore,
+    JwtAuthGuard,
     AuthGrpcClient,
     EventHandlerGrpcClient,
     PwaManagerGrpcClient,

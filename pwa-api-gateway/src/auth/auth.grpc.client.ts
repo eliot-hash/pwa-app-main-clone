@@ -35,6 +35,7 @@ interface AuthService {
     ConfirmEmail(data: ConfirmEmailDto, md?: Metadata, opts?: Record<string, any>): Observable<any>;
     Me(data: any, md?: Metadata, opts?: Record<string, any>): Observable<any>;
     LinkTelegramByBot(data: any, md?: Metadata, opts?: Record<string, any>): Observable<any>;
+    ValidateToken(data: { token: string }, md?: Metadata): Observable<any>;
 }
 
 @Injectable()
@@ -90,5 +91,9 @@ export class AuthGrpcClient {
 
     async linkTelegramByBot(dto: LinkTelegramByBotDto) {
         return await lastValueFrom(this.svc.LinkTelegramByBot(dto, new Metadata()));
+    }
+
+    async validateToken(token: string) {
+        return await lastValueFrom(this.svc.ValidateToken({ token }, new Metadata()));
     }
 }
