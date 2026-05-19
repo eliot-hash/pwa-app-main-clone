@@ -5,7 +5,6 @@ import {
   PaginationQueryDto,
   PixelTokenFiltersQueryDto,
   ScopeType,
-  UpdatePixelTokenDto,
 } from "../../../pwa-shared/src";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 
@@ -93,14 +92,33 @@ export class PixelTokenRepository {
     return this.prisma.pixelToken.findUnique({ where: { token } });
   }
 
-  async update(data: UpdatePixelTokenDto) {
-    const id = data.id;
-    delete data.id;
-    return this.prisma.pixelToken.update({ where: { id }, data });
+  async update(data: { id?: string; token?: string; description?: string | null }) {
+    const { id, ...fields } = data;
+    const payload: Prisma.PixelTokenUpdateInput = {};
+    if (fields.token) payload.token = fields.token;
+    if (fields.description !== undefined) payload.description = fields.description || null;
+    return this.prisma.pixelToken.update({ where: { id }, data: payload });
   }
 
   async delete(id: string) {
-    return this.prisma.pixelToken.delete({ where: { id } });
+    return this.prisma.$transaction(async (tx) => {
+      await tx.pwaApp.updateMany({
+        where: { pixelTokenId: id },
+        data: { pixelTokenId: null },
+      });
+
+      const sessionCount = await tx.pwaSession.count({ where: { pixelId: id } });
+      const logCount = await tx.eventLog.count({ where: { pixelId: id } });
+
+      if (sessionCount > 0 || logCount > 0) {
+        return tx.pixelToken.update({
+          where: { id },
+          data: { status: 'inactive' },
+        });
+      }
+
+      return tx.pixelToken.delete({ where: { id } });
+    });
   }
 
   async findUserMembership(userId: string) {

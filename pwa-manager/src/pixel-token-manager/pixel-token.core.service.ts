@@ -52,8 +52,8 @@ export class PixelTokenService {
   async update(dto: UpdatePixelTokenDto) {
     return await this.repository.update({
       id: dto.id,
-      token: dto.token,
-      description: dto.description,
+      token: dto.token || undefined,
+      description: dto.description || undefined,
     });
   }
 
