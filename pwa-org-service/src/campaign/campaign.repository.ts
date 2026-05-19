@@ -25,21 +25,6 @@ export class CampaignRepository {
     });
   }
 
-  async createFullCrudProfile(campaignId: string) {
-    return this.prisma.accessProfile.create({
-      data: {
-        name: `WO_Share_Owner_${campaignId}_${Date.now()}`,
-        crudRules: {
-          create: {
-            read: true,
-            update: true,
-            delete: true,
-          },
-        },
-      },
-    });
-  }
-
   async findWorkingObjectLink(campaignId: string) {
     return this.prisma.workingObjectCampaign.findUnique({
       where: { campaignId },

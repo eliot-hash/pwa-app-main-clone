@@ -30,6 +30,8 @@ message PixelToken {
     PixelTokenStatus status = 5;
     string created_at = 6;
     string updated_at = 7;
+    optional string working_object_id = 8;
+    optional shared.CrudRules crud_rules = 9;
 }
 
 message CreatePixelTokenRequest {
@@ -47,6 +49,7 @@ message FindAllPixelTokensRequest {
 
 message FindAllPixelTokensResponse {
     repeated PixelToken pixel_tokens = 1;
+    int32 total = 2;
 }
 
 message FindOnePixelTokenRequest {

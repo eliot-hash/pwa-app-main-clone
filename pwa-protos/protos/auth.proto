@@ -102,11 +102,13 @@ message UpdateCredsRequest {
   string          user_id  = 1;
   optional string email    = 2;
   optional string password = 3;
+  optional string username = 4;
 }
 
 message UpdateCredsResponse {
-  string user_id = 1;
-  string email   = 2;
+  string user_id  = 1;
+  string email    = 2;
+  string username = 3;
 }
 
 message DeleteUserRequest {

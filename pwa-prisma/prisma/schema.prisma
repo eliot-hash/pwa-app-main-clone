@@ -623,7 +623,7 @@ model ShareRole {
   role                    Role          @relation(fields: [roleId], references: [id], onDelete: Cascade)
   workingObject           WorkingObject @relation(fields: [workingObjectId], references: [id], onDelete: Cascade)
 
-  @@unique([roleId, workingObjectId, accessProfileId])
+  @@unique([roleId, workingObjectId])
   @@map("shares_role")
 }
 
@@ -640,7 +640,7 @@ model ShareUserProfile {
   userProfile     UserProfile   @relation("UserProfileShares", fields: [userProfileId], references: [id], onDelete: Cascade)
   workingObject   WorkingObject @relation(fields: [workingObjectId], references: [id], onDelete: Cascade)
 
-  @@unique([userProfileId, workingObjectId, accessProfileId])
+  @@unique([userProfileId, workingObjectId])
   @@map("shares_user_profile")
 }
 

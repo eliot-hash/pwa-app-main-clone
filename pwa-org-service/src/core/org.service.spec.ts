@@ -84,6 +84,8 @@ describe("Org System Integration Test (Campaign, Role, Team, Member)", () => {
 
     await prisma.workingObjectTeamUser.deleteMany();
     await prisma.teamUser.deleteMany();
+    await prisma.shareUserProfile.deleteMany();
+    await prisma.shareRole.deleteMany();
     await prisma.team.deleteMany();
     await prisma.campaignUser.deleteMany();
     await prisma.roleAccess.deleteMany();
@@ -92,9 +94,11 @@ describe("Org System Integration Test (Campaign, Role, Team, Member)", () => {
         name: { not: SystemRoleName.PRODUCT_OWNER },
       },
     });
+    await prisma.workingObject.deleteMany();
     await prisma.accessProfile.deleteMany({
       where: { name: { not: "Root Admin Profile" } },
     });
+    await prisma.crudAccessRules.deleteMany();
     await prisma.pwaDetails.deleteMany();
     await prisma.pwaVersion.deleteMany();
     await prisma.cloak.deleteMany();

@@ -8,6 +8,8 @@ import { CampaignModule } from "../campaign/campaign.module";
 import { IsCampaignExists } from "../common/pipes/is-campaign-exists.pipe";
 import { IsTeamExists } from "../common/pipes/is-team-exists.pipe";
 import { IsLeadBelongsToCampaignInterceptor } from "../common/interceptors/is-lead-belongs-to-campaign.interceptor";
+import { CrudRulesEnrichmentInterceptor } from "../../../pwa-shared/src/common/interceptors/crud-rules-enrichment.interceptor";
+import { SHARABLE_REPO_TOKEN } from "../../../pwa-shared/src/common/abstracts/sharable-entity.repository";
 import { IsUserProfileExists } from "../common/pipes/is-user-profile-exists.pipe";
 import { ClientsModule, Transport } from "@nestjs/microservices";
 import { join } from "path";
@@ -42,6 +44,8 @@ const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
   providers: [
     TeamService,
     TeamRepository,
+    { provide: SHARABLE_REPO_TOKEN, useExisting: TeamRepository },
+    CrudRulesEnrichmentInterceptor,
     IsCampaignExists,
     IsTeamExists,
     IsLeadBelongsToCampaignInterceptor,

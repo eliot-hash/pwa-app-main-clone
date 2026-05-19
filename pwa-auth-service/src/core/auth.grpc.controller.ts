@@ -113,6 +113,7 @@ export class AuthGrpcController {
     return this.auth.getMe(user.id);
   }
 
+  @AllowAnonymous()
   @GrpcMethod("AuthService", "UpdateCreds")
   async updateCreds(dto: {
     userId: string;

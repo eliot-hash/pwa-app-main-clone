@@ -12,6 +12,9 @@ import { join } from "path";
 import { IsDomainExists } from "../common/pipes/is-domain-exists.pipe";
 import { PwaSagaOrchestrator } from './pwa-saga.orchestrator';
 import { PwaSagaConsumer } from './pwa-saga.consumer';
+import { WorkingObjectSharingInterceptor } from "../../../pwa-shared/src/common/interceptors/working-object-sharing.interceptor";
+import { CrudRulesEnrichmentInterceptor } from "../../../pwa-shared/src/common/interceptors/crud-rules-enrichment.interceptor";
+import { SHARABLE_REPO_TOKEN } from "../../../pwa-shared/src/common/abstracts/sharable-entity.repository";
 
 const PROTO_DIR = process.env.PROTO_DIR || process.cwd();
 const AUTH_PROTO_DIR = join(PROTO_DIR, "protos", "auth.proto");
@@ -59,8 +62,11 @@ const AUTH_PROTO_DIR = join(PROTO_DIR, "protos", "auth.proto");
     { provide: APP_INTERCEPTOR, useClass: GrpcAuthInterceptor },
     PwaManagerCoreService,
     PwaManagerRepository,
+    { provide: SHARABLE_REPO_TOKEN, useExisting: PwaManagerRepository },
     IsDomainExists,
     PwaSagaOrchestrator,
+    WorkingObjectSharingInterceptor,
+    CrudRulesEnrichmentInterceptor,
   ],
   exports: [PwaSagaOrchestrator],
 })

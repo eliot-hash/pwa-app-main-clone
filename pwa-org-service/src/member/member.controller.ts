@@ -75,7 +75,7 @@ export class MemberGrpcController {
   @RequireGlobalAccess(ResourceType.USERS, AccessLevel.Manage)
   async updateUser(
     @Payload(IsUserProfileExists)
-    dto: { id: string; email?: string; password?: string },
+    dto: { id: string; email?: string; password?: string; username?: string },
     @GrpcUser() user: UserPayload,
   ) {
     return this.service.updateUser(dto, user);

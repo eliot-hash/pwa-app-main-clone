@@ -74,15 +74,9 @@ export class PixelTokenRepository {
         skip,
         orderBy: { createdAt: "desc" },
         include: {
-          owner: {
-            select: { username: true, email: true },
-          },
-          campaign: {
-            select: { id: true, name: true },
-          },
-          team: {
-            select: { id: true, name: true },
-          },
+          owner: { select: { username: true, email: true } },
+          campaign: { select: { id: true, name: true } },
+          team: { select: { id: true, name: true } },
         },
       }),
       this.prisma.pixelToken.count({ where }),
@@ -92,29 +86,21 @@ export class PixelTokenRepository {
   }
 
   async findOne(id: string) {
-    return this.prisma.pixelToken.findUnique({
-      where: { id },
-    });
+    return this.prisma.pixelToken.findUnique({ where: { id } });
   }
+
   async findOneByToken(token: string) {
-    return this.prisma.pixelToken.findUnique({
-      where: { token },
-    });
+    return this.prisma.pixelToken.findUnique({ where: { token } });
   }
 
   async update(data: UpdatePixelTokenDto) {
     const id = data.id;
     delete data.id;
-    return this.prisma.pixelToken.update({
-      where: { id },
-      data,
-    });
+    return this.prisma.pixelToken.update({ where: { id }, data });
   }
 
   async delete(id: string) {
-    return this.prisma.pixelToken.delete({
-      where: { id },
-    });
+    return this.prisma.pixelToken.delete({ where: { id } });
   }
 
   async findUserMembership(userId: string) {

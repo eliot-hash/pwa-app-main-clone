@@ -34,6 +34,7 @@ export class TeamService {
         type: WorkingObjectType.TEAM,
         status: "active",
       },
+      user.id,
     );
 
     let teamLeadId: string | null = null;
@@ -417,6 +418,8 @@ export class TeamService {
             username: m.profile.username,
           }))
         : [],
+      workingObjectId: team.workingObjectLink?.workingObjectId ?? null,
+      crudRules: null,
     };
   }
 }

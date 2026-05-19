@@ -41,6 +41,7 @@ export class PixelTokenService {
       filters,
       user,
     );
+
     return { pixelTokens: items, total };
   }
 

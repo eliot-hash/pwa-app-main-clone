@@ -41,12 +41,13 @@ export * from "./types/pagination-query.dto";
 
 export * from "./types/org/sharing/enums/access.enum";
 export * from "./types/org/sharing/enums/workin-object.enum";
+export * from "./types/org/sharing/dto/crud-rules.dto";
 export * from "./types/org/sharing/dto/share-with-role.dto";
 export * from "./types/org/sharing/dto/share-with-user.dto";
 export * from "./types/org/sharing/dto/revoke-share.dto";
+export * from "./types/org/sharing/dto/update-share.dto";
 export * from "./types/org/sharing/dto/set-global-user-access.dto";
 export * from "./types/org/sharing/dto/set-global-role-access.dto";
-export * from "./types/org/sharing/dto/get-object-shares.dto";
 export * from "./types/org/sharing/dto/get-object-shares.dto";
 
 export * from "./types/org/team/dto/create-team.dto";

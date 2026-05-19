@@ -30,7 +30,8 @@ interface AuthServiceGrpc {
     userId: string;
     email?: string;
     password?: string;
-  }): Observable<{ userId: string; email: string }>;
+    username?: string;
+  }): Observable<{ userId: string; email: string; username: string }>;
   DeleteUser(data: { userId: string }): Observable<{}>;
 }
 
@@ -276,7 +277,7 @@ export class MemberService implements OnModuleInit {
   }
 
   async updateUser(
-    dto: { id: string; email?: string; password?: string },
+    dto: { id: string; email?: string; password?: string; username?: string },
     user: UserPayload,
   ) {
     const result = await firstValueFrom(
@@ -284,13 +285,14 @@ export class MemberService implements OnModuleInit {
         userId: dto.id,
         email: dto.email,
         password: dto.password,
+        username: dto.username,
       }),
     );
 
     return this.formatResponse({
       user_id: result.userId,
       email: result.email,
-      username: user.username,
+      username: result.username || user.username,
       scope: user.scope,
       role: "updated",
     });

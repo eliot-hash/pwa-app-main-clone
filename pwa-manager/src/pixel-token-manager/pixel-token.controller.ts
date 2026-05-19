@@ -5,7 +5,6 @@ import {
   CreatePixelTokenDto,
   PaginationQueryDto,
   PixelTokenFiltersQueryDto,
-  ScopeType,
   UpdatePixelTokenDto,
 } from "../../../pwa-shared/src";
 import { GrpcAuthInterceptor } from "../../../pwa-shared/src";

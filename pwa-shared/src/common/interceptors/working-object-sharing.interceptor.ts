@@ -12,7 +12,7 @@ import { status } from "@grpc/grpc-js";
 import { PrismaService } from "../../../../pwa-prisma/src";
 import { WO_ACCESS_KEY } from "../decorators/access.decorators";
 import { UserPayload } from "../../types/auth/dto/user-payload.dto";
-import { ScopeType, WorkingObjectType } from "../../../../pwa-shared/src";
+import { ActionType, ScopeType, WorkingObjectType } from "../../../../pwa-shared/src";
 
 @Injectable()
 export class WorkingObjectSharingInterceptor implements NestInterceptor {
@@ -27,7 +27,7 @@ export class WorkingObjectSharingInterceptor implements NestInterceptor {
     const metadata = this.reflector.get(WO_ACCESS_KEY, context.getHandler());
     if (!metadata) return next.handle();
 
-    const { entityType, idField } = metadata;
+    const { entityType, idField, action } = metadata;
     const ctx = context.switchToRpc();
     const data = ctx.getData();
     const user: UserPayload = ctx.getContext().user || data.user;
@@ -54,13 +54,13 @@ export class WorkingObjectSharingInterceptor implements NestInterceptor {
       );
     }
 
-    if (user.scope === ScopeType.SYSTEM) {
+    if (user.scope === ScopeType.SYSTEM || user.scope === ScopeType.CAMPAIGN) {
       return next.handle();
     }
 
-    return from(this.validateAccess(user, entityType, targetId)).pipe(
-      switchMap((accessProfile) => {
-        if (!accessProfile) {
+    return from(this.validateAccess(user, entityType, targetId, action)).pipe(
+      switchMap((result) => {
+        if (!result) {
           return throwError(
             () =>
               new RpcException({
@@ -69,7 +69,7 @@ export class WorkingObjectSharingInterceptor implements NestInterceptor {
               }),
           );
         }
-        data.resolvedAccessProfile = accessProfile;
+        data.resolvedAccessProfile = result.accessProfile;
         return next.handle();
       }),
     );
@@ -79,70 +79,70 @@ export class WorkingObjectSharingInterceptor implements NestInterceptor {
     user: UserPayload,
     type: WorkingObjectType,
     entityId: string,
-  ): Promise<any | null> {
+    action: ActionType,
+  ): Promise<{ accessProfile: any } | null> {
     const workingObjectLink = await this.findWorkingObject(type, entityId);
     if (!workingObjectLink) return null;
 
     const woId = workingObjectLink.workingObjectId;
+    const accessInclude = {
+      accessProfile: { include: { crudRules: true } },
+    };
+
     const personalShare = await this.prisma.shareUserProfile.findFirst({
       where: {
         userProfileId: user.id,
         workingObjectId: woId,
         OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
       },
-      include: {
-        accessProfile: true,
-      },
+      include: accessInclude,
     });
 
     if (personalShare) {
-      return personalShare.accessProfile;
+      if (!this.isActionAllowed(personalShare.accessProfile?.crudRules, action)) return null;
+      return { accessProfile: personalShare.accessProfile };
     }
 
     let roleId: number | null = null;
 
-    if (user.scope === ScopeType.CAMPAIGN && user.contextId) {
-      const member = await this.prisma.campaignUser.findFirst({
-        where: {
-          userProfileId: user.id,
-          campaignId: user.contextId,
-        },
-      });
-      roleId = member?.roleId || null;
-    } else if (user.scope === ScopeType.TEAM && user.contextId) {
+    if (user.scope === ScopeType.TEAM && user.contextId) {
       const member = await this.prisma.teamUser.findFirst({
-        where: {
-          userProfileId: user.id,
-          teamId: user.contextId,
-        },
+        where: { userProfileId: user.id, teamId: user.contextId },
       });
-      roleId = member?.roleId || null;
+      roleId = member?.roleId ?? null;
     }
 
     if (roleId) {
-      const shareModel =
-        (this.prisma as any).shareRole || (this.prisma as any).roleShare;
-      if (shareModel) {
-        const roleShare = await shareModel.findFirst({
-          where: {
-            roleId: roleId,
-            workingObjectId: woId,
-            OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-          },
-          include: {
-            accessProfile: true,
-          },
-        });
+      const roleShare = await this.prisma.shareRole.findFirst({
+        where: {
+          roleId,
+          workingObjectId: woId,
+          OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+        },
+        include: accessInclude,
+      });
 
-        if (roleShare) {
-          return roleShare.accessProfile;
-        }
-      } else {
-        console.error("Model ShareRole/RoleShare not found in PrismaService");
+      if (roleShare) {
+        if (!this.isActionAllowed(roleShare.accessProfile?.crudRules, action)) return null;
+        return { accessProfile: roleShare.accessProfile };
       }
     }
 
     return null;
+  }
+
+  private isActionAllowed(
+    crudRules: { read: boolean; update: boolean; delete: boolean; create: boolean } | null | undefined,
+    action: ActionType,
+  ): boolean {
+    if (!crudRules) return false;
+    switch (action) {
+      case ActionType.READ:   return crudRules.read;
+      case ActionType.UPDATE: return crudRules.update;
+      case ActionType.DELETE: return crudRules.delete;
+      case ActionType.CREATE: return crudRules.create;
+      default: return false;
+    }
   }
 
   private async findWorkingObject(type: WorkingObjectType, entityId: string) {

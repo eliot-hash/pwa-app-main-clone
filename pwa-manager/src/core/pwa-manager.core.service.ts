@@ -4,21 +4,21 @@ import {
   NotFoundException,
   Inject,
   forwardRef,
-} from '@nestjs/common'
-import * as webpush from 'web-push'
-import { PwaManagerRepository } from './pwa-manager.repository'
+} from "@nestjs/common";
+import * as webpush from "web-push";
+import { PwaManagerRepository } from "./pwa-manager.repository";
 import {
   CreateAppDto,
   UpdateAppDto,
   PaginationQueryDto,
   PwaAppFiltersQueryDto,
-} from '../../../pwa-shared/src'
-import { PwaSagaOrchestrator } from './pwa-saga.orchestrator'
-import { UserPayload } from '../../../pwa-shared/src/types/auth/dto/user-payload.dto'
+} from "../../../pwa-shared/src";
+import { PwaSagaOrchestrator } from "./pwa-saga.orchestrator";
+import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 
 @Injectable()
 export class PwaManagerCoreService {
-  private readonly logger = new Logger(PwaManagerCoreService.name)
+  private readonly logger = new Logger(PwaManagerCoreService.name);
 
   constructor(
     private readonly repo: PwaManagerRepository,
@@ -27,34 +27,34 @@ export class PwaManagerCoreService {
   ) {}
 
   async createApp(data: CreateAppDto, user: UserPayload) {
-    this.logger.log(`Creating PWA app record: ${data.name}`)
+    this.logger.log(`Creating PWA app record: ${data.name}`);
 
-    const vapidKeys = webpush.generateVAPIDKeys()
+    const vapidKeys = webpush.generateVAPIDKeys();
 
     const pwaApp = await this.repo.createApp(
       {
         ...data,
         ownerId: user.id,
-        status: 'building' as any,
+        status: "building" as any,
         vapidPublicKey: vapidKeys.publicKey,
         vapidPrivateKey: vapidKeys.privateKey,
         vapidSubject: `mailto:admin@flexpwa.com`,
       } as any,
       user.scope,
-    )
+    );
 
-    this.logger.log(`Starting Saga for PWA: ${pwaApp.id}`)
+    this.logger.log(`Starting Saga for PWA: ${pwaApp.id}`);
 
     await this.sagaOrchestrator.startPwaCreationSaga(pwaApp.id, {
       domainId: data.domainId,
-    })
-    return this.mapToResponse(pwaApp)
+    });
+    return this.mapToResponse(pwaApp);
   }
 
   async findOne(id: string) {
-    const app = await this.repo.findOne(id)
-    if (!app) throw new NotFoundException(`App with ID ${id} not found`)
-    return this.mapToResponse(app)
+    const app = await this.repo.findOne(id);
+    if (!app) throw new NotFoundException(`App with ID ${id} not found`);
+    return this.mapToResponse(app);
   }
 
   async getAllApps(
@@ -62,106 +62,106 @@ export class PwaManagerCoreService {
     filters: PwaAppFiltersQueryDto | undefined,
     user: UserPayload,
   ) {
-    const { items, total } = await this.repo.findAll(pagination, filters, user)
+    const { items, total } = await this.repo.findAll(pagination, filters, user);
     return {
       items: items.map((item) => this.mapToResponse(item)),
       total,
-    }
+    };
   }
 
   async updateApp(id: string, dto: UpdateAppDto) {
-    const app = await this.repo.findOne(id)
-    if (!app) throw new NotFoundException('App not found')
+    const app = await this.repo.findOne(id);
+    if (!app) throw new NotFoundException("App not found");
 
-    const oldDomainId = app.domainId
+    const oldDomainId = app.domainId;
     const newDomainId =
-      dto.domainId && dto.domainId !== oldDomainId ? dto.domainId : null
+      dto.domainId && dto.domainId !== oldDomainId ? dto.domainId : null;
 
     const updated = await this.repo.update(id, {
       ...dto,
-      status: 'building' as any,
-    })
+      status: "building" as any,
+    });
 
     if (newDomainId) {
       // Domain changed: release old, bind new.
       // handleDomainBound will trigger the build automatically after binding.
       this.logger.log(
         `Domain swap for app ${id}: ${oldDomainId} → ${newDomainId}`,
-      )
+      );
       if (oldDomainId) {
-        await this.sagaOrchestrator.releaseDomain(oldDomainId)
+        await this.sagaOrchestrator.releaseDomain(oldDomainId);
       }
       await this.sagaOrchestrator.startPwaCreationSaga(updated.id, {
         domainId: newDomainId,
-      })
+      });
     } else {
       // Same domain: resolve hostname, trigger rebuild directly.
-      let hostname = updated.domains?.[0]?.hostname
+      let hostname = updated.domains?.[0]?.hostname;
       if (!hostname && updated.domainId) {
-        const domain = await this.repo.findDomainById(updated.domainId)
-        if (domain?.hostname) hostname = domain.hostname
+        const domain = await this.repo.findDomainById(updated.domainId);
+        if (domain?.hostname) hostname = domain.hostname;
       }
       if (hostname) {
         this.logger.log(
           `Triggering rebuild for app ${id} on domain ${hostname}`,
-        )
+        );
         await this.sagaOrchestrator.startPwaRebuildSaga(
           updated.id,
           hostname,
           this.mapToConfig(updated),
-        )
+        );
       } else {
         this.logger.warn(
           `No domain hostname found for app ${id} — rebuild skipped`,
-        )
+        );
       }
     }
 
-    return this.mapToResponse(updated)
+    return this.mapToResponse(updated);
   }
 
   async deleteApp(id: string) {
-    const app = await this.repo.findOne(id)
-    if (!app) throw new NotFoundException('App not found')
+    const app = await this.repo.findOne(id);
+    if (!app) throw new NotFoundException("App not found");
 
-    const hostname = app.domains?.[0]?.hostname
-    const domainId = app.domains?.[0]?.id
+    const hostname = app.domains?.[0]?.hostname;
+    const domainId = app.domains?.[0]?.id;
 
-    await this.repo.delete(id)
+    await this.repo.delete(id);
 
     if (hostname) {
       this.logger.log(
         `Publishing delete event for app ${id} on domain ${hostname} via Saga`,
-      )
+      );
       await this.sagaOrchestrator.startPwaDeletionSaga(id, {
         domain: hostname,
         domainId: domainId,
-      })
+      });
     }
 
-    return { success: true, id }
+    return { success: true, id };
   }
 
   private mapProfileToEvents(profile: any): string[] {
-    if (!profile) return []
-    const events: string[] = []
+    if (!profile) return [];
+    const events: string[] = [];
     for (const [key, value] of Object.entries(profile)) {
       if (value === true) {
-        events.push(key)
+        events.push(key);
       }
     }
-    return events
+    return events;
   }
 
   public mapToConfig(app: any) {
     const content =
       app.contents?.find((c: any) => c.locale === app.mainLocale) ||
-      app.contents?.[0]
+      app.contents?.[0];
     return {
-      pwaAppId: app.id || '',
+      pwaAppId: app.id || "",
       name: app.name,
-      description: content?.description || '',
-      lang: app.mainLocale || 'en',
+      description: content?.description || "",
+      lang: app.mainLocale || "en",
       tags: app.tags?.map((t: any) => ({ text: t.text })) || [],
       terms: app.terms?.map((t: any) => ({ text: t.text })) || [],
       comments:
@@ -169,48 +169,48 @@ export class PwaManagerCoreService {
           author: c.author,
           text: c.text,
           rating: Number(c.rating) || 0,
-          date: c.date || '',
+          date: c.date || "",
         })) || [],
       events: this.mapProfileToEvents(app.eventsProfile),
-      destinationUrl: app.destinationUrl || '',
-      productUrl: app.productUrl || '',
-      author: app.author || '',
-      rating: app.rating || '',
-      vapidPublicKey: app.vapidPublicKey || '',
-      adsText: app.adsText || '',
-      category: app.category || '',
-      categorySubtitle: app.categorySubtitle || '',
+      destinationUrl: app.destinationUrl || "",
+      productUrl: app.productUrl || "",
+      author: app.author || "",
+      rating: app.rating || "",
+      vapidPublicKey: app.vapidPublicKey || "",
+      adsText: app.adsText || "",
+      category: app.category || "",
+      categorySubtitle: app.categorySubtitle || "",
       reviewsCount: Number(app.reviewsCount) || 0,
-      reviewsCountLabel: app.reviewsCountLabel || '',
+      reviewsCountLabel: app.reviewsCountLabel || "",
       appSize: Number(app.appSize) || 0,
-      appSizeLabel: app.appSizeLabel || '',
+      appSizeLabel: app.appSizeLabel || "",
       installCount: Number(app.installCount) || 0,
-      installCountLabel: app.installCountLabel || '',
+      installCountLabel: app.installCountLabel || "",
       ageLimit: Number(app.ageLimit) || 0,
-      ageLimitLabel: app.ageLimitLabel || '',
-      iconUrl: app.iconUrl || '',
+      ageLimitLabel: app.ageLimitLabel || "",
+      iconUrl: app.iconUrl || "",
       galleryUrls: app.galleryUrls || [],
       geos: app.geos || [],
       cloak: app.selectedCloak
         ? this.mapCloakToConfig(app.selectedCloak)
         : null,
-    }
+    };
   }
 
   public mapCloakToConfig(cloak: any) {
-    if (!cloak) return null
+    if (!cloak) return null;
     return {
       id: cloak.id,
       name: cloak.name,
       segments:
         cloak.segments?.map((s: any) => {
           const geo =
-            typeof s.geo === 'string' ? s.geo : s.conditions?.geo || ''
+            typeof s.geo === "string" ? s.geo : s.conditions?.geo || "";
 
           const segment: any = {
             name: s.name,
             geo: geo,
-          }
+          };
 
           if (s.branches && s.branches.length > 0) {
             segment.branches = s.branches.map((b: any) => ({
@@ -225,18 +225,18 @@ export class PwaManagerCoreService {
               sticky: b.sticky,
               paramsTemplate: b.paramsTemplate,
               carryUtms: b.carryUtms,
-            }))
+            }));
           }
 
-          return segment
+          return segment;
         }) || [],
-    }
+    };
   }
 
   private mapToResponse(app: any) {
-    const domainObj = app.domains?.[0]
-    const hostname = domainObj?.hostname || ''
-    const domainId = domainObj?.id || ''
+    const domainObj = app.domains?.[0];
+    const hostname = domainObj?.hostname || "";
+    const domainId = domainObj?.id || "";
 
     return {
       id: app.id,
@@ -246,25 +246,27 @@ export class PwaManagerCoreService {
       status: app.status,
       buildUrl: hostname
         ? `https://${hostname}?pixel_id=<your-pixel-id>&fbclid=<your-fb-clid>&utm_source=facebook&sub1=<your-sub>&offer_id=<your-offer-id>`
-        : '',
+        : "",
       config: this.mapToConfig(app),
-      campaignId: app.campaign?.id || '',
-      campaignName: app.campaign?.name || '',
+      campaignId: app.campaign?.id || "",
+      campaignName: app.campaign?.name || "",
       teamId: app.team?.id,
       teamName: app.team?.name,
-      destinationUrl: app.destinationUrl || '',
-      productUrl: app.productUrl || '',
+      destinationUrl: app.destinationUrl || "",
+      productUrl: app.productUrl || "",
       ownerId:
         app.creatorCampaign?.userProfileId ||
         app.creatorTeam?.userProfileId ||
-        '',
+        "",
       ownerName:
         app.creatorCampaign?.profile?.username ||
         app.creatorTeam?.profile?.username ||
-        '',
+        "",
       cloakId: app.cloakId,
       pushConfigId: app.pushConfigId || null,
       geos: app.geos || [],
-    }
+      workingObjectId: app.workingObjectLink?.workingObjectId ?? null,
+      crudRules: null,
+    };
   }
 }

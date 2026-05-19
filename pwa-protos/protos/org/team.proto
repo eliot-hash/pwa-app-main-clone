@@ -35,6 +35,8 @@ message TeamResponse {
     optional string lead_id = 4;
     string created_at = 5;
     repeated org.member.MemberResponse members = 6;
+    optional string working_object_id = 7;
+    optional shared.CrudRules crud_rules = 8;
 }
 
 message CreateTeamRequest {

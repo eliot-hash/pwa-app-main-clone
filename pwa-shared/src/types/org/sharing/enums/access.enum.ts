@@ -31,3 +31,10 @@ export enum AccessLevel {
   Edit = "Edit",
   Manage = "Manage",
 }
+
+export interface CrudRulesInput {
+  read: boolean;
+  update: boolean;
+  delete: boolean;
+  create: boolean;
+}
