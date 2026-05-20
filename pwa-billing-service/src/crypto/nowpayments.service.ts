@@ -86,7 +86,7 @@ export class NowPaymentsService {
         price_currency: "usd",
         pay_currency: "usdttrc20",
         order_id: params.teamId,
-        is_fixed_rate: false,
+        is_fixed_rate: true,
         is_fee_paid_by_user: true,
         ...(this.ipnCallbackUrl
           ? { ipn_callback_url: this.ipnCallbackUrl }
