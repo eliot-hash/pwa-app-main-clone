@@ -5,6 +5,8 @@ import {
   Inject,
   forwardRef,
 } from "@nestjs/common";
+import { RpcException } from "@nestjs/microservices";
+import { status } from "@grpc/grpc-js";
 import * as webpush from "web-push";
 import { PwaManagerRepository } from "./pwa-manager.repository";
 import {
@@ -27,6 +29,13 @@ export class PwaManagerCoreService {
   ) {}
 
   async createApp(data: CreateAppDto, user: UserPayload) {
+    if (!data.domainId?.trim()) {
+      throw new RpcException({
+        code: status.INVALID_ARGUMENT,
+        message: 'domainId is required',
+      });
+    }
+
     this.logger.log(`Creating PWA app record: ${data.name}`);
 
     const vapidKeys = webpush.generateVAPIDKeys();

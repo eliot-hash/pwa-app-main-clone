@@ -11,17 +11,22 @@ export class IsDomainExists implements PipeTransform {
     if (!value) return value;
 
     const domainId = value?.domainId;
-    if (domainId) {
-      const domain = await this.prisma.domain.findUnique({
-        where: { id: domainId },
-        select: { id: true },
+    if (!domainId?.trim()) {
+      throw new RpcException({
+        code: status.INVALID_ARGUMENT,
+        message: 'domainId is required',
       });
-      if (!domain) {
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `Domain with ID "${domainId}" not found`,
-        });
-      }
+    }
+
+    const domain = await this.prisma.domain.findUnique({
+      where: { id: domainId },
+      select: { id: true },
+    });
+    if (!domain) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `Domain with ID "${domainId}" not found`,
+      });
     }
 
     return value;

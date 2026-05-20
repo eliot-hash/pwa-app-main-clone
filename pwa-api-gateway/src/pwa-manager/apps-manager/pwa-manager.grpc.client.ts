@@ -1,4 +1,4 @@
-import { Inject, Injectable, OnModuleInit } from "@nestjs/common";
+import { Inject, Injectable, Logger, OnModuleInit } from "@nestjs/common";
 import { ClientGrpc } from "@nestjs/microservices";
 import { Metadata } from "@grpc/grpc-js";
 import { lastValueFrom, Observable } from "rxjs";
@@ -35,6 +35,7 @@ interface PwaAppsManagerService {
 export class PwaManagerGrpcClient implements OnModuleInit {
   private svc!: PwaAppsManagerService;
   private readonly uploadDir = join(process.cwd(), "uploads");
+  private readonly logger = new Logger(PwaManagerGrpcClient.name);
 
   constructor(
     @Inject("APPS_MANAGER_GRPC") private client: ClientGrpc,
@@ -73,8 +74,14 @@ export class PwaManagerGrpcClient implements OnModuleInit {
         const filePath = join(this.uploadDir, fileName);
 
         if (isImage) {
-          const transformer = sharp().webp({ quality: 80 });
-          await pump(part.file, transformer, createWriteStream(filePath));
+          try {
+            const transformer = sharp().webp({ quality: 80 });
+            await pump(part.file, transformer, createWriteStream(filePath));
+          } catch (e: any) {
+            part.file.resume();
+            this.logger.warn(`Skipping invalid image for "${part.fieldname}": ${e.message}`);
+            continue;
+          }
         } else {
           await pump(part.file, createWriteStream(filePath));
         }
