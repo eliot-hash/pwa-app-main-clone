@@ -108,6 +108,12 @@ export class BillingHttpController {
     return this.billing.getPaymentStatus(paymentId, buildGrpcMetadata(req));
   }
 
+  @Get("team/:teamId/deposit/pending")
+  @ApiOperation({ summary: "Get active pending deposit for a team (if any)" })
+  async getPendingDeposit(@Param("teamId") teamId: string, @Req() req: any) {
+    return this.billing.getPendingPayment(teamId, buildGrpcMetadata(req));
+  }
+
   @Get("estimate")
   @ApiOperation({ summary: "Get USDT estimate for a USD amount" })
   async getEstimate(

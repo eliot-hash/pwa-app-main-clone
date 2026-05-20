@@ -45,4 +45,20 @@ export class CryptoPaymentRepository {
   findById = async (id: string) => {
     return this.prisma.cryptoPayment.findUnique({ where: { id } });
   };
+
+  findPendingByTeamId = async (teamId: string) => {
+    return this.prisma.cryptoPayment.findFirst({
+      where: {
+        teamId,
+        status: {
+          notIn: [
+            CryptoPaymentStatus.finished,
+            CryptoPaymentStatus.failed,
+            CryptoPaymentStatus.expired,
+          ],
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+  };
 }

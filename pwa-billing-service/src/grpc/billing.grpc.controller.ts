@@ -203,6 +203,23 @@ export class BillingGrpcController {
     };
   }
 
+  @GrpcMethod("BillingService", "GetPendingPayment")
+  async getPendingPayment(data: { teamId: string }) {
+    const result = await this.cryptoPaymentService.getPendingPayment(data.teamId);
+    if (!result) {
+      return { found: false, paymentId: "", status: "", amount: "", currency: "", network: "" };
+    }
+    return {
+      found: true,
+      paymentId: result.paymentId,
+      walletAddress: result.walletAddress ?? undefined,
+      amount: result.amount,
+      currency: result.currency,
+      network: result.network,
+      status: result.status,
+    };
+  }
+
   @GrpcMethod("BillingService", "GetEstimate")
   async getEstimate(data: { amount: string; currency: string }) {
     const result = await this.nowPayments.getEstimate({

@@ -146,6 +146,19 @@ export class CryptoPaymentService {
     return { processed: true };
   };
 
+  getPendingPayment = async (teamId: string) => {
+    const payment = await this.cryptoRepo.findPendingByTeamId(teamId);
+    if (!payment) return null;
+    return {
+      paymentId: payment.id,
+      walletAddress: payment.walletAddress ?? undefined,
+      amount: payment.amount.toString(),
+      currency: payment.currency,
+      network: payment.network,
+      status: String(payment.status),
+    };
+  };
+
   getPaymentStatus = async (paymentId: string) => {
     const payment = await this.cryptoRepo.findById(paymentId);
     if (!payment) {

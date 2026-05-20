@@ -17,6 +17,7 @@ service BillingService {
   rpc RefundDomainCharge (RefundRequest) returns (OperationResponse);
   rpc GetPaymentStatus (GetPaymentStatusRequest) returns (PaymentStatusResponse);
   rpc GetEstimate (GetEstimateRequest) returns (EstimateResponse);
+  rpc GetPendingPayment (GetPendingPaymentRequest) returns (PendingPaymentResponse);
 }
 
 // Balance
@@ -177,5 +178,19 @@ message GetEstimateRequest {
 message EstimateResponse {
   string estimated_amount = 1;
   string currency = 2;
+}
+
+message GetPendingPaymentRequest {
+  string team_id = 1;
+}
+
+message PendingPaymentResponse {
+  bool found = 1;
+  string payment_id = 2;
+  string status = 3;
+  string amount = 4;
+  string currency = 5;
+  string network = 6;
+  optional string wallet_address = 7;
 }
 
