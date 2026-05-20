@@ -110,4 +110,30 @@ export class NowPaymentsService {
       invoiceUrl: data.invoice_url,
     };
   };
+
+  getEstimate = async (params: {
+    amount: number;
+    currency: string;
+  }): Promise<{ estimatedAmount: string; currency: string }> => {
+    const url = `${this.baseUrl}/estimate?amount=${params.amount}&currency_from=usd&currency_to=${params.currency}`;
+    const response = await fetch(url, {
+      headers: { "x-api-key": this.apiKey },
+    });
+
+    if (!response.ok) {
+      const error = await response.text();
+      throw new Error(
+        `NOWPayments getEstimate failed: ${response.status} ${error}`,
+      );
+    }
+
+    const data = (await response.json()) as {
+      estimated_amount: number;
+      currency_to: string;
+    };
+    return {
+      estimatedAmount: String(data.estimated_amount),
+      currency: data.currency_to.toUpperCase(),
+    };
+  };
 }

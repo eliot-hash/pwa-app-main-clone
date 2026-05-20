@@ -2,6 +2,7 @@ import { Controller } from "@nestjs/common";
 import { GrpcMethod } from "@nestjs/microservices";
 import { BalanceService } from "../balance/balance.service";
 import { CryptoPaymentService } from "../crypto/crypto-payment.service";
+import { NowPaymentsService } from "../crypto/nowpayments.service";
 import { BalanceOperationType } from "../../../pwa-prisma/src";
 import Decimal from "decimal.js";
 
@@ -10,6 +11,7 @@ export class BillingGrpcController {
   constructor(
     private readonly balanceService: BalanceService,
     private readonly cryptoPaymentService: CryptoPaymentService,
+    private readonly nowPayments: NowPaymentsService,
   ) {}
 
   @GrpcMethod("BillingService", "GetTeamBalance")
@@ -198,6 +200,18 @@ export class BillingGrpcController {
       paymentId: result.id,
       status: result.status,
       confirmations: result.confirmations,
+    };
+  }
+
+  @GrpcMethod("BillingService", "GetEstimate")
+  async getEstimate(data: { amount: string; currency: string }) {
+    const result = await this.nowPayments.getEstimate({
+      amount: parseFloat(data.amount),
+      currency: data.currency,
+    });
+    return {
+      estimatedAmount: result.estimatedAmount,
+      currency: result.currency,
     };
   }
 

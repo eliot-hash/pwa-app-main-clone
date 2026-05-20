@@ -16,6 +16,7 @@ service BillingService {
   rpc ConfirmDomainCharge (ConfirmChargeRequest) returns (OperationResponse);
   rpc RefundDomainCharge (RefundRequest) returns (OperationResponse);
   rpc GetPaymentStatus (GetPaymentStatusRequest) returns (PaymentStatusResponse);
+  rpc GetEstimate (GetEstimateRequest) returns (EstimateResponse);
 }
 
 // Balance
@@ -164,5 +165,17 @@ message PaymentStatusResponse {
   string payment_id = 1;
   string status = 2;
   int32 confirmations = 3;
+}
+
+// Estimate
+
+message GetEstimateRequest {
+  string amount = 1;
+  string currency = 2;
+}
+
+message EstimateResponse {
+  string estimated_amount = 1;
+  string currency = 2;
 }
 

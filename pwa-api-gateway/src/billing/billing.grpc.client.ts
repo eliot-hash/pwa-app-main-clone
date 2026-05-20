@@ -62,6 +62,10 @@ interface IBillingGrpcService {
     data: { paymentId: string },
     metadata?: Metadata,
   ): Observable<any>;
+  GetEstimate(
+    data: { amount: string; currency: string },
+    metadata?: Metadata,
+  ): Observable<any>;
 }
 
 @Injectable()
@@ -167,5 +171,11 @@ export class BillingGrpcClient implements OnModuleInit {
 
   async getPaymentStatus(paymentId: string, metadata?: Metadata) {
     return lastValueFrom(this.svc.GetPaymentStatus({ paymentId }, metadata));
+  }
+
+  async getEstimate(amount: string, currency: string, metadata?: Metadata) {
+    return lastValueFrom(
+      this.svc.GetEstimate({ amount, currency }, metadata),
+    );
   }
 }

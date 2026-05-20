@@ -108,6 +108,16 @@ export class BillingHttpController {
     return this.billing.getPaymentStatus(paymentId, buildGrpcMetadata(req));
   }
 
+  @Get("estimate")
+  @ApiOperation({ summary: "Get USDT estimate for a USD amount" })
+  async getEstimate(
+    @Query("amount") amount: string,
+    @Query("currency") currency: string = "usdttrc20",
+    @Req() req: any,
+  ) {
+    return this.billing.getEstimate(amount, currency, buildGrpcMetadata(req));
+  }
+
   @Post("team/:teamId/manual-credit")
   @UseGuards(SystemScopeGuard)
   @ApiOperation({ summary: "Manual credit (SYSTEM scope only)" })
