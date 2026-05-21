@@ -43,11 +43,20 @@ export class CryptoPaymentRepository {
   };
 
   findByProviderPaymentId = async (providerPaymentId: string) => {
-    return this.prisma.cryptoPayment.findUnique({ where: { providerPaymentId } });
+    return this.prisma.cryptoPayment.findUnique({
+      where: { providerPaymentId },
+    });
   };
 
   findById = async (id: string) => {
     return this.prisma.cryptoPayment.findUnique({ where: { id } });
+  };
+
+  expireWaitingByTeamId = async (teamId: string) => {
+    return this.prisma.cryptoPayment.updateMany({
+      where: { teamId, status: CryptoPaymentStatus.waiting },
+      data: { status: CryptoPaymentStatus.expired },
+    });
   };
 
   findPendingByTeamId = async (teamId: string) => {

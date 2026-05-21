@@ -39,6 +39,10 @@ export class CryptoPaymentService {
   }) => {
     const amountNum = params.amount.toNumber();
 
+    // Cancel any previous waiting payments before creating a new one.
+    // Payments in confirming/confirmed are already on-chain — don't touch them.
+    await this.cryptoRepo.expireWaitingByTeamId(params.teamId);
+
     if (params.paymentMethod === "invoice") {
       const invoice = await this.nowPayments.createInvoice({
         amount: amountNum,
