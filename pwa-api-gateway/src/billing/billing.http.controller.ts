@@ -95,6 +95,7 @@ export class BillingHttpController {
       teamId,
       dto.amount,
       dto.paymentMethod,
+      req.user.username,
       buildGrpcMetadata(req),
     );
   }

@@ -45,7 +45,7 @@ interface IBillingGrpcService {
     metadata?: Metadata,
   ): Observable<any>;
   CreateCryptoPayment(
-    data: { teamId: string; amount: string; paymentMethod: string },
+    data: { teamId: string; amount: string; paymentMethod: string; createdByName?: string },
     metadata?: Metadata,
   ): Observable<any>;
   ProcessPaymentWebhook(
@@ -151,10 +151,11 @@ export class BillingGrpcClient implements OnModuleInit {
     teamId: string,
     amount: string,
     paymentMethod: string,
+    createdByName?: string,
     metadata?: Metadata,
   ) {
     return lastValueFrom(
-      this.svc.CreateCryptoPayment({ teamId, amount, paymentMethod }, metadata),
+      this.svc.CreateCryptoPayment({ teamId, amount, paymentMethod, createdByName }, metadata),
     );
   }
 

@@ -1102,12 +1102,13 @@ model BalanceOperation {
   status        OperationStatus      @default(completed)
   referenceType String?              @map("reference_type")
   referenceId   String?              @map("reference_id")
-  createdById   String?              @map("created_by_id")
-  createdByName String?              @map("created_by_name")
-  reason        String?
-  comment       String?
-  createdAt     DateTime             @default(now()) @map("created_at")
-  team          Team                 @relation(fields: [teamId], references: [id])
+  createdById     String?              @map("created_by_id")
+  createdByName   String?              @map("created_by_name")
+  initiatedByName String?              @map("initiated_by_name")
+  reason          String?
+  comment         String?
+  createdAt       DateTime             @default(now()) @map("created_at")
+  team            Team                 @relation(fields: [teamId], references: [id])
 
   @@index([teamId, createdAt])
   @@index([referenceType, referenceId])
@@ -1123,8 +1124,10 @@ model CryptoPayment {
   amount            Decimal             @db.Decimal(18, 8)
   providerPaymentId String?             @unique @map("provider_payment_id")
   walletAddress     String?             @map("wallet_address")
+  invoiceUrl        String?             @map("invoice_url")
   status            CryptoPaymentStatus @default(waiting)
   confirmations     Int                 @default(0)
+  initiatedByName   String?             @map("initiated_by_name")
   createdAt         DateTime            @default(now()) @map("created_at")
   updatedAt         DateTime            @updatedAt @map("updated_at")
   confirmedAt       DateTime?           @map("confirmed_at")

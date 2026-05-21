@@ -13,6 +13,7 @@ export interface CreateOperationParams {
   referenceId?: string;
   createdById?: string;
   createdByName?: string;
+  initiatedByName?: string;
   reason?: string;
   comment?: string;
   currency?: string;
@@ -69,6 +70,7 @@ export class BalanceRepository {
         referenceId: params.referenceId ?? null,
         createdById: params.createdById ?? null,
         createdByName: params.createdByName ?? null,
+        initiatedByName: params.initiatedByName ?? null,
         reason: params.reason ?? null,
         comment: params.comment ?? null,
         currency: params.currency ?? "USD",

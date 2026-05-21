@@ -14,6 +14,7 @@ export interface CreditParams {
   referenceId?: string;
   createdById?: string;
   createdByName?: string;
+  initiatedByName?: string;
   reason?: string;
   comment?: string;
 }
@@ -64,6 +65,7 @@ export class BalanceService {
           referenceId: params.referenceId,
           createdById: params.createdById,
           createdByName: params.createdByName,
+          initiatedByName: params.initiatedByName,
           reason: params.reason,
           comment: params.comment,
         });

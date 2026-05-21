@@ -7,6 +7,8 @@ export interface CreateCryptoPaymentData {
   amount: Decimal;
   providerPaymentId?: string;
   walletAddress?: string;
+  invoiceUrl?: string;
+  initiatedByName?: string;
 }
 
 @Injectable()
@@ -20,6 +22,8 @@ export class CryptoPaymentRepository {
         amount: data.amount.toDecimalPlaces(8),
         providerPaymentId: data.providerPaymentId ?? null,
         walletAddress: data.walletAddress ?? null,
+        invoiceUrl: data.invoiceUrl ?? null,
+        initiatedByName: data.initiatedByName ?? null,
         status: CryptoPaymentStatus.waiting,
       },
     });

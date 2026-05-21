@@ -35,6 +35,7 @@ export class CryptoPaymentService {
     teamId: string;
     amount: Decimal;
     paymentMethod: "direct" | "invoice";
+    initiatedByName?: string;
   }) => {
     const amountNum = params.amount.toNumber();
 
@@ -47,6 +48,8 @@ export class CryptoPaymentService {
         teamId: params.teamId,
         amount: params.amount,
         providerPaymentId: invoice.providerPaymentId,
+        invoiceUrl: invoice.invoiceUrl,
+        initiatedByName: params.initiatedByName,
       });
       return {
         paymentId: payment.id,
@@ -67,6 +70,7 @@ export class CryptoPaymentService {
       amount: params.amount,
       providerPaymentId: result.providerPaymentId,
       walletAddress: result.walletAddress,
+      initiatedByName: params.initiatedByName,
     });
     return {
       paymentId: payment.id,
@@ -134,6 +138,7 @@ export class CryptoPaymentService {
           type: BalanceOperationType.crypto_topup,
           referenceType: "crypto_payment",
           referenceId: payment.id,
+          initiatedByName: payment.initiatedByName ?? undefined,
         });
       }
     } catch (err) {
@@ -152,6 +157,7 @@ export class CryptoPaymentService {
     return {
       paymentId: payment.id,
       walletAddress: payment.walletAddress ?? undefined,
+      invoiceUrl: payment.invoiceUrl ?? undefined,
       amount: payment.amount.toString(),
       currency: payment.currency,
       network: payment.network,

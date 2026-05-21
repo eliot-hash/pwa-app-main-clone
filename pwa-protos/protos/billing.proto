@@ -74,6 +74,8 @@ message OperationRecord {
   optional string reason = 11;
   optional string comment = 12;
   optional string created_by_id = 13;
+  optional string created_by_name = 14;
+  optional string initiated_by_name = 15;
 }
 
 message OperationsHistoryResponse {
@@ -109,6 +111,7 @@ message CreateCryptoPaymentRequest {
   string team_id = 1;
   string amount = 2;
   string payment_method = 3;
+  optional string created_by_name = 4;
 }
 
 message CryptoPaymentResponse {
@@ -192,5 +195,6 @@ message PendingPaymentResponse {
   string currency = 5;
   string network = 6;
   optional string wallet_address = 7;
+  optional string invoice_url = 8;
 }
 

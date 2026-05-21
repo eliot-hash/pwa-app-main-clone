@@ -76,6 +76,7 @@ export class BillingGrpcController {
         comment: op.comment ?? undefined,
         createdById: op.createdById ?? undefined,
         createdByName: op.createdByName ?? undefined,
+        initiatedByName: op.initiatedByName ?? undefined,
       })),
     };
   }
@@ -162,11 +163,13 @@ export class BillingGrpcController {
     teamId: string;
     amount: string;
     paymentMethod: string;
+    createdByName?: string;
   }) {
     const result = await this.cryptoPaymentService.createPayment({
       teamId: data.teamId,
       amount: new Decimal(data.amount),
       paymentMethod: data.paymentMethod as "direct" | "invoice",
+      initiatedByName: data.createdByName,
     });
     return {
       paymentId: result.paymentId,
@@ -213,6 +216,7 @@ export class BillingGrpcController {
       found: true,
       paymentId: result.paymentId,
       walletAddress: result.walletAddress ?? undefined,
+      invoiceUrl: result.invoiceUrl ?? undefined,
       amount: result.amount,
       currency: result.currency,
       network: result.network,
