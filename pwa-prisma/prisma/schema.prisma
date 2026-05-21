@@ -140,7 +140,10 @@ model Campaign {
   roles             Role[]
   tasks             Task[]
   teams             Team[]
-  workingObjectLink WorkingObjectCampaign?
+  workingObjectLink         WorkingObjectCampaign?
+  campaignBalance           CampaignBalance?
+  campaignBalanceOperations CampaignBalanceOperation[]
+  campaignCryptoPayments    CampaignCryptoPayment[]
 
   @@map("campaigns")
 }
@@ -1135,6 +1138,63 @@ model CryptoPayment {
 
   @@index([teamId, status])
   @@map("crypto_payments")
+}
+
+model CampaignBalance {
+  id         String   @id @default(uuid())
+  campaignId String   @unique @map("campaign_id")
+  balance    Decimal  @default(0) @db.Decimal(18, 8)
+  currency   String   @default("USD")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@map("campaign_balances")
+}
+
+model CampaignBalanceOperation {
+  id              String               @id @default(uuid())
+  campaignId      String               @map("campaign_id")
+  type            BalanceOperationType
+  amount          Decimal              @db.Decimal(18, 8)
+  currency        String               @default("USD")
+  balanceBefore   Decimal              @map("balance_before") @db.Decimal(18, 8)
+  balanceAfter    Decimal              @map("balance_after") @db.Decimal(18, 8)
+  status          OperationStatus      @default(completed)
+  referenceType   String?              @map("reference_type")
+  referenceId     String?              @map("reference_id")
+  createdById     String?              @map("created_by_id")
+  createdByName   String?              @map("created_by_name")
+  initiatedByName String?              @map("initiated_by_name")
+  reason          String?
+  comment         String?
+  createdAt       DateTime             @default(now()) @map("created_at")
+  campaign        Campaign             @relation(fields: [campaignId], references: [id])
+
+  @@index([campaignId, createdAt])
+  @@index([referenceType, referenceId])
+  @@map("campaign_balance_operations")
+}
+
+model CampaignCryptoPayment {
+  id                String              @id @default(uuid())
+  campaignId        String              @map("campaign_id")
+  provider          String              @default("nowpayments")
+  network           String              @default("TRC20")
+  currency          String              @default("USDT")
+  amount            Decimal             @db.Decimal(18, 8)
+  providerPaymentId String?             @unique @map("provider_payment_id")
+  walletAddress     String?             @map("wallet_address")
+  invoiceUrl        String?             @map("invoice_url")
+  status            CryptoPaymentStatus @default(waiting)
+  confirmations     Int                 @default(0)
+  initiatedByName   String?             @map("initiated_by_name")
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @updatedAt @map("updated_at")
+  confirmedAt       DateTime?           @map("confirmed_at")
+  campaign          Campaign            @relation(fields: [campaignId], references: [id])
+
+  @@index([campaignId, status])
+  @@map("campaign_crypto_payments")
 }
 
 model BillingAuditLog {
