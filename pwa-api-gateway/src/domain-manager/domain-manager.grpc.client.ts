@@ -21,7 +21,10 @@ interface IDomainGrpcService {
   ): Observable<any>;
   Remove(data: { id: string }, metadata?: Metadata): Observable<any>;
   CheckDomain(data: { hostname: string }, metadata?: Metadata): Observable<any>;
-  PurchaseDomain(data: { hostname: string; teamId: string }, metadata?: Metadata): Observable<any>;
+  PurchaseDomain(
+    data: { hostname: string; campaignId?: string; teamId?: string },
+    metadata?: Metadata,
+  ): Observable<any>;
 }
 
 @Injectable()
@@ -44,8 +47,15 @@ export class DomainGrpcClient implements OnModuleInit {
     return await lastValueFrom(this.svc.CheckDomain({ hostname }, metadata));
   }
 
-  async purchase(hostname: string, teamId: string, metadata?: Metadata) {
-    return await lastValueFrom(this.svc.PurchaseDomain({ hostname, teamId }, metadata));
+  async purchase(
+    hostname: string,
+    metadata?: Metadata,
+    campaignId?: string,
+    teamId?: string,
+  ) {
+    return await lastValueFrom(
+      this.svc.PurchaseDomain({ hostname, campaignId, teamId }, metadata),
+    );
   }
 
   async findAll(
