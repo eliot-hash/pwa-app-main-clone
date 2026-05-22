@@ -33,7 +33,7 @@ message CreateDomainRequest {
 
 message PurchaseDomainRequest {
     string hostname = 1;
-    string team_id = 2;
+    string campaign_id = 2;
 }
 
 message UpdateDomainRequest {

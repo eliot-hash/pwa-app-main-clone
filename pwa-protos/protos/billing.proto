@@ -18,6 +18,22 @@ service BillingService {
   rpc GetPaymentStatus (GetPaymentStatusRequest) returns (PaymentStatusResponse);
   rpc GetEstimate (GetEstimateRequest) returns (EstimateResponse);
   rpc GetPendingPayment (GetPendingPaymentRequest) returns (PendingPaymentResponse);
+
+  // Campaign stored balance
+  rpc GetCampaignStoredBalance (GetCampaignStoredBalanceRequest) returns (CampaignStoredBalanceResponse);
+  rpc GetCampaignOperationsHistory (CampaignOperationsHistoryRequest) returns (OperationsHistoryResponse);
+  rpc ManualCampaignCredit (ManualCampaignAdjustmentRequest) returns (OperationResponse);
+  rpc ManualCampaignDebit (ManualCampaignAdjustmentRequest) returns (OperationResponse);
+
+  // Campaign domain charge
+  rpc ReserveCampaignDomainFunds (ReserveCampaignFundsRequest) returns (ReservationResponse);
+  rpc ConfirmCampaignDomainCharge (ConfirmChargeRequest) returns (OperationResponse);
+  rpc RefundCampaignDomainCharge (RefundRequest) returns (OperationResponse);
+
+  // Campaign crypto top-up
+  rpc CreateCampaignCryptoPayment (CreateCampaignCryptoPaymentRequest) returns (CryptoPaymentResponse);
+  rpc GetCampaignPaymentStatus (GetPaymentStatusRequest) returns (PaymentStatusResponse);
+  rpc GetCampaignPendingPayment (GetCampaignPendingPaymentRequest) returns (PendingPaymentResponse);
 }
 
 // Balance
@@ -196,5 +212,53 @@ message PendingPaymentResponse {
   string network = 6;
   optional string wallet_address = 7;
   optional string invoice_url = 8;
+}
+
+// Campaign stored balance
+
+message GetCampaignStoredBalanceRequest {
+  string campaign_id = 1;
+}
+
+message CampaignStoredBalanceResponse {
+  string campaign_id = 1;
+  string balance = 2;
+  string currency = 3;
+  string updated_at = 4;
+}
+
+message CampaignOperationsHistoryRequest {
+  string campaign_id = 1;
+  shared.PaginationParams pagination = 2;
+  optional string type = 3;
+  optional string date_from = 4;
+  optional string date_to = 5;
+}
+
+message ReserveCampaignFundsRequest {
+  string campaign_id = 1;
+  string amount = 2;
+  string reference_id = 3;
+}
+
+message ManualCampaignAdjustmentRequest {
+  string campaign_id = 1;
+  string amount = 2;
+  string currency = 3;
+  string reason = 4;
+  optional string comment = 5;
+  string created_by_id = 6;
+  optional string created_by_name = 7;
+}
+
+message CreateCampaignCryptoPaymentRequest {
+  string campaign_id = 1;
+  string amount = 2;
+  string payment_method = 3;
+  optional string created_by_name = 4;
+}
+
+message GetCampaignPendingPaymentRequest {
+  string campaign_id = 1;
 }
 
