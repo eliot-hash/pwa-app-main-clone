@@ -58,12 +58,27 @@ export class DomainManagerService {
       ownerId,
     } as any);
 
-    // 3. Reserve funds — throws FAILED_PRECONDITION if insufficient
-    const reservation = await this.billingClient.reserveDomainFunds(
-      dto.teamId,
-      String(check.price),
-      domain.id,
-    );
+    // 3. Reserve funds based on scope:
+    //    campaignId present → campaign balance (CAMPAIGN scope)
+    //    teamId present     → team balance (TEAM scope)
+    //    neither            → skip billing (SYSTEM scope)
+    let reservation: { reservationId: string } | null = null;
+    let isCampaignReservation = false;
+
+    if (dto.campaignId) {
+      reservation = await this.billingClient.reserveCampaignDomainFunds(
+        dto.campaignId,
+        String(check.price),
+        domain.id,
+      );
+      isCampaignReservation = true;
+    } else if (dto.teamId) {
+      reservation = await this.billingClient.reserveDomainFunds(
+        dto.teamId,
+        String(check.price),
+        domain.id,
+      );
+    }
 
     try {
       // 4. Cloudflare zone + DNS setup
@@ -112,7 +127,17 @@ export class DomainManagerService {
       });
 
       // 6. Confirm billing charge (purchase succeeded)
-      await this.billingClient.confirmDomainCharge(reservation.reservationId);
+      if (reservation) {
+        if (isCampaignReservation) {
+          await this.billingClient.confirmCampaignDomainCharge(
+            reservation.reservationId,
+          );
+        } else {
+          await this.billingClient.confirmDomainCharge(
+            reservation.reservationId,
+          );
+        }
+      }
 
       // 7. Update domain status to staging
       const updated = await this.repository.findOneByHostname(dto.hostname);
@@ -123,13 +148,23 @@ export class DomainManagerService {
       return updated;
     } catch (error) {
       // Refund reservation on any failure after reservation
-      try {
-        await this.billingClient.refundDomainCharge(reservation.reservationId);
-      } catch (refundErr) {
-        this.logger.error(
-          `Failed to refund reservation ${reservation.reservationId} for domain ${dto.hostname}`,
-          refundErr,
-        );
+      if (reservation) {
+        try {
+          if (isCampaignReservation) {
+            await this.billingClient.refundCampaignDomainCharge(
+              reservation.reservationId,
+            );
+          } else {
+            await this.billingClient.refundDomainCharge(
+              reservation.reservationId,
+            );
+          }
+        } catch (refundErr) {
+          this.logger.error(
+            `Failed to refund reservation ${reservation.reservationId} for domain ${dto.hostname}`,
+            refundErr,
+          );
+        }
       }
       throw error;
     }

@@ -7,11 +7,30 @@ interface IBillingGrpcService {
     teamId: string;
     amount: string;
     referenceId: string;
-  }): Observable<{ reservationId: string; balanceBefore: string; balanceAfter: string }>;
+  }): Observable<{
+    reservationId: string;
+    balanceBefore: string;
+    balanceAfter: string;
+  }>;
   ConfirmDomainCharge(data: {
     reservationId: string;
   }): Observable<{ id: string; status: string }>;
   RefundDomainCharge(data: {
+    reservationId: string;
+  }): Observable<{ id: string; status: string }>;
+  ReserveCampaignDomainFunds(data: {
+    campaignId: string;
+    amount: string;
+    referenceId: string;
+  }): Observable<{
+    reservationId: string;
+    balanceBefore: string;
+    balanceAfter: string;
+  }>;
+  ConfirmCampaignDomainCharge(data: {
+    reservationId: string;
+  }): Observable<{ id: string; status: string }>;
+  RefundCampaignDomainCharge(data: {
     reservationId: string;
   }): Observable<{ id: string; status: string }>;
 }
@@ -29,7 +48,11 @@ export class BillingGrpcClient implements OnModuleInit {
     this.svc = this.client.getService<IBillingGrpcService>("BillingService");
   }
 
-  async reserveDomainFunds(teamId: string, amount: string, referenceId: string) {
+  async reserveDomainFunds(
+    teamId: string,
+    amount: string,
+    referenceId: string,
+  ) {
     return lastValueFrom(
       this.svc.ReserveDomainFunds({ teamId, amount, referenceId }),
     );
@@ -41,5 +64,27 @@ export class BillingGrpcClient implements OnModuleInit {
 
   async refundDomainCharge(reservationId: string) {
     return lastValueFrom(this.svc.RefundDomainCharge({ reservationId }));
+  }
+
+  async reserveCampaignDomainFunds(
+    campaignId: string,
+    amount: string,
+    referenceId: string,
+  ) {
+    return lastValueFrom(
+      this.svc.ReserveCampaignDomainFunds({ campaignId, amount, referenceId }),
+    );
+  }
+
+  async confirmCampaignDomainCharge(reservationId: string) {
+    return lastValueFrom(
+      this.svc.ConfirmCampaignDomainCharge({ reservationId }),
+    );
+  }
+
+  async refundCampaignDomainCharge(reservationId: string) {
+    return lastValueFrom(
+      this.svc.RefundCampaignDomainCharge({ reservationId }),
+    );
   }
 }

@@ -2,15 +2,29 @@ import { IsString, IsNotEmpty, IsOptional } from "class-validator";
 import { ApiProperty } from "@nestjs/swagger";
 
 export class PurchaseDomainDto {
-  @ApiProperty({ description: "Domain name to purchase", example: "example.com" })
+  @ApiProperty({
+    description: "Domain name to purchase",
+    example: "example.com",
+  })
   @IsString()
   @IsNotEmpty()
   hostname: string;
 
-  @ApiProperty({ description: "Team ID whose balance will be charged" })
+  @ApiProperty({
+    description: "Campaign ID whose balance will be charged (CAMPAIGN scope)",
+    required: false,
+  })
   @IsString()
-  @IsNotEmpty()
-  teamId: string;
+  @IsOptional()
+  campaignId?: string;
+
+  @ApiProperty({
+    description: "Team ID whose balance will be charged (TEAM scope)",
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  teamId?: string;
 
   @ApiProperty({ required: false })
   @IsString()
