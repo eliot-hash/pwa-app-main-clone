@@ -20,6 +20,7 @@ import {
   ApiConsumes,
   ApiBody,
   ApiBearerAuth,
+  ApiQuery,
 } from "@nestjs/swagger";
 import { PwaManagerGrpcClient } from "./pwa-manager.grpc.client";
 import { buildGrpcMetadata } from "../../common/jwt-to-metadata";
