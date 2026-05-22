@@ -3,4 +3,5 @@ export enum PwaAppStatus {
   BUILDING = "building",
   PUBLISHED = "published",
   ARCHIVED = "archived",
+  FAILED = "failed",
 }

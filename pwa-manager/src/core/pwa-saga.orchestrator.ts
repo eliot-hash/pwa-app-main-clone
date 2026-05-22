@@ -95,7 +95,7 @@ export class PwaSagaOrchestrator implements OnModuleInit {
       this.logger.warn(`Rollback SKIPPED (SKIP_SAGA_ROLLBACK=true) for PWA ${data.pwaId}.`);
       return;
     }
-    const result = await this.repository.deleteSafe(data.pwaId);
+    const result = await this.repository.updateStatus(data.pwaId, PwaAppStatus.FAILED);
     if (!result) {
       this.logger.warn(`Rollback for PWA ${data.pwaId} skipped: Record not found.`);
     }
@@ -123,8 +123,8 @@ export class PwaSagaOrchestrator implements OnModuleInit {
     }
     const domainId = pwa?.domains?.[0]?.id || data.domainId;
 
-    // Delete the PWA entirely on initial build failure
-    await this.repository.deleteSafe(data.pwaId);
+    // Update the PWA status on build failure
+    await this.repository.updateStatus(data.pwaId, PwaAppStatus.FAILED);
 
     if (domainId) {
       await this.reactivateDomain(domainId);
