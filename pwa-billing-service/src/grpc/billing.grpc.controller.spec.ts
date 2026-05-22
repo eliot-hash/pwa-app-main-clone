@@ -2,6 +2,9 @@ import { Test } from "@nestjs/testing";
 import { BillingGrpcController } from "./billing.grpc.controller";
 import { BalanceService } from "../balance/balance.service";
 import { CryptoPaymentService } from "../crypto/crypto-payment.service";
+import { NowPaymentsService } from "../crypto/nowpayments.service";
+import { CampaignBalanceService } from "../campaign-balance/campaign-balance.service";
+import { CampaignCryptoPaymentService } from "../campaign-crypto/campaign-crypto-payment.service";
 import Decimal from "decimal.js";
 import { BalanceOperationType, OperationStatus } from "../../../pwa-prisma/src";
 
@@ -22,6 +25,25 @@ const mockCryptoPaymentService = {
   getPaymentStatus: jest.fn(),
 };
 
+const mockNowPaymentsService = {};
+
+const mockCampaignBalanceService = {
+  reserveForDomain: jest.fn(),
+  confirmDomainCharge: jest.fn(),
+  refundDomainCharge: jest.fn(),
+  credit: jest.fn(),
+  debit: jest.fn(),
+  getCampaignBalance: jest.fn(),
+  getOperationsHistory: jest.fn(),
+};
+
+const mockCampaignCryptoPaymentService = {
+  createPayment: jest.fn(),
+  processWebhook: jest.fn(),
+  getPaymentStatus: jest.fn(),
+  getPendingPayment: jest.fn(),
+};
+
 describe("BillingGrpcController", () => {
   let controller: BillingGrpcController;
 
@@ -32,6 +54,9 @@ describe("BillingGrpcController", () => {
       providers: [
         { provide: BalanceService, useValue: mockBalanceService },
         { provide: CryptoPaymentService, useValue: mockCryptoPaymentService },
+        { provide: NowPaymentsService, useValue: mockNowPaymentsService },
+        { provide: CampaignBalanceService, useValue: mockCampaignBalanceService },
+        { provide: CampaignCryptoPaymentService, useValue: mockCampaignCryptoPaymentService },
       ],
     }).compile();
 

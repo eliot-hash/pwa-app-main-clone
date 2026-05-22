@@ -15,6 +15,9 @@ const mockCryptoRepo = {
   create: jest.fn(),
   update: jest.fn(),
   findByProviderPaymentId: jest.fn(),
+  expireWaitingByTeamId: jest.fn(),
+  findPendingByTeamId: jest.fn(),
+  findById: jest.fn(),
 };
 
 const mockBalanceService = {
@@ -103,6 +106,8 @@ describe("CryptoPaymentService", () => {
         id: "cp-1",
         teamId: "team-1",
         status: CryptoPaymentStatus.confirming,
+        amount: new Decimal("99.5"),
+        initiatedByName: null,
       });
       mockCryptoRepo.update.mockResolvedValueOnce({});
       mockBalanceService.credit.mockResolvedValueOnce({ id: "op-1" });
