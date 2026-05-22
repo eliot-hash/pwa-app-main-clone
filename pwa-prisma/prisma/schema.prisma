@@ -787,6 +787,7 @@ enum PwaStatus {
   building
   published
   archived
+  failed
 }
 
 enum CloakStatus {
