@@ -31,15 +31,15 @@ import {
 } from "../../../../pwa-shared/src";
 import { JwtAuthGuard } from "pwa-api-gateway/src/common/jwt-auth.guard";
 
-@ApiBearerAuth()
 @Controller("pwa-apps-manager")
-@UseGuards(JwtAuthGuard)
 @ApiTags("Apps Manager")
 export class PwaManagerHttpController {
   constructor(private readonly client: PwaManagerGrpcClient) {}
 
   @Post("app")
   @HttpCode(200)
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
   @ApiConsumes("multipart/form-data")
   @ApiBody({
     schema: {
@@ -93,6 +93,8 @@ export class PwaManagerHttpController {
 
   @Put("app/:id")
   @HttpCode(200)
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
   @ApiConsumes("multipart/form-data")
   @ApiBody({
     schema: {
@@ -143,6 +145,8 @@ export class PwaManagerHttpController {
 
   @Get("app/:id")
   @HttpCode(200)
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: "Retrieves PWA application details by ID." })
   async findOne(@Param("id") id: string, @Req() req: any) {
     return this.client.findOne(id, buildGrpcMetadata(req));
@@ -162,17 +166,8 @@ export class PwaManagerHttpController {
     return interval(2000).pipe(
       concatMap(async () => {
         try {
-          const apps = await Promise.all(
-            ids.map(async (id) => {
-              try {
-                const app = await this.client.findOne(id, metadata);
-                return { id, status: app.status };
-              } catch (e: any) {
-                return { id, status: "error", error: e?.message };
-              }
-            })
-          );
-          return { data: { type: "update", apps } } as MessageEvent;
+          const res = await this.client.getStatuses(ids, metadata);
+          return { data: { type: "update", apps: res.items || [] } } as MessageEvent;
         } catch (err: any) {
           const message = err?.details ?? err?.message ?? "Unknown error";
           return { data: { type: "error", message } } as MessageEvent;
@@ -199,6 +194,8 @@ export class PwaManagerHttpController {
 
   @Get("apps")
   @HttpCode(200)
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({
     summary:
       "Retrieves a list of PWA applications with pagination and filters.",
@@ -213,6 +210,8 @@ export class PwaManagerHttpController {
 
   @Delete("app/:id")
   @HttpCode(200)
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: "Deletes a PWA application." })
   async deleteApp(@Param("id") id: string, @Req() req: any) {
     return this.client.deleteApp(id, buildGrpcMetadata(req));

@@ -66,6 +66,13 @@ export class PwaManagerCoreService {
     return this.mapToResponse(app);
   }
 
+  async getStatuses(ids: string[]) {
+    const apps = await this.repo.findManyByIds(ids);
+    return {
+      items: apps.map(app => ({ id: app.id, status: app.status }))
+    };
+  }
+
   async getAllApps(
     pagination: PaginationQueryDto,
     filters: PwaAppFiltersQueryDto | undefined,

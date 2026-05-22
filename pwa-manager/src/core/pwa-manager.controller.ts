@@ -15,6 +15,7 @@ import { IsDomainExists } from "../common/pipes/is-domain-exists.pipe";
 import { WorkingObjectSharingInterceptor } from "../../../pwa-shared/src/common/interceptors/working-object-sharing.interceptor";
 import { CrudRulesEnrichmentInterceptor } from "../../../pwa-shared/src/common/interceptors/crud-rules-enrichment.interceptor";
 import { CanRead, CanUpdate, CanDelete, WithCrudRules } from "../../../pwa-shared/src/common/decorators/access.decorators";
+import { AllowAnon } from "../../../pwa-shared/src/modules/auth/decorators/allow-anon.decorator";
 
 @Controller()
 @UseInterceptors(GrpcAuthInterceptor, WorkingObjectSharingInterceptor)
@@ -37,6 +38,12 @@ export class PwaManagerController {
   @UseInterceptors(CrudRulesEnrichmentInterceptor)
   async findOne(@Payload() data: { appId: string }) {
     return this.coreService.findOne(data.appId);
+  }
+
+  @GrpcMethod("PwaAppsManagerService", "GetStatuses")
+  @AllowAnon()
+  async getStatuses(@Payload() data: { ids: string[] }) {
+    return this.coreService.getStatuses(data.ids);
   }
 
   @GrpcMethod("PwaAppsManagerService", "FindAll")

@@ -10,6 +10,7 @@ service PwaAppsManagerService {
     rpc FindAll (ListAppsRequest) returns (ListAppsResponse);
     rpc UpdateApp (UpdateAppRequest) returns (PwaAppResponse);
     rpc DeleteApp (DeleteAppRequest) returns (DeleteAppResponse);
+    rpc GetStatuses (GetStatusesRequest) returns (GetStatusesResponse);
 }
 
 
@@ -185,4 +186,17 @@ message ListAppsResponse {
 message DeleteAppResponse {
     bool success = 1;
     string id = 2;
+}
+
+message GetStatusesRequest {
+    repeated string ids = 1;
+}
+
+message AppStatusItem {
+    string id = 1;
+    string status = 2;
+}
+
+message GetStatusesResponse {
+    repeated AppStatusItem items = 1;
 }

@@ -201,6 +201,13 @@ export class PwaManagerRepository extends SharableEntityRepository {
     });
   }
 
+  async findManyByIds(ids: string[]) {
+    return this.prisma.pwaApp.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, status: true },
+    });
+  }
+
   async findAll(
     pagination: PaginationQueryDto,
     filters?: PwaAppFiltersQueryDto,
