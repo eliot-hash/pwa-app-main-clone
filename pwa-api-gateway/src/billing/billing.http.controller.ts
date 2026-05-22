@@ -168,4 +168,117 @@ export class BillingHttpController {
       buildGrpcMetadata(req),
     );
   }
+
+  // ─── Campaign balance ──────────────────────────────────────────────────────
+
+  @Get("campaign/:campaignId/stored-balance")
+  @ApiOperation({ summary: "Get campaign stored balance (for domain purchases)" })
+  async getCampaignStoredBalance(
+    @Param("campaignId") campaignId: string,
+    @Req() req: any,
+  ) {
+    return this.billing.getCampaignStoredBalance(campaignId, buildGrpcMetadata(req));
+  }
+
+  @Get("campaign/:campaignId/operations")
+  @ApiOperation({ summary: "Get campaign balance operations history" })
+  async getCampaignOperationsHistory(
+    @Param("campaignId") campaignId: string,
+    @Query("limit") limit?: string,
+    @Query("offset") offset?: string,
+    @Query("type") type?: string,
+    @Query("dateFrom") dateFrom?: string,
+    @Query("dateTo") dateTo?: string,
+    @Req() req?: any,
+  ) {
+    return this.billing.getCampaignOperationsHistory(
+      {
+        campaignId,
+        limit: limit ? parseInt(limit, 10) : 20,
+        offset: offset ? parseInt(offset, 10) : 0,
+        type,
+        dateFrom,
+        dateTo,
+      },
+      buildGrpcMetadata(req),
+    );
+  }
+
+  @Post("campaign/:campaignId/deposit/create")
+  @ApiOperation({ summary: "Create crypto deposit for campaign balance" })
+  async createCampaignDeposit(
+    @Param("campaignId") campaignId: string,
+    @Body() dto: CreateDepositDto,
+    @Req() req: any,
+  ) {
+    return this.billing.createCampaignCryptoPayment(
+      campaignId,
+      dto.amount,
+      dto.paymentMethod,
+      req.user.username,
+      buildGrpcMetadata(req),
+    );
+  }
+
+  @Get("campaign/:campaignId/deposit/:paymentId/status")
+  @ApiOperation({ summary: "Get campaign deposit payment status" })
+  async getCampaignDepositStatus(
+    @Param("paymentId") paymentId: string,
+    @Req() req: any,
+  ) {
+    return this.billing.getCampaignPaymentStatus(paymentId, buildGrpcMetadata(req));
+  }
+
+  @Get("campaign/:campaignId/deposit/pending")
+  @ApiOperation({ summary: "Get active pending deposit for campaign (if any)" })
+  async getCampaignPendingDeposit(
+    @Param("campaignId") campaignId: string,
+    @Req() req: any,
+  ) {
+    return this.billing.getCampaignPendingPayment(campaignId, buildGrpcMetadata(req));
+  }
+
+  @Post("campaign/:campaignId/manual-credit")
+  @UseGuards(SystemScopeGuard)
+  @ApiOperation({ summary: "Manual campaign credit (SYSTEM scope only)" })
+  async manualCampaignCredit(
+    @Param("campaignId") campaignId: string,
+    @Body() dto: ManualAdjustmentDto,
+    @Req() req: any,
+  ) {
+    return this.billing.manualCampaignCredit(
+      {
+        campaignId,
+        amount: dto.amount,
+        currency: dto.currency,
+        reason: dto.reason,
+        comment: dto.comment,
+        createdById: req.user.id,
+        createdByName: req.user.username,
+      },
+      buildGrpcMetadata(req),
+    );
+  }
+
+  @Post("campaign/:campaignId/manual-debit")
+  @UseGuards(SystemScopeGuard)
+  @ApiOperation({ summary: "Manual campaign debit (SYSTEM scope only)" })
+  async manualCampaignDebit(
+    @Param("campaignId") campaignId: string,
+    @Body() dto: ManualAdjustmentDto,
+    @Req() req: any,
+  ) {
+    return this.billing.manualCampaignDebit(
+      {
+        campaignId,
+        amount: dto.amount,
+        currency: dto.currency,
+        reason: dto.reason,
+        comment: dto.comment,
+        createdById: req.user.id,
+        createdByName: req.user.username,
+      },
+      buildGrpcMetadata(req),
+    );
+  }
 }

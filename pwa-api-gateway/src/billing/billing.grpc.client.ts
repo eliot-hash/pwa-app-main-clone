@@ -70,6 +70,56 @@ interface IBillingGrpcService {
     data: { teamId: string },
     metadata?: Metadata,
   ): Observable<any>;
+  GetCampaignStoredBalance(
+    data: { campaignId: string },
+    metadata?: Metadata,
+  ): Observable<any>;
+  GetCampaignOperationsHistory(
+    data: {
+      campaignId: string;
+      pagination?: { limit?: number; offset?: number };
+      type?: string;
+      dateFrom?: string;
+      dateTo?: string;
+    },
+    metadata?: Metadata,
+  ): Observable<any>;
+  ManualCampaignCredit(
+    data: {
+      campaignId: string;
+      amount: string;
+      currency: string;
+      reason: string;
+      comment?: string;
+      createdById: string;
+      createdByName?: string;
+    },
+    metadata?: Metadata,
+  ): Observable<any>;
+  ManualCampaignDebit(
+    data: {
+      campaignId: string;
+      amount: string;
+      currency: string;
+      reason: string;
+      comment?: string;
+      createdById: string;
+      createdByName?: string;
+    },
+    metadata?: Metadata,
+  ): Observable<any>;
+  CreateCampaignCryptoPayment(
+    data: { campaignId: string; amount: string; paymentMethod: string; createdByName?: string },
+    metadata?: Metadata,
+  ): Observable<any>;
+  GetCampaignPaymentStatus(
+    data: { paymentId: string },
+    metadata?: Metadata,
+  ): Observable<any>;
+  GetCampaignPendingPayment(
+    data: { campaignId: string },
+    metadata?: Metadata,
+  ): Observable<any>;
 }
 
 @Injectable()
@@ -186,5 +236,84 @@ export class BillingGrpcClient implements OnModuleInit {
 
   async getPendingPayment(teamId: string, metadata?: Metadata) {
     return lastValueFrom(this.svc.GetPendingPayment({ teamId }, metadata));
+  }
+
+  async getCampaignStoredBalance(campaignId: string, metadata?: Metadata) {
+    return lastValueFrom(this.svc.GetCampaignStoredBalance({ campaignId }, metadata));
+  }
+
+  async getCampaignOperationsHistory(
+    params: {
+      campaignId: string;
+      limit?: number;
+      offset?: number;
+      type?: string;
+      dateFrom?: string;
+      dateTo?: string;
+    },
+    metadata?: Metadata,
+  ) {
+    return lastValueFrom(
+      this.svc.GetCampaignOperationsHistory(
+        {
+          campaignId: params.campaignId,
+          pagination: { limit: params.limit, offset: params.offset },
+          type: params.type,
+          dateFrom: params.dateFrom,
+          dateTo: params.dateTo,
+        },
+        metadata,
+      ),
+    );
+  }
+
+  async manualCampaignCredit(
+    data: {
+      campaignId: string;
+      amount: string;
+      currency: string;
+      reason: string;
+      comment?: string;
+      createdById: string;
+      createdByName?: string;
+    },
+    metadata?: Metadata,
+  ) {
+    return lastValueFrom(this.svc.ManualCampaignCredit(data, metadata));
+  }
+
+  async manualCampaignDebit(
+    data: {
+      campaignId: string;
+      amount: string;
+      currency: string;
+      reason: string;
+      comment?: string;
+      createdById: string;
+      createdByName?: string;
+    },
+    metadata?: Metadata,
+  ) {
+    return lastValueFrom(this.svc.ManualCampaignDebit(data, metadata));
+  }
+
+  async createCampaignCryptoPayment(
+    campaignId: string,
+    amount: string,
+    paymentMethod: string,
+    createdByName?: string,
+    metadata?: Metadata,
+  ) {
+    return lastValueFrom(
+      this.svc.CreateCampaignCryptoPayment({ campaignId, amount, paymentMethod, createdByName }, metadata),
+    );
+  }
+
+  async getCampaignPaymentStatus(paymentId: string, metadata?: Metadata) {
+    return lastValueFrom(this.svc.GetCampaignPaymentStatus({ paymentId }, metadata));
+  }
+
+  async getCampaignPendingPayment(campaignId: string, metadata?: Metadata) {
+    return lastValueFrom(this.svc.GetCampaignPendingPayment({ campaignId }, metadata));
   }
 }
