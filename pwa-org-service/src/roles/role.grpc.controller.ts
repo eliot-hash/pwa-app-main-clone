@@ -50,7 +50,7 @@ export class RoleGrpcController {
   }
 
   @GrpcMethod("RoleService", "Update")
-  @CheckRolePriority("roleId")
+  @CheckRolePriority("id")
   @UseInterceptors(RolePriorityInterceptor)
   async update(
     @Payload(IsRoleExists) dto: UpdateRoleDto,

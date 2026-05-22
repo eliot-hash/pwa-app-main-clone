@@ -10,16 +10,16 @@ export class IsRoleExists implements PipeTransform {
   async transform(value: any, metadata: ArgumentMetadata) {
     if (!value) return value;
 
-    const roleId = value?.roleId;
-    if (roleId !== undefined && roleId !== null) {
-      const id = typeof roleId === "string" ? parseInt(roleId) : roleId;
+    const rawId = value?.roleId ?? value?.id;
+    if (rawId !== undefined && rawId !== null) {
+      const id = typeof rawId === "string" ? parseInt(rawId) : rawId;
       const role = await this.prisma.role.findUnique({
         where: { id },
       });
       if (!role) {
         throw new RpcException({
           code: status.NOT_FOUND,
-          message: `Role with ID "${roleId}" not found`,
+          message: `Role with ID "${rawId}" not found`,
         });
       }
     }

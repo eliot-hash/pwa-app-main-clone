@@ -211,21 +211,18 @@ export class RoleRepository {
     globalRulesData: Prisma.GlobalAccessRulesUpdateInput,
   ) {
     return this.prisma.$transaction(async (tx) => {
-      await tx.accessProfile.update({
-        where: { id: profileId },
-        data: {
-          globalRules: {
-            update: globalRulesData,
-          },
-        },
-      });
+      if (Object.keys(globalRulesData).length > 0) {
+        await tx.accessProfile.update({
+          where: { id: profileId },
+          data: { globalRules: { update: globalRulesData } },
+        });
+      }
 
-      const updatedRole = await tx.role.update({
+      return tx.role.update({
         where: { id: roleId },
         data: roleData,
+        include: this.roleInclude,
       });
-
-      return updatedRole;
     });
   }
 
