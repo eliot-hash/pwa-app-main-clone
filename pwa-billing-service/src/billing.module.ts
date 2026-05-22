@@ -12,6 +12,11 @@ import { NowPaymentsService } from "./crypto/nowpayments.service";
 import { CryptoPaymentRepository } from "./crypto/crypto-payment.repository";
 import { CryptoPaymentService } from "./crypto/crypto-payment.service";
 import { InstallChargeConsumer } from "./install/install-charge.consumer";
+import { CampaignBalanceRepository } from "./campaign-balance/campaign-balance.repository";
+import { CampaignBalanceService } from "./campaign-balance/campaign-balance.service";
+import { CampaignReservationExpiryWorker } from "./campaign-balance/campaign-reservation-expiry.worker";
+import { CampaignCryptoPaymentRepository } from "./campaign-crypto/campaign-crypto-payment.repository";
+import { CampaignCryptoPaymentService } from "./campaign-crypto/campaign-crypto-payment.service";
 
 @Module({
   imports: [
@@ -29,6 +34,11 @@ import { InstallChargeConsumer } from "./install/install-charge.consumer";
     NowPaymentsService,
     CryptoPaymentRepository,
     CryptoPaymentService,
+    CampaignBalanceRepository,
+    CampaignBalanceService,
+    CampaignReservationExpiryWorker,
+    CampaignCryptoPaymentRepository,
+    CampaignCryptoPaymentService,
   ],
 })
 export class BillingModule {}
