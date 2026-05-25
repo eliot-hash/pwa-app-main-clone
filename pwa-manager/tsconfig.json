@@ -14,5 +14,5 @@
     "strictPropertyInitialization": false
   },
   "exclude": ["../pwa-manager/node_modules",
-    "dist", "test", "**/app.spec.ts"]
+    "dist", "test", "**/*.spec.ts"]
 }

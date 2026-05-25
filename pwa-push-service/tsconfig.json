@@ -38,6 +38,6 @@
     "node_modules",
     "dist",
     "test",
-    "**/app.spec.ts"
+    "**/*.spec.ts"
   ]
 }
