@@ -89,20 +89,45 @@ const getPushMetadata = (data: PushMessageData | null) => {
   }
 };
 
+const showNotificationSafe = async (title: string, options: NotificationOptions): Promise<void> => {
+  try {
+    await self.registration.showNotification(title, options);
+  } catch (err) {
+    console.error(
+      "[SW] showNotification failed (icon may be unreachable), retrying without icon:",
+      err
+    );
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { icon: _icon, ...rest } = options;
+      await self.registration.showNotification(title, rest);
+    } catch (retryErr) {
+      console.error("[SW] showNotification failed even without icon:", retryErr);
+    }
+  }
+};
+
 const handlePushEvent = (event: PushEvent) => {
   const { title, body, icon, deeplink, sendLogId } = getPushMetadata(event.data);
 
-  const notificationPromise = self.registration.showNotification(title, {
+  // Notification and tracking are independent: a display failure must not block analytics
+  const notificationPromise = showNotificationSafe(title, {
     body,
     icon,
-    data: {
-      url: deeplink,
-      sendLogId,
-    },
+    data: { url: deeplink, sendLogId },
   });
 
   const trackingPromise = trackPushEvent({ sendLogId, eventType: "opened" });
-  event.waitUntil(Promise.all([notificationPromise, trackingPromise]));
+
+  event.waitUntil(
+    Promise.allSettled([notificationPromise, trackingPromise]).then((results) => {
+      results.forEach((r) => {
+        if (r.status === "rejected") {
+          console.error("[SW] push handler error:", r.reason);
+        }
+      });
+    })
+  );
 };
 
 const handleNotificationClick = (event: NotificationEvent) => {
