@@ -214,6 +214,7 @@ export class AuthCoreService implements OnModuleInit {
 
       return this.issueTokens(this.mapUserToPayload(dbUser, contextUser))
     } catch (err: any) {
+      if (err instanceof RpcException) throw err
       if (
         err?.code === 'ERR_JWS_SIGNATURE_VERIFICATION_FAILED' ||
         err?.code === 'ERR_JWT_EXPIRED'

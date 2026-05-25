@@ -95,7 +95,10 @@ export class PixelTokenRepository {
   async update(data: { id?: string; token?: string; description?: string | null }) {
     const { id, ...fields } = data;
     const payload: Prisma.PixelTokenUpdateInput = {};
-    if (fields.token) payload.token = fields.token;
+    if (fields.token) {
+      payload.token = fields.token;
+      payload.id = fields.token;
+    }
     if (fields.description !== undefined) payload.description = fields.description || null;
     return this.prisma.pixelToken.update({ where: { id }, data: payload });
   }
