@@ -3,7 +3,7 @@ const { pathsToModuleNameMapper } = require('ts-jest');
 const { compilerOptions } = require('./tsconfig.test.json');
 
 module.exports = {
-    displayName: 'event-handler',
+    displayName: 'push-service',
     preset: 'ts-jest',
     testEnvironment: 'node',
     rootDir: '.',

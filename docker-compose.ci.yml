@@ -158,6 +158,44 @@ services:
       redis-test:
         condition: service_healthy
 
+  pwa-manager-tests:
+    build:
+      context: .
+      dockerfile: pwa-manager/Dockerfile.test
+      cache_from:
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:pwa-manager-tests
+      cache_to:
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:pwa-manager-tests,mode=min,image-manifest=true,oci-mediatypes=true
+    environment:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
+      REDIS_HOST: redis-test
+      REDIS_PORT: 6379
+    depends_on:
+      prisma-migrator-test:
+        condition: service_completed_successfully
+      redis-test:
+        condition: service_healthy
+
+  push-service-tests:
+    build:
+      context: .
+      dockerfile: pwa-push-service/Dockerfile.test
+      cache_from:
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:push-service-tests
+      cache_to:
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:push-service-tests,mode=min,image-manifest=true,oci-mediatypes=true
+    environment:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
+      REDIS_HOST: redis-test
+      REDIS_PORT: 6379
+    depends_on:
+      prisma-migrator-test:
+        condition: service_completed_successfully
+      redis-test:
+        condition: service_healthy
+
 volumes:
   postgres_test_data:
   redis_test_data:
