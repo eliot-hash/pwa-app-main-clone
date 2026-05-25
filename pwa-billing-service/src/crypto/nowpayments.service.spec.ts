@@ -15,11 +15,10 @@ describe("NowPaymentsService", () => {
         {
           provide: ConfigService,
           useValue: {
-            get: (key: string) => {
-              if (key === "NOWPAYMENTS_SANDBOX") return "true";
-              return undefined;
-            },
+            get: () => undefined,
             getOrThrow: (key: string) => {
+              if (key === "NOWPAYMENTS_BASE_URL")
+                return "https://api-sandbox.nowpayments.io/v1";
               if (key === "NOWPAYMENTS_API_KEY") return "test-api-key";
               throw new Error(`Config key ${key} not found`);
             },
@@ -44,7 +43,10 @@ describe("NowPaymentsService", () => {
         }),
       } as Response);
 
-      const result = await service.createPayment({ amount: 100, teamId: "team-1" });
+      const result = await service.createPayment({
+        amount: 100,
+        teamId: "team-1",
+      });
 
       expect(mockFetch).toHaveBeenCalledWith(
         "https://api-sandbox.nowpayments.io/v1/payment",
@@ -67,9 +69,9 @@ describe("NowPaymentsService", () => {
         text: async () => "Unauthorized",
       } as Response);
 
-      await expect(service.createPayment({ amount: 50, teamId: "team-1" })).rejects.toThrow(
-        "NOWPayments createPayment failed: 401",
-      );
+      await expect(
+        service.createPayment({ amount: 50, teamId: "team-1" }),
+      ).rejects.toThrow("NOWPayments createPayment failed: 401");
     });
   });
 
@@ -83,14 +85,19 @@ describe("NowPaymentsService", () => {
         }),
       } as Response);
 
-      const result = await service.createInvoice({ amount: 200, teamId: "team-2" });
+      const result = await service.createInvoice({
+        amount: 200,
+        teamId: "team-2",
+      });
 
       expect(mockFetch).toHaveBeenCalledWith(
         "https://api-sandbox.nowpayments.io/v1/invoice",
         expect.objectContaining({ method: "POST" }),
       );
       expect(result.providerPaymentId).toBe("inv-456");
-      expect(result.invoiceUrl).toBe("https://nowpayments.io/payment/?iid=inv-456");
+      expect(result.invoiceUrl).toBe(
+        "https://nowpayments.io/payment/?iid=inv-456",
+      );
     });
   });
 });
