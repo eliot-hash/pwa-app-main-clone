@@ -6,9 +6,7 @@ import { registerRoute } from "workbox-routing";
 import { StaleWhileRevalidate, CacheFirst } from "workbox-strategies";
 import { ExpirationPlugin } from "workbox-expiration";
 
-import type { AnalyticsPayload } from "./modules/notifications";
-
-import { getPWAData } from "./helpers/getPWAData";
+import { handlePushEvent, handleNotificationClick } from "./modules/notifications/helpers";
 
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: (string | PrecacheEntry)[] };
 
@@ -42,128 +40,6 @@ registerRoute(
     cacheName: "static-resources",
   })
 );
-
-const trackPushEvent = async ({ sendLogId, eventType }: AnalyticsPayload) => {
-  const BASE_URL = import.meta.env.VITE_APP_API_BASE_URL || "";
-  const url = `${BASE_URL}/api/push/track`;
-
-  try {
-    await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sendLogId, eventType }),
-    });
-  } catch (error) {
-    console.error(`[SW] Failed to track ${eventType} event:`, error);
-  }
-};
-
-const getPushMetadata = (data: PushMessageData | null) => {
-  const iconUrl = getPWAData("iconUrl");
-
-  const defaults = {
-    title: "Notification",
-    body: "",
-    icon: iconUrl || "/placeholder.webp",
-    deeplink: "/",
-    sendLogId: undefined as string | undefined,
-  };
-
-  if (!data) return defaults;
-
-  try {
-    const payload = data.json();
-
-    return {
-      title: payload.title || defaults.title,
-      body: payload.body || defaults.body,
-      icon: payload.icon || defaults.icon,
-      deeplink: payload.deeplink || defaults.deeplink,
-      sendLogId: payload.sendLogId,
-    };
-  } catch {
-    return {
-      ...defaults,
-      body: data.text(),
-    };
-  }
-};
-
-const showNotificationSafe = async (title: string, options: NotificationOptions): Promise<void> => {
-  try {
-    await self.registration.showNotification(title, options);
-  } catch (err) {
-    console.error(
-      "[SW] showNotification failed (icon may be unreachable), retrying without icon:",
-      err
-    );
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { icon: _icon, ...rest } = options;
-      await self.registration.showNotification(title, rest);
-    } catch (retryErr) {
-      console.error("[SW] showNotification failed even without icon:", retryErr);
-    }
-  }
-};
-
-const handlePushEvent = (event: PushEvent) => {
-  const { title, body, icon, deeplink, sendLogId } = getPushMetadata(event.data);
-
-  // Notification and tracking are independent: a display failure must not block analytics
-  const notificationPromise = showNotificationSafe(title, {
-    body,
-    icon,
-    data: { url: deeplink, sendLogId },
-  });
-
-  const trackingPromise = trackPushEvent({ sendLogId, eventType: "opened" });
-
-  event.waitUntil(
-    Promise.allSettled([notificationPromise, trackingPromise]).then((results) => {
-      results.forEach((r) => {
-        if (r.status === "rejected") {
-          console.error("[SW] push handler error:", r.reason);
-        }
-      });
-    })
-  );
-};
-
-const handleNotificationClick = (event: NotificationEvent) => {
-  const notification = event.notification;
-  const targetUrl = notification.data?.url || "/";
-  const sendLogId = notification.data?.sendLogId;
-
-  notification.close();
-
-  const trackingPromise = trackPushEvent({ sendLogId, eventType: "clicked" });
-
-  const navigationPromise = self.clients
-    .matchAll({ type: "window", includeUncontrolled: true })
-    .then((windowClients) => {
-      // try to find an existing window with the same URL and focus it
-      for (const client of windowClients) {
-        if (client.url === targetUrl && "focus" in client) {
-          return (client as WindowClient).focus();
-        }
-      }
-
-      // if no exact URL match, but there's an open window, navigate it to the target URL
-      if (windowClients.length > 0 && "navigate" in windowClients[0]) {
-        return (windowClients[0] as WindowClient)
-          .navigate(targetUrl)
-          .then((client) => client?.focus());
-      }
-
-      // otherwise open a new window
-      if (self.clients.openWindow) {
-        return self.clients.openWindow(targetUrl);
-      }
-    });
-
-  event.waitUntil(Promise.all([trackingPromise, navigationPromise]));
-};
 
 self.addEventListener("push", handlePushEvent);
 self.addEventListener("notificationclick", handleNotificationClick);
