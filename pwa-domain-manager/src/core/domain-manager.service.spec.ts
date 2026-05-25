@@ -46,6 +46,9 @@ describe("DomainManagerService.purchaseDomain", () => {
             reserveDomainFunds: jest.fn(),
             confirmDomainCharge: jest.fn(),
             refundDomainCharge: jest.fn(),
+            reserveCampaignDomainFunds: jest.fn(),
+            confirmCampaignDomainCharge: jest.fn(),
+            refundCampaignDomainCharge: jest.fn(),
           },
         },
       ],
@@ -136,5 +139,91 @@ describe("DomainManagerService.purchaseDomain", () => {
 
     expect(billing.refundDomainCharge).toHaveBeenCalledWith("res-1");
     expect(billing.confirmDomainCharge).not.toHaveBeenCalled();
+  });
+
+  it("should use campaign balance when campaignId is provided (CAMPAIGN scope)", async () => {
+    namecheap.checkDomain.mockResolvedValue({
+      hostname: "test.com",
+      available: true,
+      price: 10.99,
+      currency: "USD",
+      period: "1Y",
+    });
+    repo.create.mockResolvedValue({ id: "dom-1" } as any);
+    billing.reserveCampaignDomainFunds.mockResolvedValue({
+      reservationId: "camp-res-1",
+      balanceBefore: "100",
+      balanceAfter: "89.01",
+    });
+    cloudflare.createZone.mockResolvedValue({ id: "zone-1", name_servers: ["ns1", "ns2"] } as any);
+    cloudflare.getOriginIp.mockReturnValue("1.2.3.4");
+    cloudflare.createDnsRecord.mockResolvedValue(undefined as any);
+    cloudflare.updateSslMode.mockResolvedValue(undefined as any);
+    namecheap.purchaseDomain.mockResolvedValue(undefined as any);
+    billing.confirmCampaignDomainCharge.mockResolvedValue({ id: "op-1", status: "completed" });
+    repo.findOneByHostname.mockResolvedValue({ id: "dom-1", hostname: "test.com" } as any);
+    repo.update.mockResolvedValue({ id: "dom-1", hostname: "test.com", status: "staging" } as any);
+
+    await service.purchaseDomain({ hostname: "test.com", campaignId: "camp-1" } as any, "owner-1");
+
+    expect(billing.reserveCampaignDomainFunds).toHaveBeenCalledWith("camp-1", "10.99", "dom-1");
+    expect(billing.confirmCampaignDomainCharge).toHaveBeenCalledWith("camp-res-1");
+    expect(billing.reserveDomainFunds).not.toHaveBeenCalled();
+    expect(billing.refundCampaignDomainCharge).not.toHaveBeenCalled();
+  });
+
+  it("should refund campaign reservation when Namecheap fails (CAMPAIGN scope)", async () => {
+    namecheap.checkDomain.mockResolvedValue({
+      hostname: "test.com",
+      available: true,
+      price: 10.99,
+      currency: "USD",
+      period: "1Y",
+    });
+    repo.create.mockResolvedValue({ id: "dom-1" } as any);
+    billing.reserveCampaignDomainFunds.mockResolvedValue({
+      reservationId: "camp-res-1",
+      balanceBefore: "100",
+      balanceAfter: "89.01",
+    });
+    cloudflare.createZone.mockResolvedValue({ id: "zone-1", name_servers: ["ns1", "ns2"] } as any);
+    cloudflare.getOriginIp.mockReturnValue("1.2.3.4");
+    cloudflare.createDnsRecord.mockResolvedValue(undefined as any);
+    cloudflare.updateSslMode.mockResolvedValue(undefined as any);
+    namecheap.purchaseDomain.mockRejectedValue(new Error("Namecheap failed"));
+    billing.refundCampaignDomainCharge.mockResolvedValue({ id: "op-refund", status: "reversed" });
+
+    await expect(
+      service.purchaseDomain({ hostname: "test.com", campaignId: "camp-1" } as any, "owner-1"),
+    ).rejects.toThrow("Namecheap failed");
+
+    expect(billing.refundCampaignDomainCharge).toHaveBeenCalledWith("camp-res-1");
+    expect(billing.confirmCampaignDomainCharge).not.toHaveBeenCalled();
+    expect(billing.refundDomainCharge).not.toHaveBeenCalled();
+  });
+
+  it("should skip billing entirely when no teamId or campaignId (SYSTEM scope)", async () => {
+    namecheap.checkDomain.mockResolvedValue({
+      hostname: "test.com",
+      available: true,
+      price: 10.99,
+      currency: "USD",
+      period: "1Y",
+    });
+    repo.create.mockResolvedValue({ id: "dom-1" } as any);
+    cloudflare.createZone.mockResolvedValue({ id: "zone-1", name_servers: ["ns1", "ns2"] } as any);
+    cloudflare.getOriginIp.mockReturnValue("1.2.3.4");
+    cloudflare.createDnsRecord.mockResolvedValue(undefined as any);
+    cloudflare.updateSslMode.mockResolvedValue(undefined as any);
+    namecheap.purchaseDomain.mockResolvedValue(undefined as any);
+    repo.findOneByHostname.mockResolvedValue({ id: "dom-1", hostname: "test.com" } as any);
+    repo.update.mockResolvedValue({ id: "dom-1", hostname: "test.com", status: "staging" } as any);
+
+    await service.purchaseDomain({ hostname: "test.com" } as any, "owner-1");
+
+    expect(billing.reserveDomainFunds).not.toHaveBeenCalled();
+    expect(billing.reserveCampaignDomainFunds).not.toHaveBeenCalled();
+    expect(billing.confirmDomainCharge).not.toHaveBeenCalled();
+    expect(billing.confirmCampaignDomainCharge).not.toHaveBeenCalled();
   });
 });
