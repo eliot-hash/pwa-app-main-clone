@@ -1,7 +1,10 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { RpcException } from "@nestjs/microservices";
 import { status } from "@grpc/grpc-js";
-import { BalanceOperationType, CryptoPaymentStatus } from "../../../pwa-prisma/src";
+import {
+  BalanceOperationType,
+  CryptoPaymentStatus,
+} from "../../../pwa-prisma/src";
 import Decimal from "decimal.js";
 import { NowPaymentsService } from "../crypto/nowpayments.service";
 import { CampaignCryptoPaymentRepository } from "./campaign-crypto-payment.repository";
@@ -89,12 +92,16 @@ export class CampaignCryptoPaymentService {
     actuallyPaid: string;
     orderId: string;
   }) => {
-    let payment = await this.cryptoRepo.findByProviderPaymentId(params.providerPaymentId);
+    let payment = await this.cryptoRepo.findByProviderPaymentId(
+      params.providerPaymentId,
+    );
 
     if (!payment && params.invoiceId) {
       payment = await this.cryptoRepo.findByProviderPaymentId(params.invoiceId);
       if (payment) {
-        await this.cryptoRepo.update(payment.id, { providerPaymentId: params.providerPaymentId });
+        await this.cryptoRepo.update(payment.id, {
+          providerPaymentId: params.providerPaymentId,
+        });
         payment = { ...payment, providerPaymentId: params.providerPaymentId };
         this.logger.log(
           `Campaign invoice payment matched via invoice_id=${params.invoiceId}, updated to payment_id=${params.providerPaymentId}`,
@@ -105,8 +112,11 @@ export class CampaignCryptoPaymentService {
     if (!payment) return { processed: false };
 
     try {
-      const newStatus = NOW_PAYMENTS_STATUS_MAP[params.status] ?? CryptoPaymentStatus.failed;
-      const updateData: { status: CryptoPaymentStatus; confirmedAt?: Date } = { status: newStatus };
+      const newStatus =
+        NOW_PAYMENTS_STATUS_MAP[params.status] ?? CryptoPaymentStatus.failed;
+      const updateData: { status: CryptoPaymentStatus; confirmedAt?: Date } = {
+        status: newStatus,
+      };
       if (newStatus === CryptoPaymentStatus.finished) {
         updateData.confirmedAt = new Date();
       }
@@ -123,7 +133,10 @@ export class CampaignCryptoPaymentService {
         });
       }
     } catch (err) {
-      this.logger.error(`processWebhook failed for campaign payment=${payment.id}`, err);
+      this.logger.error(
+        `processWebhook failed for campaign payment=${payment.id}`,
+        err,
+      );
     }
 
     return { processed: true };
@@ -146,7 +159,10 @@ export class CampaignCryptoPaymentService {
   getPaymentStatus = async (paymentId: string) => {
     const payment = await this.cryptoRepo.findById(paymentId);
     if (!payment) {
-      throw new RpcException({ code: status.NOT_FOUND, message: "Payment not found" });
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: "Payment not found",
+      });
     }
     return {
       id: payment.id,

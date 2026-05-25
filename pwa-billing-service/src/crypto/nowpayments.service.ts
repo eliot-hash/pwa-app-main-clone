@@ -19,10 +19,7 @@ export class NowPaymentsService {
   private readonly apiKey: string;
   private readonly ipnCallbackUrl: string | undefined;
   constructor(private readonly config: ConfigService) {
-    const sandbox = config.get<string>("NOWPAYMENTS_SANDBOX") === "true";
-    this.baseUrl = sandbox
-      ? "https://api-sandbox.nowpayments.io/v1"
-      : "https://api.nowpayments.io/v1";
+    this.baseUrl = config.getOrThrow<string>("NOWPAYMENTS_BASE_URL");
     this.apiKey = config.getOrThrow<string>("NOWPAYMENTS_API_KEY");
     this.ipnCallbackUrl = config.get<string>("NOWPAYMENTS_IPN_CALLBACK_URL");
   }
