@@ -6,6 +6,7 @@ export interface WebPushSubscription {
 export interface WebPushPayload {
   title: string
   body: string
+  icon?: string
   deeplink?: string
   sendLogId?: string
 }

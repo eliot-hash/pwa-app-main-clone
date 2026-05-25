@@ -15,7 +15,7 @@ export class WebPushService {
   ): Promise<WebPushSendResult> {
     const app = await this.prisma.pwaApp.findUnique({
       where: { id: pwaAppId },
-      select: { vapidPublicKey: true, vapidPrivateKey: true, vapidSubject: true },
+      select: { vapidPublicKey: true, vapidPrivateKey: true, vapidSubject: true, iconUrl: true },
     });
 
     if (!app?.vapidPublicKey || !app?.vapidPrivateKey) {
@@ -31,6 +31,7 @@ export class WebPushService {
     const payloadStr = JSON.stringify({
       title: payload.title,
       body: payload.body,
+      icon: payload.icon || app.iconUrl || undefined,
       deeplink: payload.deeplink || '',
       sendLogId: payload.sendLogId,
     });
