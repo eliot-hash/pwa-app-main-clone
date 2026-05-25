@@ -56,6 +56,15 @@ export class DomainManagerService {
       const zone = await this.cloudflareService.createZone(dto.hostname);
       const nameservers = zone.name_servers;
       await this.namecheapService.purchaseDomain(dto.hostname, nameservers);
+
+      try {
+        await this.namecheapService.setCustomNameservers(dto.hostname, nameservers);
+        this.logger.log(`Set custom nameservers for ${dto.hostname}: ${nameservers.join(', ')}`);
+      } catch (error) {
+        this.logger.error(`Failed to set custom nameservers for ${dto.hostname}`, error);
+        throw error;
+      }
+
       const originIp = this.cloudflareService.getOriginIp();
      
       await this.cloudflareService.createDnsRecord(zone.id, {

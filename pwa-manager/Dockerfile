@@ -46,7 +46,7 @@ ENV NODE_ENV=production
 
 
 COPY ./pwa-manager/package*.json ./
-RUN npm ci --omit=dev --legacy-peer-deps
+RUN npm install --omit=dev --legacy-peer-deps
 
 COPY --from=build /workspace/node_modules/.prisma ./node_modules/.prisma
 COPY --from=build /workspace/pwa-manager/dist           ./dist
