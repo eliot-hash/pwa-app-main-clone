@@ -6,3 +6,4 @@ export * from "./getPushMetadata";
 export * from "./showNotificationSafe";
 export * from "./handleNotificationClick";
 export * from "./handlePushEvent";
+export * from "./syncPushSubscription";

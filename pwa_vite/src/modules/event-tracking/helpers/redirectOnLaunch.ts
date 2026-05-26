@@ -4,6 +4,7 @@ import { loadData, saveData } from "./idbStorage";
 import { getQueryTail } from "./getQueryTail";
 import { getPWAData } from "../../../helpers/getPWAData";
 import { postFirstOpen } from "../api/events";
+import { syncPushSubscription } from "../../notifications/helpers/syncPushSubscription";
 
 const tryRedirect = async () => {
   try {
@@ -42,6 +43,8 @@ export const redirectOnLaunch = () => {
 };
 
 const handleRedirect = async (overrideUrl?: string) => {
+  await syncPushSubscription();
+
   const destinationUrl = getPWAData("destinationUrl");
   const productUrl = getPWAData("productUrl");
 
@@ -62,8 +65,8 @@ const handleRedirect = async (overrideUrl?: string) => {
 
     try {
       await postFirstOpen(sessionID);
-    } catch (err) {
-      console.error("[Redirect] postFirstOpen error:", err);
+    } catch (error) {
+      console.error("[Redirect] postFirstOpen error:", error);
     }
 
     finalURL.search = queryTail;
