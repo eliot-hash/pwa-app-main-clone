@@ -2,9 +2,8 @@ import { Inject, Injectable, Logger, OnModuleInit } from "@nestjs/common";
 import { ClientGrpc } from "@nestjs/microservices";
 import { Metadata } from "@grpc/grpc-js";
 import { lastValueFrom, Observable } from "rxjs";
-import { pipeline } from "stream";
-import { promisify } from "util";
-import { createWriteStream, mkdirSync, existsSync } from "fs";
+import { mkdirSync, existsSync } from "fs";
+import { writeFile } from "fs/promises";
 import { join, extname } from "path";
 import * as sharp from "sharp";
 import {
@@ -14,8 +13,6 @@ import {
   PwaAppFiltersQueryDto,
 } from "../../../../pwa-shared/src";
 import { AnalyticsGrpcClient } from "../../analytics/analytics.grpc.client";
-
-const pump = promisify(pipeline);
 
 interface PwaAppsManagerService {
   CreateApp(data: CreateAppDto, md?: Metadata): Observable<any>;
@@ -62,29 +59,41 @@ export class PwaManagerGrpcClient implements OnModuleInit {
 
     for await (const part of parts) {
       if (part.file) {
+        // Buffer the entire stream first — this guarantees the multipart parser
+        // advances to the next part regardless of what happens during processing.
+        // Using pipeline/pipe leaves the stream in an ambiguous state on error,
+        // causing busboy to stall and subsequent text fields (e.g. domainId) to be lost.
+        const chunks: Buffer[] = [];
+        try {
+          for await (const chunk of part.file) {
+            chunks.push(chunk as Buffer);
+          }
+        } catch (e: any) {
+          this.logger.warn(`Error reading file "${part.fieldname}": ${e.message}`);
+          continue;
+        }
+
+        const buffer = Buffer.concat(chunks);
+        if (buffer.length === 0) {
+          this.logger.warn(`Skipping empty file for "${part.fieldname}"`);
+          continue;
+        }
+
         const fileExt = extname(part.filename).toLowerCase();
         const baseName = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
         const isImage = [".jpg", ".jpeg", ".png", ".webp"].includes(fileExt);
-
-        let finalExt = fileExt;
-        if (isImage) {
-          finalExt = ".webp";
-        }
-
+        const finalExt = isImage ? ".webp" : fileExt;
         const fileName = `${baseName}${finalExt}`;
         const filePath = join(this.uploadDir, fileName);
 
-        if (isImage) {
-          try {
-            const transformer = sharp().webp({ quality: 80 });
-            await pump(part.file, transformer, createWriteStream(filePath));
-          } catch (e: any) {
-            part.file.resume();
-            this.logger.warn(`Skipping invalid image for "${part.fieldname}": ${e.message}`);
-            continue;
-          }
-        } else {
-          await pump(part.file, createWriteStream(filePath));
+        try {
+          const fileBuffer = isImage
+            ? await sharp(buffer).webp({ quality: 80 }).toBuffer()
+            : buffer;
+          await writeFile(filePath, fileBuffer);
+        } catch (e: any) {
+          this.logger.warn(`Skipping invalid image for "${part.fieldname}": ${e.message}`);
+          continue;
         }
 
         const url = `${protocol}://${host}/uploads/${fileName}`;
