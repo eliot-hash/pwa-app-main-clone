@@ -1,12 +1,16 @@
 import { Injectable } from "@nestjs/common";
 import { RpcException } from "@nestjs/microservices";
 import { status } from "@grpc/grpc-js";
-import { BalanceOperationType, OperationStatus, Prisma } from "../../../pwa-prisma/src";
+import {
+  BalanceOperationType,
+  OperationStatus,
+  Prisma,
+} from "../../../pwa-prisma/src";
 import Decimal from "decimal.js";
 import { CampaignBalanceRepository } from "./campaign-balance.repository";
 import { AuditService } from "../audit/audit.service";
 
-interface CreditParams {
+export interface CreditParams {
   campaignId: string;
   amount: Decimal;
   type: BalanceOperationType;
@@ -19,7 +23,7 @@ interface CreditParams {
   comment?: string;
 }
 
-interface DebitParams extends CreditParams {
+export interface DebitParams extends CreditParams {
   allowNegative?: boolean;
 }
 
@@ -42,7 +46,10 @@ export class CampaignBalanceService {
     const prisma = this.repo.prismaClient();
     return prisma.$transaction(
       async (tx) => {
-        const balance = await this.repo.getOrCreateCampaignBalance(tx, params.campaignId);
+        const balance = await this.repo.getOrCreateCampaignBalance(
+          tx,
+          params.campaignId,
+        );
         const balanceBefore = balance.balance;
         const balanceAfter = balanceBefore.plus(params.amount);
 
@@ -62,7 +69,11 @@ export class CampaignBalanceService {
           comment: params.comment,
         });
 
-        await this.repo.updateCampaignBalance(tx, params.campaignId, balanceAfter);
+        await this.repo.updateCampaignBalance(
+          tx,
+          params.campaignId,
+          balanceAfter,
+        );
 
         await this.audit.log({
           action: `campaign.balance.${params.type}`,
@@ -94,7 +105,10 @@ export class CampaignBalanceService {
     const prisma = this.repo.prismaClient();
     return prisma.$transaction(
       async (tx) => {
-        const balance = await this.repo.getOrCreateCampaignBalance(tx, params.campaignId);
+        const balance = await this.repo.getOrCreateCampaignBalance(
+          tx,
+          params.campaignId,
+        );
         const balanceBefore = balance.balance;
         const balanceAfter = balanceBefore.minus(params.amount);
 
@@ -121,7 +135,11 @@ export class CampaignBalanceService {
           comment: params.comment,
         });
 
-        await this.repo.updateCampaignBalance(tx, params.campaignId, balanceAfter);
+        await this.repo.updateCampaignBalance(
+          tx,
+          params.campaignId,
+          balanceAfter,
+        );
 
         return { ...op, balanceAfter };
       },
@@ -129,11 +147,18 @@ export class CampaignBalanceService {
     );
   };
 
-  reserveForDomain = async (campaignId: string, amount: Decimal, referenceId: string) => {
+  reserveForDomain = async (
+    campaignId: string,
+    amount: Decimal,
+    referenceId: string,
+  ) => {
     const prisma = this.repo.prismaClient();
     return prisma.$transaction(
       async (tx) => {
-        const balance = await this.repo.getOrCreateCampaignBalance(tx, campaignId);
+        const balance = await this.repo.getOrCreateCampaignBalance(
+          tx,
+          campaignId,
+        );
         const balanceBefore = balance.balance;
         const balanceAfter = balanceBefore.minus(amount);
 
@@ -166,7 +191,11 @@ export class CampaignBalanceService {
   confirmDomainCharge = async (reservationId: string) => {
     const prisma = this.repo.prismaClient();
     return prisma.$transaction(async (tx) => {
-      return this.repo.updateOperationStatus(tx, reservationId, OperationStatus.completed);
+      return this.repo.updateOperationStatus(
+        tx,
+        reservationId,
+        OperationStatus.completed,
+      );
     });
   };
 
@@ -182,9 +211,16 @@ export class CampaignBalanceService {
           });
         }
 
-        await this.repo.updateOperationStatus(tx, reservationId, OperationStatus.reversed);
+        await this.repo.updateOperationStatus(
+          tx,
+          reservationId,
+          OperationStatus.reversed,
+        );
 
-        const balance = await this.repo.getOrCreateCampaignBalance(tx, reservation.campaignId);
+        const balance = await this.repo.getOrCreateCampaignBalance(
+          tx,
+          reservation.campaignId,
+        );
         const refundAmount = reservation.amount.negated();
         const balanceAfter = balance.balance.plus(refundAmount);
 
@@ -199,7 +235,11 @@ export class CampaignBalanceService {
           referenceId: reservationId,
         });
 
-        await this.repo.updateCampaignBalance(tx, reservation.campaignId, balanceAfter);
+        await this.repo.updateCampaignBalance(
+          tx,
+          reservation.campaignId,
+          balanceAfter,
+        );
 
         return refundOp;
       },

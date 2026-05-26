@@ -29,6 +29,7 @@ describe("DomainManagerService.purchaseDomain", () => {
           useValue: {
             checkDomain: jest.fn(),
             purchaseDomain: jest.fn(),
+            setCustomNameservers: jest.fn(),
           },
         },
         {

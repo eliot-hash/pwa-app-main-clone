@@ -1,5 +1,10 @@
 import { Injectable } from "@nestjs/common";
-import { PrismaService, Prisma, BalanceOperationType, OperationStatus } from "../../../pwa-prisma/src";
+import {
+  PrismaService,
+  Prisma,
+  BalanceOperationType,
+  OperationStatus,
+} from "../../../pwa-prisma/src";
 import Decimal from "decimal.js";
 
 export interface CreateOperationParams {
@@ -78,7 +83,10 @@ export class BalanceRepository {
     });
   };
 
-  findOperationByReference = async (referenceType: string, referenceId: string) => {
+  findOperationByReference = async (
+    referenceType: string,
+    referenceId: string,
+  ) => {
     return this.prisma.balanceOperation.findFirst({
       where: { referenceType, referenceId },
     });

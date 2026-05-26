@@ -1,5 +1,9 @@
 import { Injectable } from "@nestjs/common";
-import { BalanceOperationType, OperationStatus, Prisma } from "../../../pwa-prisma/src";
+import {
+  BalanceOperationType,
+  OperationStatus,
+  Prisma,
+} from "../../../pwa-prisma/src";
 import { PrismaService } from "../../../pwa-prisma/src/prisma.service";
 import Decimal from "decimal.js";
 
@@ -49,7 +53,10 @@ export class CampaignBalanceRepository {
     campaignId: string,
     balance: Decimal,
   ) => {
-    return tx.campaignBalance.update({ where: { campaignId }, data: { balance } });
+    return tx.campaignBalance.update({
+      where: { campaignId },
+      data: { balance },
+    });
   };
 
   createOperation = async (
@@ -76,7 +83,10 @@ export class CampaignBalanceRepository {
     });
   };
 
-  findOperationByReference = async (referenceType: string, referenceId: string) => {
+  findOperationByReference = async (
+    referenceType: string,
+    referenceId: string,
+  ) => {
     return this.prisma.campaignBalanceOperation.findFirst({
       where: { referenceType, referenceId },
     });
@@ -91,7 +101,10 @@ export class CampaignBalanceRepository {
     id: string,
     status: OperationStatus,
   ) => {
-    return tx.campaignBalanceOperation.update({ where: { id }, data: { status } });
+    return tx.campaignBalanceOperation.update({
+      where: { id },
+      data: { status },
+    });
   };
 
   findOperations = async (params: FindCampaignOperationsParams) => {

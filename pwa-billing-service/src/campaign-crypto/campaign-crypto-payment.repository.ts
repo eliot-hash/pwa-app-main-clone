@@ -3,7 +3,7 @@ import { CryptoPaymentStatus } from "../../../pwa-prisma/src";
 import { PrismaService } from "../../../pwa-prisma/src/prisma.service";
 import Decimal from "decimal.js";
 
-interface CreateCampaignCryptoPaymentParams {
+export interface CreateCampaignCryptoPaymentParams {
   campaignId: string;
   amount: Decimal;
   providerPaymentId?: string;
