@@ -58,7 +58,7 @@ const usePushNotifications = () => {
     }
   }, [handleError]);
 
-  // Init SW and SW_NAVIGATE message handler
+  // init SW and SW_NAVIGATE message handler
   useEffect(() => {
     init();
 
@@ -66,7 +66,13 @@ const usePushNotifications = () => {
 
     const handleSWMessage = (event: MessageEvent) => {
       if (event.data?.type === "SW_NAVIGATE") {
-        window.location.href = event.data.url;
+        const iframe = document.getElementById("pwa-app-iframe") as HTMLIFrameElement | null;
+
+        if (iframe) {
+          iframe.src = event.data.url;
+        } else {
+          window.location.href = event.data.url;
+        }
       }
     };
 
@@ -74,7 +80,7 @@ const usePushNotifications = () => {
     return () => navigator.serviceWorker.removeEventListener("message", handleSWMessage);
   }, [init]);
 
-  // Track permission changes made in browser settings
+  // track permission changes made in browser settings
   useEffect(() => {
     if (!("permissions" in navigator)) return;
 
@@ -140,6 +146,7 @@ const usePushNotifications = () => {
         throw error;
       }
     },
+
     [pwaAppId]
   );
 
@@ -176,8 +183,8 @@ const usePushNotifications = () => {
     }
   }, [subscription, handleSubscribe]);
 
-  return useMemo(
-    () => ({
+  return useMemo(() => {
+    return {
       subscription,
       loading,
       error,
@@ -187,18 +194,17 @@ const usePushNotifications = () => {
       handleSubscribe,
       toggleSubscription,
       permission,
-    }),
-    [
-      subscription,
-      loading,
-      error,
-      showSoftPrompt,
-      confirmSubscribe,
-      handleSubscribe,
-      toggleSubscription,
-      permission,
-    ]
-  );
+    };
+  }, [
+    subscription,
+    loading,
+    error,
+    showSoftPrompt,
+    confirmSubscribe,
+    handleSubscribe,
+    toggleSubscription,
+    permission,
+  ]);
 };
 
 export default usePushNotifications;

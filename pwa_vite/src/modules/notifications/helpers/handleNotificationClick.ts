@@ -23,22 +23,17 @@ export const handleNotificationClick = (event: NotificationEvent) => {
         const windowClient = existing as WindowClient;
         await windowClient.focus();
 
-        // navigate() is experimental and not universally supported
-        // fallback to postMessage so the app handles routing itself
-        if ("navigate" in windowClient) {
-          try {
-            return await (existing as WindowClient).navigate(targetUrl);
-          } catch {
-            existing.postMessage({ type: "SW_NAVIGATE", url: targetUrl });
-          }
-        } else {
-          existing.postMessage({ type: "SW_NAVIGATE", url: targetUrl });
-        }
+        // updating iframe or window.location based on standalone state
+        existing.postMessage({ type: "SW_NAVIGATE", url: targetUrl });
 
         return;
       }
 
-      return self.clients.openWindow(targetUrl);
+      // if no clients exist, open the app root with the deeplink parameter
+      const urlToOpen = new URL("/", self.location.origin);
+      urlToOpen.searchParams.set("deeplink", targetUrl);
+
+      return self.clients.openWindow(urlToOpen.toString());
     });
 
   event.waitUntil(

@@ -5,18 +5,31 @@ import { getQueryTail } from "./getQueryTail";
 import { getPWAData } from "../../../helpers/getPWAData";
 import { postFirstOpen } from "../api/events";
 
+const tryRedirect = async () => {
+  try {
+    if (checkIfStandalone()) await handleRedirect();
+  } catch (error) {
+    console.error("[Redirect] Error:", error);
+  }
+};
+
 export const redirectOnLaunch = () => {
   if (typeof window === "undefined") return;
 
   const standalone = window.matchMedia("(display-mode: standalone)");
 
-  const tryRedirect = async () => {
-    try {
-      if (checkIfStandalone()) await handleRedirect();
-    } catch (error) {
-      console.error("[Redirect] Error:", error);
+  const urlParams = new URLSearchParams(window.location.search);
+  const deeplink = urlParams.get("deeplink");
+
+  if (deeplink) {
+    if (checkIfStandalone()) {
+      handleRedirect(deeplink);
+    } else {
+      window.location.href = deeplink;
     }
-  };
+
+    return;
+  }
 
   window.addEventListener("pageshow", tryRedirect);
 
@@ -28,25 +41,23 @@ export const redirectOnLaunch = () => {
   });
 };
 
-const handleRedirect = async () => {
+const handleRedirect = async (overrideUrl?: string) => {
   const destinationUrl = getPWAData("destinationUrl");
   const productUrl = getPWAData("productUrl");
 
   const firstVisitRaw = await loadData(FIRST_VISITE_PWA_KEY);
   const firstVisit = !firstVisitRaw;
-  console.log("[Redirect] first visit:", firstVisit);
 
   if (firstVisit) {
     await saveData(FIRST_VISITE_PWA_KEY, "visited");
   }
 
-  const baseURL = firstVisit ? destinationUrl : productUrl;
+  const baseURL = overrideUrl || (firstVisit ? destinationUrl : productUrl);
   const finalURL = new URL(baseURL, window.location.origin);
 
   const queryTail = await getQueryTail();
-  console.log("[Redirect] query tail:", queryTail);
 
-  if (firstVisit && queryTail) {
+  if (firstVisit && queryTail && !overrideUrl) {
     const sessionID = await loadData(SESSION_ID_KEY);
 
     try {
@@ -58,6 +69,28 @@ const handleRedirect = async () => {
     finalURL.search = queryTail;
   }
 
-  console.log("[Redirect] Redirect to:", finalURL.toString());
-  window.location.href = finalURL.toString();
+  let iframe = document.getElementById("pwa-app-iframe") as HTMLIFrameElement | null;
+
+  if (!iframe) {
+    iframe = document.createElement("iframe");
+    iframe.id = "pwa-app-iframe";
+    iframe.style.position = "fixed";
+    iframe.style.top = "0";
+    iframe.style.left = "0";
+    iframe.style.width = "100%";
+    iframe.style.height = "100%";
+    iframe.style.border = "none";
+    iframe.style.zIndex = "999999";
+    iframe.style.backgroundColor = "#ffffff";
+    iframe.allow = "camera; microphone; geolocation; autoplay; fullscreen";
+
+    const rootElement = document.getElementById("root");
+    if (rootElement) {
+      rootElement.style.display = "none";
+    }
+
+    document.body.appendChild(iframe);
+  }
+
+  iframe.src = finalURL.toString();
 };

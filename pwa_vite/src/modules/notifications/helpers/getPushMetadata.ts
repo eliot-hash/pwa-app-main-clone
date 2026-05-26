@@ -24,8 +24,6 @@ export const getPushMetadata = (data: PushMessageData | null): PushMetadata => {
   try {
     const payload = data.json();
 
-    console.log(payload);
-
     return {
       title: payload.title || defaults.title,
       body: payload.body || defaults.body,
