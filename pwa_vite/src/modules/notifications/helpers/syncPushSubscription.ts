@@ -9,8 +9,9 @@ export const syncPushSubscription = async () => {
     // If permission is not granted (e.g. denied or default), we cannot silently subscribe.
     // However, in Android WebAPK context, sometimes we need to re-request if it's default.
     if (Notification.permission === "default") {
-      const perm = await Notification.requestPermission();
-      if (perm !== "granted") return;
+      const permission = await Notification.requestPermission();
+
+      if (permission !== "granted") return;
     } else if (Notification.permission !== "granted") {
       return;
     }

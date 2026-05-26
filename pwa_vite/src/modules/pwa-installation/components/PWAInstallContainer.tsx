@@ -36,8 +36,8 @@ const PWAInstallContainer = () => {
 
   const handleOpenPWA = () => appUrl && window.open(appUrl, "_blank", "noopener");
 
-  if (isInstalling) {
-    return <div className="h-9 xl:h-11 sm:max-w-[160px] xl:max-w-[200px] w-full" />;
+  if (!isInstalling) {
+    return <InstallButton label="Installing.." onClick={handleOpenPWA} isDisabled />;
   }
 
   if (isInstalled) {
