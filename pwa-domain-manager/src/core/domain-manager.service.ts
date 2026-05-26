@@ -55,7 +55,17 @@ export class DomainManagerService {
 
       const zone = await this.cloudflareService.createZone(dto.hostname);
       const nameservers = zone.name_servers;
-      await this.namecheapService.purchaseDomain(dto.hostname, nameservers);
+      await this.namecheapService.purchaseDomain(dto.hostname, nameservers, {
+        firstName: dto.registrantFirstName,
+        lastName: dto.registrantLastName,
+        address1: dto.registrantAddress1,
+        city: dto.registrantCity,
+        stateProvince: dto.registrantStateProvince,
+        postalCode: dto.registrantPostalCode,
+        country: dto.registrantCountry,
+        phone: dto.registrantPhone,
+        emailAddress: dto.registrantEmailAddress,
+      });
 
       try {
         await this.namecheapService.setCustomNameservers(dto.hostname, nameservers);
