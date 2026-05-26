@@ -12,6 +12,7 @@ import { APP_INTERCEPTOR, Reflector } from "@nestjs/core";
 import { ScheduleModule } from "@nestjs/schedule";
 import { GrpcAuthInterceptor } from "../../../pwa-shared/src";
 import { DomainActivationWorker } from "./domain-activation.worker";
+import { DomainExpiryCheckerWorker } from "./domain-expiry-checker.worker";
 import { DomainSagaConsumer } from "./domain-saga.consumer";
 
 const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
@@ -63,6 +64,7 @@ const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
     NamecheapService,
     CloudflareService,
     DomainActivationWorker,
+    DomainExpiryCheckerWorker,
   ],
   exports: [DomainManagerService],
 })

@@ -95,84 +95,48 @@ export class NamecheapService {
   }
 
 
-  async purchaseDomain(
-    hostname: string,
-    nameservers?: string[],
-    registrant?: {
-      firstName?: string;
-      lastName?: string;
-      address1?: string;
-      city?: string;
-      stateProvince?: string;
-      postalCode?: string;
-      country?: string;
-      phone?: string;
-      emailAddress?: string;
-    },
-  ): Promise<void> {
+  async purchaseDomain(hostname: string, nameservers?: string[]): Promise<void> {
     const years = '1';
-
-    const firstName = registrant?.firstName || 'm1ran';
-    const lastName = registrant?.lastName || 'bow';
-    const address1 = registrant?.address1 || 'Kiev';
-    const city = registrant?.city || 'Kyiv';
-    const stateProvince = registrant?.stateProvince || 'Kyiv';
-    const postalCode = registrant?.postalCode || '02000';
-    const country = registrant?.country || 'UA';
-    const phone = registrant?.phone || '+380.738773747';
-    const emailAddress = registrant?.emailAddress || 'm1ran@beton.win';
-
-    const contact = {
-      FirstName: firstName,
-      LastName: lastName,
-      Address1: address1,
-      City: city,
-      StateProvince: stateProvince,
-      PostalCode: postalCode,
-      Country: country,
-      Phone: phone,
-      EmailAddress: emailAddress,
-    };
 
     const params: any = {
       DomainName: hostname,
       Years: years,
-      RegistrantFirstName: contact.FirstName,
-      RegistrantLastName: contact.LastName,
-      RegistrantAddress1: contact.Address1,
-      RegistrantCity: contact.City,
-      RegistrantStateProvince: contact.StateProvince,
-      RegistrantPostalCode: contact.PostalCode,
-      RegistrantCountry: contact.Country,
-      RegistrantPhone: contact.Phone,
-      RegistrantEmailAddress: contact.EmailAddress,
-      TechFirstName: contact.FirstName,
-      TechLastName: contact.LastName,
-      TechAddress1: contact.Address1,
-      TechCity: contact.City,
-      TechStateProvince: contact.StateProvince,
-      TechPostalCode: contact.PostalCode,
-      TechCountry: contact.Country,
-      TechPhone: contact.Phone,
-      TechEmailAddress: contact.EmailAddress,
-      AdminFirstName: contact.FirstName,
-      AdminLastName: contact.LastName,
-      AdminAddress1: contact.Address1,
-      AdminCity: contact.City,
-      AdminStateProvince: contact.StateProvince,
-      AdminPostalCode: contact.PostalCode,
-      AdminCountry: contact.Country,
-      AdminPhone: contact.Phone,
-      AdminEmailAddress: contact.EmailAddress,
-      AuxBillingFirstName: contact.FirstName,
-      AuxBillingLastName: contact.LastName,
-      AuxBillingAddress1: contact.Address1,
-      AuxBillingCity: contact.City,
-      AuxBillingStateProvince: contact.StateProvince,
-      AuxBillingPostalCode: contact.PostalCode,
-      AuxBillingCountry: contact.Country,
-      AuxBillingPhone: contact.Phone,
-      AuxBillingEmailAddress: contact.EmailAddress,
+      RegistrantFirstName: 'm1ran',
+      RegistrantLastName: 'bow',
+      RegistrantAddress1: 'Kiev',
+      RegistrantCity: 'Kyiv',
+      RegistrantStateProvince: 'Kyiv',
+      RegistrantPostalCode: '02000',
+      RegistrantCountry: 'UA',
+      RegistrantPhone: '+380.738773747',
+      RegistrantEmailAddress: 'm1ran@beton.win',
+      TechFirstName: 'm1ran',
+      TechLastName: 'bow',
+      TechAddress1: 'Kiev',
+      TechCity: 'Kyiv',
+      TechStateProvince: 'Kyiv',
+      TechPostalCode: '02000',
+      TechCountry: 'UA',
+      TechPhone: '+380.738773747',
+      TechEmailAddress: 'm1ran@beton.win',
+      AdminFirstName: 'm1ran',
+      AdminLastName: 'bow',
+      AdminAddress1: 'Kiev',
+      AdminCity: 'Kyiv',
+      AdminStateProvince: 'Kyiv',
+      AdminPostalCode: '02000',
+      AdminCountry: 'UA',
+      AdminPhone: '+380.738773747',
+      AdminEmailAddress: 'm1ran@beton.win',
+      AuxBillingFirstName: 'm1ran',
+      AuxBillingLastName: 'bow',
+      AuxBillingAddress1: 'Kiev',
+      AuxBillingCity: 'Kyiv',
+      AuxBillingStateProvince: 'Kyiv',
+      AuxBillingPostalCode: '02000',
+      AuxBillingCountry: 'UA',
+      AuxBillingPhone: '+380.738773747',
+      AuxBillingEmailAddress: 'm1ran@beton.win',
     };
 
     if (nameservers && nameservers.length > 0) {
