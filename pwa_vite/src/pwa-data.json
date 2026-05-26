@@ -1,6 +1,6 @@
 {
-  "vapidPublicKey": "BMa7-H7C4jgz5VT_L2C-G4BcGX3HSqVIuL75xqG9A5V0qmMCtuScj9BaeYMZmfR-0UzrioIDaEIbjl3o5I1iTio",
-  "pwaAppId": "dc438ab5-82b6-4e8b-ac86-26da744fd3bd",
+  "vapidPublicKey": "",
+  "pwaAppId": "",
 
   "domainId": "test-domain-123",
   "status": "published",
@@ -13,9 +13,8 @@
   "description": "This is a test description. It should be long enough to test the truncation and expansion functionality in the app. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
   "author": "Beton.win",
 
-  "iconUrl": "https://flexpwabeta.space/uploads/1778751767989-147765589.webp",
+  "iconUrl": "",
   "galleryUrls": [
-    "https://example.com/images/screenshot1.png",
     "https://example.com/images/screenshot2.png",
     "https://example.com/images/screenshot3.png",
     "https://example.com/images/screenshot4.png",

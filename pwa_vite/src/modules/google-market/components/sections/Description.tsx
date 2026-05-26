@@ -23,7 +23,11 @@ const Description = memo(() => {
     <div className="w-full relative">
       <div className="flex gap-4 md:hidden mb-4">
         <div
-          style={{ boxShadow: "0 1px 2px 0 rgba(60,64,67,.3), 0 1px 3px 1px rgba(60,64,67,.15)" }}
+          style={
+            isInstalling
+              ? { boxShadow: "0 1px 2px 0 rgba(60,64,67,.3), 0 1px 3px 1px rgba(60,64,67,.15)" }
+              : undefined
+          }
           className="w-[72px] h-[72px] shrink-0 bg-white rounded-2xl overflow-hidden relative"
         >
           {isInstalling && <CircularProgress />}
@@ -36,7 +40,7 @@ const Description = memo(() => {
             loading="eager"
             fetchPriority="high"
             style={{ transform: `scale(${iconScale})` }}
-            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full object-cover transition-transform duration-200"
+            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full object-cover transition-transform duration-200 rounded-lg"
           />
         </div>
 
@@ -77,20 +81,24 @@ const Description = memo(() => {
 
       <StatsRow />
 
-      <div className="mt-5 flex flex-col md:flex-row md:items-center md:gap-7">
+      <div className="mt-5 flex flex-col sm:flex-row sm:items-center sm:gap-5">
         <PWAInstallContainer />
 
-        <div className="flex justify-center md:block mt-3 md:mt-0">
+        <SubscribeButton />
+
+        <div className="flex justify-center md:block mt-3 sm:mt-0">
           <WishlistButton />
         </div>
-
-        <SubscribeButton />
       </div>
 
       <div className="hidden md:block absolute top-10 right-0">
         <div
-          style={{ boxShadow: "0 1px 2px 0 rgba(60,64,67,.3), 0 1px 3px 1px rgba(60,64,67,.15)" }}
-          className="w-[180px] h-[180px] xl:w-[240px] xl:h-[240px] bg-white rounded-4xl overflow-hidden relative"
+          style={
+            isInstalling
+              ? { boxShadow: "0 1px 2px 0 rgba(60,64,67,.3), 0 1px 3px 1px rgba(60,64,67,.15)" }
+              : undefined
+          }
+          className="w-[180px] h-[180px] xl:w-[240px] xl:h-[240px] rounded-4xl overflow-hidden relative"
         >
           {isInstalling && <CircularProgress />}
 
@@ -105,7 +113,8 @@ const Description = memo(() => {
             className={classNames(
               "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2",
               "w-full h-full object-cover z-[30]",
-              "transition-transform duration-200"
+              "transition-transform duration-200",
+              "rounded-4xl"
             )}
           />
         </div>

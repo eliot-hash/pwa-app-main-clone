@@ -12,20 +12,25 @@ const SubscribeButton = () => {
     <button
       onClick={toggleSubscription}
       disabled={loading}
+      aria-label="Toggle notifications"
       className={classNames(
-        "w-10 h-10",
+        "w-[42px] h-[42px] shrink-0",
         "flex items-center justify-center",
-        "rounded-lg border-2 border-gray-500",
-        loading ? "" : "cursor-pointer",
-        isSubscribed ? "border-green-400 bg-green-200" : "bg-gray-200"
+        "rounded-[10px] border transition-all duration-200 outline-none",
+        loading ? "opacity-60 pointer-events-none" : "cursor-pointer active:scale-95",
+        isSubscribed
+          ? "border-[#01875f] bg-[#e6f4f0] text-[#01875f]"
+          : "border-gray-300 bg-transparent text-gray-500 hover:bg-gray-50"
       )}
     >
       {loading ? (
-        <LoadingSpinner />
+        <div className="scale-75">
+          <LoadingSpinner />
+        </div>
       ) : isSubscribed ? (
-        <LuBellRing size={20} />
+        <LuBellRing size={20} className="stroke-[2px]" />
       ) : (
-        <LuBellOff size={20} />
+        <LuBellOff size={20} className="stroke-[2px]" />
       )}
     </button>
   );
