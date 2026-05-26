@@ -1,5 +1,4 @@
-export * from "./permission";
-export * from "./storage";
+export * from "./requestNotificationPermission";
 export * from "./urlBase64ToUint8Array";
 
 export * from "./trackPushEvent";
