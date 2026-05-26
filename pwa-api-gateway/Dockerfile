@@ -40,7 +40,7 @@ RUN mkdir -p ./protos && cp -r ../pwa-protos/protos/* ./protos/
 RUN npx nest build -p tsconfig.build.json
 
 FROM node:22-alpine AS runner
-WORKDIR /workspace/pwa-api-gateway
+WORKDIR /app
 ENV NODE_ENV=production
 
 COPY ./pwa-api-gateway/package*.json ./
