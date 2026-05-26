@@ -1,0 +1,2 @@
+ALTER TYPE "Status" ADD VALUE IF NOT EXISTS 'expired';
+ALTER TYPE "PwaStatus" ADD VALUE IF NOT EXISTS 'expired';

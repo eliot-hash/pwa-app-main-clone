@@ -774,6 +774,7 @@ enum Status {
   staging
   pending
   error
+  expired
 }
 
 enum ScopeType {
@@ -788,6 +789,7 @@ enum PwaStatus {
   published
   archived
   failed
+  expired
 }
 
 enum CloakStatus {

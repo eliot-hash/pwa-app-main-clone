@@ -59,4 +59,36 @@ export class DomainManagerRepository {
       where: { id },
     });
   }
+
+  async findAllCheckable(): Promise<(Domain & { pwaApp: { id: string } | null })[]> {
+    return this.prisma.domain.findMany({
+      where: {
+        status: { not: 'expired' as any },
+      },
+      select: {
+        id: true,
+        hostname: true,
+        status: true,
+        pwaAppId: true,
+        ownerId: true,
+        createdAt: true,
+        updatedAt: true,
+        pwaApp: { select: { id: true } },
+      },
+    }) as any;
+  }
+
+  async markDomainExpired(domainId: string, pwaAppId: string | null): Promise<void> {
+    await this.prisma.domain.update({
+      where: { id: domainId },
+      data: { status: 'expired' as any },
+    });
+
+    if (pwaAppId) {
+      await this.prisma.pwaApp.update({
+        where: { id: pwaAppId },
+        data: { status: 'expired' as any },
+      });
+    }
+  }
 }
