@@ -14,7 +14,7 @@ const SubscribeButton = () => {
       disabled={loading}
       aria-label="Toggle notifications"
       className={classNames(
-        "w-[42px] h-[42px] shrink-0",
+        "w-9 xl:w-11 h-9 xl:h-11 shrink-0",
         "flex items-center justify-center",
         "rounded-[10px] border transition-all duration-200 outline-none",
         loading ? "opacity-60 pointer-events-none" : "cursor-pointer active:scale-95",

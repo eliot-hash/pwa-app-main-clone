@@ -84,7 +84,9 @@ const Description = memo(() => {
       <div className="mt-5 flex flex-col sm:flex-row sm:items-center sm:gap-5">
         <PWAInstallContainer />
 
-        <SubscribeButton />
+        <div className="absolute top-0 right-0 sm:relative">
+          <SubscribeButton />
+        </div>
 
         <div className="flex justify-center md:block mt-3 sm:mt-0">
           <WishlistButton />
