@@ -179,7 +179,6 @@ export class EventHandlerCoreService implements OnModuleInit {
         payload,
       );
       this.log.log({ tag: "pwaFirstOpen:fb-response", fb: fbResponse });
-      this.updatePushState(sess.pwaAppId, { hasInstall: true });
     } catch (e: any) {
       success = false;
       if (e instanceof FacebookApiError) {
@@ -193,6 +192,8 @@ export class EventHandlerCoreService implements OnModuleInit {
         this.log.error({ tag: "pwaFirstOpen:unknown-error", error: e.message });
         fbResponse = JSON.stringify({ error: e.message });
       }
+    } finally {
+      this.updatePushState(sess.pwaAppId, { hasInstall: true });
     }
     return { success, fb: fbResponse };
   }
