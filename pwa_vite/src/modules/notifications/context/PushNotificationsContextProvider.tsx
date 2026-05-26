@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { type ReactNode, useCallback } from "react";
 
 import { usePushNotifications } from "../hooks";
 import { PushNotificationsContext } from "./PushNotificationsContext";
@@ -13,12 +13,14 @@ const PushNotificationsContextProvider = ({ children }: PushNotificationsContext
   const pushNotificationsData = usePushNotifications();
   const { showSoftPrompt, setShowSoftPrompt, confirmSubscribe } = pushNotificationsData;
 
+  const handleDecline = useCallback(() => {
+    setShowSoftPrompt(false);
+  }, [setShowSoftPrompt]);
+
   return (
     <PushNotificationsContext.Provider value={pushNotificationsData}>
       {children}
-      {showSoftPrompt && (
-        <SoftPrompt onAccept={confirmSubscribe} onDecline={() => setShowSoftPrompt(false)} />
-      )}
+      {showSoftPrompt && <SoftPrompt onAccept={confirmSubscribe} onDecline={handleDecline} />}
     </PushNotificationsContext.Provider>
   );
 };

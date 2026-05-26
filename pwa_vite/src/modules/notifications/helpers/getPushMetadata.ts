@@ -12,17 +12,19 @@ export const getPushMetadata = (data: PushMessageData | null): PushMetadata => {
   const iconUrl = getPWAData("iconUrl");
 
   const defaults: PushMetadata = {
-    title: "Notification",
-    body: "",
+    title: "Notification Title",
+    body: "Notification Body",
     iconUrl: iconUrl || "/placeholder.webp",
     deeplink: "/",
-    sendLogId: undefined,
+    sendLogId: "Notification Send Log ID",
   };
 
   if (!data) return defaults;
 
   try {
     const payload = data.json();
+
+    console.log(payload);
 
     return {
       title: payload.title || defaults.title,

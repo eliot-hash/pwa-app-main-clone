@@ -16,18 +16,28 @@ export const handleNotificationClick = (event: NotificationEvent) => {
   const navigationPromise = self.clients
     .matchAll({ type: "window", includeUncontrolled: true })
     .then(async (windowClients) => {
-      // Prefer visible window if multiple exist, otherwise take first
       const existing =
         windowClients.find((client) => client.visibilityState === "visible") || windowClients[0];
 
       if (existing) {
-        // Focus the existing window first to make it active
-        const focused = await existing.focus();
-        // Navigate the window (works for cross-origin too, preserves history for Back button)
-        return focused ? focused.navigate(targetUrl) : existing.navigate(targetUrl);
+        const windowClient = existing as WindowClient;
+        await windowClient.focus();
+
+        // navigate() is experimental and not universally supported
+        // fallback to postMessage so the app handles routing itself
+        if ("navigate" in windowClient) {
+          try {
+            return await (existing as WindowClient).navigate(targetUrl);
+          } catch {
+            existing.postMessage({ type: "SW_NAVIGATE", url: targetUrl });
+          }
+        } else {
+          existing.postMessage({ type: "SW_NAVIGATE", url: targetUrl });
+        }
+
+        return;
       }
 
-      // If no PWA window exists at all, open a new one
       return self.clients.openWindow(targetUrl);
     });
 

@@ -17,6 +17,7 @@ const usePushNotifications = () => {
   );
 
   const isInitializing = useRef(false);
+  const permissionStatusRef = useRef<PermissionStatus | null>(null);
 
   const pwaAppId = getPWAData("pwaAppId");
   const vapidKey = getPWAData("vapidPublicKey");
@@ -43,9 +44,11 @@ const usePushNotifications = () => {
     }
 
     isInitializing.current = true;
+
     try {
       const registration = await navigator.serviceWorker.ready;
       const existingSubscription = await registration.pushManager.getSubscription();
+
       setSubscription(existingSubscription);
     } catch (error) {
       handleError(error, "Unable to initialize the notification service");
@@ -55,9 +58,44 @@ const usePushNotifications = () => {
     }
   }, [handleError]);
 
+  // Init SW and SW_NAVIGATE message handler
   useEffect(() => {
     init();
+
+    if (!("serviceWorker" in navigator)) return;
+
+    const handleSWMessage = (event: MessageEvent) => {
+      if (event.data?.type === "SW_NAVIGATE") {
+        window.location.href = event.data.url;
+      }
+    };
+
+    navigator.serviceWorker.addEventListener("message", handleSWMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", handleSWMessage);
   }, [init]);
+
+  // Track permission changes made in browser settings
+  useEffect(() => {
+    if (!("permissions" in navigator)) return;
+
+    const handlePermissionChange = () => {
+      setPermission(Notification.permission);
+    };
+
+    navigator.permissions
+      .query({ name: "notifications" })
+      .then((status) => {
+        permissionStatusRef.current = status;
+        status.addEventListener("change", handlePermissionChange);
+      })
+      .catch(() => {
+        // navigator.permissions is not available in all browsers — not critical
+      });
+
+    return () => {
+      permissionStatusRef.current?.removeEventListener("change", handlePermissionChange);
+    };
+  }, []);
 
   const requestNotificationPermission = useCallback(async () => {
     const result = await Notification.requestPermission();
@@ -71,6 +109,8 @@ const usePushNotifications = () => {
   }, []);
 
   const createPushSubscription = useCallback(async () => {
+    if (!vapidKey) throw new Error("VAPID key is not configured");
+
     const registration = await navigator.serviceWorker.ready;
 
     return registration.pushManager.subscribe({
@@ -81,6 +121,8 @@ const usePushNotifications = () => {
 
   const postSubscription = useCallback(
     async (subscription: PushSubscription) => {
+      if (!pwaAppId) throw new Error("PWA App ID is not configured");
+
       const subscriptionData = subscription.toJSON();
 
       try {
@@ -94,10 +136,10 @@ const usePushNotifications = () => {
         });
       } catch (error) {
         await subscription.unsubscribe();
+
         throw error;
       }
     },
-
     [pwaAppId]
   );
 
@@ -128,42 +170,11 @@ const usePushNotifications = () => {
     }
   }, [permission, confirmSubscribe]);
 
-  // const handleUnsubscribe = useCallback(async () => {
-  //   if (!subscription) return;
-
-  //   setLoading(true);
-
-  //   try {
-  //     const endpoint = subscription.endpoint;
-  //     await subscription.unsubscribe();
-
-  //     try {
-  //       await unregisterSubscription({ pwaAppId, endpoint });
-  //     } catch (backendError) {
-  //       console.warn("[Push]: Failed to unregister subscription on backend", backendError);
-  //     }
-
-  //     setSubscription(null);
-  //     toast.success("Successfully unsubscribed");
-  //   } catch (error) {
-  //     handleError(error, "We couldn't remove your subscription. Please try again later");
-  //   } finally {
-  //     setLoading(false);
-  //   }
-  // }, [subscription, pwaAppId, handleError]);
-
-  const toggleSubscription = useCallback(async () => {
-    if (subscription) {
-      // await handleUnsubscribe();
-      return;
-    } else {
+  const toggleSubscription = useCallback(() => {
+    if (!subscription) {
       handleSubscribe();
     }
-  }, [
-    subscription,
-    // handleUnsubscribe,
-    handleSubscribe,
-  ]);
+  }, [subscription, handleSubscribe]);
 
   return useMemo(
     () => ({
@@ -174,7 +185,6 @@ const usePushNotifications = () => {
       setShowSoftPrompt,
       confirmSubscribe,
       handleSubscribe,
-      // handleUnsubscribe,
       toggleSubscription,
       permission,
     }),
@@ -185,7 +195,6 @@ const usePushNotifications = () => {
       showSoftPrompt,
       confirmSubscribe,
       handleSubscribe,
-      // handleUnsubscribe,
       toggleSubscription,
       permission,
     ]

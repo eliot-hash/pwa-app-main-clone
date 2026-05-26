@@ -1,23 +1,29 @@
-/// <reference lib="webworker" />
-
 import { trackPushEvent } from "./trackPushEvent";
 import { getPushMetadata } from "./getPushMetadata";
 import { showNotificationSafe } from "./showNotificationSafe";
 
 export const handlePushEvent = (event: PushEvent) => {
-  const { title, body, iconUrl, deeplink, sendLogId } = getPushMetadata(event.data);
+  const pushData = getPushMetadata(event.data);
 
-  // Notification and tracking are independent: a display failure must not block analytics
-  const notificationPromise = showNotificationSafe(title, {
-    body,
-    icon: iconUrl,
+  const notificationOptions = {
+    body: pushData.body,
+    icon: pushData.iconUrl,
+    requireInteraction: true,
     data: {
-      url: deeplink,
-      sendLogId,
+      url: pushData.deeplink,
+      sendLogId: pushData.sendLogId,
     },
+  };
+
+  const notificationPromise = showNotificationSafe({
+    title: pushData.title,
+    options: notificationOptions,
   });
 
-  const trackingPromise = trackPushEvent({ sendLogId, eventType: "opened" });
+  const trackingPromise = trackPushEvent({
+    sendLogId: pushData.sendLogId,
+    eventType: "opened",
+  });
 
   event.waitUntil(
     Promise.allSettled([notificationPromise, trackingPromise]).then((results) => {
