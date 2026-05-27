@@ -299,6 +299,7 @@ func runBuild(reactAppPath string, traeficConfSrc string, domain string, config 
 	}
 	templateNodeModules := filepath.Join(absReactAppPath, "node_modules")
 	buildNodeModules := filepath.Join(absLocalBuildDir, "node_modules")
+	os.Remove(buildNodeModules) // remove stale symlink from previous build if present; ignore error
 	if err := os.Symlink(templateNodeModules, buildNodeModules); err != nil {
 		return "", errors.Wrapf(err, "failed to symlink node_modules from template to build dir")
 	}
