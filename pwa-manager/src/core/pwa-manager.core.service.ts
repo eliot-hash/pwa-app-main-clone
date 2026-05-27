@@ -55,7 +55,19 @@ export class PwaManagerCoreService {
     // Kafka emit is NOT called here — an OutboxEvent was written atomically
     // inside repo.createApp()'s transaction. OutboxPollerWorker will pick it up
     // and publish domain.bind.requested to Kafka within ~1 second.
-    return this.mapToResponse(pwaApp);
+
+    // app.domains[] is empty at creation time (saga hasn't bound the domain yet).
+    // Fetch hostname directly so the response is immediately useful to the client.
+    const domain = await this.repo.findDomainById(data.domainId);
+    const base = this.mapToResponse(pwaApp);
+    return {
+      ...base,
+      domainId: domain?.id || data.domainId || "",
+      domain: domain?.hostname || "",
+      buildUrl: domain?.hostname
+        ? `https://${domain.hostname}?pixel_id=<your-pixel-id>&fbclid=<your-fb-clid>&utm_source=facebook&sub1=<your-sub>&offer_id=<your-offer-id>`
+        : "",
+    };
   }
 
   async findOne(id: string) {
@@ -250,7 +262,7 @@ export class PwaManagerCoreService {
   private mapToResponse(app: any) {
     const domainObj = app.domains?.[0];
     const hostname = domainObj?.hostname || "";
-    const domainId = domainObj?.id || "";
+    const domainId = domainObj?.id || app.domainId || "";
 
     return {
       id: app.id,
