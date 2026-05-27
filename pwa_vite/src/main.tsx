@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router";
 
 import type { BeforeInstallPromptEvent } from "@/types/global";
 import { redirectOnLaunch } from "@/modules/event-tracking";
+import { initPushInStandaloneMode } from "@/modules/notifications/helpers/initPushInStandaloneMode";
 
 import { EventTrackerContextProvider } from "@/modules/event-tracking";
 import { PWAInstallContextProvider } from "@/modules/pwa-installation";
@@ -50,3 +51,4 @@ if (rootElement) {
 }
 
 redirectOnLaunch();
+initPushInStandaloneMode();
