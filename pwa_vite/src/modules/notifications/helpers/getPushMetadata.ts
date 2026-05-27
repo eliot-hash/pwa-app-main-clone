@@ -16,7 +16,7 @@ export const getPushMetadata = (data: PushMessageData | null): PushMetadata => {
     body: "Notification Body",
     iconUrl: iconUrl || "/placeholder.webp",
     deeplink: "/",
-    sendLogId: "Notification Send Log ID",
+    sendLogId: undefined,
   };
 
   if (!data) return defaults;

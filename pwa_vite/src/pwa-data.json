@@ -1,6 +1,6 @@
 {
-  "vapidPublicKey": "",
-  "pwaAppId": "",
+  "vapidPublicKey": "BBynA3te53dIsBRIN_7gNIBrJfiOffLbcM1_AF6h9okWE4TEmrTDA9uUKDt7wWQiBeMOEddVTTcmSNK3oKToHLc",
+  "pwaAppId": "d232da97-2025-4210-a23f-15f0330b81a8",
 
   "domainId": "test-domain-123",
   "status": "published",

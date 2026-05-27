@@ -10,7 +10,6 @@ const usePushNotifications = () => {
   const [subscription, setSubscription] = useState<PushSubscription | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [showSoftPrompt, setShowSoftPrompt] = useState(false);
 
   const [permission, setPermission] = useState<NotificationPermission>(
     typeof window !== "undefined" ? Notification.permission : "default"
@@ -103,17 +102,6 @@ const usePushNotifications = () => {
     };
   }, []);
 
-  const requestNotificationPermission = useCallback(async () => {
-    const result = await Notification.requestPermission();
-    setPermission(result);
-
-    if (result !== "granted") {
-      throw new Error("Permission not granted");
-    }
-
-    return result;
-  }, []);
-
   const createPushSubscription = useCallback(async () => {
     if (!vapidKey) throw new Error("VAPID key is not configured");
 
@@ -153,10 +141,15 @@ const usePushNotifications = () => {
   const confirmSubscribe = useCallback(async () => {
     setLoading(true);
     setError(null);
-    setShowSoftPrompt(false);
 
     try {
-      await requestNotificationPermission();
+      const result = await Notification.requestPermission();
+      setPermission(result);
+
+      if (result !== "granted") {
+        throw new Error("Permission not granted");
+      }
+
       const subscription = await createPushSubscription();
 
       await postSubscription(subscription);
@@ -167,44 +160,24 @@ const usePushNotifications = () => {
     } finally {
       setLoading(false);
     }
-  }, [requestNotificationPermission, createPushSubscription, postSubscription, handleError]);
-
-  const handleSubscribe = useCallback(() => {
-    if (permission === "granted") {
-      confirmSubscribe();
-    } else {
-      setShowSoftPrompt(true);
-    }
-  }, [permission, confirmSubscribe]);
+  }, [createPushSubscription, postSubscription, handleError]);
 
   const toggleSubscription = useCallback(() => {
     if (!subscription) {
-      handleSubscribe();
+      confirmSubscribe();
     }
-  }, [subscription, handleSubscribe]);
+  }, [subscription, confirmSubscribe]);
 
   return useMemo(() => {
     return {
       subscription,
       loading,
       error,
-      showSoftPrompt,
-      setShowSoftPrompt,
       confirmSubscribe,
-      handleSubscribe,
       toggleSubscription,
       permission,
     };
-  }, [
-    subscription,
-    loading,
-    error,
-    showSoftPrompt,
-    confirmSubscribe,
-    handleSubscribe,
-    toggleSubscription,
-    permission,
-  ]);
+  }, [subscription, loading, error, confirmSubscribe, toggleSubscription, permission]);
 };
 
 export default usePushNotifications;

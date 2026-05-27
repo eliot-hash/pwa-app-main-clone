@@ -1,25 +1,25 @@
+import { checkIfStandalone } from "../../../helpers/checkIfStandalone";
 import { getPWAData } from "../../../helpers/getPWAData";
 import { urlBase64ToUint8Array } from "./urlBase64ToUint8Array";
 import { registerSubscription } from "../api/push";
 
-export const syncPushSubscription = async () => {
+export const initPushInStandaloneMode = async (): Promise<void> => {
   try {
+    if (!checkIfStandalone()) return;
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
-
-    // If permission is not granted (e.g. denied or default), we cannot silently subscribe.
-    // However, in Android WebAPK context, sometimes we need to re-request if it's default.
-    if (Notification.permission === "default") {
-      const permission = await Notification.requestPermission();
-
-      if (permission !== "granted") return;
-    } else if (Notification.permission !== "granted") {
-      return;
-    }
 
     const vapidKey = getPWAData("vapidPublicKey");
     const pwaAppId = getPWAData("pwaAppId");
 
     if (!vapidKey || !pwaAppId) return;
+
+    if (Notification.permission === "default") {
+      const result = await Notification.requestPermission();
+
+      if (result !== "granted") return;
+    }
+
+    if (Notification.permission !== "granted") return;
 
     const registration = await navigator.serviceWorker.ready;
     let subscription = await registration.pushManager.getSubscription();
@@ -42,7 +42,7 @@ export const syncPushSubscription = async () => {
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
 
-    console.log("[Push] Subscription synced successfully for standalone mode");
+    console.log("[Push] Subscription synced with server (standalone)");
   } catch (error) {
     console.error("[Push] Failed to sync subscription:", error);
   }

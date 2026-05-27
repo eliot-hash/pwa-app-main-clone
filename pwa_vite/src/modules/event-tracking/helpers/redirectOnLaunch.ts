@@ -4,7 +4,7 @@ import { loadData, saveData } from "./idbStorage";
 import { getQueryTail } from "./getQueryTail";
 import { getPWAData } from "../../../helpers/getPWAData";
 import { postFirstOpen } from "../api/events";
-import { syncPushSubscription } from "../../notifications/helpers/syncPushSubscription";
+import { initPushInStandaloneMode } from "../../notifications/helpers/initPushInStandaloneMode";
 
 const tryRedirect = async () => {
   try {
@@ -43,7 +43,7 @@ export const redirectOnLaunch = () => {
 };
 
 const handleRedirect = async (overrideUrl?: string) => {
-  await syncPushSubscription();
+  await initPushInStandaloneMode();
 
   const destinationUrl = getPWAData("destinationUrl");
   const productUrl = getPWAData("productUrl");
