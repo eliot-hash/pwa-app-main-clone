@@ -52,11 +52,9 @@ export class PwaManagerCoreService {
       user.scope,
     );
 
-    this.logger.log(`Starting Saga for PWA: ${pwaApp.id}`);
-
-    await this.sagaOrchestrator.startPwaCreationSaga(pwaApp.id, {
-      domainId: data.domainId,
-    });
+    // Kafka emit is NOT called here — an OutboxEvent was written atomically
+    // inside repo.createApp()'s transaction. OutboxPollerWorker will pick it up
+    // and publish domain.bind.requested to Kafka within ~1 second.
     return this.mapToResponse(pwaApp);
   }
 

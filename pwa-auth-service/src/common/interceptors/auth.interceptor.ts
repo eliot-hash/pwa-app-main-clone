@@ -48,7 +48,7 @@ export class LocalAuthInterceptor implements NestInterceptor {
       return next.handle();
     }
 
-    const authHeader = metadata.get("authorization")[0];
+    const authHeader = metadata?.get?.("authorization")?.[0];
     if (!authHeader) {
       throw new RpcException({
         code: status.UNAUTHENTICATED,

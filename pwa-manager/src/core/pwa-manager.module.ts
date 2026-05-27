@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { ScheduleModule } from "@nestjs/schedule";
 import { PwaManagerController } from "./pwa-manager.controller";
 import { PwaManagerCoreService } from "./pwa-manager.core.service";
 import { PrismaModule } from "../../../pwa-prisma/src";
@@ -12,6 +13,7 @@ import { join } from "path";
 import { IsDomainExists } from "../common/pipes/is-domain-exists.pipe";
 import { PwaSagaOrchestrator } from './pwa-saga.orchestrator';
 import { PwaSagaConsumer } from './pwa-saga.consumer';
+import { OutboxPollerWorker } from './outbox-poller.worker';
 import { WorkingObjectSharingInterceptor } from "../../../pwa-shared/src/common/interceptors/working-object-sharing.interceptor";
 import { CrudRulesEnrichmentInterceptor } from "../../../pwa-shared/src/common/interceptors/crud-rules-enrichment.interceptor";
 import { SHARABLE_REPO_TOKEN } from "../../../pwa-shared/src/common/abstracts/sharable-entity.repository";
@@ -24,6 +26,7 @@ const AUTH_PROTO_DIR = join(PROTO_DIR, "protos", "auth.proto");
     PrismaModule,
     GrpcAuthModule,
     PixelTokenModule,
+    ScheduleModule.forRoot(),
     ClientsModule.register([
       {
         name: "AUTH_PACKAGE",
@@ -65,6 +68,7 @@ const AUTH_PROTO_DIR = join(PROTO_DIR, "protos", "auth.proto");
     { provide: SHARABLE_REPO_TOKEN, useExisting: PwaManagerRepository },
     IsDomainExists,
     PwaSagaOrchestrator,
+    OutboxPollerWorker,
     WorkingObjectSharingInterceptor,
     CrudRulesEnrichmentInterceptor,
   ],

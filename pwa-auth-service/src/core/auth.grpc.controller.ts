@@ -78,7 +78,7 @@ export class AuthGrpcController {
     md: Metadata,
     @GrpcUser() user: UserPayload | null,
   ) {
-    const authHeader = md.get('authorization')[0];
+    const authHeader = md?.get?.('authorization')?.[0];
     const token = typeof authHeader === 'string'
       ? authHeader.replace(/^Bearer\s+/i, '')
       : undefined;

@@ -98,7 +98,7 @@ export class PwaManagerRepository extends SharableEntityRepository {
       const pwaApp = await tx.pwaApp.create({
         data: {
           name: data.name,
-          status: data.status || PwaAppStatus.BUILDING,
+          status: (data.status || PwaAppStatus.BUILDING) as any,
           mainLocale: data.lang,
           domainId: data.domainId,
           destinationUrl: data.destinationUrl,
@@ -187,10 +187,35 @@ export class PwaManagerRepository extends SharableEntityRepository {
         },
       });
 
+      // Write the Kafka intent atomically with the pwaApp record.
+      // The OutboxPollerWorker will pick this up and publish to Kafka.
+      // If this transaction rolls back, the event is never written → no orphaned DB record.
+      await (tx as any).outboxEvent.create({
+        data: {
+          topic: 'domain.bind.requested',
+          payload: { pwaId: pwaApp.id, domainId: data.domainId },
+        },
+      });
+
       return tx.pwaApp.findUniqueOrThrow({
         where: { id: pwaApp.id },
         include: appInclude,
       });
+    });
+  }
+
+  async findUnprocessedOutboxEvents(limit = 50): Promise<{ id: string; topic: string; payload: any }[]> {
+    return (this.prisma as any).outboxEvent.findMany({
+      where: { processedAt: null },
+      orderBy: { createdAt: 'asc' },
+      take: limit,
+    });
+  }
+
+  async markOutboxEventProcessed(id: string): Promise<void> {
+    await (this.prisma as any).outboxEvent.update({
+      where: { id },
+      data: { processedAt: new Date() },
     });
   }
 
