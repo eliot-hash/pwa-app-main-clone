@@ -73,7 +73,6 @@ export default defineConfig(async () => {
       preload(),
 
       viteCompression({ algorithm: "gzip", ext: ".gz" }),
-      viteCompression({ algorithm: "brotliCompress", ext: ".br" }),
 
       createHtmlPlugin({
         inject: {

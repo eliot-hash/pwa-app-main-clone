@@ -8,7 +8,7 @@ import (
 	"os"
 	"os/signal"
 	"path"
-	"sync"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -28,10 +28,9 @@ const (
 )
 
 type Config struct {
-	ReactAppPath      string `env:"REACT_APP_PATH" envDefault:"../pwa_vite"`
-	TraeficConfPath   string `env:"TRAEFIC_CONF_PATH" envDefault:"docker/docker-compose.yaml"`
-	WorkerConcurrency int    `env:"WORKER_CONCURRENCY" envDefault:"10"`
-	RedisHost         string `env:"REDIS_HOST" envDefault:"localhost"`
+	ReactAppPath    string `env:"REACT_APP_PATH" envDefault:"../pwa_vite"`
+	TraeficConfPath string `env:"TRAEFIC_CONF_PATH" envDefault:"docker/docker-compose.yaml"`
+	RedisHost       string `env:"REDIS_HOST" envDefault:"localhost"`
 	RedisPort         string `env:"REDIS_PORT" envDefault:"6379"`
 	RedisPassword     string `env:"REDIS_PASSWORD" envDefault:""`
 	SftpHost          string `env:"SFTP_HOST" envDefault:"72.60.247.106"`
@@ -140,10 +139,8 @@ func main() {
 	})
 	defer kafkaDeleteReader.Close()
 
-	fmt.Printf("Starting Kafka Saga worker with concurrency limit %d... Waiting for jobs on topics '%s', '%s'\n", cfg.WorkerConcurrency, TopicBuildRequested, TopicDeleteRequested)
+	fmt.Printf("Starting Kafka Saga worker... Waiting for jobs on topics '%s', '%s'\n", TopicBuildRequested, TopicDeleteRequested)
 
-	workerPool := make(chan struct{}, cfg.WorkerConcurrency)
-	var wg sync.WaitGroup
 	workerCtx, cancelWorkers := context.WithCancel(context.Background())
 
 	go func() {
@@ -151,21 +148,14 @@ func main() {
 			m, err := kafkaReader.ReadMessage(workerCtx)
 			if err != nil {
 				if workerCtx.Err() != nil {
-					return // context cancelled — clean shutdown
+					return
 				}
 				log.Printf("Kafka Build Reader error (retrying in 3s): %v", err)
 				time.Sleep(3 * time.Second)
-				continue // retry, do NOT break
+				continue
 			}
 			log.Printf("[Kafka] ← received from '%s' offset=%d raw=%s", TopicBuildRequested, m.Offset, string(m.Value))
-			workerPool <- struct{}{}
-			wg.Add(1)
-
-			go func(payload []byte) {
-				defer wg.Done()
-				defer func() { <-workerPool }()
-				processSagaBuild(workerCtx, kafkaWriter, cfg, payload)
-			}(m.Value)
+			processSagaBuild(workerCtx, kafkaWriter, cfg, m.Value)
 		}
 	}()
 
@@ -181,14 +171,7 @@ func main() {
 				continue
 			}
 			log.Printf("[Kafka] ← received from '%s' offset=%d raw=%s", TopicDeleteRequested, m.Offset, string(m.Value))
-			workerPool <- struct{}{}
-			wg.Add(1)
-
-			go func(payload []byte) {
-				defer wg.Done()
-				defer func() { <-workerPool }()
-				processSagaDelete(workerCtx, kafkaWriter, cfg, payload)
-			}(m.Value)
+			processSagaDelete(workerCtx, kafkaWriter, cfg, m.Value)
 		}
 	}()
 
@@ -198,7 +181,6 @@ func main() {
 
 	fmt.Println("\nShutting down worker...")
 	cancelWorkers()
-	wg.Wait()
 	fmt.Println("Worker shut down gracefully")
 }
 
@@ -232,7 +214,14 @@ func processSagaBuild(ctx context.Context, kw *kafka.Writer, cfg Config, payload
 	}
 	defer transporter.Close()
 
-	absLocalBuildDir, buildErr := runBuild(cfg.ReactAppPath, cfg.TraeficConfPath, jobData.Domain, jobData.Config)
+	absLocalBuildDir, err := filepath.Abs(fmt.Sprintf("../builds/pwa_vite_%s_%s", jobData.Domain, appID))
+	if err != nil {
+		publishSagaStatus(ctx, kw, TopicPwaBuildFailed, appID, fmt.Sprintf("Failed to resolve build dir: %v", err))
+		return
+	}
+	defer os.RemoveAll(absLocalBuildDir)
+
+	buildErr := runBuild(cfg.ReactAppPath, cfg.TraeficConfPath, jobData.Domain, absLocalBuildDir, jobData.Config)
 	if buildErr != nil {
 		log.Printf("Job %s FAILED build: %v", appID, buildErr)
 		publishSagaStatus(ctx, kw, TopicPwaBuildFailed, appID, fmt.Sprintf("Build failed: %v", buildErr))
@@ -240,7 +229,6 @@ func processSagaBuild(ctx context.Context, kw *kafka.Writer, cfg Config, payload
 	}
 
 	localBuildDir := path.Join(absLocalBuildDir, "dist")
-	defer os.RemoveAll(absLocalBuildDir)
 
 	if err := transporter.Upload(localBuildDir); err != nil {
 		log.Printf("SFTP upload failed for %s: %v", appID, err)

@@ -276,47 +276,42 @@ func updateTraeficConfig(filePath string, domain string) error {
 	return nil
 }
 
-func runBuild(reactAppPath string, traeficConfSrc string, domain string, config *AppConfig) (string, error) {
-	localBuildDir := fmt.Sprintf("../builds/pwa_vite_%s", domain)
-	err := copyDir(reactAppPath, localBuildDir)
+func runBuild(reactAppPath string, traeficConfSrc string, domain string, absLocalBuildDir string, config *AppConfig) error {
+	err := copyDir(reactAppPath, absLocalBuildDir)
 	if err != nil {
-		return "", errors.Wrapf(err, "Error during creating copy of directory %s", localBuildDir)
-	}
-	absLocalBuildDir, err := filepath.Abs(localBuildDir)
-	if err != nil {
-		return "", errors.Wrap(err, "failed to get absolute path for build dir")
+		return errors.Wrapf(err, "Error during creating copy of directory %s", absLocalBuildDir)
 	}
 	err = updatePWAData(path.Join(absLocalBuildDir, pwaDataSrc), config)
 	if err != nil {
-		return "", err
+		return err
 	}
 	log.Printf("pwa-data.json updated successfully.")
 
 	// Reuse node_modules from the pre-installed template (avoids npm install on every build)
 	absReactAppPath, err := filepath.Abs(reactAppPath)
 	if err != nil {
-		return "", errors.Wrap(err, "failed to resolve absolute path for react app template")
+		return errors.Wrap(err, "failed to resolve absolute path for react app template")
 	}
 	templateNodeModules := filepath.Join(absReactAppPath, "node_modules")
 	buildNodeModules := filepath.Join(absLocalBuildDir, "node_modules")
 	os.Remove(buildNodeModules) // remove stale symlink from previous build if present; ignore error
 	if err := os.Symlink(templateNodeModules, buildNodeModules); err != nil {
-		return "", errors.Wrapf(err, "failed to symlink node_modules from template to build dir")
+		return errors.Wrapf(err, "failed to symlink node_modules from template to build dir")
 	}
 	log.Printf("node_modules symlinked from template, skipping npm install")
-	log.Printf("BUILDER: Starting npm build for App: %s", domain)
+	log.Printf("BUILDER: Starting npm build for domain: %s", domain)
 
-	cmd := exec.Command("npm", "run", "build", "--prefix", localBuildDir)
+	cmd := exec.Command("npm", "run", "build", "--prefix", absLocalBuildDir)
 	cmd.Dir = "."
 
 	output, err := cmd.CombinedOutput()
 	if err != nil {
 		log.Printf("BUILD FAILED for %s: %s\nOutput:\n%s", domain, err.Error(), string(output))
-		return "", errors.Wrapf(err, "build failed for %s", domain)
+		return errors.Wrapf(err, "build failed for %s", domain)
 	}
 
 	if err := os.MkdirAll(absLocalBuildDir, 0755); err != nil {
-		return "", errors.Wrapf(err, "failed to create build output dir: %s", absLocalBuildDir)
+		return errors.Wrapf(err, "failed to create build output dir: %s", absLocalBuildDir)
 	}
 
 	traeficConfDest := path.Join(absLocalBuildDir, "dist/docker-compose.yaml")
@@ -324,32 +319,32 @@ func runBuild(reactAppPath string, traeficConfSrc string, domain string, config 
 
 	absTraeficConfSrc, err := filepath.Abs(traeficConfSrc)
 	if err != nil {
-		return "", errors.Wrap(err, "failed to resolve absolute path for traeficConfSrc")
+		return errors.Wrap(err, "failed to resolve absolute path for traeficConfSrc")
 	}
 
 	srcInfo, err := os.Stat(absTraeficConfSrc)
 	if err != nil {
-		return "", errors.Wrapf(err, "failed to stat traeficConfSrc at %s", absTraeficConfSrc)
+		return errors.Wrapf(err, "failed to stat traeficConfSrc at %s", absTraeficConfSrc)
 	}
 
 	if err := copyFile(absTraeficConfSrc, traeficConfDest, srcInfo.Mode()); err != nil {
-		return "", errors.Wrapf(err, "failed to copy docker-compose.yaml")
+		return errors.Wrapf(err, "failed to copy docker-compose.yaml")
 	}
 
 	err = updateTraeficConfig(traeficConfDest, domain)
 	if err != nil {
-		return "", err
+		return err
 	}
 	log.Printf("Traefic config copied successfully.")
 
 	nginxConfDest := path.Join(absLocalBuildDir, "dist/nginx.conf")
 	if err := generateNginxConfig(nginxConfDest, config); err != nil {
-		return "", errors.Wrapf(err, "failed to generate nginx.conf")
+		return errors.Wrapf(err, "failed to generate nginx.conf")
 	}
 	log.Printf("nginx.conf generated successfully.")
 
-	log.Printf("BUILD SUCCESS.Output dir: %s", absLocalBuildDir)
-	return absLocalBuildDir, nil
+	log.Printf("BUILD SUCCESS. Output dir: %s", absLocalBuildDir)
+	return nil
 }
 
 func generateNginxConfig(destPath string, config *AppConfig) error {
