@@ -54,9 +54,16 @@ export class PwaManagerCoreService {
 
     this.logger.log(`Starting Saga for PWA: ${pwaApp.id}`);
 
-    await this.sagaOrchestrator.startPwaCreationSaga(pwaApp.id, {
-      domainId: data.domainId,
-    });
+    try {
+      await this.sagaOrchestrator.startPwaCreationSaga(pwaApp.id, {
+        domainId: data.domainId,
+      });
+    } catch (err) {
+      this.logger.error(`Saga failed for PWA ${pwaApp.id}, rolling back DB record`);
+      await this.repo.deleteSafe(pwaApp.id);
+      throw err;
+    }
+
     return this.mapToResponse(pwaApp);
   }
 
