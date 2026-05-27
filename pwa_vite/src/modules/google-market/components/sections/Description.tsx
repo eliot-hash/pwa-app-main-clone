@@ -22,14 +22,7 @@ const Description = memo(() => {
   return (
     <div className="w-full relative">
       <div className="flex gap-4 md:hidden mb-4">
-        <div
-          style={
-            isInstalling
-              ? { boxShadow: "0 1px 2px 0 rgba(60,64,67,.3), 0 1px 3px 1px rgba(60,64,67,.15)" }
-              : undefined
-          }
-          className="w-[72px] h-[72px] shrink-0 bg-white rounded-2xl overflow-hidden relative"
-        >
+        <div className="w-[72px] h-[72px] shrink-0 bg-white rounded-2xl overflow-hidden relative">
           {isInstalling && <CircularProgress />}
 
           <SmartImage
@@ -39,7 +32,10 @@ const Description = memo(() => {
             height={72}
             loading="eager"
             fetchPriority="high"
-            style={{ transform: `scale(${iconScale})` }}
+            style={{
+              transform: `scale(${iconScale})`,
+              boxShadow: "0 1px 2px 0 rgba(60,64,67,.3), 0 1px 3px 1px rgba(60,64,67,.15)",
+            }}
             className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full object-cover transition-transform duration-200 rounded-lg"
           />
         </div>
@@ -94,14 +90,7 @@ const Description = memo(() => {
       </div>
 
       <div className="hidden md:block absolute top-10 right-0">
-        <div
-          style={
-            isInstalling
-              ? { boxShadow: "0 1px 2px 0 rgba(60,64,67,.3), 0 1px 3px 1px rgba(60,64,67,.15)" }
-              : undefined
-          }
-          className="w-[180px] h-[180px] xl:w-[240px] xl:h-[240px] rounded-4xl overflow-hidden relative"
-        >
+        <div className="w-[180px] h-[180px] xl:w-[240px] xl:h-[240px] rounded-4xl overflow-hidden relative">
           {isInstalling && <CircularProgress />}
 
           <SmartImage
@@ -111,7 +100,10 @@ const Description = memo(() => {
             height={240}
             loading="eager"
             fetchPriority="high"
-            style={{ transform: `scale(${iconScale})` }}
+            style={{
+              transform: `scale(${iconScale})`,
+              boxShadow: "0 1px 2px 0 rgba(60,64,67,.3), 0 1px 3px 1px rgba(60,64,67,.15)",
+            }}
             className={classNames(
               "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2",
               "w-full h-full object-cover z-[30]",
