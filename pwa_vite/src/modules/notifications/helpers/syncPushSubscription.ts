@@ -24,15 +24,12 @@ export const syncPushSubscription = async () => {
     const registration = await navigator.serviceWorker.ready;
     let subscription = await registration.pushManager.getSubscription();
 
-    // Unsubscribe the old subscription to force a fresh token for the WebAPK context
-    if (subscription) {
-      await subscription.unsubscribe();
+    if (!subscription) {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(vapidKey),
+      });
     }
-
-    subscription = await registration.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(vapidKey),
-    });
 
     const subscriptionData = subscription.toJSON();
 
