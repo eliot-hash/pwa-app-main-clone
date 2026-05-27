@@ -1037,3 +1037,14 @@ model PushSendLog {
   @@index([subscriberId, scheduledForUtc])
   @@map("push_send_logs")
 }
+
+model OutboxEvent {
+  id          String    @id @default(uuid())
+  topic       String
+  payload     Json
+  processedAt DateTime? @map("processed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@index([processedAt, createdAt])
+  @@map("outbox_events")
+}
