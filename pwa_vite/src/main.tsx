@@ -8,7 +8,6 @@ import { initPushInStandaloneMode } from "@/modules/notifications/helpers/initPu
 
 import { EventTrackerContextProvider } from "@/modules/event-tracking";
 import { PWAInstallContextProvider } from "@/modules/pwa-installation";
-import { PushNotificationsContextProvider } from "./modules/notifications";
 
 import { registerSW } from "virtual:pwa-register";
 
@@ -40,9 +39,7 @@ if (rootElement) {
       <BrowserRouter>
         <EventTrackerContextProvider>
           <PWAInstallContextProvider>
-            <PushNotificationsContextProvider>
-              <App />
-            </PushNotificationsContextProvider>
+            <App />
           </PWAInstallContextProvider>
         </EventTrackerContextProvider>
       </BrowserRouter>

@@ -10,7 +10,6 @@ import { CircularProgress, SmartImage } from "../ui";
 import PWAInstallContainer from "@/modules/pwa-installation/components/PWAInstallContainer";
 import WishlistButton from "./WishlistButton";
 import StatsRow from "./StatsRow";
-// import { SubscribeButton } from "@/modules/notifications";
 
 const Description = memo(() => {
   const { isInstalling } = usePWAInstallContext();
@@ -79,10 +78,6 @@ const Description = memo(() => {
 
       <div className="mt-5 flex flex-col sm:flex-row sm:items-center gap-5">
         <PWAInstallContainer />
-
-        {/* <div className="absolute top-0 right-0 sm:relative">
-          <SubscribeButton />
-        </div> */}
 
         <div className="flex justify-center md:block">
           <WishlistButton />
