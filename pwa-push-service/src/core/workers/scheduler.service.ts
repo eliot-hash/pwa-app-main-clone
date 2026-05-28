@@ -18,11 +18,7 @@ export class SchedulerService {
   @Cron(CronExpression.EVERY_MINUTE)
   async tick() {
     const now = new Date();
-    const utcH = now.getUTCHours();
-    const utcM = now.getUTCMinutes();
-    const utcDow = now.getUTCDay(); // 0=Sun
 
-    // Load all active subscribers with timezone
     const subscribers = await this.prisma.pushSubscriber.findMany({
       where: { isActive: true, isPushEnabled: true },
       select: {
@@ -43,24 +39,7 @@ export class SchedulerService {
     if (!subscribers.length) return;
 
     for (const sub of subscribers) {
-      const tz = sub.timezone || 'UTC';
-      let localH: number;
-      let localM: number;
-      let localDow: number;
-
-      try {
-        const localDate = new Date(now.toLocaleString('en-US', { timeZone: tz }));
-        localH = localDate.getHours();
-        localM = localDate.getMinutes();
-        localDow = localDate.getDay();
-      } catch {
-        // fall back to UTC if tz is invalid
-        localH = utcH;
-        localM = utcM;
-        localDow = utcDow;
-      }
-
-      const timeLocal = `${String(localH).padStart(2, '0')}:${String(localM).padStart(2, '0')}`;
+      const { timeLocal, dayOfWeek } = this.toLocalTime(now, sub.timezone);
 
       const payload: DispatchJobPayload = {
         subscriber: {
@@ -76,7 +55,7 @@ export class SchedulerService {
           hasDeposit: sub.hasDeposit,
         },
         scheduledForUtc: now.toISOString(),
-        dayOfWeek: localDow,
+        dayOfWeek,
         timeLocal,
       };
 
@@ -87,5 +66,33 @@ export class SchedulerService {
     }
 
     this.logger.debug(`Scheduler tick: queued ${subscribers.length} dispatch jobs at ${now.toISOString()}`);
+  }
+
+  private toLocalTime(now: Date, tz: string | null): { timeLocal: string; dayOfWeek: number } {
+    const zone = tz || 'UTC';
+    try {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: zone,
+        hour: '2-digit',
+        minute: '2-digit',
+        weekday: 'short',
+        hour12: false,
+      }).formatToParts(now);
+
+      const h = parts.find(p => p.type === 'hour')!.value;
+      const m = parts.find(p => p.type === 'minute')!.value;
+      const wd = parts.find(p => p.type === 'weekday')!.value;
+
+      const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      return {
+        timeLocal: `${h.padStart(2, '0')}:${m.padStart(2, '0')}`,
+        dayOfWeek: DOW.indexOf(wd),
+      };
+    } catch {
+      return {
+        timeLocal: `${String(now.getUTCHours()).padStart(2, '0')}:${String(now.getUTCMinutes()).padStart(2, '0')}`,
+        dayOfWeek: now.getUTCDay(),
+      };
+    }
   }
 }
