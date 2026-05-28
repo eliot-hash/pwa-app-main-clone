@@ -49,6 +49,7 @@ export class PushService {
           lastSeenAt: new Date(),
           isActive: true,
           isPushEnabled: true,
+          hasInstall: true,
         },
         create: {
           pwaAppId,
@@ -58,6 +59,7 @@ export class PushService {
           geo: data.geo,
           lang: data.lang,
           timezone: data.timezone,
+          hasInstall: true,
         },
       });
       return { success: true };

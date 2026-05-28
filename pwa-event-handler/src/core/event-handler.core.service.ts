@@ -192,8 +192,6 @@ export class EventHandlerCoreService implements OnModuleInit {
         this.log.error({ tag: "pwaFirstOpen:unknown-error", error: e.message });
         fbResponse = JSON.stringify({ error: e.message });
       }
-    } finally {
-      this.updatePushState(sess.pwaAppId, { hasInstall: true });
     }
     return { success, fb: fbResponse };
   }
