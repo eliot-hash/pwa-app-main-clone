@@ -1,6 +1,18 @@
-import { isAndroidDevice } from "./device";
+import {
+  isAndroidDevice,
+  // isIOSDevice
+} from "./device";
 
 export const redirectFromWebView = (): void => {
+  // iOS: open in Safari via x-safari-https:// scheme
+  //
+  // if (isIOSDevice()) {
+  //   const safariUrl = window.location.href.replace(/^https?:\/\//, "x-safari-https://");
+  //   window.location.href = safariUrl;
+  //   return;
+  // }
+
+  // Android: open in Chrome via Intent scheme
   if (!isAndroidDevice()) return;
 
   setTimeout(() => {

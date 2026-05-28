@@ -8,9 +8,9 @@ export const detectWebView = () => {
   const userAgent = navigator.userAgent || "";
 
   // Check for common social media in-app browsers via User-Agent strings.
-  // These apps often use their own internal WebView configurations.
+  // Extended list: added LinkedIn, Pinterest, VK, Gmail (GSA), Yandex.
   const isSocialApp =
-    /Instagram|FBAN|FBAV|Telegram|Line|WeChat|MicroMessenger|Snapchat|Twitter|TikTok|WhatsApp|Viber|Threads/i.test(
+    /Instagram|FBAN|FBAV|Telegram|Line|WeChat|MicroMessenger|Snapchat|Twitter|TikTok|WhatsApp|Viber|Threads|LinkedInApp|Pinterest|VKApp|GSA|YaBrowser/i.test(
       userAgent
     );
 
@@ -18,9 +18,13 @@ export const detectWebView = () => {
   // marker injected into the User-Agent by the Android system WebView.
   const isAndroidWebView = /;\s*wv\)/.test(userAgent);
 
-  // iOS WebView indicator. If it's an iOS device and uses AppleWebKit,
-  // but doesn't mention "Safari", it's almost certainly an in-app WebView.
-  const isIosWebView = isIOSDevice() && !userAgent.includes("Safari");
+  // iOS WebView indicator: iOS device + AppleWebKit, but NOT a known standalone browser.
+  // Excludes Safari, Chrome iOS (CriOS), Firefox iOS (FxiOS), Edge iOS (EdgiOS),
+  // Opera iOS (OPiOS), Google Search App (GSA), and DuckDuckGo.
+  const isIosWebView =
+    isIOSDevice() &&
+    /AppleWebKit/.test(userAgent) &&
+    !/(Safari|CriOS|FxiOS|EdgiOS|OPiOS|GSA|DuckDuckGo)/.test(userAgent);
 
   // Specific check for Telegram WebApps (Mini Apps).
   // These inject a specific Telegram object into the global window.

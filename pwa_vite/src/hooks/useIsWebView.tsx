@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { detectWebView } from "../helpers/detectWebView";
 
 export const useIsWebView = () => {
-  const [isWebView, setIsWebView] = useState<boolean>(false);
+  const [isWebView, setIsWebView] = useState<boolean>(() => detectWebView());
 
   const update = () => setIsWebView(detectWebView());
 
