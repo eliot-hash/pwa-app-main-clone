@@ -13,4 +13,3 @@ coverage
 .prisma/**
 !pwa-prisma/prisma/**
 docker-compose.override.yml
-pwa-builder/src/src

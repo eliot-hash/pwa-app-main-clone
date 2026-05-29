@@ -102,7 +102,6 @@ jobs:
             --exclude='**/build/' \
             --exclude='**/coverage/' \
             --exclude='pwa-api-gateway/uploads' \
-            --exclude='pwa-builder/src/src' \
             -e "ssh -o StrictHostKeyChecking=no" \
             ./ \
             $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/

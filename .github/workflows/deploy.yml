@@ -103,10 +103,8 @@ jobs:
           rsync -avz --delete \
             --exclude='.git' \
             --exclude='.env' \
-            --exclude='**/node_modules/' \
             --exclude='pwa-api-gateway/uploads' \
             --exclude='pwa-domain-manager/.env' \
-            --exclude='pwa-builder/src/src' \
             -e "ssh -o StrictHostKeyChecking=no" \
             ./ \
             $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/
