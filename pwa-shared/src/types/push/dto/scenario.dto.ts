@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsEnum, IsOptional, IsBoolean, IsNumber, ValidateNested, IsArray } from 'class-validator';
+import { IsString, IsEnum, IsOptional, IsBoolean, IsInt, Min, Max, ValidateNested, IsArray } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export enum PushScenarioScopeType {
@@ -76,7 +76,9 @@ export class UpdateScenarioRuleDto {
 
 export class CreateScenarioSlotDto {
   @ApiProperty({ example: 1, description: '0=Sun, 1=Mon … 6=Sat' })
-  @IsNumber()
+  @IsInt()
+  @Min(0)
+  @Max(6)
   dayOfWeek!: number;
 
   @ApiPropertyOptional({ default: true })
@@ -94,7 +96,9 @@ export class CreateScenarioSlotDto {
 
 export class UpdateScenarioSlotDto {
   @ApiPropertyOptional()
-  @IsNumber()
+  @IsInt()
+  @Min(0)
+  @Max(6)
   @IsOptional()
   dayOfWeek?: number;
 
