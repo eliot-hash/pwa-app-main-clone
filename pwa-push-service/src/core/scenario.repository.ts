@@ -91,7 +91,7 @@ export class ScenarioRepository {
   async updateSet(id: string, dto: UpdateScenarioSetDto, updatedBy: string) {
     const data: any = { ...dto, updatedBy };
     if (dto.scopeType) data.priority = this.scopePriority(dto.scopeType);
-    return this.prisma.pushScenarioSet.update({
+    const set = await this.prisma.pushScenarioSet.update({
       where: { id },
       data,
       include: {
@@ -105,6 +105,7 @@ export class ScenarioRepository {
         },
       },
     });
+    return this.mapDates(set);
   }
 
   async deleteSet(id: string) {
