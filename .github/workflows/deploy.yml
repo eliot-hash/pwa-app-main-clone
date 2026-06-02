@@ -103,6 +103,7 @@ jobs:
           rsync -avz --delete \
             --exclude='.git' \
             --exclude='.env' \
+            --exclude='.claude' \
             --exclude='pwa-api-gateway/uploads' \
             --exclude='pwa-domain-manager/.env' \
             -e "ssh -o StrictHostKeyChecking=no" \

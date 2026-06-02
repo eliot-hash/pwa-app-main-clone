@@ -97,6 +97,7 @@ jobs:
           rsync -avz --delete \
             --exclude='.git' \
             --exclude='.env' \
+            --exclude='.claude' \
             --exclude='**/node_modules/' \
             --exclude='**/dist/' \
             --exclude='**/build/' \
