@@ -74,8 +74,8 @@ export class PwaManagerGrpcClient implements OnModuleInit {
         }
 
         const buffer = Buffer.concat(chunks);
-        if (buffer.length === 0) {
-          this.logger.warn(`Skipping empty file for "${part.fieldname}"`);
+        if (buffer.length === 0 || !part.filename) {
+          this.logger.warn(`Skipping empty/unnamed file for "${part.fieldname}"`);
           continue;
         }
 
