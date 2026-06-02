@@ -140,8 +140,10 @@ export class DomainManagerService {
       where.pwaAppId = filters.pwaAppId;
     }
 
-    if (scope !== ScopeType.SYSTEM) {
-      where.status = { in: [Status.active, Status.staging] };
+    if (scope === ScopeType.SYSTEM && filters?.status) {
+      where.status = filters.status as any;
+    } else {
+      where.status = { in: [Status.active, Status.staging] as any };
     }
 
     const take = pagination.limit ?? 10;

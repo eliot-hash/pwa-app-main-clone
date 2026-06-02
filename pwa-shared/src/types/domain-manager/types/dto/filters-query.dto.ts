@@ -1,4 +1,4 @@
-import { IsOptional, IsString, IsUUID, IsEnum } from "class-validator";
+import { IsOptional, IsString, IsUUID } from "class-validator";
 import { ApiPropertyOptional } from "@nestjs/swagger";
 
 export class DomainFilterQueryDto {
@@ -11,4 +11,9 @@ export class DomainFilterQueryDto {
   @IsOptional()
   @IsUUID()
   pwaAppId?: string;
+
+  @ApiPropertyOptional({ description: "Фільтр по статусу (тільки для SYSTEM)" })
+  @IsOptional()
+  @IsString()
+  status?: string;
 }
