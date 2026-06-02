@@ -13,6 +13,11 @@ export class GrpcErrorInterceptor implements NestInterceptor {
   intercept(_context: ExecutionContext, next: CallHandler): Observable<any> {
     return next
       .handle()
-      .pipe(catchError((err) => throwError(() => mapGrpcError(err))));
+      .pipe(
+        catchError((err) => {
+          console.error('[GrpcErrorInterceptor] code=%s details=%s message=%s', err?.code, err?.details, err?.message);
+          return throwError(() => mapGrpcError(err));
+        }),
+      );
   }
 }

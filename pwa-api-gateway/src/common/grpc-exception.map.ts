@@ -6,6 +6,8 @@ export function mapGrpcError(e: any): HttpException {
   const msg = e?.details || e?.response || e?.message || "Upstream error";
 
   switch (code) {
+    case status.UNKNOWN:
+      return new HttpException(msg, HttpStatus.BAD_REQUEST);
     case status.UNAUTHENTICATED:
       return new HttpException(msg, HttpStatus.UNAUTHORIZED);
     case status.PERMISSION_DENIED:
