@@ -7,16 +7,11 @@ import { PrismaService } from "../../../../pwa-prisma/src";
 export class IsDomainExists implements PipeTransform {
   constructor(private readonly prisma: PrismaService) {}
 
-  async transform(value: any, metadata: ArgumentMetadata) {
+  async transform(value: any, _metadata: ArgumentMetadata) {
     if (!value) return value;
 
     const domainId = value?.domainId;
-    if (!domainId?.trim()) {
-      throw new RpcException({
-        code: status.INVALID_ARGUMENT,
-        message: 'domainId is required',
-      });
-    }
+    if (!domainId?.trim()) return value; // service validates presence; pipe only checks existence
 
     const domain = await this.prisma.domain.findUnique({
       where: { id: domainId },

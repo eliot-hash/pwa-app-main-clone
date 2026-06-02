@@ -72,13 +72,21 @@ export class PwaSagaOrchestrator implements OnModuleInit {
   }
 
   async handleDomainBound(data: { pwaId: string; domainId: string }) {
-    this.logger.log(`Handling successful domain bind for PWA: ${data.pwaId}`);
+    this.logger.log(`[SAGA] domain.bound → pwaId=${data.pwaId} domainId=${data.domainId}`);
+
     const pwa = await this.repository.findOne(data.pwaId);
     if (!pwa) {
-       this.logger.error(`PWA not found for ID: ${data.pwaId} after domain bind`);
-       return;
+      this.logger.error(`[SAGA] domain.bound: pwa ${data.pwaId} not found — cannot trigger build`);
+      return;
     }
+
     const hostname = pwa.domains?.[0]?.hostname;
+    if (!hostname) {
+      this.logger.error(`[SAGA] domain.bound: pwa ${data.pwaId} has no hostname after bind (domainId=${data.domainId}) — build skipped`);
+      return;
+    }
+
+    this.logger.log(`[SAGA] domain.bound: resolved hostname=${hostname} for pwa ${data.pwaId} → emitting build`);
     const config = this.coreService.mapToConfig(pwa);
 
     await this.emit(SagaEvents.PWA_BUILD_REQUESTED, {
@@ -90,60 +98,77 @@ export class PwaSagaOrchestrator implements OnModuleInit {
   }
 
   async handleDomainBindFailed(data: { pwaId: string; reason: string }) {
-    this.logger.error(`Handling failed domain bind for PWA: ${data.pwaId}: ${data.reason}. Rolling back PWA creation.`);
+    this.logger.error(`[SAGA] domain.bind.failed → pwaId=${data.pwaId} reason="${data.reason}"`);
+
     if (process.env.SKIP_SAGA_ROLLBACK === 'true') {
-      this.logger.warn(`Rollback SKIPPED (SKIP_SAGA_ROLLBACK=true) for PWA ${data.pwaId}.`);
+      this.logger.warn(`[SAGA] rollback SKIPPED (SKIP_SAGA_ROLLBACK=true) for pwa ${data.pwaId}`);
       return;
     }
+
+    this.logger.log(`[SAGA] rolling back pwa ${data.pwaId} → status=FAILED`);
     const result = await this.repository.updateStatus(data.pwaId, PwaAppStatus.FAILED);
     if (!result) {
-      this.logger.warn(`Rollback for PWA ${data.pwaId} skipped: Record not found.`);
+      this.logger.warn(`[SAGA] rollback skipped: pwa ${data.pwaId} not found`);
+    } else {
+      this.logger.log(`[SAGA] pwa ${data.pwaId} marked FAILED`);
     }
   }
 
   async handlePwaBuilt(data: { pwaId: string }) {
-    this.logger.log(`Handling PWA built successfully: ${data.pwaId}`);
+    this.logger.log(`[SAGA] pwa.built → pwaId=${data.pwaId} → status=PUBLISHED`);
+
     const result = await this.repository.updateStatus(data.pwaId, PwaAppStatus.PUBLISHED);
     if (!result) {
-      this.logger.warn(`Status update for PWA ${data.pwaId} skipped: Record not found.`);
+      this.logger.warn(`[SAGA] pwa.built: status update skipped — pwa ${data.pwaId} not found`);
+    } else {
+      this.logger.log(`[SAGA] pwa ${data.pwaId} successfully marked PUBLISHED`);
     }
   }
 
-  async handlePwaBuildFailed(data: { pwaId: string; reason: string, domainId?: string }) {
-    this.logger.error(`Handling PWA build failure for PWA: ${data.pwaId}: ${data.reason}. Rolling back PWA & Domain.`);
+  async handlePwaBuildFailed(data: { pwaId: string; reason: string; domainId?: string }) {
+    this.logger.error(`[SAGA] pwa.build.failed → pwaId=${data.pwaId} reason="${data.reason}"`);
+
     if (process.env.SKIP_SAGA_ROLLBACK === 'true') {
-      this.logger.warn(`Rollback SKIPPED (SKIP_SAGA_ROLLBACK=true) for PWA ${data.pwaId}.`);
+      this.logger.warn(`[SAGA] rollback SKIPPED (SKIP_SAGA_ROLLBACK=true) for pwa ${data.pwaId}`);
       return;
     }
 
     const pwa = await this.repository.findOne(data.pwaId);
     if (!pwa) {
-      this.logger.warn(`Rollback for PWA ${data.pwaId} skipped: Record not found.`);
+      this.logger.warn(`[SAGA] build.failed rollback: pwa ${data.pwaId} not found — skipping`);
       return;
     }
-    const domainId = pwa?.domains?.[0]?.id || data.domainId;
 
-    // Update the PWA status on build failure
+    const domainId = pwa.domains?.[0]?.id || data.domainId;
+    this.logger.log(`[SAGA] build.failed rollback: pwa ${data.pwaId} → status=FAILED, domainId=${domainId ?? 'none'}`);
+
     await this.repository.updateStatus(data.pwaId, PwaAppStatus.FAILED);
 
     if (domainId) {
+      this.logger.log(`[SAGA] build.failed: releasing domain ${domainId}`);
       await this.reactivateDomain(domainId);
+    } else {
+      this.logger.warn(`[SAGA] build.failed: no domainId found for pwa ${data.pwaId} — domain NOT released`);
     }
   }
 
   async handlePwaDeleted(data: { appId: string; domainId?: string }) {
-    this.logger.log(`Handling PWA deleted successfully: ${data.appId}`);
+    this.logger.log(`[SAGA] pwa.deleted → appId=${data.appId} domainId=${data.domainId ?? 'none'}`);
+
     if (data.domainId) {
+      this.logger.log(`[SAGA] pwa.deleted: releasing domain ${data.domainId}`);
       await this.reactivateDomain(data.domainId);
+    } else {
+      this.logger.warn(`[SAGA] pwa.deleted: no domainId — domain NOT released for app ${data.appId}`);
     }
   }
 
   async handlePwaDeleteFailed(data: { appId: string; reason: string }) {
-    this.logger.error(`Handling PWA deletion failure for PWA: ${data.appId}: ${data.reason}`);
+    this.logger.error(`[SAGA] pwa.delete.failed → appId=${data.appId} reason="${data.reason}"`);
   }
 
   async releaseDomain(domainId: string) {
-    this.logger.log(`Releasing domain: ${domainId}`);
+    this.logger.log(`[SAGA] releasing domain ${domainId} → emitting ${SagaEvents.DOMAIN_UNBIND_REQUESTED}`);
     await this.emit(SagaEvents.DOMAIN_UNBIND_REQUESTED, { domainId });
   }
 

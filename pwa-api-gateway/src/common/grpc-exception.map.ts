@@ -16,6 +16,10 @@ export function mapGrpcError(e: any): HttpException {
       return new HttpException(msg, HttpStatus.NOT_FOUND);
     case status.ALREADY_EXISTS:
       return new HttpException(msg, HttpStatus.CONFLICT);
+    case status.FAILED_PRECONDITION:
+      return new HttpException(msg, HttpStatus.UNPROCESSABLE_ENTITY);
+    case status.RESOURCE_EXHAUSTED:
+      return new HttpException(msg, HttpStatus.TOO_MANY_REQUESTS);
     case status.DEADLINE_EXCEEDED:
       return new HttpException("Upstream timeout", HttpStatus.GATEWAY_TIMEOUT);
     case status.UNAVAILABLE:

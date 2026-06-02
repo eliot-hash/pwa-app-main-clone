@@ -17,6 +17,9 @@ async function bootstrap() {
     new FastifyAdapter({
       trustProxy: true,
       ignoreTrailingSlash: true,
+      logger: {
+        level: process.env.LOG_LEVEL || 'info',
+      },
     }),
     { cors: false },
   );
