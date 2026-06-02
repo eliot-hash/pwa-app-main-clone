@@ -39,6 +39,7 @@ message RegisterSubscriberRequest {
   string authKey   = 4;
   string lang      = 5;
   string timezone  = 6;
+  string clientIp  = 7;
   string geo       = 8;
 }
 

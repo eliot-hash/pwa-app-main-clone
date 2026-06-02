@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { PrismaClient } from '@prisma/client';
+import * as geoip from 'geoip-country';
 import { WebPushService } from './web-push.service';
 import { ScenarioRepository } from './scenario.repository';
 import { QUEUE_PUSH_TRANSLATION } from './constants';
@@ -37,13 +38,15 @@ export class PushService {
 
   async registerSubscriber(pwaAppId: string, data: RegisterSubscriberDto) {
     try {
+      const geo = data.geo || (data.clientIp ? (geoip.lookup(data.clientIp)?.country ?? null) : null);
+
       await this.prisma.pushSubscriber.upsert({
         where: { endpoint: data.endpoint },
         update: {
           pwaAppId,
           p256dh: data.p256dh,
           authKey: data.authKey,
-          geo: data.geo,
+          geo,
           lang: data.lang,
           timezone: data.timezone,
           lastSeenAt: new Date(),
@@ -56,7 +59,7 @@ export class PushService {
           endpoint: data.endpoint,
           p256dh: data.p256dh,
           authKey: data.authKey,
-          geo: data.geo,
+          geo,
           lang: data.lang,
           timezone: data.timezone,
           hasInstall: true,

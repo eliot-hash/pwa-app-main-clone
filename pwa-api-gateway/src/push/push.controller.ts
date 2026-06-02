@@ -52,8 +52,9 @@ export class PushController implements OnModuleInit {
 
   @Post('subscribe/:pwaAppId')
   @ApiOperation({ summary: 'Register Web Push subscription (public)' })
-  registerSubscription(@Param('pwaAppId') pwaAppId: string, @Body() body: RegisterSubscriberDto) {
-    return lastValueFrom(this.svc.RegisterSubscriber({ ...body, pwaAppId }));
+  registerSubscription(@Param('pwaAppId') pwaAppId: string, @Body() body: RegisterSubscriberDto, @Req() req: any) {
+    const clientIp = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.ip || '';
+    return lastValueFrom(this.svc.RegisterSubscriber({ ...body, pwaAppId, clientIp }));
   }
 
   @Post('track')

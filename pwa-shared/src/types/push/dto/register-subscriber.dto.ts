@@ -8,4 +8,5 @@ export class RegisterSubscriberDto {
   @ApiPropertyOptional({ example: 'BR' }) @IsString() @IsOptional() geo?: string;
   @ApiPropertyOptional({ example: 'pt' }) @IsString() @IsOptional() lang?: string;
   @ApiPropertyOptional({ example: 'America/Sao_Paulo' }) @IsString() @IsOptional() timezone?: string;
+  @ApiPropertyOptional() @IsString() @IsOptional() clientIp?: string;
 }
