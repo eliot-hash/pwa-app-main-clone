@@ -141,6 +141,7 @@ export class PwaManagerCoreService {
         await this.sagaOrchestrator.startPwaRebuildSaga(
           updated.id,
           hostname,
+          updated.domains?.[0]?.id || updated.domainId || '',
           this.mapToConfig(updated),
         );
       } else {

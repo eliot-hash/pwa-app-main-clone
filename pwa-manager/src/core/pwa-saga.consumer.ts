@@ -26,6 +26,12 @@ export class PwaSagaConsumer {
     return this.sagaOrchestrator.handlePwaBuilt(data);
   }
 
+  @MessagePattern(SagaEvents.PWA_BUILD_ACKNOWLEDGED)
+  async handleBuildAcknowledged(@Payload() data: { pwaId: string; domainId: string }) {
+    this.logger.log(`Received build acknowledged for PWA: ${data.pwaId}`);
+    return this.sagaOrchestrator.handleBuildAcknowledged(data);
+  }
+
   @MessagePattern(SagaEvents.PWA_BUILD_FAILED)
   async handlePwaBuildFailed(@Payload() data: { pwaId: string; reason: string }) {
     this.logger.log(`Received PWA build failed event for PWA: ${data.pwaId}`);

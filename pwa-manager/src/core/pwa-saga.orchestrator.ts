@@ -1,5 +1,5 @@
 import { Injectable, Inject, OnModuleInit, Logger, forwardRef } from '@nestjs/common';
-import { ClientKafka, MessagePattern, Payload } from '@nestjs/microservices';
+import { ClientKafka } from '@nestjs/microservices';
 import { PwaManagerRepository } from './pwa-manager.repository';
 import { PwaAppStatus } from '../../../pwa-shared/src';
 import { lastValueFrom } from 'rxjs';
@@ -12,6 +12,8 @@ export enum SagaEvents {
   DOMAIN_BIND_FAILED = 'domain.bind.failed',
   DOMAIN_UNBIND_REQUESTED = 'domain.unbind.requested',
   PWA_BUILD_REQUESTED = 'pwa.build.requested',
+  PWA_BUILD_ACKNOWLEDGED = 'pwa.build.acknowledged',
+  PWA_BUILD_CANCEL = 'pwa.build.cancel',
   PWA_BUILT = 'pwa.built',
   PWA_BUILD_FAILED = 'pwa.build.failed',
   PWA_DELETE_REQUESTED = 'pwa.delete.requested',
@@ -53,13 +55,34 @@ export class PwaSagaOrchestrator implements OnModuleInit {
     });
   }
 
-  async startPwaRebuildSaga(pwaId: string, domain: string, config: any) {
-    this.logger.log(`Starting rebuild Saga for PWA: ${pwaId}`);
+  async startPwaRebuildSaga(pwaId: string, domain: string, domainId: string, config: any) {
+    this.logger.log(`[SAGA] Starting rebuild Saga for PWA: ${pwaId} domain=${domain} domainId=${domainId}`);
     await this.emit(SagaEvents.PWA_BUILD_REQUESTED, {
       pwaId,
       domain,
+      domainId,
       config,
     });
+  }
+
+  async handleBuildAcknowledged(data: { pwaId: string; domainId: string }) {
+    this.logger.log(`[SAGA] pwa.build.acknowledged → pwaId=${data.pwaId} domainId=${data.domainId}`);
+
+    const app = await this.repository.findOne(data.pwaId);
+    if (!app) {
+      this.logger.error(`[SAGA] ack: pwa ${data.pwaId} not found — cannot validate`);
+      return;
+    }
+
+    const currentDomainId = app.domains?.[0]?.id || app.domainId;
+    if (currentDomainId !== data.domainId) {
+      this.logger.warn(
+        `[SAGA] stale build detected: pwa=${data.pwaId} build.domainId=${data.domainId} current.domainId=${currentDomainId} → cancelling`,
+      );
+      await this.emit(SagaEvents.PWA_BUILD_CANCEL, { pwaId: data.pwaId, domainId: data.domainId });
+    } else {
+      this.logger.log(`[SAGA] ack validated: pwa=${data.pwaId} domain is current — build proceeds`);
+    }
   }
 
   async startPwaDeletionSaga(pwaId: string, domainData: { domain: string, domainId?: string }) {

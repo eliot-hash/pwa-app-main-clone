@@ -9,6 +9,7 @@ import (
 	"os/signal"
 	"path"
 	"path/filepath"
+	"sync"
 	"syscall"
 	"time"
 
@@ -18,13 +19,38 @@ import (
 	"github.com/segmentio/kafka-go"
 )
 
+// CancelSet holds pwaIds whose builds have been cancelled by pwa-manager.
+type CancelSet struct {
+	mu  sync.Mutex
+	ids map[string]bool
+}
+
+func (c *CancelSet) Add(id string) {
+	c.mu.Lock()
+	c.ids[id] = true
+	c.mu.Unlock()
+}
+
+// Consume returns true and removes the entry if the build was cancelled.
+func (c *CancelSet) Consume(id string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.ids[id] {
+		delete(c.ids, id)
+		return true
+	}
+	return false
+}
+
 const (
-	TopicBuildRequested = "pwa.build.requested"
-	TopicPwaBuilt        = "pwa.built"
-	TopicPwaBuildFailed  = "pwa.build.failed"
-	TopicDeleteRequested = "pwa.delete.requested"
-	TopicPwaDeleted      = "pwa.deleted"
-	TopicPwaDeleteFailed = "pwa.delete-failed"
+	TopicBuildRequested     = "pwa.build.requested"
+	TopicBuildAcknowledged  = "pwa.build.acknowledged"
+	TopicBuildCancel        = "pwa.build.cancel"
+	TopicPwaBuilt           = "pwa.built"
+	TopicPwaBuildFailed     = "pwa.build.failed"
+	TopicDeleteRequested    = "pwa.delete.requested"
+	TopicPwaDeleted         = "pwa.deleted"
+	TopicPwaDeleteFailed    = "pwa.delete-failed"
 )
 
 type Config struct {
@@ -46,10 +72,11 @@ type NestJsKafkaMessage struct {
 }
 
 type CreateAppJob struct {
-	Domain string     `json:"domain"`
-	AppID  string     `json:"appId"`
-	PwaID  string     `json:"pwaId"` // NestJS sends pwaId
-	Config *AppConfig `json:"config,omitempty"`
+	Domain   string     `json:"domain"`
+	DomainID string     `json:"domainId"`
+	AppID    string     `json:"appId"`
+	PwaID    string     `json:"pwaId"` // NestJS sends pwaId
+	Config   *AppConfig `json:"config,omitempty"`
 }
 
 func (j *CreateAppJob) GetID() string {
@@ -142,6 +169,37 @@ func main() {
 	fmt.Printf("Starting Kafka Saga worker... Waiting for jobs on topics '%s', '%s'\n", TopicBuildRequested, TopicDeleteRequested)
 
 	workerCtx, cancelWorkers := context.WithCancel(context.Background())
+	cancelSet := &CancelSet{ids: make(map[string]bool)}
+
+	// Goroutine that feeds cancelled pwaIds into cancelSet.
+	kafkaCancelReader := kafka.NewReader(kafka.ReaderConfig{
+		Brokers:     []string{cfg.KafkaBrokers},
+		Topic:       TopicBuildCancel,
+		GroupID:     "pwa-builder-cancel-group",
+		StartOffset: kafka.LastOffset,
+		MaxWait:     1 * time.Second,
+	})
+	defer kafkaCancelReader.Close()
+
+	go func() {
+		for {
+			m, err := kafkaCancelReader.ReadMessage(workerCtx)
+			if err != nil {
+				if workerCtx.Err() != nil {
+					return
+				}
+				continue
+			}
+			var payload struct {
+				PwaID    string `json:"pwaId"`
+				DomainID string `json:"domainId"`
+			}
+			if unwrapNestJs(m.Value, &payload) == nil && payload.PwaID != "" {
+				log.Printf("[SAGA] ← cancel received: pwaId=%s domainId=%s", payload.PwaID, payload.DomainID)
+				cancelSet.Add(payload.PwaID)
+			}
+		}
+	}()
 
 	go func() {
 		for {
@@ -155,7 +213,7 @@ func main() {
 				continue
 			}
 			log.Printf("[Kafka] ← received from '%s' offset=%d raw=%s", TopicBuildRequested, m.Offset, string(m.Value))
-			processSagaBuild(workerCtx, kafkaWriter, cfg, m.Value)
+			processSagaBuild(workerCtx, kafkaWriter, cfg, cancelSet, m.Value)
 		}
 	}()
 
@@ -192,7 +250,7 @@ func unwrapNestJs(raw []byte, dest interface{}) error {
 	return json.Unmarshal(raw, dest)
 }
 
-func processSagaBuild(ctx context.Context, kw *kafka.Writer, cfg Config, payload []byte) {
+func processSagaBuild(ctx context.Context, kw *kafka.Writer, cfg Config, cancelSet *CancelSet, payload []byte) {
 	var jobData CreateAppJob
 	if err := unwrapNestJs(payload, &jobData); err != nil {
 		log.Printf("Go Worker: Failed to unmarshal job JSON: %v. Data: %s", err, string(payload))
@@ -200,7 +258,24 @@ func processSagaBuild(ctx context.Context, kw *kafka.Writer, cfg Config, payload
 	}
 
 	appID := jobData.GetID()
-	fmt.Printf("Processing Saga job for App ID: %s (Domain: %s)\n", appID, jobData.Domain)
+	fmt.Printf("[SAGA] Processing build job: pwaId=%s domain=%s domainId=%s\n", appID, jobData.Domain, jobData.DomainID)
+
+	// Step 1: acknowledge receipt so pwa-manager can validate domain is still current.
+	ackPayload, _ := json.Marshal(map[string]string{"pwaId": appID, "domainId": jobData.DomainID})
+	_ = kw.WriteMessages(ctx, kafka.Message{Topic: TopicBuildAcknowledged, Value: ackPayload})
+	log.Printf("[SAGA] → ack sent: pwaId=%s domainId=%s", appID, jobData.DomainID)
+
+	// Step 2: wait up to 2s for a cancel from pwa-manager (stale build detection).
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		if cancelSet.Consume(appID) {
+			log.Printf("[SAGA] build CANCELLED (stale domain): pwaId=%s domainId=%s", appID, jobData.DomainID)
+			publishSagaStatus(ctx, kw, TopicPwaBuildFailed, appID, "stale build: domain was reassigned")
+			return
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	log.Printf("[SAGA] build APPROVED (no cancel): pwaId=%s — starting build", appID)
 
 	sftpCreds := SftpCredentials{
 		User:     cfg.SftpUser,
