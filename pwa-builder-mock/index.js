@@ -21,28 +21,36 @@ const unwrapNestJs = (raw) => {
 const run = async () => {
   await producer.connect();
   await consumer.connect();
-  await consumer.subscribe({ topic: 'pwa.build.requested', fromBeginning: false });
+  await consumer.subscribe({ topics: ['pwa.build.requested', 'pwa.delete.requested'], fromBeginning: false });
 
-  console.log('[mock-builder] Listening on pwa.build.requested...');
+  console.log('[mock-builder] Listening on pwa.build.requested and pwa.delete.requested...');
 
   await consumer.run({
-    eachMessage: async ({ message }) => {
+    eachMessage: async ({ topic, message }) => {
       const raw = message.value?.toString();
       const data = unwrapNestJs(raw);
       if (!data) return;
 
       const pwaId = data.pwaId || data.appId;
-      if (!pwaId) {
-        console.warn('[mock-builder] No pwaId in message:', raw);
-        return;
+
+      if (topic === 'pwa.build.requested') {
+        if (!pwaId) { console.warn('[mock-builder] No pwaId in build message:', raw); return; }
+        console.log(`[mock-builder] Build requested pwaId=${pwaId} — emitting pwa.built`);
+        await producer.send({
+          topic: 'pwa.built',
+          messages: [{ value: JSON.stringify({ pwaId }) }],
+        });
       }
 
-      console.log(`[mock-builder] Build requested pwaId=${pwaId} — emitting pwa.built`);
-
-      await producer.send({
-        topic: 'pwa.built',
-        messages: [{ value: JSON.stringify({ pwaId }) }],
-      });
+      if (topic === 'pwa.delete.requested') {
+        const appId = pwaId || data.domain;
+        const domainId = data.domainId;
+        console.log(`[mock-builder] Delete requested appId=${appId} — emitting pwa.deleted`);
+        await producer.send({
+          topic: 'pwa.deleted',
+          messages: [{ value: JSON.stringify({ appId, domainId }) }],
+        });
+      }
     },
   });
 };
