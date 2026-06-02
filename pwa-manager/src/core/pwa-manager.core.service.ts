@@ -98,7 +98,11 @@ export class PwaManagerCoreService {
   async updateApp(id: string, dto: UpdateAppDto) {
     const app = await this.repo.findOne(id);
     if (!app) throw new NotFoundException("App not found");
-    if (app.status === 'building') {
+
+    // Atomic re-check: re-read status right before the write to close the TOCTOU window.
+    // repo.update() sets status="building" so two concurrent calls can't both sneak through.
+    if (await this.repo.isBuilding(id)) {
+      this.logger.warn(`updateApp blocked: app ${id} is building`);
       throw new RpcException({ code: status.FAILED_PRECONDITION, message: 'App is currently building and cannot be edited' });
     }
 
@@ -152,7 +156,8 @@ export class PwaManagerCoreService {
   async deleteApp(id: string) {
     const app = await this.repo.findOne(id);
     if (!app) throw new NotFoundException("App not found");
-    if (app.status === 'building') {
+    if (await this.repo.isBuilding(id)) {
+      this.logger.warn(`deleteApp blocked: app ${id} is building`);
       throw new RpcException({ code: status.FAILED_PRECONDITION, message: 'App is currently building and cannot be deleted' });
     }
 

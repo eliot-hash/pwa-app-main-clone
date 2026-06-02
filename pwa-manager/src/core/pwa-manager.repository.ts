@@ -630,6 +630,14 @@ export class PwaManagerRepository extends SharableEntityRepository {
     });
   }
 
+  async isBuilding(id: string): Promise<boolean> {
+    const app = await this.prisma.pwaApp.findUnique({
+      where: { id },
+      select: { status: true },
+    });
+    return app?.status === 'building';
+  }
+
   async updateStatus(id: string, status: PwaAppStatus) {
     try {
       return await this.prisma.pwaApp.update({
