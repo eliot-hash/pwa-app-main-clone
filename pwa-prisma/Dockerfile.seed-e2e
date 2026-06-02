@@ -1,0 +1,15 @@
+FROM node:22-alpine
+WORKDIR /workspace/pwa-prisma
+RUN apk add --no-cache openssl
+
+COPY ./pwa-prisma/package*.json ./
+RUN npm ci --legacy-peer-deps
+RUN npm install bcryptjs
+
+COPY ./pwa-prisma/prisma ./prisma
+RUN npx prisma generate --schema=./prisma/schema.prisma
+
+COPY ./pwa-prisma/seed-e2e.js ./
+
+ENV PRISMA_IGNORE_ENV_FILES=1
+CMD ["node", "seed-e2e.js"]
