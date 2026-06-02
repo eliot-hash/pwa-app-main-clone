@@ -98,6 +98,9 @@ export class PwaManagerCoreService {
   async updateApp(id: string, dto: UpdateAppDto) {
     const app = await this.repo.findOne(id);
     if (!app) throw new NotFoundException("App not found");
+    if (app.status === 'building') {
+      throw new RpcException({ code: status.FAILED_PRECONDITION, message: 'App is currently building and cannot be edited' });
+    }
 
     const oldDomainId = app.domainId;
     const newDomainId =
@@ -149,6 +152,9 @@ export class PwaManagerCoreService {
   async deleteApp(id: string) {
     const app = await this.repo.findOne(id);
     if (!app) throw new NotFoundException("App not found");
+    if (app.status === 'building') {
+      throw new RpcException({ code: status.FAILED_PRECONDITION, message: 'App is currently building and cannot be deleted' });
+    }
 
     const hostname = app.domains?.[0]?.hostname;
     const domainId = app.domains?.[0]?.id;
