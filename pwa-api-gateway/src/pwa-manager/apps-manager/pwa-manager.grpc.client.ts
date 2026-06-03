@@ -56,13 +56,13 @@ export class PwaManagerGrpcClient implements OnModuleInit {
     const galleryUrls: string[] = [];
     const protocol = req.protocol || "http";
     const host = req.headers.host;
+    const fileParts: { fieldname: string; filename: string; buffer: Buffer }[] = [];
 
+    // Pass 1: consume the entire multipart stream without any heavy async ops.
+    // Sharp/writeFile inside the loop delays iterator advancement and causes
+    // @fastify/multipart to drop subsequent text fields (e.g. domainId).
     for await (const part of parts) {
       if (part.file) {
-        // toBuffer() is the fastify/multipart guaranteed-consume API.
-        // Manual for-await over part.file leaves the stream unconsumed on empty
-        // files (0 bytes), which prevents the outer parts() iterator from
-        // advancing to subsequent text fields (e.g. domainId).
         let buffer: Buffer;
         try {
           buffer = await part.toBuffer();
@@ -70,41 +70,35 @@ export class PwaManagerGrpcClient implements OnModuleInit {
           this.logger.warn(`Error reading file "${part.fieldname}": ${e.message}`);
           continue;
         }
-
-        if (buffer.length === 0 || !part.filename) {
-          this.logger.warn(`Skipping empty/unnamed file for "${part.fieldname}"`);
-          continue;
-        }
-
-        const fileExt = extname(part.filename).toLowerCase();
-        const baseName = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-        const isImage = [".jpg", ".jpeg", ".png", ".webp"].includes(fileExt);
-        const finalExt = isImage ? ".webp" : fileExt;
-        const fileName = `${baseName}${finalExt}`;
-        const filePath = join(this.uploadDir, fileName);
-
-        try {
-          const fileBuffer = isImage
-            ? await sharp(buffer).webp({ quality: 80 }).toBuffer()
-            : buffer;
-          await writeFile(filePath, fileBuffer);
-        } catch (e: any) {
-          this.logger.warn(`Skipping invalid image for "${part.fieldname}": ${e.message}`);
-          continue;
-        }
-
-        const url = `${protocol}://${host}/uploads/${fileName}`;
-
-        if (part.fieldname === "icon") {
-          dto.iconUrl = url;
-        } else if (part.fieldname === "gallery") {
-          galleryUrls.push(url);
+        if (buffer.length > 0 && part.filename) {
+          fileParts.push({ fieldname: part.fieldname, filename: part.filename, buffer });
         }
       } else {
         dto[part.fieldname] = part.value;
       }
     }
+
     this.logger.log(`parseMultipart done: dto.domainId="${dto.domainId}", keys=[${Object.keys(dto).join(',')}]`);
+
+    // Pass 2: process files with sharp/writeFile — after the stream is fully consumed.
+    for (const { fieldname, filename, buffer } of fileParts) {
+      const fileExt = extname(filename).toLowerCase();
+      const isImage = [".jpg", ".jpeg", ".png", ".webp"].includes(fileExt);
+      const fileName = `${Date.now()}-${Math.round(Math.random() * 1e9)}${isImage ? ".webp" : fileExt}`;
+      const filePath = join(this.uploadDir, fileName);
+      try {
+        const fileBuffer = isImage
+          ? await sharp(buffer).webp({ quality: 80 }).toBuffer()
+          : buffer;
+        await writeFile(filePath, fileBuffer);
+        const url = `${protocol}://${host}/uploads/${fileName}`;
+        if (fieldname === "icon") dto.iconUrl = url;
+        else if (fieldname === "gallery") galleryUrls.push(url);
+      } catch (e: any) {
+        this.logger.warn(`Skipping invalid file "${fieldname}": ${e.message}`);
+      }
+    }
+
     return { dto, galleryUrls };
   }
 
