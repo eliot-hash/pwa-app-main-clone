@@ -110,6 +110,16 @@ export class PwaManagerCoreService {
     const newDomainId =
       dto.domainId && dto.domainId !== oldDomainId ? dto.domainId : null;
 
+    if (newDomainId) {
+      const targetDomain = await this.repo.findDomainById(newDomainId);
+      if (!targetDomain) {
+        throw new RpcException({ code: status.NOT_FOUND, message: `Domain with ID "${newDomainId}" not found` });
+      }
+      if (targetDomain.pwaAppId && targetDomain.pwaAppId !== id) {
+        throw new RpcException({ code: status.ALREADY_EXISTS, message: `Domain is already bound to another app` });
+      }
+    }
+
     const updated = await this.repo.update(id, {
       ...dto,
       status: "building" as any,
