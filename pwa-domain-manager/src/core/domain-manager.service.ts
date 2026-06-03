@@ -136,14 +136,14 @@ export class DomainManagerService {
       where.hostname = { contains: filters.search, mode: "insensitive" };
     }
 
-    if (filters?.pwaAppId) {
-      where.pwaAppId = filters.pwaAppId;
-    }
-
     if (scope === ScopeType.SYSTEM && filters?.status) {
       where.status = filters.status as any;
+      if (filters?.pwaAppId) where.pwaAppId = filters.pwaAppId;
     } else {
       where.status = { in: [Status.active, Status.staging] as any };
+      // Show only free domains (pwaAppId = null) unless explicitly scoped to a specific app.
+      // A domain with pwaAppId set is occupied regardless of status.
+      where.pwaAppId = filters?.pwaAppId ?? null;
     }
 
     const take = pagination.limit ?? 10;
