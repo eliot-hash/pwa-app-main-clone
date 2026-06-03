@@ -106,8 +106,10 @@ export class DomainManagerService {
       throw new NotFoundException(`Domain ${domainId} not found`);
     }
 
+    // Only connect the pwaApp — preserve current status so the activation worker
+    // can still transition staging → active via DNS check.
+    // Setting pwaAppId here is enough to mark the domain as occupied in listings.
     return this.repository.update(domainId, {
-      status: Status.inactive,
       pwaApp: { connect: { id: pwaAppId } },
     });
   }

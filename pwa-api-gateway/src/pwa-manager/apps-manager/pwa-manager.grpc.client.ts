@@ -104,6 +104,7 @@ export class PwaManagerGrpcClient implements OnModuleInit {
         dto[part.fieldname] = part.value;
       }
     }
+    this.logger.log(`parseMultipart done: dto.domainId="${dto.domainId}", keys=[${Object.keys(dto).join(',')}]`);
     return { dto, galleryUrls };
   }
 
