@@ -59,21 +59,18 @@ export class PwaManagerGrpcClient implements OnModuleInit {
 
     for await (const part of parts) {
       if (part.file) {
-        // Buffer the entire stream first — this guarantees the multipart parser
-        // advances to the next part regardless of what happens during processing.
-        // Using pipeline/pipe leaves the stream in an ambiguous state on error,
-        // causing busboy to stall and subsequent text fields (e.g. domainId) to be lost.
-        const chunks: Buffer[] = [];
+        // toBuffer() is the fastify/multipart guaranteed-consume API.
+        // Manual for-await over part.file leaves the stream unconsumed on empty
+        // files (0 bytes), which prevents the outer parts() iterator from
+        // advancing to subsequent text fields (e.g. domainId).
+        let buffer: Buffer;
         try {
-          for await (const chunk of part.file) {
-            chunks.push(chunk as Buffer);
-          }
+          buffer = await part.toBuffer();
         } catch (e: any) {
           this.logger.warn(`Error reading file "${part.fieldname}": ${e.message}`);
           continue;
         }
 
-        const buffer = Buffer.concat(chunks);
         if (buffer.length === 0 || !part.filename) {
           this.logger.warn(`Skipping empty/unnamed file for "${part.fieldname}"`);
           continue;
