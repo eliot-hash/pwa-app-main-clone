@@ -1,0 +1,117 @@
+'use strict';
+
+const GATEWAY   = process.env.GATEWAY_URL || 'http://api-gateway-api:3000';
+const EMAIL     = 'e2e@bigd.local';
+const PASSWORD  = 'E2eTest1234!';
+const DOMAIN_ID = 'e2e00000-0000-0000-0000-000000000003';
+
+// Minimal 1×1 PNG (same fixture as pwa_panel e2e tests)
+const PNG_1X1 = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADklEQVQI12P4z8BQDwADhQGAWjR9awAAAABJRU5ErkJggg==',
+  'base64'
+);
+
+const log  = (step, msg) => console.log(`[${step}] ${msg}`);
+const fail = (step, msg) => { console.error(`[${step}] FAIL: ${msg}`); process.exit(1); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+const run = async () => {
+  // ── 1. Login ──────────────────────────────────────────────────────────────
+  log('login', `POST ${GATEWAY}/api/auth/sign-in`);
+  const loginRes = await fetch(`${GATEWAY}/api/auth/sign-in`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
+  });
+  if (!loginRes.ok) fail('login', `HTTP ${loginRes.status}: ${await loginRes.text()}`);
+  const { accessToken } = await loginRes.json();
+  log('login', 'OK — got accessToken');
+
+  const authHeaders = { Authorization: `Bearer ${accessToken}` };
+
+  // ── 2. Create PWA ─────────────────────────────────────────────────────────
+  log('create', `POST ${GATEWAY}/api/pwa-apps-manager/app`);
+  const imgBlob = new Blob([PNG_1X1], { type: 'image/png' });
+
+  const form = new FormData();
+  form.append('icon',              imgBlob,      'icon.png');
+  form.append('gallery',           imgBlob,      'gallery.png');
+  form.append('domainId',          DOMAIN_ID);
+  form.append('lang',              'en');
+  form.append('destinationUrl',    'https://dest.example.com');
+  form.append('productUrl',        'https://product.example.com');
+  form.append('name',              'API Flow Test App');
+  form.append('description',       'Backend integration test');
+  form.append('author',            'CI');
+  form.append('rating',            '4.8');
+  form.append('adsText',           'Contains ads');
+  form.append('category',          'Games');
+  form.append('categorySubtitle',  'Casino');
+  form.append('reviewsCount',      '1000');
+  form.append('reviewsCountLabel', 'reviews');
+  form.append('appSize',           '12');
+  form.append('appSizeLabel',      'MB');
+  form.append('installCount',      '500000');
+  form.append('installCountLabel', '+');
+  form.append('ageLimit',          '18');
+  form.append('ageLimitLabel',     '+');
+  form.append('comments',  JSON.stringify([{ author: 'Test', text: 'Great app', rating: 5, order: 0 }]));
+  form.append('tags',      JSON.stringify([{ text: 'casino' }]));
+  form.append('terms',     JSON.stringify([{ text: 'Terms apply.' }]));
+  form.append('events',    JSON.stringify(['first-open', 'reg', 'dep']));
+  form.append('geos',      JSON.stringify([]));
+
+  const createRes = await fetch(`${GATEWAY}/api/pwa-apps-manager/app`, {
+    method: 'POST',
+    headers: authHeaders,
+    body: form,
+  });
+  if (!createRes.ok) fail('create', `HTTP ${createRes.status}: ${await createRes.text()}`);
+  const created = await createRes.json();
+  const pwaId = created.id;
+  if (!pwaId) fail('create', `no id in response: ${JSON.stringify(created)}`);
+  log('create', `OK — pwaId=${pwaId}, status=${created.status}`);
+
+  // ── 3. Poll for status=published ─────────────────────────────────────────
+  log('poll', 'waiting for status=published (timeout 30s)');
+  const TIMEOUT  = 30_000;
+  const INTERVAL = 1_000;
+  const deadline = Date.now() + TIMEOUT;
+  let lastStatus = created.status || 'unknown';
+
+  while (Date.now() < deadline) {
+    if (lastStatus === 'published') break;
+    await sleep(INTERVAL);
+    const pollRes = await fetch(`${GATEWAY}/api/pwa-apps-manager/app/${pwaId}`, {
+      headers: authHeaders,
+    });
+    if (pollRes.ok) {
+      const data = await pollRes.json();
+      lastStatus = data.status;
+      log('poll', `status=${lastStatus}`);
+    }
+  }
+
+  // ── 4. Cleanup (always, before potential fail) ────────────────────────────
+  log('cleanup', `DELETE pwaId=${pwaId}`);
+  const deleteRes = await fetch(`${GATEWAY}/api/pwa-apps-manager/app/${pwaId}`, {
+    method: 'DELETE',
+    headers: authHeaders,
+  });
+  if (!deleteRes.ok) log('cleanup', `WARNING: DELETE returned HTTP ${deleteRes.status}`);
+  else log('cleanup', 'OK');
+
+  // ── 5. Assert ─────────────────────────────────────────────────────────────
+  if (lastStatus !== 'published') {
+    fail('poll', `timeout — last known status was "${lastStatus}"`);
+  }
+
+  log('poll', 'OK — status=published');
+  console.log('\n✓ API flow test PASSED');
+  process.exit(0);
+};
+
+run().catch(err => {
+  console.error('[fatal]', err);
+  process.exit(1);
+});
