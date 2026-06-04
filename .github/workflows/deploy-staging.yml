@@ -140,7 +140,7 @@ jobs:
 
 
   deploy:
-    needs: [test, prepare-deploy]
+    needs: [test, api-flow-test, prepare-deploy]
     runs-on: ubuntu-latest
     environment: staging
 
