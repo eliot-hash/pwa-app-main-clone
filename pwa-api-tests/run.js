@@ -82,13 +82,16 @@ const run = async () => {
   while (Date.now() < deadline) {
     if (lastStatus === 'published') break;
     await sleep(INTERVAL);
-    const pollRes = await fetch(`${GATEWAY}/api/pwa-apps-manager/app/${pwaId}`, {
+    const pollRes = await fetch(`${GATEWAY}/api/pwa-apps-manager/apps`, {
       headers: authHeaders,
     });
     if (pollRes.ok) {
       const data = await pollRes.json();
-      lastStatus = data.status;
-      log('poll', `status=${lastStatus}`);
+      const item = (data.items || []).find(p => p.id === pwaId);
+      if (item) {
+        lastStatus = item.status;
+        log('poll', `status=${lastStatus}`);
+      }
     }
   }
 

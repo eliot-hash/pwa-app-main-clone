@@ -263,7 +263,7 @@ services:
       dockerfile: pwa-auth-service/Dockerfile
     environment:
       PORT: 4040
-      AUTH_SERVICE_GRPC_URL: auth-service-api:50051
+      AUTH_SERVICE_GRPC_URL: 0.0.0.0:50051
       PWA_ORG_SERVICE_GRPC_URL: org-service-api:50056
       AUTH_JWKS_URL: http://auth-service-api:4040/.well-known/jwks.json
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
