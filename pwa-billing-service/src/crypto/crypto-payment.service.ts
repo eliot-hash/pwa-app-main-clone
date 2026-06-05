@@ -2,6 +2,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import {
   BalanceOperationType,
   CryptoPaymentStatus,
+  Prisma,
 } from "../../../pwa-prisma/src";
 import { RpcException } from "@nestjs/microservices";
 import { status } from "@grpc/grpc-js";
@@ -38,9 +39,6 @@ export class CryptoPaymentService {
     initiatedByName?: string;
   }) => {
     const amountNum = params.amount.toNumber();
-
-    // Cancel any previous waiting payments before creating a new one.
-    // Payments in confirming/confirmed are already on-chain — don't touch them.
     await this.cryptoRepo.expireWaitingByTeamId(params.teamId);
 
     if (params.paymentMethod === "invoice") {
@@ -125,31 +123,39 @@ export class CryptoPaymentService {
     try {
       const newStatus =
         NOW_PAYMENTS_STATUS_MAP[params.status] ?? CryptoPaymentStatus.failed;
-      const updateData: {
-        status: CryptoPaymentStatus;
-        confirmedAt?: Date;
-      } = { status: newStatus };
+      const updateData: { status: CryptoPaymentStatus; confirmedAt?: Date } = {
+        status: newStatus,
+      };
 
       if (newStatus === CryptoPaymentStatus.finished) {
         updateData.confirmedAt = new Date();
-      }
-      await this.cryptoRepo.update(payment.id, updateData);
-
-      if (newStatus === CryptoPaymentStatus.finished) {
-        await this.balanceService.credit({
-          teamId: payment.teamId,
-          amount: payment.amount,
-          type: BalanceOperationType.crypto_topup,
-          referenceType: "crypto_payment",
-          referenceId: payment.id,
-          initiatedByName: payment.initiatedByName ?? undefined,
-        });
+        const confirmed = payment;
+        await this.cryptoRepo.prismaClient().$transaction(
+          async (tx) => {
+            await this.cryptoRepo.updateWithTx(tx, confirmed.id, updateData);
+            await this.balanceService.creditInTransaction(tx, {
+              teamId: confirmed.teamId,
+              amount: confirmed.amount,
+              type: BalanceOperationType.crypto_topup,
+              referenceType: "crypto_payment",
+              referenceId: confirmed.id,
+              initiatedByName: confirmed.initiatedByName ?? undefined,
+            });
+          },
+          { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        );
+      } else {
+        await this.cryptoRepo.update(payment.id, updateData);
       }
     } catch (err) {
       this.logger.error(
         `processWebhook failed for payment=${payment.id} providerPaymentId=${params.providerPaymentId}`,
         err,
       );
+      throw new RpcException({
+        code: status.INTERNAL,
+        message: "Failed to process payment webhook",
+      });
     }
 
     return { processed: true };

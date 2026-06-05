@@ -78,3 +78,5 @@ export * from "./types/domain-manager/types/dto/purchase-domain.dto";
 export * from "./types/domain-manager/types/dto/check-domain.dto";
 
 export * from "./types/push";
+
+export * from "./types/billing/dto/billing-grpc.dto";

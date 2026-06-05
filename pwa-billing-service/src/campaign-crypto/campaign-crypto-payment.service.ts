@@ -4,6 +4,7 @@ import { status } from "@grpc/grpc-js";
 import {
   BalanceOperationType,
   CryptoPaymentStatus,
+  Prisma,
 } from "../../../pwa-prisma/src";
 import Decimal from "decimal.js";
 import { NowPaymentsService } from "../crypto/nowpayments.service";
@@ -119,24 +120,33 @@ export class CampaignCryptoPaymentService {
       };
       if (newStatus === CryptoPaymentStatus.finished) {
         updateData.confirmedAt = new Date();
-      }
-      await this.cryptoRepo.update(payment.id, updateData);
-
-      if (newStatus === CryptoPaymentStatus.finished) {
-        await this.balanceService.credit({
-          campaignId: payment.campaignId,
-          amount: payment.amount,
-          type: BalanceOperationType.crypto_topup,
-          referenceType: "crypto_payment",
-          referenceId: payment.id,
-          initiatedByName: payment.initiatedByName ?? undefined,
-        });
+        const confirmed = payment;
+        await this.cryptoRepo.prismaClient().$transaction(
+          async (tx) => {
+            await this.cryptoRepo.updateWithTx(tx, confirmed.id, updateData);
+            await this.balanceService.creditInTransaction(tx, {
+              campaignId: confirmed.campaignId,
+              amount: confirmed.amount,
+              type: BalanceOperationType.crypto_topup,
+              referenceType: "crypto_payment",
+              referenceId: confirmed.id,
+              initiatedByName: confirmed.initiatedByName ?? undefined,
+            });
+          },
+          { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        );
+      } else {
+        await this.cryptoRepo.update(payment.id, updateData);
       }
     } catch (err) {
       this.logger.error(
         `processWebhook failed for campaign payment=${payment.id}`,
         err,
       );
+      throw new RpcException({
+        code: status.INTERNAL,
+        message: "Failed to process campaign payment webhook",
+      });
     }
 
     return { processed: true };

@@ -17,13 +17,20 @@ export class CampaignReservationExpiryWorker {
     const stale = await this.repo.findExpiredReservations(30);
     if (stale.length === 0) return;
 
-    this.logger.warn(`Expiring ${stale.length} stale campaign domain reservations`);
+    this.logger.warn(
+      `Expiring ${stale.length} stale campaign domain reservations`,
+    );
     for (const reservation of stale) {
       try {
         await this.service.refundDomainCharge(reservation.id);
-        this.logger.log(`Refunded stale campaign reservation ${reservation.id}`);
+        this.logger.log(
+          `Refunded stale campaign reservation ${reservation.id}`,
+        );
       } catch (err) {
-        this.logger.error(`Failed to refund campaign reservation ${reservation.id}`, err);
+        this.logger.error(
+          `Failed to refund campaign reservation ${reservation.id}`,
+          err,
+        );
       }
     }
   }

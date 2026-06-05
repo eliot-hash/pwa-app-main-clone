@@ -1,5 +1,9 @@
 import { Injectable } from "@nestjs/common";
-import { PrismaService, CryptoPaymentStatus } from "../../../pwa-prisma/src";
+import {
+  PrismaService,
+  CryptoPaymentStatus,
+  Prisma,
+} from "../../../pwa-prisma/src";
 import Decimal from "decimal.js";
 
 export interface CreateCryptoPaymentData {
@@ -16,9 +20,16 @@ export class CryptoPaymentRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   create = async (data: CreateCryptoPaymentData) => {
+    // Denormalize campaignId from the team for easy campaign-level filtering.
+    const team = await this.prisma.team.findUnique({
+      where: { id: data.teamId },
+      select: { campaignId: true },
+    });
+
     return this.prisma.cryptoPayment.create({
       data: {
         teamId: data.teamId,
+        campaignId: team?.campaignId ?? null,
         amount: data.amount.toDecimalPlaces(8),
         providerPaymentId: data.providerPaymentId ?? null,
         walletAddress: data.walletAddress ?? null,
@@ -41,6 +52,22 @@ export class CryptoPaymentRepository {
   ) => {
     return this.prisma.cryptoPayment.update({ where: { id }, data });
   };
+
+  updateWithTx = async (
+    tx: Prisma.TransactionClient,
+    id: string,
+    data: {
+      providerPaymentId?: string;
+      walletAddress?: string;
+      status?: CryptoPaymentStatus;
+      confirmations?: number;
+      confirmedAt?: Date | null;
+    },
+  ) => {
+    return tx.cryptoPayment.update({ where: { id }, data });
+  };
+
+  prismaClient = () => this.prisma;
 
   findByProviderPaymentId = async (providerPaymentId: string) => {
     return this.prisma.cryptoPayment.findUnique({

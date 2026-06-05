@@ -9,6 +9,7 @@ import Decimal from "decimal.js";
 
 export interface CreateOperationParams {
   teamId: string;
+  campaignId?: string;
   type: BalanceOperationType;
   amount: Decimal;
   balanceBefore: Decimal;
@@ -63,9 +64,13 @@ export class BalanceRepository {
     tx: Prisma.TransactionClient,
     params: CreateOperationParams,
   ) => {
+    const campaignId =
+      params.campaignId ?? (await this.findTeamCampaignId(tx, params.teamId));
+
     return tx.balanceOperation.create({
       data: {
         teamId: params.teamId,
+        campaignId,
         type: params.type,
         amount: params.amount,
         balanceBefore: params.balanceBefore,
@@ -83,11 +88,32 @@ export class BalanceRepository {
     });
   };
 
+  findTeamCampaignId = async (
+    tx: Prisma.TransactionClient,
+    teamId: string,
+  ): Promise<string | null> => {
+    const team = await tx.team.findUnique({
+      where: { id: teamId },
+      select: { campaignId: true },
+    });
+    return team?.campaignId ?? null;
+  };
+
   findOperationByReference = async (
     referenceType: string,
     referenceId: string,
   ) => {
     return this.prisma.balanceOperation.findFirst({
+      where: { referenceType, referenceId },
+    });
+  };
+
+  findOperationByReferenceInTx = async (
+    tx: Prisma.TransactionClient,
+    referenceType: string,
+    referenceId: string,
+  ) => {
+    return tx.balanceOperation.findFirst({
       where: { referenceType, referenceId },
     });
   };

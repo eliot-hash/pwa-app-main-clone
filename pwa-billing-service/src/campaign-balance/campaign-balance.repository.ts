@@ -92,6 +92,16 @@ export class CampaignBalanceRepository {
     });
   };
 
+  findOperationByReferenceInTx = async (
+    tx: Prisma.TransactionClient,
+    referenceType: string,
+    referenceId: string,
+  ) => {
+    return tx.campaignBalanceOperation.findFirst({
+      where: { referenceType, referenceId },
+    });
+  };
+
   findOperationById = async (id: string) => {
     return this.prisma.campaignBalanceOperation.findUnique({ where: { id } });
   };

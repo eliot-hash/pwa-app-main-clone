@@ -93,6 +93,59 @@ export class CampaignBalanceService {
     );
   };
 
+  creditInTransaction = async (
+    tx: Prisma.TransactionClient,
+    params: CreditParams,
+  ) => {
+    if (params.referenceType && params.referenceId) {
+      const existing = await this.repo.findOperationByReferenceInTx(
+        tx,
+        params.referenceType,
+        params.referenceId,
+      );
+      if (existing) return existing;
+    }
+
+    const balance = await this.repo.getOrCreateCampaignBalance(
+      tx,
+      params.campaignId,
+    );
+    const balanceBefore = balance.balance;
+    const balanceAfter = balanceBefore.plus(params.amount);
+
+    const op = await this.repo.createOperation(tx, {
+      campaignId: params.campaignId,
+      type: params.type,
+      amount: params.amount,
+      balanceBefore,
+      balanceAfter,
+      status: OperationStatus.completed,
+      referenceType: params.referenceType,
+      referenceId: params.referenceId,
+      createdById: params.createdById,
+      createdByName: params.createdByName,
+      initiatedByName: params.initiatedByName,
+      reason: params.reason,
+      comment: params.comment,
+    });
+
+    await this.repo.updateCampaignBalance(tx, params.campaignId, balanceAfter);
+
+    await this.audit.log({
+      action: `campaign.balance.${params.type}`,
+      entityType: "CampaignBalanceOperation",
+      entityId: op.id,
+      newValue: {
+        campaignId: params.campaignId,
+        amount: params.amount.toString(),
+        balanceBefore: balanceBefore.toString(),
+        balanceAfter: balanceAfter.toString(),
+      },
+    });
+
+    return { ...op, balanceAfter };
+  };
+
   debit = async (params: DebitParams) => {
     if (params.referenceType && params.referenceId) {
       const existing = await this.repo.findOperationByReference(

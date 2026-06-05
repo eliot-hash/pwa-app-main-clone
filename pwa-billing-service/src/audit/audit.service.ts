@@ -28,12 +28,14 @@ export class AuditService {
           action: params.action,
           entityType: params.entityType ?? null,
           entityId: params.entityId ?? null,
-          oldValue: params.oldValue !== undefined
-            ? (params.oldValue as Prisma.InputJsonValue)
-            : Prisma.JsonNull,
-          newValue: params.newValue !== undefined
-            ? (params.newValue as Prisma.InputJsonValue)
-            : Prisma.JsonNull,
+          oldValue:
+            params.oldValue !== undefined
+              ? (params.oldValue as Prisma.InputJsonValue)
+              : Prisma.JsonNull,
+          newValue:
+            params.newValue !== undefined
+              ? (params.newValue as Prisma.InputJsonValue)
+              : Prisma.JsonNull,
           ip: params.ip ?? null,
           userAgent: params.userAgent ?? null,
         },

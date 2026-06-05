@@ -2,122 +2,87 @@ import { Inject, Injectable, OnModuleInit } from "@nestjs/common";
 import { ClientGrpc } from "@nestjs/microservices";
 import { lastValueFrom, Observable } from "rxjs";
 import { Metadata } from "@grpc/grpc-js";
+import {
+  GetTeamBalanceRequest,
+  GetCampaignBalanceRequest,
+  GetCampaignStoredBalanceRequest,
+  OperationsHistoryRequest,
+  CampaignOperationsHistoryRequest,
+  ManualAdjustmentRequest,
+  ManualCampaignAdjustmentRequest,
+  CreateCryptoPaymentRequest,
+  CreateCampaignCryptoPaymentRequest,
+  WebhookPayload,
+  GetPaymentStatusRequest,
+  GetEstimateRequest,
+  GetPendingPaymentRequest,
+  GetCampaignPendingPaymentRequest,
+} from "../../../pwa-shared/src";
 
 interface IBillingGrpcService {
   GetTeamBalance(
-    data: { teamId: string },
+    data: GetTeamBalanceRequest,
     metadata?: Metadata,
   ): Observable<any>;
   GetCampaignBalance(
-    data: { campaignId: string },
+    data: GetCampaignBalanceRequest,
     metadata?: Metadata,
   ): Observable<any>;
   GetOperationsHistory(
-    data: {
-      teamId: string;
-      pagination?: { limit?: number; offset?: number };
-      type?: string;
-      dateFrom?: string;
-      dateTo?: string;
-    },
+    data: OperationsHistoryRequest,
     metadata?: Metadata,
   ): Observable<any>;
   ManualCredit(
-    data: {
-      teamId: string;
-      amount: string;
-      currency: string;
-      reason: string;
-      comment?: string;
-      createdById: string;
-    },
+    data: ManualAdjustmentRequest,
     metadata?: Metadata,
   ): Observable<any>;
   ManualDebit(
-    data: {
-      teamId: string;
-      amount: string;
-      currency: string;
-      reason: string;
-      comment?: string;
-      createdById: string;
-    },
+    data: ManualAdjustmentRequest,
     metadata?: Metadata,
   ): Observable<any>;
   CreateCryptoPayment(
-    data: { teamId: string; amount: string; paymentMethod: string; createdByName?: string },
+    data: CreateCryptoPaymentRequest,
     metadata?: Metadata,
   ): Observable<any>;
   ProcessPaymentWebhook(
-    data: {
-      providerPaymentId: string;
-      invoiceId?: string;
-      status: string;
-      actuallyPaid: string;
-      orderId: string;
-    },
+    data: WebhookPayload,
     metadata?: Metadata,
   ): Observable<any>;
   GetPaymentStatus(
-    data: { paymentId: string },
+    data: GetPaymentStatusRequest,
     metadata?: Metadata,
   ): Observable<any>;
-  GetEstimate(
-    data: { amount: string; currency: string },
-    metadata?: Metadata,
-  ): Observable<any>;
+  GetEstimate(data: GetEstimateRequest, metadata?: Metadata): Observable<any>;
   GetPendingPayment(
-    data: { teamId: string },
+    data: GetPendingPaymentRequest,
     metadata?: Metadata,
   ): Observable<any>;
   GetCampaignStoredBalance(
-    data: { campaignId: string },
+    data: GetCampaignStoredBalanceRequest,
     metadata?: Metadata,
   ): Observable<any>;
   GetCampaignOperationsHistory(
-    data: {
-      campaignId: string;
-      pagination?: { limit?: number; offset?: number };
-      type?: string;
-      dateFrom?: string;
-      dateTo?: string;
-    },
+    data: CampaignOperationsHistoryRequest,
     metadata?: Metadata,
   ): Observable<any>;
   ManualCampaignCredit(
-    data: {
-      campaignId: string;
-      amount: string;
-      currency: string;
-      reason: string;
-      comment?: string;
-      createdById: string;
-      createdByName?: string;
-    },
+    data: ManualCampaignAdjustmentRequest,
     metadata?: Metadata,
   ): Observable<any>;
   ManualCampaignDebit(
-    data: {
-      campaignId: string;
-      amount: string;
-      currency: string;
-      reason: string;
-      comment?: string;
-      createdById: string;
-      createdByName?: string;
-    },
+    data: ManualCampaignAdjustmentRequest,
     metadata?: Metadata,
   ): Observable<any>;
   CreateCampaignCryptoPayment(
-    data: { campaignId: string; amount: string; paymentMethod: string; createdByName?: string },
+    data: CreateCampaignCryptoPaymentRequest,
     metadata?: Metadata,
   ): Observable<any>;
   GetCampaignPaymentStatus(
-    data: { paymentId: string },
+    data: GetPaymentStatusRequest,
     metadata?: Metadata,
   ): Observable<any>;
   GetCampaignPendingPayment(
-    data: { campaignId: string },
+    data: GetCampaignPendingPaymentRequest,
     metadata?: Metadata,
   ): Observable<any>;
 }
@@ -167,33 +132,11 @@ export class BillingGrpcClient implements OnModuleInit {
     );
   }
 
-  async manualCredit(
-    data: {
-      teamId: string;
-      amount: string;
-      currency: string;
-      reason: string;
-      comment?: string;
-      createdById: string;
-      createdByName?: string;
-    },
-    metadata?: Metadata,
-  ) {
+  async manualCredit(data: ManualAdjustmentRequest, metadata?: Metadata) {
     return lastValueFrom(this.svc.ManualCredit(data, metadata));
   }
 
-  async manualDebit(
-    data: {
-      teamId: string;
-      amount: string;
-      currency: string;
-      reason: string;
-      comment?: string;
-      createdById: string;
-      createdByName?: string;
-    },
-    metadata?: Metadata,
-  ) {
+  async manualDebit(data: ManualAdjustmentRequest, metadata?: Metadata) {
     return lastValueFrom(this.svc.ManualDebit(data, metadata));
   }
 
@@ -205,20 +148,14 @@ export class BillingGrpcClient implements OnModuleInit {
     metadata?: Metadata,
   ) {
     return lastValueFrom(
-      this.svc.CreateCryptoPayment({ teamId, amount, paymentMethod, createdByName }, metadata),
+      this.svc.CreateCryptoPayment(
+        { teamId, amount, paymentMethod, createdByName },
+        metadata,
+      ),
     );
   }
 
-  async processPaymentWebhook(
-    data: {
-      providerPaymentId: string;
-      invoiceId?: string;
-      status: string;
-      actuallyPaid: string;
-      orderId: string;
-    },
-    metadata?: Metadata,
-  ) {
+  async processPaymentWebhook(data: WebhookPayload, metadata?: Metadata) {
     return lastValueFrom(
       this.svc.ProcessPaymentWebhook(data, metadata ?? new Metadata()),
     );
@@ -229,9 +166,7 @@ export class BillingGrpcClient implements OnModuleInit {
   }
 
   async getEstimate(amount: string, currency: string, metadata?: Metadata) {
-    return lastValueFrom(
-      this.svc.GetEstimate({ amount, currency }, metadata),
-    );
+    return lastValueFrom(this.svc.GetEstimate({ amount, currency }, metadata));
   }
 
   async getPendingPayment(teamId: string, metadata?: Metadata) {
@@ -239,7 +174,9 @@ export class BillingGrpcClient implements OnModuleInit {
   }
 
   async getCampaignStoredBalance(campaignId: string, metadata?: Metadata) {
-    return lastValueFrom(this.svc.GetCampaignStoredBalance({ campaignId }, metadata));
+    return lastValueFrom(
+      this.svc.GetCampaignStoredBalance({ campaignId }, metadata),
+    );
   }
 
   async getCampaignOperationsHistory(
@@ -268,30 +205,14 @@ export class BillingGrpcClient implements OnModuleInit {
   }
 
   async manualCampaignCredit(
-    data: {
-      campaignId: string;
-      amount: string;
-      currency: string;
-      reason: string;
-      comment?: string;
-      createdById: string;
-      createdByName?: string;
-    },
+    data: ManualCampaignAdjustmentRequest,
     metadata?: Metadata,
   ) {
     return lastValueFrom(this.svc.ManualCampaignCredit(data, metadata));
   }
 
   async manualCampaignDebit(
-    data: {
-      campaignId: string;
-      amount: string;
-      currency: string;
-      reason: string;
-      comment?: string;
-      createdById: string;
-      createdByName?: string;
-    },
+    data: ManualCampaignAdjustmentRequest,
     metadata?: Metadata,
   ) {
     return lastValueFrom(this.svc.ManualCampaignDebit(data, metadata));
@@ -305,15 +226,22 @@ export class BillingGrpcClient implements OnModuleInit {
     metadata?: Metadata,
   ) {
     return lastValueFrom(
-      this.svc.CreateCampaignCryptoPayment({ campaignId, amount, paymentMethod, createdByName }, metadata),
+      this.svc.CreateCampaignCryptoPayment(
+        { campaignId, amount, paymentMethod, createdByName },
+        metadata,
+      ),
     );
   }
 
   async getCampaignPaymentStatus(paymentId: string, metadata?: Metadata) {
-    return lastValueFrom(this.svc.GetCampaignPaymentStatus({ paymentId }, metadata));
+    return lastValueFrom(
+      this.svc.GetCampaignPaymentStatus({ paymentId }, metadata),
+    );
   }
 
   async getCampaignPendingPayment(campaignId: string, metadata?: Metadata) {
-    return lastValueFrom(this.svc.GetCampaignPendingPayment({ campaignId }, metadata));
+    return lastValueFrom(
+      this.svc.GetCampaignPendingPayment({ campaignId }, metadata),
+    );
   }
 }

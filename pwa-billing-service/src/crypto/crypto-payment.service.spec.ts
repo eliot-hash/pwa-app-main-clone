@@ -11,17 +11,23 @@ const mockNowPayments = {
   createInvoice: jest.fn(),
 };
 
+const mockTx = {};
 const mockCryptoRepo = {
   create: jest.fn(),
   update: jest.fn(),
+  updateWithTx: jest.fn(),
   findByProviderPaymentId: jest.fn(),
   expireWaitingByTeamId: jest.fn(),
   findPendingByTeamId: jest.fn(),
   findById: jest.fn(),
+  prismaClient: jest.fn(() => ({
+    $transaction: jest.fn(async (cb: (tx: unknown) => unknown) => cb(mockTx)),
+  })),
 };
 
 const mockBalanceService = {
   credit: jest.fn(),
+  creditInTransaction: jest.fn(),
 };
 
 describe("CryptoPaymentService", () => {
@@ -109,8 +115,8 @@ describe("CryptoPaymentService", () => {
         amount: new Decimal("99.5"),
         initiatedByName: null,
       });
-      mockCryptoRepo.update.mockResolvedValueOnce({});
-      mockBalanceService.credit.mockResolvedValueOnce({ id: "op-1" });
+      mockCryptoRepo.updateWithTx.mockResolvedValueOnce({});
+      mockBalanceService.creditInTransaction.mockResolvedValueOnce({ id: "op-1" });
 
       const result = await service.processWebhook({
         providerPaymentId: "np-999",
@@ -119,14 +125,17 @@ describe("CryptoPaymentService", () => {
         orderId: "team-1",
       });
 
-      expect(mockCryptoRepo.update).toHaveBeenCalledWith(
+      // Atomic: status update + credit happen in a single transaction
+      expect(mockCryptoRepo.updateWithTx).toHaveBeenCalledWith(
+        expect.anything(),
         "cp-1",
         expect.objectContaining({
           status: CryptoPaymentStatus.finished,
           confirmedAt: expect.any(Date),
         }),
       );
-      expect(mockBalanceService.credit).toHaveBeenCalledWith(
+      expect(mockBalanceService.creditInTransaction).toHaveBeenCalledWith(
+        expect.anything(),
         expect.objectContaining({
           teamId: "team-1",
           amount: new Decimal("99.5"),

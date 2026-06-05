@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { CryptoPaymentStatus } from "../../../pwa-prisma/src";
+import { CryptoPaymentStatus, Prisma } from "../../../pwa-prisma/src";
 import { PrismaService } from "../../../pwa-prisma/src/prisma.service";
 import Decimal from "decimal.js";
 
@@ -56,10 +56,28 @@ export class CampaignCryptoPaymentRepository {
 
   update = async (
     id: string,
-    data: Partial<{ status: CryptoPaymentStatus; confirmedAt: Date; providerPaymentId: string }>,
+    data: Partial<{
+      status: CryptoPaymentStatus;
+      confirmedAt: Date;
+      providerPaymentId: string;
+    }>,
   ) => {
     return this.prisma.campaignCryptoPayment.update({ where: { id }, data });
   };
+
+  updateWithTx = async (
+    tx: Prisma.TransactionClient,
+    id: string,
+    data: Partial<{
+      status: CryptoPaymentStatus;
+      confirmedAt: Date;
+      providerPaymentId: string;
+    }>,
+  ) => {
+    return tx.campaignCryptoPayment.update({ where: { id }, data });
+  };
+
+  prismaClient = () => this.prisma;
 
   expireWaitingByCampaignId = async (campaignId: string) => {
     return this.prisma.campaignCryptoPayment.updateMany({

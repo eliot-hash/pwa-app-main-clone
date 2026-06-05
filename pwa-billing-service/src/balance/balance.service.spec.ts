@@ -65,7 +65,10 @@ describe("BalanceService", () => {
         reason: "Test credit",
       });
 
-      expect(mockRepo.getOrCreateTeamBalance).toHaveBeenCalledWith(mockTx, "team-1");
+      expect(mockRepo.getOrCreateTeamBalance).toHaveBeenCalledWith(
+        mockTx,
+        "team-1",
+      );
       expect(mockRepo.createOperation).toHaveBeenCalledWith(
         mockTx,
         expect.objectContaining({

@@ -144,6 +144,8 @@ model Campaign {
   campaignBalance           CampaignBalance?
   campaignBalanceOperations CampaignBalanceOperation[]
   campaignCryptoPayments    CampaignCryptoPayment[]
+  teamBalanceOperations     BalanceOperation[]
+  teamCryptoPayments        CryptoPayment[]
 
   @@map("campaigns")
 }
@@ -1097,6 +1099,7 @@ model TeamBalance {
 model BalanceOperation {
   id            String               @id @default(uuid())
   teamId        String               @map("team_id")
+  campaignId    String?              @map("campaign_id")
   type          BalanceOperationType
   amount        Decimal              @db.Decimal(18, 8)
   currency      String               @default("USD")
@@ -1112,8 +1115,10 @@ model BalanceOperation {
   comment         String?
   createdAt       DateTime             @default(now()) @map("created_at")
   team            Team                 @relation(fields: [teamId], references: [id])
+  campaign        Campaign?            @relation(fields: [campaignId], references: [id])
 
   @@index([teamId, createdAt])
+  @@index([campaignId, createdAt])
   @@index([referenceType, referenceId])
   @@map("balance_operations")
 }
@@ -1121,6 +1126,7 @@ model BalanceOperation {
 model CryptoPayment {
   id                String              @id @default(uuid())
   teamId            String              @map("team_id")
+  campaignId        String?             @map("campaign_id")
   provider          String              @default("nowpayments")
   network           String              @default("TRC20")
   currency          String              @default("USDT")
@@ -1135,8 +1141,10 @@ model CryptoPayment {
   updatedAt         DateTime            @updatedAt @map("updated_at")
   confirmedAt       DateTime?           @map("confirmed_at")
   team              Team                @relation(fields: [teamId], references: [id])
+  campaign          Campaign?           @relation(fields: [campaignId], references: [id])
 
   @@index([teamId, status])
+  @@index([campaignId, status])
   @@map("crypto_payments")
 }
 

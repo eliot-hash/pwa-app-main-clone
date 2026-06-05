@@ -475,10 +475,13 @@ services:
     entrypoint: [ "/bin/sh", "-c" ]
     command:
       - |
+        set -e
         echo "Waiting for database to be ready..."
         sleep 5
         echo "Running Prisma migrations..."
         npx prisma db push --accept-data-loss
+        echo "Backfilling denormalized campaign_id on team billing rows..."
+        echo "UPDATE balance_operations bo SET campaign_id = t.campaign_id FROM teams t WHERE bo.team_id = t.id AND bo.campaign_id IS NULL; UPDATE crypto_payments cp SET campaign_id = t.campaign_id FROM teams t WHERE cp.team_id = t.id AND cp.campaign_id IS NULL;" | npx prisma db execute --stdin --schema prisma/schema.prisma
         echo "Migrations completed successfully"
     restart: "on-failure"
     networks:
