@@ -7,7 +7,7 @@ import {
   Prisma,
 } from "../../../pwa-prisma/src";
 import Decimal from "decimal.js";
-import { BalanceRepository } from "./balance.repository";
+import { BalanceRepository, FindOperationsParams } from "./balance.repository";
 import { AuditService } from "../audit/audit.service";
 
 export interface CreditParams {
@@ -376,14 +376,7 @@ export class BalanceService {
     };
   };
 
-  getOperationsHistory = async (params: {
-    teamId: string;
-    type?: BalanceOperationType;
-    dateFrom?: Date;
-    dateTo?: Date;
-    skip?: number;
-    take?: number;
-  }) => {
+  getOperationsHistory = async (params: FindOperationsParams) => {
     return this.repo.findOperations(params);
   };
 }

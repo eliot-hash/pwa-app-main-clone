@@ -7,7 +7,10 @@ import {
   Prisma,
 } from "../../../pwa-prisma/src";
 import Decimal from "decimal.js";
-import { CampaignBalanceRepository } from "./campaign-balance.repository";
+import {
+  CampaignBalanceRepository,
+  FindCampaignOperationsParams,
+} from "./campaign-balance.repository";
 import { AuditService } from "../audit/audit.service";
 
 export interface CreditParams {
@@ -324,14 +327,7 @@ export class CampaignBalanceService {
     };
   };
 
-  getOperationsHistory = async (params: {
-    campaignId: string;
-    type?: BalanceOperationType;
-    dateFrom?: Date;
-    dateTo?: Date;
-    skip?: number;
-    take?: number;
-  }) => {
+  getOperationsHistory = async (params: FindCampaignOperationsParams) => {
     return this.repo.findOperations(params);
   };
 }

@@ -7,9 +7,17 @@ import {
   Prisma,
 } from "../../../pwa-prisma/src";
 import Decimal from "decimal.js";
+import { WebhookPayload } from "../../../pwa-shared/src";
 import { NowPaymentsService } from "../crypto/nowpayments.service";
 import { CampaignCryptoPaymentRepository } from "./campaign-crypto-payment.repository";
 import { CampaignBalanceService } from "../campaign-balance/campaign-balance.service";
+
+export interface CreateCampaignCryptoPaymentInput {
+  campaignId: string;
+  amount: Decimal;
+  paymentMethod: "direct" | "invoice";
+  initiatedByName?: string;
+}
 
 const NOW_PAYMENTS_STATUS_MAP: Record<string, CryptoPaymentStatus> = {
   waiting: CryptoPaymentStatus.waiting,
@@ -32,12 +40,7 @@ export class CampaignCryptoPaymentService {
     private readonly balanceService: CampaignBalanceService,
   ) {}
 
-  createPayment = async (params: {
-    campaignId: string;
-    amount: Decimal;
-    paymentMethod: "direct" | "invoice";
-    initiatedByName?: string;
-  }) => {
+  createPayment = async (params: CreateCampaignCryptoPaymentInput) => {
     const amountNum = params.amount.toNumber();
 
     await this.cryptoRepo.expireWaitingByCampaignId(params.campaignId);
@@ -86,13 +89,7 @@ export class CampaignCryptoPaymentService {
     };
   };
 
-  processWebhook = async (params: {
-    providerPaymentId: string;
-    invoiceId?: string;
-    status: string;
-    actuallyPaid: string;
-    orderId: string;
-  }) => {
+  processWebhook = async (params: WebhookPayload) => {
     let payment = await this.cryptoRepo.findByProviderPaymentId(
       params.providerPaymentId,
     );

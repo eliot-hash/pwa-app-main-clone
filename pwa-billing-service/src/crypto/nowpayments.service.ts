@@ -13,6 +13,21 @@ export interface CreateInvoiceResult {
   invoiceUrl: string;
 }
 
+export interface NowPaymentsChargeInput {
+  amount: number;
+  teamId: string;
+}
+
+export interface NowPaymentsEstimateInput {
+  amount: number;
+  currency: string;
+}
+
+export interface EstimateResult {
+  estimatedAmount: string;
+  currency: string;
+}
+
 @Injectable()
 export class NowPaymentsService {
   private readonly baseUrl: string;
@@ -24,10 +39,9 @@ export class NowPaymentsService {
     this.ipnCallbackUrl = config.get<string>("NOWPAYMENTS_IPN_CALLBACK_URL");
   }
 
-  createPayment = async (params: {
-    amount: number;
-    teamId: string;
-  }): Promise<CreatePaymentResult> => {
+  createPayment = async (
+    params: NowPaymentsChargeInput,
+  ): Promise<CreatePaymentResult> => {
     const response = await fetch(`${this.baseUrl}/payment`, {
       method: "POST",
       headers: {
@@ -68,10 +82,9 @@ export class NowPaymentsService {
     };
   };
 
-  createInvoice = async (params: {
-    amount: number;
-    teamId: string;
-  }): Promise<CreateInvoiceResult> => {
+  createInvoice = async (
+    params: NowPaymentsChargeInput,
+  ): Promise<CreateInvoiceResult> => {
     const response = await fetch(`${this.baseUrl}/invoice`, {
       method: "POST",
       headers: {
@@ -108,10 +121,9 @@ export class NowPaymentsService {
     };
   };
 
-  getEstimate = async (params: {
-    amount: number;
-    currency: string;
-  }): Promise<{ estimatedAmount: string; currency: string }> => {
+  getEstimate = async (
+    params: NowPaymentsEstimateInput,
+  ): Promise<EstimateResult> => {
     const url = `${this.baseUrl}/estimate?amount=${params.amount}&currency_from=usd&currency_to=${params.currency}`;
     const response = await fetch(url, {
       headers: { "x-api-key": this.apiKey },

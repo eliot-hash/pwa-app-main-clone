@@ -28,6 +28,16 @@ import {
 } from "../../../pwa-shared/src";
 import Decimal from "decimal.js";
 
+interface MappableOperation {
+  id: string;
+  type: string;
+  amount: { toString(): string };
+  balanceBefore: { toString(): string };
+  balanceAfter?: { toString(): string };
+  status: string;
+  createdAt: Date;
+}
+
 @Controller()
 export class BillingGrpcController {
   constructor(
@@ -400,15 +410,7 @@ export class BillingGrpcController {
     };
   }
 
-  private mapOperationResponse = (op: {
-    id: string;
-    type: string;
-    amount: { toString(): string };
-    balanceBefore: { toString(): string };
-    balanceAfter?: { toString(): string };
-    status: string;
-    createdAt: Date;
-  }) => ({
+  private mapOperationResponse = (op: MappableOperation) => ({
     id: op.id,
     type: op.type,
     amount: op.amount.toString(),

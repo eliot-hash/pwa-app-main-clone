@@ -7,9 +7,17 @@ import {
 import { RpcException } from "@nestjs/microservices";
 import { status } from "@grpc/grpc-js";
 import Decimal from "decimal.js";
+import { WebhookPayload } from "../../../pwa-shared/src";
 import { NowPaymentsService } from "./nowpayments.service";
 import { CryptoPaymentRepository } from "./crypto-payment.repository";
 import { BalanceService } from "../balance/balance.service";
+
+export interface CreateCryptoPaymentInput {
+  teamId: string;
+  amount: Decimal;
+  paymentMethod: "direct" | "invoice";
+  initiatedByName?: string;
+}
 
 const NOW_PAYMENTS_STATUS_MAP: Record<string, CryptoPaymentStatus> = {
   waiting: CryptoPaymentStatus.waiting,
@@ -32,12 +40,7 @@ export class CryptoPaymentService {
     private readonly balanceService: BalanceService,
   ) {}
 
-  createPayment = async (params: {
-    teamId: string;
-    amount: Decimal;
-    paymentMethod: "direct" | "invoice";
-    initiatedByName?: string;
-  }) => {
+  createPayment = async (params: CreateCryptoPaymentInput) => {
     const amountNum = params.amount.toNumber();
     await this.cryptoRepo.expireWaitingByTeamId(params.teamId);
 
@@ -85,13 +88,7 @@ export class CryptoPaymentService {
     };
   };
 
-  processWebhook = async (params: {
-    providerPaymentId: string;
-    invoiceId?: string;
-    status: string;
-    actuallyPaid: string;
-    orderId: string;
-  }) => {
+  processWebhook = async (params: WebhookPayload) => {
     // For direct payments: payment_id matches providerPaymentId stored at creation
     // For invoice payments: payment_id is a NEW id (created when user selects crypto on the invoice page),
     //   invoice_id = original invoice ID stored in DB as providerPaymentId
