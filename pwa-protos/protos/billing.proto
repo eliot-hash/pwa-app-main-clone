@@ -1,0 +1,266 @@
+syntax = "proto3";
+
+package billing.v1;
+
+import "shared.proto";
+
+service BillingService {
+  rpc GetTeamBalance (GetTeamBalanceRequest) returns (TeamBalanceResponse);
+  rpc GetCampaignBalance (GetCampaignBalanceRequest) returns (CampaignBalanceResponse);
+  rpc GetOperationsHistory (OperationsHistoryRequest) returns (OperationsHistoryResponse);
+  rpc ManualCredit (ManualAdjustmentRequest) returns (OperationResponse);
+  rpc ManualDebit (ManualAdjustmentRequest) returns (OperationResponse);
+  rpc CreateCryptoPayment (CreateCryptoPaymentRequest) returns (CryptoPaymentResponse);
+  rpc ProcessPaymentWebhook (WebhookPayload) returns (WebhookResult);
+  rpc ReserveDomainFunds (ReserveFundsRequest) returns (ReservationResponse);
+  rpc ConfirmDomainCharge (ConfirmChargeRequest) returns (OperationResponse);
+  rpc RefundDomainCharge (RefundRequest) returns (OperationResponse);
+  rpc GetPaymentStatus (GetPaymentStatusRequest) returns (PaymentStatusResponse);
+  rpc GetEstimate (GetEstimateRequest) returns (EstimateResponse);
+  rpc GetPendingPayment (GetPendingPaymentRequest) returns (PendingPaymentResponse);
+
+  // Campaign stored balance
+  rpc GetCampaignStoredBalance (GetCampaignStoredBalanceRequest) returns (CampaignStoredBalanceResponse);
+  rpc GetCampaignOperationsHistory (CampaignOperationsHistoryRequest) returns (OperationsHistoryResponse);
+  rpc ManualCampaignCredit (ManualCampaignAdjustmentRequest) returns (OperationResponse);
+  rpc ManualCampaignDebit (ManualCampaignAdjustmentRequest) returns (OperationResponse);
+
+  // Campaign domain charge
+  rpc ReserveCampaignDomainFunds (ReserveCampaignFundsRequest) returns (ReservationResponse);
+  rpc ConfirmCampaignDomainCharge (ConfirmChargeRequest) returns (OperationResponse);
+  rpc RefundCampaignDomainCharge (RefundRequest) returns (OperationResponse);
+
+  // Campaign crypto top-up
+  rpc CreateCampaignCryptoPayment (CreateCampaignCryptoPaymentRequest) returns (CryptoPaymentResponse);
+  rpc GetCampaignPaymentStatus (GetPaymentStatusRequest) returns (PaymentStatusResponse);
+  rpc GetCampaignPendingPayment (GetCampaignPendingPaymentRequest) returns (PendingPaymentResponse);
+}
+
+// Balance
+
+message GetTeamBalanceRequest {
+  string team_id = 1;
+}
+
+message TeamBalanceResponse {
+  string team_id = 1;
+  string balance = 2;
+  string currency = 3;
+  string updated_at = 4;
+}
+
+message GetCampaignBalanceRequest {
+  string campaign_id = 1;
+}
+
+message TeamBalanceSummary {
+  string team_id = 1;
+  string team_name = 2;
+  string balance = 3;
+}
+
+message CampaignBalanceResponse {
+  string campaign_id = 1;
+  string total_balance = 2;
+  string currency = 3;
+  repeated TeamBalanceSummary teams = 4;
+}
+
+// Operations history
+
+message OperationsHistoryRequest {
+  string team_id = 1;
+  shared.PaginationParams pagination = 2;
+  optional string type = 3;
+  optional string date_from = 4;
+  optional string date_to = 5;
+}
+
+message OperationRecord {
+  string id = 1;
+  string type = 2;
+  string amount = 3;
+  string currency = 4;
+  string balance_before = 5;
+  string balance_after = 6;
+  string status = 7;
+  string created_at = 8;
+  optional string reference_type = 9;
+  optional string reference_id = 10;
+  optional string reason = 11;
+  optional string comment = 12;
+  optional string created_by_id = 13;
+  optional string created_by_name = 14;
+  optional string initiated_by_name = 15;
+}
+
+message OperationsHistoryResponse {
+  repeated OperationRecord items = 1;
+  int32 total = 2;
+}
+
+// Manual adjustment
+
+message ManualAdjustmentRequest {
+  string team_id = 1;
+  string amount = 2;
+  string currency = 3;
+  string reason = 4;
+  optional string comment = 5;
+  string created_by_id = 6;
+  optional string created_by_name = 7;
+  optional string idempotency_key = 8;
+}
+
+message OperationResponse {
+  string id = 1;
+  string type = 2;
+  string amount = 3;
+  string balance_before = 4;
+  string balance_after = 5;
+  string status = 6;
+  string created_at = 7;
+}
+
+// Crypto payment
+
+message CreateCryptoPaymentRequest {
+  string team_id = 1;
+  string amount = 2;
+  string payment_method = 3;
+  optional string created_by_name = 4;
+}
+
+message CryptoPaymentResponse {
+  string payment_id = 1;
+  string wallet_address = 2;
+  string amount = 3;
+  string currency = 4;
+  string network = 5;
+  string status = 6;
+  string qr_code = 7;
+  string invoice_url = 8;
+}
+
+message WebhookPayload {
+  string provider_payment_id = 1;
+  string status = 2;
+  string actually_paid = 3;
+  string order_id = 4;
+  optional string invoice_id = 5;
+}
+
+message WebhookResult {
+  bool processed = 1;
+}
+
+// Domain charge
+
+message ReserveFundsRequest {
+  string team_id = 1;
+  string amount = 2;
+  string reference_id = 3;
+}
+
+message ReservationResponse {
+  string reservation_id = 1;
+  string balance_before = 2;
+  string balance_after = 3;
+}
+
+message ConfirmChargeRequest {
+  string reservation_id = 1;
+}
+
+message RefundRequest {
+  string reservation_id = 1;
+}
+
+// Payment status
+
+message GetPaymentStatusRequest {
+  string payment_id = 1;
+}
+
+message PaymentStatusResponse {
+  string payment_id = 1;
+  string status = 2;
+  int32 confirmations = 3;
+}
+
+// Estimate
+
+message GetEstimateRequest {
+  string amount = 1;
+  string currency = 2;
+}
+
+message EstimateResponse {
+  string estimated_amount = 1;
+  string currency = 2;
+}
+
+message GetPendingPaymentRequest {
+  string team_id = 1;
+}
+
+message PendingPaymentResponse {
+  bool found = 1;
+  string payment_id = 2;
+  string status = 3;
+  string amount = 4;
+  string currency = 5;
+  string network = 6;
+  optional string wallet_address = 7;
+  optional string invoice_url = 8;
+}
+
+// Campaign stored balance
+
+message GetCampaignStoredBalanceRequest {
+  string campaign_id = 1;
+}
+
+message CampaignStoredBalanceResponse {
+  string campaign_id = 1;
+  string balance = 2;
+  string currency = 3;
+  string updated_at = 4;
+}
+
+message CampaignOperationsHistoryRequest {
+  string campaign_id = 1;
+  shared.PaginationParams pagination = 2;
+  optional string type = 3;
+  optional string date_from = 4;
+  optional string date_to = 5;
+}
+
+message ReserveCampaignFundsRequest {
+  string campaign_id = 1;
+  string amount = 2;
+  string reference_id = 3;
+}
+
+message ManualCampaignAdjustmentRequest {
+  string campaign_id = 1;
+  string amount = 2;
+  string currency = 3;
+  string reason = 4;
+  optional string comment = 5;
+  string created_by_id = 6;
+  optional string created_by_name = 7;
+  optional string idempotency_key = 8;
+}
+
+message CreateCampaignCryptoPaymentRequest {
+  string campaign_id = 1;
+  string amount = 2;
+  string payment_method = 3;
+  optional string created_by_name = 4;
+}
+
+message GetCampaignPendingPaymentRequest {
+  string campaign_id = 1;
+}
+

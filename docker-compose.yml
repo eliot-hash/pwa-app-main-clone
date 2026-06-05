@@ -225,6 +225,7 @@ services:
       - TELEGRAM_SERVICE_GRPC_URL=telegram-service:50060
       - PUSH_SERVICE_GRPC_URL=push-service:50054
       - ANALYTICS_SERVICE_GRPC_URL=analytics-service:50059
+      - BILLING_SERVICE_GRPC_URL=billing-service:50061
       - AUTH_JWKS_URL=http://auth-service:4040/.well-known/jwks.json
       - AUTH_AUDIENCE=api
     labels:
@@ -358,6 +359,7 @@ services:
       - AUTH_AUDIENCE=api
       - KAFKA_BROKERS=kafka:9092
       - KAFKAJS_NO_PARTITIONER_WARNING=1
+      - BILLING_SERVICE_GRPC_URL=billing-service:50061
     depends_on:
       postgres:
         condition: service_healthy
@@ -473,10 +475,13 @@ services:
     entrypoint: [ "/bin/sh", "-c" ]
     command:
       - |
+        set -e
         echo "Waiting for database to be ready..."
         sleep 5
         echo "Running Prisma migrations..."
         npx prisma db push --accept-data-loss
+        echo "Backfilling denormalized campaign_id on team billing rows..."
+        echo "UPDATE balance_operations bo SET campaign_id = t.campaign_id FROM teams t WHERE bo.team_id = t.id AND bo.campaign_id IS NULL; UPDATE crypto_payments cp SET campaign_id = t.campaign_id FROM teams t WHERE cp.team_id = t.id AND cp.campaign_id IS NULL;" | npx prisma db execute --stdin --schema prisma/schema.prisma
         echo "Migrations completed successfully"
     restart: "on-failure"
     networks:
@@ -650,6 +655,34 @@ services:
       - --execute
     networks:
       - pwa-network
+
+  billing-service:
+    build:
+      context: .
+      dockerfile: pwa-billing-service/Dockerfile
+    container_name: billing-service
+    env_file:
+      - ./.env
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+      - BILLING_SERVICE_GRPC_URL=0.0.0.0:50061
+      - KAFKA_BROKERS=kafka:9092
+      - KAFKAJS_NO_PARTITIONER_WARNING=1
+    depends_on:
+      postgres:
+        condition: service_healthy
+      prisma-migrator:
+        condition: service_completed_successfully
+      kafka:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - pwa-network
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: "0.5g"
 
 volumes:
   postgres_data:

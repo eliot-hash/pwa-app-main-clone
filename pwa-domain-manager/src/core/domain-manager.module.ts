@@ -14,6 +14,7 @@ import { GrpcAuthInterceptor } from "../../../pwa-shared/src";
 import { DomainActivationWorker } from "./domain-activation.worker";
 import { DomainExpiryCheckerWorker } from "./domain-expiry-checker.worker";
 import { DomainSagaConsumer } from "./domain-saga.consumer";
+import { BillingGrpcClient } from "./billing.grpc.client";
 
 const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
 
@@ -53,6 +54,23 @@ const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
           },
         },
       },
+      {
+        name: "BILLING_GRPC_CLIENT",
+        transport: Transport.GRPC,
+        options: {
+          package: "billing.v1",
+          protoPath: join(AUTH_PROTO_DIR, "billing.proto"),
+          url: process.env.BILLING_SERVICE_GRPC_URL || "localhost:50061",
+          loader: {
+            includeDirs: [AUTH_PROTO_DIR],
+            keepCase: false,
+            longs: String,
+            enums: String,
+            defaults: true,
+            oneofs: true,
+          },
+        },
+      },
     ]),
   ],
   controllers: [DomainManagerGrpcController, DomainSagaConsumer],
@@ -65,6 +83,7 @@ const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
     CloudflareService,
     DomainActivationWorker,
     DomainExpiryCheckerWorker,
+    BillingGrpcClient,
   ],
   exports: [DomainManagerService],
 })

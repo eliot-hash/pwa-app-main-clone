@@ -1,0 +1,44 @@
+import { Controller, Logger } from "@nestjs/common";
+import { MessagePattern, Payload } from "@nestjs/microservices";
+import { BalanceOperationType } from "../../../pwa-prisma/src";
+import {
+  BILLING_INSTALL_CHARGE_TOPIC,
+  BillingInstallChargePayload,
+} from "../../../pwa-shared/src";
+import { BalanceService } from "../balance/balance.service";
+import { InstallCostService } from "../install-cost/install-cost.service";
+
+@Controller()
+export class InstallChargeConsumer {
+  private readonly logger = new Logger(InstallChargeConsumer.name);
+
+  constructor(
+    private readonly balanceService: BalanceService,
+    private readonly installCostService: InstallCostService,
+  ) {}
+
+  @MessagePattern(BILLING_INSTALL_CHARGE_TOPIC)
+  async handleInstallCharge(@Payload() data: BillingInstallChargePayload): Promise<void> {
+    try {
+      const cost = await this.installCostService.getInstallCost();
+
+      await this.balanceService.debit({
+        teamId: data.teamId,
+        amount: cost,
+        type: BalanceOperationType.install_charge,
+        allowNegative: true,
+        referenceType: "lead_event_log",
+        referenceId: data.leadEventLogId,
+      });
+
+      this.logger.log(
+        `[${BILLING_INSTALL_CHARGE_TOPIC}] charged team=${data.teamId} amount=${cost} lead=${data.leadEventLogId}`,
+      );
+    } catch (err) {
+      this.logger.error(
+        `[${BILLING_INSTALL_CHARGE_TOPIC}] failed team=${data.teamId} lead=${data.leadEventLogId}`,
+        err,
+      );
+    }
+  }
+}

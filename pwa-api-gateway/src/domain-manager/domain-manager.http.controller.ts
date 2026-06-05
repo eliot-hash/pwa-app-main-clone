@@ -12,11 +12,15 @@ import {
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { JwtAuthGuard } from "../common/jwt-auth.guard";
-import { CreateDomainDto, DomainFilterQueryDto, PurchaseDomainDto } from "../../../pwa-shared/src";
+import {
+  CreateDomainDto,
+  DomainFilterQueryDto,
+  PurchaseDomainDto,
+  ScopeType,
+} from "../../../pwa-shared/src";
 import { DomainGrpcClient } from "./domain-manager.grpc.client";
 import { buildGrpcMetadata } from "../common/jwt-to-metadata";
 import { PaginationQueryDto } from "../../../pwa-shared/src";
-
 @ApiTags("Domains")
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
@@ -39,7 +43,24 @@ export class DomainHttpController {
   @Post("purchase")
   @ApiOperation({ summary: "Purchase new domain" })
   async purchase(@Body() dto: PurchaseDomainDto, @Req() req: any) {
-    return this.client.purchase(dto.hostname, buildGrpcMetadata(req));
+    const user = req.user;
+    const metadata = buildGrpcMetadata(req);
+
+    // Resolve billing target from JWT scope:
+    //   SYSTEM   → no billing (skip)
+    //   CAMPAIGN → campaign balance (contextId = campaignId)
+    //   TEAM     → team balance (contextId = teamId), resolve campaignId via org-service
+    let campaignId: string | undefined;
+    let teamId: string | undefined;
+
+    if (user.scope === ScopeType.CAMPAIGN) {
+      campaignId = user.contextId;
+    } else if (user.scope === ScopeType.TEAM) {
+      teamId = user.contextId;
+    }
+    // ScopeType.SYSTEM → both undefined → billing skipped in domain-manager
+
+    return this.client.purchase(dto.hostname, metadata, campaignId, teamId);
   }
 
   @Get()

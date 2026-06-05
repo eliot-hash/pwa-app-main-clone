@@ -196,3 +196,21 @@ export const analyticsClient: ClientProviderOptions = {
     },
   },
 }
+
+export const billingClient: ClientProviderOptions = {
+  name: 'BILLING_SERVICE_GRPC',
+  transport: Transport.GRPC,
+  options: {
+    package: 'billing.v1',
+    protoPath: join(PROTOS_DIR, 'billing.proto'),
+    url: process.env.BILLING_SERVICE_GRPC_URL || 'localhost:50061',
+    loader: {
+      includeDirs: [PROTOS_DIR],
+      keepCase: false,
+      longs: String,
+      enums: String,
+      defaults: true,
+      oneofs: true,
+    },
+  },
+}
