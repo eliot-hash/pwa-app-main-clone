@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { RpcException } from "@nestjs/microservices";
 import { status } from "@grpc/grpc-js";
 import {
@@ -29,6 +29,8 @@ export interface DebitParams extends CreditParams {
 
 @Injectable()
 export class CampaignBalanceService {
+  private readonly logger = new Logger(CampaignBalanceService.name);
+
   constructor(
     private readonly repo: CampaignBalanceRepository,
     private readonly audit: AuditService,
@@ -43,6 +45,11 @@ export class CampaignBalanceService {
       if (existing) return existing;
     }
 
+    // Intent log before the financial transaction so a mid-transaction crash
+    // still leaves a trace of what was attempted (audit row only lands on success).
+    this.logger.log(
+      `Crediting campaign=${params.campaignId} amount=${params.amount.toString()} type=${params.type}`,
+    );
     const prisma = this.repo.prismaClient();
     return prisma.$transaction(
       async (tx) => {
@@ -155,6 +162,9 @@ export class CampaignBalanceService {
       if (existing) return existing;
     }
 
+    this.logger.log(
+      `Debiting campaign=${params.campaignId} amount=${params.amount.toString()} type=${params.type}`,
+    );
     const prisma = this.repo.prismaClient();
     return prisma.$transaction(
       async (tx) => {
@@ -205,6 +215,9 @@ export class CampaignBalanceService {
     amount: Decimal,
     referenceId: string,
   ) => {
+    this.logger.log(
+      `Reserving domain funds campaign=${campaignId} amount=${amount.toString()} ref=${referenceId}`,
+    );
     const prisma = this.repo.prismaClient();
     return prisma.$transaction(
       async (tx) => {
@@ -253,6 +266,7 @@ export class CampaignBalanceService {
   };
 
   refundDomainCharge = async (reservationId: string) => {
+    this.logger.log(`Refunding campaign reservation=${reservationId}`);
     const prisma = this.repo.prismaClient();
     return prisma.$transaction(
       async (tx) => {

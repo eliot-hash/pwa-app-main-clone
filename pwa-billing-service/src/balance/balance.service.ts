@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { RpcException } from "@nestjs/microservices";
 import { status } from "@grpc/grpc-js";
 import {
@@ -38,6 +38,8 @@ export interface DebitParams {
 
 @Injectable()
 export class BalanceService {
+  private readonly logger = new Logger(BalanceService.name);
+
   constructor(
     private readonly repo: BalanceRepository,
     private readonly audit: AuditService,
@@ -52,6 +54,11 @@ export class BalanceService {
       if (existing) return existing;
     }
 
+    // Intent log before the financial transaction so a mid-transaction crash
+    // still leaves a trace of what was attempted (audit row only lands on success).
+    this.logger.log(
+      `Crediting team=${params.teamId} amount=${params.amount.toString()} type=${params.type}`,
+    );
     return this.repo.prismaClient().$transaction(
       async (tx: Prisma.TransactionClient) => {
         const teamBalance = await this.repo.getOrCreateTeamBalance(
@@ -159,6 +166,9 @@ export class BalanceService {
       if (existing) return existing;
     }
 
+    this.logger.log(
+      `Debiting team=${params.teamId} amount=${params.amount.toString()} type=${params.type}`,
+    );
     return this.repo.prismaClient().$transaction(
       async (tx: Prisma.TransactionClient) => {
         const teamBalance = await this.repo.getOrCreateTeamBalance(
@@ -215,6 +225,9 @@ export class BalanceService {
     amount: Decimal,
     referenceId: string,
   ) => {
+    this.logger.log(
+      `Reserving domain funds team=${teamId} amount=${amount.toString()} ref=${referenceId}`,
+    );
     return this.repo.prismaClient().$transaction(
       async (tx: Prisma.TransactionClient) => {
         const teamBalance = await this.repo.getOrCreateTeamBalance(tx, teamId);
@@ -286,6 +299,9 @@ export class BalanceService {
       });
     }
 
+    this.logger.log(
+      `Refunding reservation=${reservationId} team=${operation.teamId}`,
+    );
     return this.repo.prismaClient().$transaction(
       async (tx: Prisma.TransactionClient) => {
         await this.repo.updateOperationStatus(

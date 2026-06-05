@@ -130,6 +130,11 @@ export class CryptoPaymentService {
       if (newStatus === CryptoPaymentStatus.finished) {
         updateData.confirmedAt = new Date();
         const confirmed = payment;
+        // Intent log before the financial transaction: if it throws (or the
+        // process dies mid-transaction) we still have a trace of what was attempted.
+        this.logger.log(
+          `Crediting balance for finished payment=${confirmed.id} team=${confirmed.teamId} amount=${confirmed.amount.toString()}`,
+        );
         await this.cryptoRepo.prismaClient().$transaction(
           async (tx) => {
             await this.cryptoRepo.updateWithTx(tx, confirmed.id, updateData);
