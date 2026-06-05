@@ -1,10 +1,8 @@
 import { Inject, Injectable, Logger, OnModuleInit } from "@nestjs/common";
 import { ClientKafka } from "@nestjs/microservices";
 import { lastValueFrom } from "rxjs";
-import {
-  BILLING_INSTALL_CHARGE_TOPIC,
-  BillingInstallChargePayload,
-} from "../../../pwa-shared/src";
+import { BILLING_INSTALL_CHARGE_TOPIC } from "../../../pwa-shared/src/types/kafka/topics";
+import { BillingInstallChargePayload } from "../../../pwa-shared/src/types/kafka/payload/billing-install-charge.payload";
 
 @Injectable()
 export class BillingInstallChargeKafkaProducer implements OnModuleInit {

@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
-import { CreateEventLogPayload } from "../../../pwa-shared/src";
+import { CreateEventLogPayload } from "../../../pwa-shared/src/types/kafka/payload/event-log.payload";
 import { PrismaService } from "pwa-prisma/src/prisma.service";
 
 @Injectable()
