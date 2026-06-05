@@ -86,6 +86,32 @@ export class CryptoPaymentRepository {
     });
   };
 
+  expireWaitingByTeamIdInTx = async (tx: Prisma.TransactionClient, teamId: string) => {
+    return tx.cryptoPayment.updateMany({
+      where: { teamId, status: CryptoPaymentStatus.waiting },
+      data: { status: CryptoPaymentStatus.expired },
+    });
+  };
+
+  createInTx = async (tx: Prisma.TransactionClient, data: CreateCryptoPaymentData) => {
+    const team = await tx.team.findUnique({
+      where: { id: data.teamId },
+      select: { campaignId: true },
+    });
+    return tx.cryptoPayment.create({
+      data: {
+        teamId: data.teamId,
+        campaignId: team?.campaignId ?? null,
+        amount: data.amount.toDecimalPlaces(8),
+        providerPaymentId: data.providerPaymentId ?? null,
+        walletAddress: data.walletAddress ?? null,
+        invoiceUrl: data.invoiceUrl ?? null,
+        initiatedByName: data.initiatedByName ?? null,
+        status: CryptoPaymentStatus.waiting,
+      },
+    });
+  };
+
   findPendingByTeamId = async (teamId: string) => {
     return this.prisma.cryptoPayment.findFirst({
       where: {

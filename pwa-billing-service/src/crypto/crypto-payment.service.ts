@@ -42,50 +42,41 @@ export class CryptoPaymentService {
 
   createPayment = async (params: CreateCryptoPaymentInput) => {
     const amountNum = params.amount.toNumber();
-    await this.cryptoRepo.expireWaitingByTeamId(params.teamId);
+
+    let providerResult: { providerPaymentId: string; invoiceUrl?: string; walletAddress?: string; qrCode?: string };
 
     if (params.paymentMethod === "invoice") {
-      const invoice = await this.nowPayments.createInvoice({
-        amount: amountNum,
-        teamId: params.teamId,
-      });
-      const payment = await this.cryptoRepo.create({
-        teamId: params.teamId,
-        amount: params.amount,
-        providerPaymentId: invoice.providerPaymentId,
-        invoiceUrl: invoice.invoiceUrl,
-        initiatedByName: params.initiatedByName,
-      });
-      return {
-        paymentId: payment.id,
-        invoiceUrl: invoice.invoiceUrl,
-        amount: params.amount.toString(),
-        currency: "USDT",
-        network: "TRC20",
-        status: payment.status,
-      };
+      const invoice = await this.nowPayments.createInvoice({ amount: amountNum, teamId: params.teamId });
+      providerResult = { providerPaymentId: invoice.providerPaymentId, invoiceUrl: invoice.invoiceUrl };
+    } else {
+      const result = await this.nowPayments.createPayment({ amount: amountNum, teamId: params.teamId });
+      providerResult = { providerPaymentId: result.providerPaymentId, walletAddress: result.walletAddress, qrCode: result.qrCode };
     }
 
-    const result = await this.nowPayments.createPayment({
-      amount: amountNum,
-      teamId: params.teamId,
-    });
-    const payment = await this.cryptoRepo.create({
-      teamId: params.teamId,
-      amount: params.amount,
-      providerPaymentId: result.providerPaymentId,
-      walletAddress: result.walletAddress,
-      initiatedByName: params.initiatedByName,
-    });
-    return {
-      paymentId: payment.id,
-      walletAddress: result.walletAddress,
-      qrCode: result.qrCode,
-      amount: params.amount.toString(),
-      currency: "USDT",
-      network: "TRC20",
-      status: payment.status,
-    };
+    let payment: Awaited<ReturnType<typeof this.cryptoRepo.createInTx>>;
+    try {
+      payment = await this.cryptoRepo.prismaClient().$transaction(async (tx) => {
+        await this.cryptoRepo.expireWaitingByTeamIdInTx(tx, params.teamId);
+        return this.cryptoRepo.createInTx(tx, {
+          teamId: params.teamId,
+          amount: params.amount,
+          providerPaymentId: providerResult.providerPaymentId,
+          invoiceUrl: providerResult.invoiceUrl,
+          walletAddress: providerResult.walletAddress,
+          initiatedByName: params.initiatedByName,
+        });
+      });
+    } catch (e: any) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+        throw new RpcException({ code: status.ALREADY_EXISTS, message: 'A payment is already pending for this team' });
+      }
+      throw e;
+    }
+
+    if (params.paymentMethod === "invoice") {
+      return { paymentId: payment.id, invoiceUrl: providerResult.invoiceUrl, amount: params.amount.toString(), currency: "USDT", network: "TRC20", status: payment.status };
+    }
+    return { paymentId: payment.id, walletAddress: providerResult.walletAddress, qrCode: providerResult.qrCode, amount: params.amount.toString(), currency: "USDT", network: "TRC20", status: payment.status };
   };
 
   processWebhook = async (params: WebhookPayload) => {

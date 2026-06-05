@@ -85,4 +85,24 @@ export class CampaignCryptoPaymentRepository {
       data: { status: CryptoPaymentStatus.expired },
     });
   };
+
+  expireWaitingByCampaignIdInTx = async (tx: Prisma.TransactionClient, campaignId: string) => {
+    return tx.campaignCryptoPayment.updateMany({
+      where: { campaignId, status: CryptoPaymentStatus.waiting },
+      data: { status: CryptoPaymentStatus.expired },
+    });
+  };
+
+  createInTx = async (tx: Prisma.TransactionClient, params: CreateCampaignCryptoPaymentParams) => {
+    return tx.campaignCryptoPayment.create({
+      data: {
+        campaignId: params.campaignId,
+        amount: params.amount,
+        providerPaymentId: params.providerPaymentId,
+        walletAddress: params.walletAddress,
+        invoiceUrl: params.invoiceUrl,
+        initiatedByName: params.initiatedByName,
+      },
+    });
+  };
 }
