@@ -117,6 +117,18 @@ export class CampaignBalanceRepository {
     });
   };
 
+  updateOperationStatusIf = async (
+    tx: Prisma.TransactionClient,
+    id: string,
+    from: OperationStatus,
+    to: OperationStatus,
+  ) => {
+    return tx.campaignBalanceOperation.updateMany({
+      where: { id, status: from },
+      data: { status: to },
+    });
+  };
+
   findOperations = async (params: FindCampaignOperationsParams) => {
     const where: Prisma.CampaignBalanceOperationWhereInput = {
       campaignId: params.campaignId,

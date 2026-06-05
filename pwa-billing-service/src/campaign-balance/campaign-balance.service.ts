@@ -224,6 +224,19 @@ export class CampaignBalanceService {
     const prisma = this.repo.prismaClient();
     return prisma.$transaction(
       async (tx) => {
+        const existing = await this.repo.findOperationByReferenceInTx(
+          tx,
+          "domain",
+          referenceId,
+        );
+        if (existing) {
+          return {
+            reservationId: existing.id,
+            balanceBefore: existing.balanceBefore,
+            balanceAfter: existing.balanceAfter,
+          };
+        }
+
         const balance = await this.repo.getOrCreateCampaignBalance(
           tx,
           campaignId,
@@ -258,13 +271,27 @@ export class CampaignBalanceService {
   };
 
   confirmDomainCharge = async (reservationId: string) => {
-    const prisma = this.repo.prismaClient();
-    return prisma.$transaction(async (tx) => {
-      return this.repo.updateOperationStatus(
+    const operation = await this.repo.findOperationById(reservationId);
+    if (!operation) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: "Reservation not found",
+      });
+    }
+    return this.repo.prismaClient().$transaction(async (tx) => {
+      const { count } = await this.repo.updateOperationStatusIf(
         tx,
         reservationId,
+        OperationStatus.pending,
         OperationStatus.completed,
       );
+      if (count === 0) {
+        this.logger.warn(
+          `Reservation ${reservationId} not pending — skipping confirm (already processed)`,
+        );
+        return operation;
+      }
+      return { ...operation, status: OperationStatus.completed };
     });
   };
 
@@ -281,11 +308,18 @@ export class CampaignBalanceService {
           });
         }
 
-        await this.repo.updateOperationStatus(
+        const { count } = await this.repo.updateOperationStatusIf(
           tx,
           reservationId,
+          OperationStatus.pending,
           OperationStatus.reversed,
         );
+        if (count === 0) {
+          this.logger.warn(
+            `Reservation ${reservationId} not pending — skipping refund (already processed)`,
+          );
+          return reservation;
+        }
 
         const balance = await this.repo.getOrCreateCampaignBalance(
           tx,

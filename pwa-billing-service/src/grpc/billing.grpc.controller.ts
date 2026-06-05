@@ -119,6 +119,12 @@ export class BillingGrpcController {
       createdByName: data.createdByName,
       reason: data.reason,
       comment: data.comment,
+      ...(data.idempotencyKey
+        ? {
+            referenceType: "manual_adjustment",
+            referenceId: data.idempotencyKey,
+          }
+        : {}),
     });
     return this.mapOperationResponse(op);
   }
@@ -133,6 +139,12 @@ export class BillingGrpcController {
       createdById: data.createdById,
       createdByName: data.createdByName,
       reason: data.reason,
+      ...(data.idempotencyKey
+        ? {
+            referenceType: "manual_adjustment",
+            referenceId: data.idempotencyKey,
+          }
+        : {}),
       comment: data.comment,
     });
     return this.mapOperationResponse(op);
@@ -302,6 +314,12 @@ export class BillingGrpcController {
       createdByName: data.createdByName,
       reason: data.reason,
       comment: data.comment,
+      ...(data.idempotencyKey
+        ? {
+            referenceType: "manual_adjustment",
+            referenceId: data.idempotencyKey,
+          }
+        : {}),
     });
     return this.mapOperationResponse(op);
   }
@@ -317,6 +335,12 @@ export class BillingGrpcController {
       createdByName: data.createdByName,
       reason: data.reason,
       comment: data.comment,
+      ...(data.idempotencyKey
+        ? {
+            referenceType: "manual_adjustment",
+            referenceId: data.idempotencyKey,
+          }
+        : {}),
     });
     return this.mapOperationResponse(op);
   }

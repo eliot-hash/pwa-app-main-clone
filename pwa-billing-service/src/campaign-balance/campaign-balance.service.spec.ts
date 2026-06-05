@@ -12,8 +12,10 @@ const mockRepo = {
   updateCampaignBalance: jest.fn(),
   createOperation: jest.fn(),
   findOperationByReference: jest.fn(),
+  findOperationByReferenceInTx: jest.fn(),
   findOperationById: jest.fn(),
   updateOperationStatus: jest.fn(),
+  updateOperationStatusIf: jest.fn(),
   getCampaignBalance: jest.fn(),
   findOperations: jest.fn(),
   findExpiredReservations: jest.fn(),
@@ -77,6 +79,7 @@ describe("CampaignBalanceService", () => {
 
   describe("reserveForDomain", () => {
     it("should throw Insufficient balance when balance < amount", async () => {
+      mockRepo.findOperationByReferenceInTx.mockResolvedValue(null);
       mockRepo.getOrCreateCampaignBalance.mockResolvedValue({
         campaignId: "camp-1",
         balance: new Decimal("5.00"),
@@ -88,6 +91,7 @@ describe("CampaignBalanceService", () => {
     });
 
     it("should reserve funds and return reservationId", async () => {
+      mockRepo.findOperationByReferenceInTx.mockResolvedValue(null);
       mockRepo.getOrCreateCampaignBalance.mockResolvedValue({
         campaignId: "camp-1",
         balance: new Decimal("100.00"),

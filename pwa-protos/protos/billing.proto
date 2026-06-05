@@ -109,6 +109,7 @@ message ManualAdjustmentRequest {
   optional string comment = 5;
   string created_by_id = 6;
   optional string created_by_name = 7;
+  optional string idempotency_key = 8;
 }
 
 message OperationResponse {
@@ -249,6 +250,7 @@ message ManualCampaignAdjustmentRequest {
   optional string comment = 5;
   string created_by_id = 6;
   optional string created_by_name = 7;
+  optional string idempotency_key = 8;
 }
 
 message CreateCampaignCryptoPaymentRequest {

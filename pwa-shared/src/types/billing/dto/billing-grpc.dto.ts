@@ -39,6 +39,7 @@ export interface ManualAdjustmentRequest {
   comment?: string;
   createdById: string;
   createdByName?: string;
+  idempotencyKey?: string;
 }
 
 export interface ManualCampaignAdjustmentRequest {
@@ -49,6 +50,7 @@ export interface ManualCampaignAdjustmentRequest {
   comment?: string;
   createdById: string;
   createdByName?: string;
+  idempotencyKey?: string;
 }
 
 export interface ReserveFundsRequest {

@@ -230,6 +230,19 @@ export class BalanceService {
     );
     return this.repo.prismaClient().$transaction(
       async (tx: Prisma.TransactionClient) => {
+        const existing = await this.repo.findOperationByReferenceInTx(
+          tx,
+          "domain",
+          referenceId,
+        );
+        if (existing) {
+          return {
+            reservationId: existing.id,
+            balanceBefore: new Decimal(existing.balanceBefore.toString()),
+            balanceAfter: new Decimal(existing.balanceAfter.toString()),
+          };
+        }
+
         const teamBalance = await this.repo.getOrCreateTeamBalance(tx, teamId);
         const balanceBefore = new Decimal(teamBalance.balance.toString());
         const balanceAfter = balanceBefore.minus(amount);
@@ -282,11 +295,19 @@ export class BalanceService {
     return this.repo
       .prismaClient()
       .$transaction(async (tx: Prisma.TransactionClient) => {
-        return this.repo.updateOperationStatus(
+        const { count } = await this.repo.updateOperationStatusIf(
           tx,
           reservationId,
+          OperationStatus.pending,
           OperationStatus.completed,
         );
+        if (count === 0) {
+          this.logger.warn(
+            `Reservation ${reservationId} not pending — skipping confirm (already processed)`,
+          );
+          return operation;
+        }
+        return { ...operation, status: OperationStatus.completed };
       });
   };
 
@@ -304,11 +325,18 @@ export class BalanceService {
     );
     return this.repo.prismaClient().$transaction(
       async (tx: Prisma.TransactionClient) => {
-        await this.repo.updateOperationStatus(
+        const { count } = await this.repo.updateOperationStatusIf(
           tx,
           reservationId,
+          OperationStatus.pending,
           OperationStatus.reversed,
         );
+        if (count === 0) {
+          this.logger.warn(
+            `Reservation ${reservationId} not pending — skipping refund (already processed)`,
+          );
+          return operation;
+        }
 
         const refundAmount = new Decimal(operation.amount.toString()).abs();
         const teamBalance = await this.repo.getOrCreateTeamBalance(

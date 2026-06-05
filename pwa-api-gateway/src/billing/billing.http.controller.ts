@@ -36,6 +36,10 @@ class ManualAdjustmentDto {
   @IsOptional()
   @IsString()
   comment?: string;
+
+  @IsOptional()
+  @IsString()
+  idempotencyKey?: string;
 }
 
 @ApiTags("Billing")
@@ -142,6 +146,7 @@ export class BillingHttpController {
         comment: dto.comment,
         createdById: req.user.id,
         createdByName: req.user.username,
+        idempotencyKey: dto.idempotencyKey,
       },
       buildGrpcMetadata(req),
     );
@@ -164,6 +169,7 @@ export class BillingHttpController {
         comment: dto.comment,
         createdById: req.user.id,
         createdByName: req.user.username,
+        idempotencyKey: dto.idempotencyKey,
       },
       buildGrpcMetadata(req),
     );
@@ -172,12 +178,17 @@ export class BillingHttpController {
   // ─── Campaign balance ──────────────────────────────────────────────────────
 
   @Get("campaign/:campaignId/stored-balance")
-  @ApiOperation({ summary: "Get campaign stored balance (for domain purchases)" })
+  @ApiOperation({
+    summary: "Get campaign stored balance (for domain purchases)",
+  })
   async getCampaignStoredBalance(
     @Param("campaignId") campaignId: string,
     @Req() req: any,
   ) {
-    return this.billing.getCampaignStoredBalance(campaignId, buildGrpcMetadata(req));
+    return this.billing.getCampaignStoredBalance(
+      campaignId,
+      buildGrpcMetadata(req),
+    );
   }
 
   @Get("campaign/:campaignId/operations")
@@ -226,7 +237,10 @@ export class BillingHttpController {
     @Param("paymentId") paymentId: string,
     @Req() req: any,
   ) {
-    return this.billing.getCampaignPaymentStatus(paymentId, buildGrpcMetadata(req));
+    return this.billing.getCampaignPaymentStatus(
+      paymentId,
+      buildGrpcMetadata(req),
+    );
   }
 
   @Get("campaign/:campaignId/deposit/pending")
@@ -235,7 +249,10 @@ export class BillingHttpController {
     @Param("campaignId") campaignId: string,
     @Req() req: any,
   ) {
-    return this.billing.getCampaignPendingPayment(campaignId, buildGrpcMetadata(req));
+    return this.billing.getCampaignPendingPayment(
+      campaignId,
+      buildGrpcMetadata(req),
+    );
   }
 
   @Post("campaign/:campaignId/manual-credit")
@@ -255,6 +272,7 @@ export class BillingHttpController {
         comment: dto.comment,
         createdById: req.user.id,
         createdByName: req.user.username,
+        idempotencyKey: dto.idempotencyKey,
       },
       buildGrpcMetadata(req),
     );
@@ -277,6 +295,7 @@ export class BillingHttpController {
         comment: dto.comment,
         createdById: req.user.id,
         createdByName: req.user.username,
+        idempotencyKey: dto.idempotencyKey,
       },
       buildGrpcMetadata(req),
     );

@@ -133,6 +133,18 @@ export class BalanceRepository {
     });
   };
 
+  updateOperationStatusIf = async (
+    tx: Prisma.TransactionClient,
+    id: string,
+    from: OperationStatus,
+    to: OperationStatus,
+  ) => {
+    return tx.balanceOperation.updateMany({
+      where: { id, status: from },
+      data: { status: to },
+    });
+  };
+
   findOperations = async (params: FindOperationsParams) => {
     const where: Prisma.BalanceOperationWhereInput = {
       teamId: params.teamId,
