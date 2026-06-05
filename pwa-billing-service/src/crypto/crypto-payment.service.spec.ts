@@ -14,10 +14,12 @@ const mockNowPayments = {
 const mockTx = {};
 const mockCryptoRepo = {
   create: jest.fn(),
+  createInTx: jest.fn(),
   update: jest.fn(),
   updateWithTx: jest.fn(),
   findByProviderPaymentId: jest.fn(),
   expireWaitingByTeamId: jest.fn(),
+  expireWaitingByTeamIdInTx: jest.fn(),
   findPendingByTeamId: jest.fn(),
   findById: jest.fn(),
   prismaClient: jest.fn(() => ({
@@ -55,7 +57,7 @@ describe("CryptoPaymentService", () => {
         payAmount: 100,
         qrCode: "qr-data",
       });
-      mockCryptoRepo.create.mockResolvedValueOnce({
+      mockCryptoRepo.createInTx.mockResolvedValueOnce({
         id: "cp-1",
         teamId: "team-1",
         status: CryptoPaymentStatus.waiting,
@@ -68,12 +70,16 @@ describe("CryptoPaymentService", () => {
       });
 
       expect(mockNowPayments.createPayment).toHaveBeenCalledWith({ amount: 100, teamId: "team-1" });
-      expect(mockCryptoRepo.create).toHaveBeenCalledWith({
-        teamId: "team-1",
-        amount: new Decimal("100"),
-        providerPaymentId: "np-999",
-        walletAddress: "TXabc",
-      });
+      expect(mockCryptoRepo.expireWaitingByTeamIdInTx).toHaveBeenCalledWith(mockTx, "team-1");
+      expect(mockCryptoRepo.createInTx).toHaveBeenCalledWith(
+        mockTx,
+        expect.objectContaining({
+          teamId: "team-1",
+          amount: new Decimal("100"),
+          providerPaymentId: "np-999",
+          walletAddress: "TXabc",
+        }),
+      );
       expect(result.paymentId).toBe("cp-1");
       expect(result.walletAddress).toBe("TXabc");
       expect(result.qrCode).toBe("qr-data");
@@ -88,7 +94,7 @@ describe("CryptoPaymentService", () => {
         providerPaymentId: "inv-777",
         invoiceUrl: "https://nowpayments.io/pay/inv-777",
       });
-      mockCryptoRepo.create.mockResolvedValueOnce({
+      mockCryptoRepo.createInTx.mockResolvedValueOnce({
         id: "cp-2",
         teamId: "team-2",
         status: CryptoPaymentStatus.waiting,
