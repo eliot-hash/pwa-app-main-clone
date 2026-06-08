@@ -218,7 +218,7 @@ export class DomainManagerService {
       where.status = filters.status as any;
       if (filters?.pwaAppId) where.pwaAppId = filters.pwaAppId;
     } else {
-      where.status = { in: [Status.active, Status.staging] as any };
+      where.status = { in: [Status.active, Status.staging, Status.inactive] as any };
       // Show only free domains (pwaAppId = null) unless explicitly scoped to a specific app.
       // A domain with pwaAppId set is occupied regardless of status.
       where.pwaAppId = filters?.pwaAppId ?? null;
