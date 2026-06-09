@@ -325,6 +325,10 @@ services:
         - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:pwa-manager-api
       cache_to:
         - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:pwa-manager-api,mode=min,image-manifest=true,oci-mediatypes=true
+    # Self-heal a transient cold-start crash (Kafka topic metadata not yet
+    # propagated → UNKNOWN_TOPIC_OR_PARTITION → fatal). Restarts boot cleanly
+    # once the broker has settled.
+    restart: on-failure
     environment:
       PWA_MANAGER_GRPC_URL: pwa-manager-api:50055
       AUTH_SERVICE_GRPC_URL: auth-service-api:50051
@@ -353,6 +357,8 @@ services:
         - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:domain-manager-api
       cache_to:
         - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:domain-manager-api,mode=min,image-manifest=true,oci-mediatypes=true
+    # Same cold-start Kafka self-heal as pwa-manager-api.
+    restart: on-failure
     environment:
       PWA_DOMAIN_MANAGER_GRPC_URL: domain-manager-api:50057
       AUTH_SERVICE_GRPC_URL: auth-service-api:50051

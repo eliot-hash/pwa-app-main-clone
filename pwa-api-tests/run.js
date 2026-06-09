@@ -85,9 +85,14 @@ const run = async () => {
     return form;
   };
 
-  // Retry on 503: the gateway is healthy (port open) before pwa-manager's
-  // gRPC server finishes booting, so the first create can race a cold start.
-  let createRes;
+  // Retry while pwa-manager is still settling on cold start. Two transient
+  // shapes, both resolve once it boots cleanly:
+  //   • 503 — gateway up before pwa-manager's gRPC server is listening
+  //   • 400 "Internal server error" — gateway's mapping of a gRPC UNKNOWN,
+  //     thrown when a request races pwa-manager mid-restart (auth interceptor
+  //     not yet initialised). A real validation 400 has a specific message +
+  //     "error":"Bad Request", so it is NOT retried.
+  let createRes, createBody;
   for (let attempt = 1; attempt <= 10; attempt++) {
     try {
       createRes = await fetch(`${GATEWAY}/api/pwa-apps-manager/app`, {
@@ -102,16 +107,20 @@ const run = async () => {
       await sleep(3_000);
       continue;
     }
-    if (createRes.status === 503) {
-      if (attempt === 10) fail('create', `HTTP 503 after 10 attempts: ${await createRes.text()}`);
-      log('create', `attempt ${attempt} got 503 (upstream booting), retrying in 3s...`);
+    createBody = await createRes.text();
+    const transient =
+      createRes.status === 503 ||
+      (createRes.status === 400 && createBody.includes('Internal server error'));
+    if (transient) {
+      if (attempt === 10) fail('create', `HTTP ${createRes.status} after 10 attempts: ${createBody}`);
+      log('create', `attempt ${attempt} got ${createRes.status} (upstream settling), retrying in 3s...`);
       await sleep(3_000);
       continue;
     }
     break;
   }
-  if (!createRes.ok) fail('create', `HTTP ${createRes.status}: ${await createRes.text()}`);
-  const created = await createRes.json();
+  if (!createRes.ok) fail('create', `HTTP ${createRes.status}: ${createBody}`);
+  const created = JSON.parse(createBody);
   const pwaId = created.id;
   if (!pwaId) fail('create', `no id in response: ${JSON.stringify(created)}`);
   log('create', `OK — pwaId=${pwaId}, status=${created.status}`);
