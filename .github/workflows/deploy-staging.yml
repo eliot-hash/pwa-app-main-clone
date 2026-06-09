@@ -118,7 +118,19 @@ jobs:
           docker compose -f docker-compose.ci.yml up -d postgres-test redis-test
           docker compose -f docker-compose.ci.yml up --abort-on-container-exit prisma-migrator-test
 
-          docker compose -f docker-compose.ci.yml up -d \
+          for svc in \
+            seed-api \
+            auth-service-api \
+            org-service-api \
+            pwa-manager-api \
+            domain-manager-api \
+            analytics-service-api \
+            pwa-builder-mock-api \
+            api-gateway-api; do
+            docker compose -f docker-compose.ci.yml build "$svc"
+          done
+
+          docker compose -f docker-compose.ci.yml up -d --no-build \
             kafka-api \
             auth-service-api \
             org-service-api \
@@ -135,6 +147,15 @@ jobs:
             --abort-on-container-exit \
             --exit-code-from api-flow-tests \
             api-flow-tests
+
+      - name: Dump service logs on failure
+        if: failure()
+        run: |
+          for svc in api-gateway-api pwa-manager-api domain-manager-api analytics-service-api org-service-api auth-service-api; do
+            echo "::group::$svc logs"
+            docker compose -f docker-compose.ci.yml logs --no-color --tail=200 "$svc" 2>/dev/null || true
+            echo "::endgroup::"
+          done
 
       - name: Cleanup
         if: always()
@@ -186,6 +207,11 @@ jobs:
           TRAEFIC_CONF_PATH: ${{ secrets.TRAEFIC_CONF_PATH }}
           REMOTE_BASE_DIR: ${{ secrets.REMOTE_BASE_DIR }}
           DNS: ${{ secrets.DNS }}
+
+          NOWPAYMENTS_BASE_URL: ${{ secrets.NOWPAYMENTS_BASE_URL }}
+          NOWPAYMENTS_API_KEY: ${{ secrets.NOWPAYMENTS_API_KEY }}
+          NOWPAYMENTS_IPN_SECRET: ${{ secrets.NOWPAYMENTS_IPN_SECRET }}
+          NOWPAYMENTS_IPN_CALLBACK_URL: ${{ secrets.NOWPAYMENTS_IPN_CALLBACK_URL }}
         run: |
           ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "mkdir -p ~/pwa-app"
           cat > .env <<EOL
@@ -201,6 +227,11 @@ jobs:
           TRAEFIC_CONF_PATH=${TRAEFIC_CONF_PATH}
           REMOTE_BASE_DIR=${REMOTE_BASE_DIR}
           DNS=${DNS}
+
+          NOWPAYMENTS_BASE_URL=${NOWPAYMENTS_BASE_URL}
+          NOWPAYMENTS_API_KEY=${NOWPAYMENTS_API_KEY}
+          NOWPAYMENTS_IPN_SECRET=${NOWPAYMENTS_IPN_SECRET}
+          NOWPAYMENTS_IPN_CALLBACK_URL=${NOWPAYMENTS_IPN_CALLBACK_URL}
           EOL
           scp -o StrictHostKeyChecking=no .env $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/.env
 

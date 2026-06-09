@@ -261,6 +261,10 @@ services:
     build:
       context: .
       dockerfile: pwa-auth-service/Dockerfile
+      cache_from:
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:auth-service-api
+      cache_to:
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:auth-service-api,mode=min,image-manifest=true,oci-mediatypes=true
     environment:
       PORT: 4040
       AUTH_SERVICE_GRPC_URL: 0.0.0.0:50051
@@ -293,6 +297,10 @@ services:
     build:
       context: .
       dockerfile: pwa-org-service/Dockerfile
+      cache_from:
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:org-service-api
+      cache_to:
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:org-service-api,mode=min,image-manifest=true,oci-mediatypes=true
     environment:
       PWA_ORG_SERVICE_GRPC_URL: org-service-api:50056
       AUTH_SERVICE_GRPC_URL: auth-service-api:50051
@@ -313,6 +321,14 @@ services:
     build:
       context: .
       dockerfile: pwa-manager/Dockerfile
+      cache_from:
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:pwa-manager-api
+      cache_to:
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:pwa-manager-api,mode=min,image-manifest=true,oci-mediatypes=true
+    # Self-heal a transient cold-start crash (Kafka topic metadata not yet
+    # propagated → UNKNOWN_TOPIC_OR_PARTITION → fatal). Restarts boot cleanly
+    # once the broker has settled.
+    restart: on-failure
     environment:
       PWA_MANAGER_GRPC_URL: pwa-manager-api:50055
       AUTH_SERVICE_GRPC_URL: auth-service-api:50051
@@ -337,6 +353,12 @@ services:
     build:
       context: .
       dockerfile: pwa-domain-manager/Dockerfile
+      cache_from:
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:domain-manager-api
+      cache_to:
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:domain-manager-api,mode=min,image-manifest=true,oci-mediatypes=true
+    # Same cold-start Kafka self-heal as pwa-manager-api.
+    restart: on-failure
     environment:
       PWA_DOMAIN_MANAGER_GRPC_URL: domain-manager-api:50057
       AUTH_SERVICE_GRPC_URL: auth-service-api:50051
@@ -361,6 +383,10 @@ services:
     build:
       context: .
       dockerfile: pwa-analytics-service/Dockerfile
+      cache_from:
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:analytics-service-api
+      cache_to:
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:analytics-service-api,mode=min,image-manifest=true,oci-mediatypes=true
     environment:
       ANALYTICS_SERVICE_GRPC_URL: analytics-service-api:50059
       AUTH_SERVICE_GRPC_URL: auth-service-api:50051
@@ -379,6 +405,10 @@ services:
     build:
       context: ./pwa-builder-mock
       dockerfile: Dockerfile
+      cache_from:
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:pwa-builder-mock-api
+      cache_to:
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:pwa-builder-mock-api,mode=min,image-manifest=true,oci-mediatypes=true
     environment:
       KAFKA_BROKERS: kafka-api:9092
     depends_on:
@@ -389,6 +419,10 @@ services:
     build:
       context: .
       dockerfile: pwa-api-gateway/Dockerfile
+      cache_from:
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:api-gateway-api
+      cache_to:
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:api-gateway-api,mode=min,image-manifest=true,oci-mediatypes=true
     environment:
       PORT: 3000
       AUTH_SERVICE_GRPC_URL: auth-service-api:50051

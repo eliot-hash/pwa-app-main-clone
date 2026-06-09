@@ -28,12 +28,19 @@ const run = async () => {
         body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
         signal: timeout(10_000),
       });
-      break;
     } catch (err) {
       if (attempt === 10) fail('login', `gateway unreachable after 10 attempts: ${err.message}`);
       log('login', `attempt ${attempt} failed (${err.message}), retrying in 3s...`);
       await sleep(3_000);
+      continue;
     }
+    if (loginRes.status === 503) {
+      if (attempt === 10) fail('login', `HTTP 503 after 10 attempts: ${await loginRes.text()}`);
+      log('login', `attempt ${attempt} got 503 (upstream booting), retrying in 3s...`);
+      await sleep(3_000);
+      continue;
+    }
+    break;
   }
   if (!loginRes.ok) fail('login', `HTTP ${loginRes.status}: ${await loginRes.text()}`);
   const { accessToken } = await loginRes.json();
@@ -43,44 +50,77 @@ const run = async () => {
 
   // ── 2. Create PWA ─────────────────────────────────────────────────────────
   log('create', `POST ${GATEWAY}/api/pwa-apps-manager/app`);
-  const imgBlob = new Blob([PNG_1X1], { type: 'image/png' });
 
-  const form = new FormData();
-  form.append('icon',              imgBlob,      'icon.png');
-  form.append('gallery',           imgBlob,      'gallery.png');
-  form.append('domainId',          DOMAIN_ID);
-  form.append('lang',              'en');
-  form.append('destinationUrl',    'https://dest.example.com');
-  form.append('productUrl',        'https://product.example.com');
-  form.append('name',              'API Flow Test App');
-  form.append('description',       'Backend integration test');
-  form.append('author',            'CI');
-  form.append('rating',            '4.8');
-  form.append('adsText',           'Contains ads');
-  form.append('category',          'Games');
-  form.append('categorySubtitle',  'Casino');
-  form.append('reviewsCount',      '1000');
-  form.append('reviewsCountLabel', 'reviews');
-  form.append('appSize',           '12');
-  form.append('appSizeLabel',      'MB');
-  form.append('installCount',      '500000');
-  form.append('installCountLabel', '+');
-  form.append('ageLimit',          '18');
-  form.append('ageLimitLabel',     '+');
-  form.append('comments',  JSON.stringify([{ author: 'Test', text: 'Great app', rating: 5, order: 0 }]));
-  form.append('tags',      JSON.stringify([{ text: 'casino' }]));
-  form.append('terms',     JSON.stringify([{ text: 'Terms apply.' }]));
-  form.append('events',    JSON.stringify(['first-open', 'reg', 'dep']));
-  form.append('geos',      JSON.stringify([]));
+  // Build a fresh FormData per attempt: a multipart body is a one-shot stream,
+  // so reusing the same FormData across retries can send a consumed/empty body.
+  const buildForm = () => {
+    const imgBlob = new Blob([PNG_1X1], { type: 'image/png' });
+    const form = new FormData();
+    form.append('icon',              imgBlob,      'icon.png');
+    form.append('gallery',           imgBlob,      'gallery.png');
+    form.append('domainId',          DOMAIN_ID);
+    form.append('lang',              'en');
+    form.append('destinationUrl',    'https://dest.example.com');
+    form.append('productUrl',        'https://product.example.com');
+    form.append('name',              'API Flow Test App');
+    form.append('description',       'Backend integration test');
+    form.append('author',            'CI');
+    form.append('rating',            '4.8');
+    form.append('adsText',           'Contains ads');
+    form.append('category',          'Games');
+    form.append('categorySubtitle',  'Casino');
+    form.append('reviewsCount',      '1000');
+    form.append('reviewsCountLabel', 'reviews');
+    form.append('appSize',           '12');
+    form.append('appSizeLabel',      'MB');
+    form.append('installCount',      '500000');
+    form.append('installCountLabel', '+');
+    form.append('ageLimit',          '18');
+    form.append('ageLimitLabel',     '+');
+    form.append('comments',  JSON.stringify([{ author: 'Test', text: 'Great app', rating: 5, order: 0 }]));
+    form.append('tags',      JSON.stringify([{ text: 'casino' }]));
+    form.append('terms',     JSON.stringify([{ text: 'Terms apply.' }]));
+    form.append('events',    JSON.stringify(['first-open', 'reg', 'dep']));
+    form.append('geos',      JSON.stringify([]));
+    return form;
+  };
 
-  const createRes = await fetch(`${GATEWAY}/api/pwa-apps-manager/app`, {
-    method: 'POST',
-    headers: authHeaders,
-    body: form,
-    signal: timeout(15_000),
-  });
-  if (!createRes.ok) fail('create', `HTTP ${createRes.status}: ${await createRes.text()}`);
-  const created = await createRes.json();
+  // Retry while pwa-manager is still settling on cold start. Two transient
+  // shapes, both resolve once it boots cleanly:
+  //   • 503 — gateway up before pwa-manager's gRPC server is listening
+  //   • 400 "Internal server error" — gateway's mapping of a gRPC UNKNOWN,
+  //     thrown when a request races pwa-manager mid-restart (auth interceptor
+  //     not yet initialised). A real validation 400 has a specific message +
+  //     "error":"Bad Request", so it is NOT retried.
+  let createRes, createBody;
+  for (let attempt = 1; attempt <= 10; attempt++) {
+    try {
+      createRes = await fetch(`${GATEWAY}/api/pwa-apps-manager/app`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: buildForm(),
+        signal: timeout(15_000),
+      });
+    } catch (err) {
+      if (attempt === 10) fail('create', `unreachable after 10 attempts: ${err.message}`);
+      log('create', `attempt ${attempt} failed (${err.message}), retrying in 3s...`);
+      await sleep(3_000);
+      continue;
+    }
+    createBody = await createRes.text();
+    const transient =
+      createRes.status === 503 ||
+      (createRes.status === 400 && createBody.includes('Internal server error'));
+    if (transient) {
+      if (attempt === 10) fail('create', `HTTP ${createRes.status} after 10 attempts: ${createBody}`);
+      log('create', `attempt ${attempt} got ${createRes.status} (upstream settling), retrying in 3s...`);
+      await sleep(3_000);
+      continue;
+    }
+    break;
+  }
+  if (!createRes.ok) fail('create', `HTTP ${createRes.status}: ${createBody}`);
+  const created = JSON.parse(createBody);
   const pwaId = created.id;
   if (!pwaId) fail('create', `no id in response: ${JSON.stringify(created)}`);
   log('create', `OK — pwaId=${pwaId}, status=${created.status}`);
