@@ -28,12 +28,19 @@ const run = async () => {
         body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
         signal: timeout(10_000),
       });
-      break;
     } catch (err) {
       if (attempt === 10) fail('login', `gateway unreachable after 10 attempts: ${err.message}`);
       log('login', `attempt ${attempt} failed (${err.message}), retrying in 3s...`);
       await sleep(3_000);
+      continue;
     }
+    if (loginRes.status === 503) {
+      if (attempt === 10) fail('login', `HTTP 503 after 10 attempts: ${await loginRes.text()}`);
+      log('login', `attempt ${attempt} got 503 (upstream booting), retrying in 3s...`);
+      await sleep(3_000);
+      continue;
+    }
+    break;
   }
   if (!loginRes.ok) fail('login', `HTTP ${loginRes.status}: ${await loginRes.text()}`);
   const { accessToken } = await loginRes.json();
@@ -73,12 +80,31 @@ const run = async () => {
   form.append('events',    JSON.stringify(['first-open', 'reg', 'dep']));
   form.append('geos',      JSON.stringify([]));
 
-  const createRes = await fetch(`${GATEWAY}/api/pwa-apps-manager/app`, {
-    method: 'POST',
-    headers: authHeaders,
-    body: form,
-    signal: timeout(15_000),
-  });
+  // Retry on 503: the gateway is healthy (port open) before pwa-manager's
+  // gRPC server finishes booting, so the first create can race a cold start.
+  let createRes;
+  for (let attempt = 1; attempt <= 10; attempt++) {
+    try {
+      createRes = await fetch(`${GATEWAY}/api/pwa-apps-manager/app`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: form,
+        signal: timeout(15_000),
+      });
+    } catch (err) {
+      if (attempt === 10) fail('create', `unreachable after 10 attempts: ${err.message}`);
+      log('create', `attempt ${attempt} failed (${err.message}), retrying in 3s...`);
+      await sleep(3_000);
+      continue;
+    }
+    if (createRes.status === 503) {
+      if (attempt === 10) fail('create', `HTTP 503 after 10 attempts: ${await createRes.text()}`);
+      log('create', `attempt ${attempt} got 503 (upstream booting), retrying in 3s...`);
+      await sleep(3_000);
+      continue;
+    }
+    break;
+  }
   if (!createRes.ok) fail('create', `HTTP ${createRes.status}: ${await createRes.text()}`);
   const created = await createRes.json();
   const pwaId = created.id;
