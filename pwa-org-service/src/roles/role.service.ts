@@ -328,8 +328,10 @@ export class RoleService implements OnModuleInit {
       }
     }
 
-    if (role.name === SystemRoleName.PRODUCT_OWNER) {
-      throw new BadRequestException("Cannot delete System Role");
+    if (Object.values(SystemRoleName).includes(role.name as SystemRoleName)) {
+      throw new BadRequestException(
+        `Cannot delete system role "${role.name}". This role was generated automatically and cannot be removed.`,
+      );
     }
 
     await this.repo.delete(id);

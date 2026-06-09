@@ -57,10 +57,7 @@ export class RolePriorityInterceptor implements NestInterceptor {
       throw new NotFoundException(`Role with ID ${roleId} not found`);
     }
 
-    if (
-      user.scope === ScopeType.SYSTEM &&
-      targetRole.scope !== ScopeType.SYSTEM
-    ) {
+    if (user.scope === ScopeType.SYSTEM) {
       return next.handle();
     }
 
