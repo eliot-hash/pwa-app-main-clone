@@ -196,6 +196,244 @@ services:
       redis-test:
         condition: service_healthy
 
+
+  kafka-api:
+    image: apache/kafka:3.7.1
+    environment:
+      KAFKA_NODE_ID: 0
+      KAFKA_PROCESS_ROLES: controller,broker
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 0@kafka-api:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-api:9092
+      CLUSTER_ID: ApiTestKafkaCluster0001
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 1
+      KAFKA_MIN_INSYNC_REPLICAS: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 15
+      start_period: 30s
+
+  kafka-setup-api:
+    image: apache/kafka:3.7.1
+    depends_on:
+      kafka-api:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        BS=kafka-api:9092
+        for topic in \
+          pwa.created \
+          pwa.build.requested \
+          pwa.built \
+          pwa.build.failed \
+          pwa.delete.requested \
+          pwa.deleted \
+          pwa.delete-failed \
+          domain.bind.requested \
+          domain.bound \
+          domain.bind.failed \
+          domain.unbind.requested; do
+          /opt/kafka/bin/kafka-topics.sh --create --if-not-exists \
+            --topic "$$topic" --bootstrap-server $$BS \
+            --partitions 1 --replication-factor 1
+        done
+
+  seed-api:
+    build:
+      context: .
+      dockerfile: pwa-prisma/Dockerfile.seed-e2e
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
+    depends_on:
+      prisma-migrator-test:
+        condition: service_completed_successfully
+
+  auth-service-api:
+    build:
+      context: .
+      dockerfile: pwa-auth-service/Dockerfile
+    environment:
+      PORT: 4040
+      AUTH_SERVICE_GRPC_URL: 0.0.0.0:50051
+      PWA_ORG_SERVICE_GRPC_URL: org-service-api:50056
+      AUTH_JWKS_URL: http://auth-service-api:4040/.well-known/jwks.json
+      DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
+      REDIS_HOST: redis-test
+      REDIS_PORT: 6379
+      AUTH_AUDIENCE: api
+      AUTH_ACCESS_TTL: 900
+      AUTH_REFRESH_TTL: 604800
+      FRONTEND_URL: http://localhost:3000
+      MAIL_USER: noop@example.com
+      MAIL_PASSWORD: noop
+      MAIL_FROM: "CI <noop@example.com>"
+      TELEGRAM_SERVICE_GRPC_URL: localhost:59999
+    depends_on:
+      seed-api:
+        condition: service_completed_successfully
+      redis-test:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"const net = require('net'); const s = net.createConnection(50051, 'localhost'); s.on('connect', () => { s.end(); process.exit(0); }); s.on('error', () => process.exit(1)); setTimeout(() => process.exit(1), 2000);\""]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  org-service-api:
+    build:
+      context: .
+      dockerfile: pwa-org-service/Dockerfile
+    environment:
+      PWA_ORG_SERVICE_GRPC_URL: org-service-api:50056
+      AUTH_SERVICE_GRPC_URL: auth-service-api:50051
+      DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
+      REDIS_HOST: redis-test
+      REDIS_PORT: 6379
+      AUTH_JWKS_URL: http://auth-service-api:4040/.well-known/jwks.json
+      AUTH_AUDIENCE: api
+      QUEUE_NAME: BUILD_QUEUE
+      QUEUE_PREFIX: pwa
+    depends_on:
+      seed-api:
+        condition: service_completed_successfully
+      redis-test:
+        condition: service_healthy
+
+  pwa-manager-api:
+    build:
+      context: .
+      dockerfile: pwa-manager/Dockerfile
+    environment:
+      PWA_MANAGER_GRPC_URL: pwa-manager-api:50055
+      AUTH_SERVICE_GRPC_URL: auth-service-api:50051
+      AUTH_JWKS_URL: http://auth-service-api:4040/.well-known/jwks.json
+      AUTH_AUDIENCE: api
+      DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
+      REDIS_HOST: redis-test
+      REDIS_PORT: 6379
+      KAFKA_BROKERS: kafka-api:9092
+      KAFKAJS_NO_PARTITIONER_WARNING: "1"
+      QUEUE_NAME: BUILD_QUEUE
+      QUEUE_PREFIX: pwa
+    depends_on:
+      seed-api:
+        condition: service_completed_successfully
+      redis-test:
+        condition: service_healthy
+      kafka-setup-api:
+        condition: service_completed_successfully
+
+  domain-manager-api:
+    build:
+      context: .
+      dockerfile: pwa-domain-manager/Dockerfile
+    environment:
+      PWA_DOMAIN_MANAGER_GRPC_URL: domain-manager-api:50057
+      AUTH_SERVICE_GRPC_URL: auth-service-api:50051
+      AUTH_JWKS_URL: http://auth-service-api:4040/.well-known/jwks.json
+      AUTH_AUDIENCE: api
+      DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
+      REDIS_HOST: redis-test
+      REDIS_PORT: 6379
+      KAFKA_BROKERS: kafka-api:9092
+      KAFKAJS_NO_PARTITIONER_WARNING: "1"
+      QUEUE_NAME: BUILD_QUEUE
+      QUEUE_PREFIX: pwa
+    depends_on:
+      seed-api:
+        condition: service_completed_successfully
+      redis-test:
+        condition: service_healthy
+      kafka-setup-api:
+        condition: service_completed_successfully
+
+  analytics-service-api:
+    build:
+      context: .
+      dockerfile: pwa-analytics-service/Dockerfile
+    environment:
+      ANALYTICS_SERVICE_GRPC_URL: analytics-service-api:50059
+      AUTH_SERVICE_GRPC_URL: auth-service-api:50051
+      AUTH_JWKS_URL: http://auth-service-api:4040/.well-known/jwks.json
+      AUTH_AUDIENCE: api
+      DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
+      REDIS_HOST: redis-test
+      REDIS_PORT: 6379
+    depends_on:
+      seed-api:
+        condition: service_completed_successfully
+      redis-test:
+        condition: service_healthy
+
+  pwa-builder-mock-api:
+    build:
+      context: ./pwa-builder-mock
+      dockerfile: Dockerfile
+    environment:
+      KAFKA_BROKERS: kafka-api:9092
+    depends_on:
+      kafka-setup-api:
+        condition: service_completed_successfully
+
+  api-gateway-api:
+    build:
+      context: .
+      dockerfile: pwa-api-gateway/Dockerfile
+    environment:
+      PORT: 3000
+      AUTH_SERVICE_GRPC_URL: auth-service-api:50051
+      EVENT_HANDLER_GRPC_URL: localhost:59999
+      PWA_MANAGER_GRPC_URL: pwa-manager-api:50055
+      PWA_ORG_SERVICE_GRPC_URL: org-service-api:50056
+      PWA_DOMAIN_MANAGER_GRPC_URL: domain-manager-api:50057
+      CLOAK_SERVICE_GRPC_URL: localhost:59999
+      TELEGRAM_SERVICE_GRPC_URL: localhost:59999
+      PUSH_SERVICE_GRPC_URL: localhost:59999
+      ANALYTICS_SERVICE_GRPC_URL: analytics-service-api:50059
+      AUTH_JWKS_URL: http://auth-service-api:4040/.well-known/jwks.json
+      AUTH_AUDIENCE: api
+    depends_on:
+      auth-service-api:
+        condition: service_healthy
+      org-service-api:
+        condition: service_started
+      pwa-manager-api:
+        condition: service_started
+      domain-manager-api:
+        condition: service_started
+      analytics-service-api:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"const net = require('net'); const s = net.createConnection(3000, 'localhost'); s.on('connect', () => { s.end(); process.exit(0); }); s.on('error', () => process.exit(1)); setTimeout(() => process.exit(1), 2000);\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+
+  api-flow-tests:
+    build:
+      context: ./pwa-api-tests
+      dockerfile: Dockerfile
+    environment:
+      GATEWAY_URL: http://api-gateway-api:3000
+    depends_on:
+      api-gateway-api:
+        condition: service_healthy
+      pwa-builder-mock-api:
+        condition: service_started
+      auth-service-api:
+        condition: service_healthy
+
 volumes:
   postgres_test_data:
   redis_test_data:
