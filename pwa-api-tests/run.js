@@ -14,15 +14,27 @@ const PNG_1X1 = Buffer.from(
 const log  = (step, msg) => console.log(`[${step}] ${msg}`);
 const fail = (step, msg) => { console.error(`[${step}] FAIL: ${msg}`); process.exit(1); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const timeout = ms => AbortSignal.timeout(ms);
 
 const run = async () => {
-  // ── 1. Login ──────────────────────────────────────────────────────────────
+  // ── 1. Login (with startup retry — gateway may not be fully ready) ────────
   log('login', `POST ${GATEWAY}/api/auth/sign-in`);
-  const loginRes = await fetch(`${GATEWAY}/api/auth/sign-in`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
-  });
+  let loginRes;
+  for (let attempt = 1; attempt <= 10; attempt++) {
+    try {
+      loginRes = await fetch(`${GATEWAY}/api/auth/sign-in`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
+        signal: timeout(10_000),
+      });
+      break;
+    } catch (err) {
+      if (attempt === 10) fail('login', `gateway unreachable after 10 attempts: ${err.message}`);
+      log('login', `attempt ${attempt} failed (${err.message}), retrying in 3s...`);
+      await sleep(3_000);
+    }
+  }
   if (!loginRes.ok) fail('login', `HTTP ${loginRes.status}: ${await loginRes.text()}`);
   const { accessToken } = await loginRes.json();
   log('login', 'OK — got accessToken');
@@ -65,6 +77,7 @@ const run = async () => {
     method: 'POST',
     headers: authHeaders,
     body: form,
+    signal: timeout(15_000),
   });
   if (!createRes.ok) fail('create', `HTTP ${createRes.status}: ${await createRes.text()}`);
   const created = await createRes.json();
@@ -84,6 +97,7 @@ const run = async () => {
     await sleep(INTERVAL);
     const pollRes = await fetch(`${GATEWAY}/api/pwa-apps-manager/apps`, {
       headers: authHeaders,
+      signal: timeout(10_000),
     });
     if (pollRes.ok) {
       const data = await pollRes.json();
@@ -92,6 +106,8 @@ const run = async () => {
         lastStatus = item.status;
         log('poll', `status=${lastStatus}`);
       }
+    } else {
+      log('poll', `WARNING: poll returned HTTP ${pollRes.status}`);
     }
   }
 
@@ -100,6 +116,7 @@ const run = async () => {
   const deleteRes = await fetch(`${GATEWAY}/api/pwa-apps-manager/app/${pwaId}`, {
     method: 'DELETE',
     headers: authHeaders,
+    signal: timeout(10_000),
   });
   if (!deleteRes.ok) log('cleanup', `WARNING: DELETE returned HTTP ${deleteRes.status}`);
   else log('cleanup', 'OK');

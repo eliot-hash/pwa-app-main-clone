@@ -404,7 +404,7 @@ services:
       AUTH_AUDIENCE: api
     depends_on:
       auth-service-api:
-        condition: service_started
+        condition: service_healthy
       org-service-api:
         condition: service_started
       pwa-manager-api:
@@ -413,6 +413,12 @@ services:
         condition: service_started
       analytics-service-api:
         condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"const net = require('net'); const s = net.createConnection(3000, 'localhost'); s.on('connect', () => { s.end(); process.exit(0); }); s.on('error', () => process.exit(1)); setTimeout(() => process.exit(1), 2000);\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
 
   api-flow-tests:
     build:
@@ -422,7 +428,7 @@ services:
       GATEWAY_URL: http://api-gateway-api:3000
     depends_on:
       api-gateway-api:
-        condition: service_started
+        condition: service_healthy
       pwa-builder-mock-api:
         condition: service_started
       auth-service-api:

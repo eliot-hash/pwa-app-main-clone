@@ -43,12 +43,12 @@ const run = async () => {
       }
 
       if (topic === 'pwa.delete.requested') {
-        const appId = pwaId || data.domain;
+        if (!pwaId) { console.warn('[mock-builder] No pwaId in delete message:', raw); return; }
         const domainId = data.domainId;
-        console.log(`[mock-builder] Delete requested appId=${appId} — emitting pwa.deleted`);
+        console.log(`[mock-builder] Delete requested appId=${pwaId} — emitting pwa.deleted`);
         await producer.send({
           topic: 'pwa.deleted',
-          messages: [{ value: JSON.stringify({ appId, domainId }) }],
+          messages: [{ value: JSON.stringify({ appId: pwaId, domainId }) }],
         });
       }
     },

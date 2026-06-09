@@ -5,13 +5,14 @@ const { PrismaClient } = require('@prisma/client');
 
 const prisma = new PrismaClient();
 
-const E2E_USER_ID   = 'e2e00000-0000-0000-0000-000000000001';
-const E2E_CAMPAIGN  = 'e2e00000-0000-0000-0000-000000000002';
-const E2E_DOMAIN_ID = 'e2e00000-0000-0000-0000-000000000003';
-const E2E_EMAIL     = 'e2e@bigd.local';
-const E2E_PASSWORD  = 'E2eTest1234!';
-const E2E_USERNAME  = 'e2e-tester';
-const E2E_HOSTNAME  = 'e2e.bigd.local';
+const E2E_USER_ID            = 'e2e00000-0000-0000-0000-000000000001';
+const E2E_CAMPAIGN           = 'e2e00000-0000-0000-0000-000000000002';
+const E2E_DOMAIN_ID          = 'e2e00000-0000-0000-0000-000000000003';
+const E2E_EMAIL              = 'e2e@bigd.local';
+const E2E_PASSWORD           = 'E2eTest1234!';
+const E2E_USERNAME           = 'e2e-tester';
+const E2E_HOSTNAME           = 'e2e.bigd.local';
+const E2E_ACCESS_PROFILE_NAME = 'e2e-access-profile';
 
 const main = async () => {
   console.log('[seed-e2e] Starting teardown of previous run data...');
@@ -24,6 +25,17 @@ const main = async () => {
   // campaign cascades to roles and roleAccess
   await prisma.campaign.deleteMany({ where: { id: E2E_CAMPAIGN } }).catch(() => {});
   await prisma.userProfile.deleteMany({ where: { id: E2E_USER_ID } }).catch(() => {});
+
+  // Clean up AccessProfile and linked GlobalAccessRules from previous runs
+  const oldProfiles = await prisma.accessProfile.findMany({
+    where: { name: E2E_ACCESS_PROFILE_NAME },
+    select: { id: true, globalRulesId: true },
+  }).catch(() => []);
+  const oldRuleIds = oldProfiles.map(p => p.globalRulesId).filter(Boolean);
+  await prisma.accessProfile.deleteMany({ where: { name: E2E_ACCESS_PROFILE_NAME } }).catch(() => {});
+  if (oldRuleIds.length) {
+    await prisma.globalAccessRules.deleteMany({ where: { id: { in: oldRuleIds } } }).catch(() => {});
+  }
 
   console.log('[seed-e2e] Teardown done. Seeding...');
 
@@ -43,7 +55,7 @@ const main = async () => {
   // 2. AccessProfile
   const accessProfile = await prisma.accessProfile.create({
     data: {
-      name:          `e2e-access-profile-${Date.now()}`,
+      name:          E2E_ACCESS_PROFILE_NAME,
       globalRulesId: globalRules.id,
     },
   });
