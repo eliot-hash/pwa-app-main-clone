@@ -160,7 +160,7 @@ export class RoleRepository {
         take: Number(limit),
         skip: Number(offset),
         include: this.roleInclude,
-        orderBy: { id: "asc" },
+        orderBy: { createdAt: "asc" },
       }),
       this.prisma.role.count({ where }),
     ]);

@@ -45,6 +45,7 @@ model Role {
   scope         ScopeType
   campaignId    String?        @map("campaign_id")
   teamId        String?        @map("team_id")
+  createdAt     DateTime       @default(now()) @map("created_at")
   campaignUsers CampaignUser[]
   accessProfile RoleAccess?
   campaign      Campaign?      @relation(fields: [campaignId], references: [id], onDelete: Cascade)
