@@ -50,35 +50,40 @@ const run = async () => {
 
   // ── 2. Create PWA ─────────────────────────────────────────────────────────
   log('create', `POST ${GATEWAY}/api/pwa-apps-manager/app`);
-  const imgBlob = new Blob([PNG_1X1], { type: 'image/png' });
 
-  const form = new FormData();
-  form.append('icon',              imgBlob,      'icon.png');
-  form.append('gallery',           imgBlob,      'gallery.png');
-  form.append('domainId',          DOMAIN_ID);
-  form.append('lang',              'en');
-  form.append('destinationUrl',    'https://dest.example.com');
-  form.append('productUrl',        'https://product.example.com');
-  form.append('name',              'API Flow Test App');
-  form.append('description',       'Backend integration test');
-  form.append('author',            'CI');
-  form.append('rating',            '4.8');
-  form.append('adsText',           'Contains ads');
-  form.append('category',          'Games');
-  form.append('categorySubtitle',  'Casino');
-  form.append('reviewsCount',      '1000');
-  form.append('reviewsCountLabel', 'reviews');
-  form.append('appSize',           '12');
-  form.append('appSizeLabel',      'MB');
-  form.append('installCount',      '500000');
-  form.append('installCountLabel', '+');
-  form.append('ageLimit',          '18');
-  form.append('ageLimitLabel',     '+');
-  form.append('comments',  JSON.stringify([{ author: 'Test', text: 'Great app', rating: 5, order: 0 }]));
-  form.append('tags',      JSON.stringify([{ text: 'casino' }]));
-  form.append('terms',     JSON.stringify([{ text: 'Terms apply.' }]));
-  form.append('events',    JSON.stringify(['first-open', 'reg', 'dep']));
-  form.append('geos',      JSON.stringify([]));
+  // Build a fresh FormData per attempt: a multipart body is a one-shot stream,
+  // so reusing the same FormData across retries can send a consumed/empty body.
+  const buildForm = () => {
+    const imgBlob = new Blob([PNG_1X1], { type: 'image/png' });
+    const form = new FormData();
+    form.append('icon',              imgBlob,      'icon.png');
+    form.append('gallery',           imgBlob,      'gallery.png');
+    form.append('domainId',          DOMAIN_ID);
+    form.append('lang',              'en');
+    form.append('destinationUrl',    'https://dest.example.com');
+    form.append('productUrl',        'https://product.example.com');
+    form.append('name',              'API Flow Test App');
+    form.append('description',       'Backend integration test');
+    form.append('author',            'CI');
+    form.append('rating',            '4.8');
+    form.append('adsText',           'Contains ads');
+    form.append('category',          'Games');
+    form.append('categorySubtitle',  'Casino');
+    form.append('reviewsCount',      '1000');
+    form.append('reviewsCountLabel', 'reviews');
+    form.append('appSize',           '12');
+    form.append('appSizeLabel',      'MB');
+    form.append('installCount',      '500000');
+    form.append('installCountLabel', '+');
+    form.append('ageLimit',          '18');
+    form.append('ageLimitLabel',     '+');
+    form.append('comments',  JSON.stringify([{ author: 'Test', text: 'Great app', rating: 5, order: 0 }]));
+    form.append('tags',      JSON.stringify([{ text: 'casino' }]));
+    form.append('terms',     JSON.stringify([{ text: 'Terms apply.' }]));
+    form.append('events',    JSON.stringify(['first-open', 'reg', 'dep']));
+    form.append('geos',      JSON.stringify([]));
+    return form;
+  };
 
   // Retry on 503: the gateway is healthy (port open) before pwa-manager's
   // gRPC server finishes booting, so the first create can race a cold start.
@@ -88,7 +93,7 @@ const run = async () => {
       createRes = await fetch(`${GATEWAY}/api/pwa-apps-manager/app`, {
         method: 'POST',
         headers: authHeaders,
-        body: form,
+        body: buildForm(),
         signal: timeout(15_000),
       });
     } catch (err) {

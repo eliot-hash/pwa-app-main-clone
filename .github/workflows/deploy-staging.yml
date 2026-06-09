@@ -148,6 +148,15 @@ jobs:
             --exit-code-from api-flow-tests \
             api-flow-tests
 
+      - name: Dump service logs on failure
+        if: failure()
+        run: |
+          for svc in api-gateway-api pwa-manager-api domain-manager-api analytics-service-api org-service-api auth-service-api; do
+            echo "::group::$svc logs"
+            docker compose -f docker-compose.ci.yml logs --no-color --tail=200 "$svc" 2>/dev/null || true
+            echo "::endgroup::"
+          done
+
       - name: Cleanup
         if: always()
         run: |
