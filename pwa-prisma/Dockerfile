@@ -4,6 +4,7 @@ WORKDIR /app/pwa-prisma
 
 RUN apk add --no-cache bash postgresql15-client openssl
 
+COPY .npmrc /root/.npmrc
 COPY ./pwa-prisma/package*.json ./
 RUN npm ci --legacy-peer-deps
 

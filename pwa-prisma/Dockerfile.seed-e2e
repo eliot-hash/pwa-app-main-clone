@@ -2,6 +2,7 @@ FROM node:22-alpine
 WORKDIR /workspace/pwa-prisma
 RUN apk add --no-cache openssl
 
+COPY .npmrc /root/.npmrc
 COPY ./pwa-prisma/package*.json ./
 RUN npm ci --legacy-peer-deps
 

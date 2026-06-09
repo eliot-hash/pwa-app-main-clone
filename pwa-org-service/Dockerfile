@@ -1,6 +1,7 @@
 FROM node:22-alpine AS base
 WORKDIR /workspace
 RUN apk add --no-cache python3 make g++ libc6-compat openssl
+COPY .npmrc /root/.npmrc
 
 # deps: single workspace install — layer is identical across all services → cached
 FROM base AS deps
@@ -47,6 +48,7 @@ ENV NODE_ENV=production
 RUN apk add --no-cache openssl
 
 
+COPY .npmrc /root/.npmrc
 COPY ./pwa-org-service/package*.json ./
 RUN npm ci --omit=dev --legacy-peer-deps
 
