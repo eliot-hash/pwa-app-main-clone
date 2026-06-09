@@ -119,6 +119,7 @@ jobs:
           docker compose -f docker-compose.ci.yml up --abort-on-container-exit prisma-migrator-test
 
           for svc in \
+            seed-api \
             auth-service-api \
             org-service-api \
             pwa-manager-api \
