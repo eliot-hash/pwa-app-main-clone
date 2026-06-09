@@ -128,7 +128,10 @@ jobs:
           REMOTE_BASE_DIR: ${{ secrets.REMOTE_BASE_DIR }}
           DNS: ${{ secrets.DNS }}
 
-
+          NOWPAYMENTS_BASE_URL: ${{ secrets.NOWPAYMENTS_BASE_URL }}
+          NOWPAYMENTS_API_KEY: ${{ secrets.NOWPAYMENTS_API_KEY }}
+          NOWPAYMENTS_IPN_SECRET: ${{ secrets.NOWPAYMENTS_IPN_SECRET }}
+          NOWPAYMENTS_IPN_CALLBACK_URL: ${{ secrets.NOWPAYMENTS_IPN_CALLBACK_URL }}
         run: |
           echo "*********** Uploading .env file to remote server ***********"
           ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "mkdir -p ~/pwa-app"
@@ -149,9 +152,12 @@ jobs:
           TRAEFIC_CONF_PATH=${TRAEFIC_CONF_PATH}
           REMOTE_BASE_DIR=${REMOTE_BASE_DIR}
           DNS=${DNS}
+
+          NOWPAYMENTS_BASE_URL=${NOWPAYMENTS_BASE_URL}
+          NOWPAYMENTS_API_KEY=${NOWPAYMENTS_API_KEY}
+          NOWPAYMENTS_IPN_SECRET=${NOWPAYMENTS_IPN_SECRET}
+          NOWPAYMENTS_IPN_CALLBACK_URL=${NOWPAYMENTS_IPN_CALLBACK_URL}
           EOL
-
-
 
           scp -o StrictHostKeyChecking=no .env $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/.env
 
