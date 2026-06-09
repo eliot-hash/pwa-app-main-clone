@@ -118,7 +118,18 @@ jobs:
           docker compose -f docker-compose.ci.yml up -d postgres-test redis-test
           docker compose -f docker-compose.ci.yml up --abort-on-container-exit prisma-migrator-test
 
-          docker compose -f docker-compose.ci.yml up -d \
+          for svc in \
+            auth-service-api \
+            org-service-api \
+            pwa-manager-api \
+            domain-manager-api \
+            analytics-service-api \
+            pwa-builder-mock-api \
+            api-gateway-api; do
+            docker compose -f docker-compose.ci.yml build "$svc"
+          done
+
+          docker compose -f docker-compose.ci.yml up -d --no-build \
             kafka-api \
             auth-service-api \
             org-service-api \
