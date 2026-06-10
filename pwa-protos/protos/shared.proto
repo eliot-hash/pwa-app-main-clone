@@ -7,17 +7,19 @@ message PaginationParams {
     int32 offset = 2;
 }
 
-message GlobalRules {
-    string stat_access = 1;
-    string fin_access = 2;
-    string log_access = 3;
-    string users_access = 4;
-    string sharing_access = 5;
+enum ResourceAccessLevel {
+    NONE = 0;
+    OWN = 1;
+    TEAM = 2;
+    ORGANIZATION = 3;
 }
 
-message CrudRules {
-    bool read = 1;
-    bool update = 2;
-    bool delete = 3;
-    bool create = 4;
+message AccessProfile {
+    ResourceAccessLevel pwa_access        = 1;
+    ResourceAccessLevel pushes_access     = 2;
+    ResourceAccessLevel domains_access    = 3;
+    ResourceAccessLevel users_access      = 4;
+    ResourceAccessLevel statistics_access = 5;
+    ResourceAccessLevel tokens_access     = 6;
+    ResourceAccessLevel billing_access    = 7;
 }
