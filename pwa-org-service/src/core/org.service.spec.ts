@@ -4,15 +4,13 @@ import { CampaignService } from "../campaign/campaign.service";
 import { RoleService } from "../roles/role.service";
 import { TeamService } from "../team/team.service";
 import { MemberService } from "../member/member.service";
-import { AccessLevel, ScopeType } from "../../../pwa-shared/src";
+import { ResourceAccessLevel, ScopeType } from "../../../pwa-shared/src";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 import { SystemRoleName } from "../../../pwa-shared/src/types/org/roles/enums/role.enums";
-import { SharingService } from "../sharing/sharing.service";
 import { CampaignRepository } from "../campaign/campaign.repository";
 import { RoleRepository } from "../roles/role.repository";
 import { TeamRepository } from "../team/team.repository";
 import { MemberRepository } from "../member/member.repository";
-import { SharingRepository } from "../sharing/sharing.repository";
 
 import { join } from "path";
 import { ClientsModule, Transport } from "@nestjs/microservices";
@@ -65,12 +63,10 @@ describe("Org System Integration Test (Campaign, Role, Team, Member)", () => {
         RoleService,
         TeamService,
         MemberService,
-        SharingService,
         CampaignRepository,
         RoleRepository,
         TeamRepository,
         MemberRepository,
-        SharingRepository,
       ],
     }).compile();
 
@@ -181,12 +177,14 @@ describe("Org System Integration Test (Campaign, Role, Team, Member)", () => {
         {
           name: "Marketing Manager",
           description: "Can manage ads",
-          globalRules: {
-            statAccess: AccessLevel.View,
-            finAccess: AccessLevel.Manage,
-            usersAccess: AccessLevel.None,
-            logAccess: AccessLevel.View,
-            sharingAccess: AccessLevel.None,
+          accessProfile: {
+            pwaAccess: ResourceAccessLevel.Own,
+            pushesAccess: ResourceAccessLevel.Own,
+            domainsAccess: ResourceAccessLevel.Own,
+            usersAccess: ResourceAccessLevel.Team,
+            statisticsAccess: ResourceAccessLevel.Own,
+            tokensAccess: ResourceAccessLevel.Own,
+            billingAccess: ResourceAccessLevel.Team,
           },
         },
         ScopeType.CAMPAIGN,
@@ -196,7 +194,7 @@ describe("Org System Integration Test (Campaign, Role, Team, Member)", () => {
       expect(roleResponse).toBeDefined();
       expect(roleResponse.scope).toBe(ScopeType.CAMPAIGN);
       customRoleId = roleResponse.id;
-      expect(roleResponse.globalRules.finAccess).toBe(AccessLevel.Manage);
+      expect(roleResponse.access.billingAccess).toBe(ResourceAccessLevel.Team);
     });
   });
 
@@ -219,12 +217,14 @@ describe("Org System Integration Test (Campaign, Role, Team, Member)", () => {
         {
           name: "Campaign Viewer",
           description: "Read only",
-          globalRules: {
-            statAccess: AccessLevel.View,
-            finAccess: AccessLevel.None,
-            logAccess: AccessLevel.None,
-            usersAccess: AccessLevel.None,
-            sharingAccess: AccessLevel.None,
+          accessProfile: {
+            pwaAccess: ResourceAccessLevel.Own,
+            pushesAccess: ResourceAccessLevel.Own,
+            domainsAccess: ResourceAccessLevel.Own,
+            usersAccess: ResourceAccessLevel.Team,
+            statisticsAccess: ResourceAccessLevel.Own,
+            tokensAccess: ResourceAccessLevel.Own,
+            billingAccess: ResourceAccessLevel.Team,
           },
         },
         ScopeType.CAMPAIGN,
@@ -268,12 +268,14 @@ describe("Org System Integration Test (Campaign, Role, Team, Member)", () => {
         {
           name: "Team Lead",
           description: "Squad leader",
-          globalRules: {
-            statAccess: AccessLevel.View,
-            finAccess: AccessLevel.None,
-            logAccess: AccessLevel.None,
-            usersAccess: AccessLevel.Manage,
-            sharingAccess: AccessLevel.None,
+          accessProfile: {
+            pwaAccess: ResourceAccessLevel.Own,
+            pushesAccess: ResourceAccessLevel.Own,
+            domainsAccess: ResourceAccessLevel.Own,
+            usersAccess: ResourceAccessLevel.Team,
+            statisticsAccess: ResourceAccessLevel.Own,
+            tokensAccess: ResourceAccessLevel.Own,
+            billingAccess: ResourceAccessLevel.Team,
           },
         },
         ScopeType.TEAM,
@@ -363,12 +365,14 @@ describe("Org System Integration Test (Campaign, Role, Team, Member)", () => {
         {
           name: "Media Buyer",
           description: "Regular member",
-          globalRules: {
-            statAccess: AccessLevel.View,
-            finAccess: AccessLevel.None,
-            logAccess: AccessLevel.None,
-            usersAccess: AccessLevel.None,
-            sharingAccess: AccessLevel.None,
+          accessProfile: {
+            pwaAccess: ResourceAccessLevel.Own,
+            pushesAccess: ResourceAccessLevel.Own,
+            domainsAccess: ResourceAccessLevel.Own,
+            usersAccess: ResourceAccessLevel.Team,
+            statisticsAccess: ResourceAccessLevel.Own,
+            tokensAccess: ResourceAccessLevel.Own,
+            billingAccess: ResourceAccessLevel.Team,
           },
         },
         ScopeType.CAMPAIGN,
@@ -388,12 +392,14 @@ describe("Org System Integration Test (Campaign, Role, Team, Member)", () => {
         {
           name: "Team Lead",
           description: "Lead",
-          globalRules: {
-            statAccess: AccessLevel.View,
-            finAccess: AccessLevel.None,
-            logAccess: AccessLevel.None,
-            usersAccess: AccessLevel.Manage,
-            sharingAccess: AccessLevel.None,
+          accessProfile: {
+            pwaAccess: ResourceAccessLevel.Own,
+            pushesAccess: ResourceAccessLevel.Own,
+            domainsAccess: ResourceAccessLevel.Own,
+            usersAccess: ResourceAccessLevel.Team,
+            statisticsAccess: ResourceAccessLevel.Own,
+            tokensAccess: ResourceAccessLevel.Own,
+            billingAccess: ResourceAccessLevel.Team,
           },
         },
         ScopeType.CAMPAIGN,

@@ -7,7 +7,6 @@ import { CampaignService } from "./campaign.service";
 import { CampaignRepository } from "./campaign.repository";
 import { PrismaModule } from "../../../pwa-prisma/src";
 import { RoleModule } from "../roles/role.module";
-import { SharingModule } from "../sharing/sharing.module";
 
 const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
 @Module({
@@ -15,7 +14,6 @@ const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
     GrpcAuthModule,
     PrismaModule,
     RoleModule,
-    SharingModule,
     ClientsModule.register([
       {
         name: "AUTH_PACKAGE",
