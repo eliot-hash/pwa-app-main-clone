@@ -6,13 +6,12 @@ import {
   UpdateCampaignDto,
 } from "../../../pwa-shared/src";
 import { RoleService } from "../roles/role.service";
-import { SharingService } from "../sharing/sharing.service";
 import {
   SystemRoleName,
   RolePriority,
 } from "../../../pwa-shared/src/types/org/roles/enums/role.enums";
 import {
-  AccessLevel,
+  ResourceAccessLevel,
   RoleFilterQueryDto,
   ScopeType,
 } from "../../../pwa-shared/src";
@@ -25,7 +24,6 @@ export class CampaignService {
   constructor(
     private readonly repo: CampaignRepository,
     private readonly roleService: RoleService,
-    private readonly sharingService: SharingService,
   ) {}
 
   async create(dto: CreateCampaignDto, userId: string) {
@@ -43,17 +41,22 @@ export class CampaignService {
       {
         name: SystemRoleName.CAMPAIGN_OWNER,
         description: "Full access to all campaign resources",
-        globalRules: {
-          statAccess: AccessLevel.Manage,
-          finAccess: AccessLevel.Manage,
-          logAccess: AccessLevel.Manage,
-          usersAccess: AccessLevel.Manage,
-          sharingAccess: AccessLevel.Manage,
+        accessProfile: {
+          pwaAccess: ResourceAccessLevel.Organization,
+          pushesAccess: ResourceAccessLevel.Organization,
+          domainsAccess: ResourceAccessLevel.Organization,
+          usersAccess: ResourceAccessLevel.Organization,
+          statisticsAccess: ResourceAccessLevel.Organization,
+          tokensAccess: ResourceAccessLevel.Organization,
+          billingAccess: ResourceAccessLevel.Organization,
         },
+        isProtected: true,
       },
       ScopeType.CAMPAIGN,
       campaign.id,
       RolePriority.OWNER,
+      undefined,
+      true,
     );
 
     await this.roleService.assignRoleToUser(
@@ -64,29 +67,18 @@ export class CampaignService {
       { scope: ScopeType.SYSTEM } as UserPayload,
     );
 
-    if (woLink) {
-      await this.sharingService.shareWithRole(
-        {
-          workingObjectId: woLink.workingObjectId,
-          roleId: parseInt(ownerRole.id),
-          crudRules: { read: true, update: true, delete: true, create: true },
-        },
-        { scope: ScopeType.SYSTEM } as UserPayload,
-      );
-
-      this.logger.log(`Campaign WO shared with Role Owner`);
-    }
-
     await this.roleService.create(
       {
         name: SystemRoleName.TEAM_LEAD,
         description: "Operational Manager",
-        globalRules: {
-          statAccess: AccessLevel.View,
-          finAccess: AccessLevel.None,
-          logAccess: AccessLevel.View,
-          usersAccess: AccessLevel.Manage,
-          sharingAccess: AccessLevel.Manage,
+        accessProfile: {
+          pwaAccess: ResourceAccessLevel.Team,
+          pushesAccess: ResourceAccessLevel.Team,
+          domainsAccess: ResourceAccessLevel.Team,
+          usersAccess: ResourceAccessLevel.Team,
+          statisticsAccess: ResourceAccessLevel.Team,
+          tokensAccess: ResourceAccessLevel.Team,
+          billingAccess: ResourceAccessLevel.Team,
         },
       },
       ScopeType.CAMPAIGN,
@@ -98,12 +90,14 @@ export class CampaignService {
       {
         name: SystemRoleName.MEDIA_BUYER,
         description: "Standard Media Buyer",
-        globalRules: {
-          statAccess: AccessLevel.View,
-          finAccess: AccessLevel.None,
-          logAccess: AccessLevel.None,
-          usersAccess: AccessLevel.None,
-          sharingAccess: AccessLevel.None,
+        accessProfile: {
+          pwaAccess: ResourceAccessLevel.Own,
+          pushesAccess: ResourceAccessLevel.Own,
+          domainsAccess: ResourceAccessLevel.Own,
+          usersAccess: ResourceAccessLevel.None,
+          statisticsAccess: ResourceAccessLevel.Own,
+          tokensAccess: ResourceAccessLevel.Own,
+          billingAccess: ResourceAccessLevel.Team,
         },
       },
       ScopeType.CAMPAIGN,
