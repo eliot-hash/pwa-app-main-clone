@@ -12,29 +12,46 @@ service RoleService {
     rpc Update (UpdateRoleRequest) returns (RoleResponse);
     rpc Delete (org.common.ById) returns (org.common.Empty);
     rpc Assign (AssignRoleRequest) returns (org.common.Empty);
+    rpc GetAccessProfile (GetAccessProfileRequest) returns (AccessProfileResponse);
+    rpc UpdateAccessProfile (UpdateAccessProfileRequest) returns (AccessProfileResponse);
 }
 
 message RoleResponse {
     string id = 1;
     string name = 2;
     string description = 3;
-    shared.GlobalRules global_rules = 4;
+    shared.AccessProfile access = 4;
     bool is_system = 5;
     string scope = 6;
     int32 priority = 7;
+    bool is_protected = 8;
 }
 
 message CreateRoleRequest {
     string name = 1;
     string description = 2;
-    shared.GlobalRules global_rules = 3;
+    optional shared.AccessProfile access = 3;
 }
 
 message UpdateRoleRequest {
     string id = 1;
     optional string name = 2;
     optional string description = 3;
-    optional shared.GlobalRules global_rules = 4;
+    optional shared.AccessProfile access = 4;
+}
+
+message GetAccessProfileRequest {
+    string role_id = 1;
+}
+
+message UpdateAccessProfileRequest {
+    string role_id = 1;
+    shared.AccessProfile access = 2;
+}
+
+message AccessProfileResponse {
+    string role_id = 1;
+    shared.AccessProfile access = 2;
 }
 
 message RoleFilters {

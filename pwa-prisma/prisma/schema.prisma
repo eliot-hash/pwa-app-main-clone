@@ -8,66 +8,68 @@ datasource db {
 }
 
 model UserProfile {
-  id               String             @id @default(uuid())
-  username         String             @unique
-  passwordHash     String?            @map("password_hash")
-  email            String?
-  status           Status             @default(inactive)
-  scope            ScopeType
-  tgId             BigInt?
-  createdAt        DateTime           @default(now()) @map("created_at")
-  auditLogs        AuditLog[]
-  campaignUser     CampaignUser?
-  campaignsOwned   Campaign[]         @relation("LegalCampaignOwner")
-  cloaksOwned      Cloak[]            @relation("CloakOwner")
-  domainsOwned     Domain[]           @relation("DomainOwner")
-  errorLogs        ErrorLog[]
-  EventLog         EventLog[]
-  GlobalAccessUser GlobalAccessUser?
-  PixelToken       PixelToken[]
-  pwaAppsOwned     PwaApp[]           @relation("PwaAppOwner")
-  PwaSession       PwaSession[]
-  PwaVersion       PwaVersion[]
-  sharesCreated    ShareUserProfile[] @relation("UserProfileShareCreator")
-  sharesReceived   ShareUserProfile[] @relation("UserProfileShares")
-  systemUser       SystemUser?
-  tasks            Task[]
-  teamUser         TeamUser?
+  id             String        @id @default(uuid())
+  username       String        @unique
+  passwordHash   String?       @map("password_hash")
+  email          String?
+  status         Status        @default(inactive)
+  scope          ScopeType
+  tgId           BigInt?
+  createdAt      DateTime      @default(now()) @map("created_at")
+  auditLogs      AuditLog[]
+  campaignUser   CampaignUser?
+  campaignsOwned Campaign[]    @relation("LegalCampaignOwner")
+  cloaksOwned    Cloak[]       @relation("CloakOwner")
+  domainsOwned   Domain[]      @relation("DomainOwner")
+  errorLogs      ErrorLog[]
+  EventLog       EventLog[]
+  PixelToken     PixelToken[]
+  pwaAppsOwned   PwaApp[]      @relation("PwaAppOwner")
+  PwaSession     PwaSession[]
+  PwaVersion     PwaVersion[]
+  systemUser     SystemUser?
+  tasks          Task[]
+  teamUser       TeamUser?
 
   @@map("user_profiles")
 }
 
 model Role {
-  id            Int            @id @default(autoincrement())
-  name          String
-  priority      Int            @default(100)
-  description   String?
-  scope         ScopeType
-  campaignId    String?        @map("campaign_id")
-  teamId        String?        @map("team_id")
-  createdAt     DateTime       @default(now()) @map("created_at")
-  campaignUsers CampaignUser[]
-  accessProfile RoleAccess?
-  campaign      Campaign?      @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  team          Team?          @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  shares        ShareRole[]
-  systemUsers   SystemUser[]
-  teamUsers     TeamUser[]
+  id              Int                @id @default(autoincrement())
+  name            String
+  priority        Int                @default(100)
+  description     String?
+  scope           ScopeType
+  campaignId      String?            @map("campaign_id")
+  teamId          String?            @map("team_id")
+  isProtected     Boolean            @default(false) @map("is_protected")
+  accessProfileId String?            @map("access_profile_id")
+  createdAt       DateTime           @default(now()) @map("created_at")
+  campaignUsers   CampaignUser[]
+  accessProfile   RoleAccessProfile? @relation(fields: [accessProfileId], references: [id])
+  campaign        Campaign?          @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  team            Team?              @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  systemUsers     SystemUser[]
+  teamUsers       TeamUser[]
 
   @@unique([name, campaignId, teamId])
   @@map("roles")
 }
 
-model RoleAccess {
-  id              String        @id @default(uuid())
-  roleId          Int           @unique @map("role_id")
-  accessProfileId String        @map("access_profile_id")
-  createdAt       DateTime      @default(now()) @map("created_at")
-  updatedAt       DateTime      @updatedAt @map("updated_at")
-  accessProfile   AccessProfile @relation(fields: [accessProfileId], references: [id])
-  role            Role          @relation(fields: [roleId], references: [id], onDelete: Cascade)
+model RoleAccessProfile {
+  id               String              @id @default(uuid())
+  pwaAccess        ResourceAccessLevel @default(Own) @map("pwa_access")
+  pushesAccess     ResourceAccessLevel @default(None) @map("pushes_access")
+  domainsAccess    ResourceAccessLevel @default(Own) @map("domains_access")
+  usersAccess      ResourceAccessLevel @default(None) @map("users_access")
+  statisticsAccess ResourceAccessLevel @default(Own) @map("statistics_access")
+  tokensAccess     ResourceAccessLevel @default(None) @map("tokens_access")
+  billingAccess    ResourceAccessLevel @default(Team) @map("billing_access")
+  createdAt        DateTime            @default(now()) @map("created_at")
+  updatedAt        DateTime            @updatedAt @map("updated_at")
+  roles            Role[]
 
-  @@map("role_access")
+  @@map("role_access_profiles")
 }
 
 model SystemUser {
@@ -82,35 +84,32 @@ model SystemUser {
 }
 
 model CampaignUser {
-  id                String      @id @default(uuid())
-  campaignId        String      @map("campaign_id")
-  roleId            Int         @map("role_id")
-  createdAt         DateTime    @default(now()) @map("created_at")
-  userProfileId     String      @unique @map("user_profile_id")
-  campaign          Campaign    @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  role              Role        @relation(fields: [roleId], references: [id])
-  profile           UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
-  cloaksCreated     Cloak[]     @relation("CloakCreator")
-  pwaAppsCreated    PwaApp[]    @relation("PwaCreator")
-  sharesCreatedRole ShareRole[] @relation("ShareRoleCreator")
+  id             String      @id @default(uuid())
+  campaignId     String      @map("campaign_id")
+  roleId         Int         @map("role_id")
+  createdAt      DateTime    @default(now()) @map("created_at")
+  userProfileId  String      @unique @map("user_profile_id")
+  campaign       Campaign    @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  role           Role        @relation(fields: [roleId], references: [id])
+  profile        UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+  cloaksCreated  Cloak[]     @relation("CloakCreator")
+  pwaAppsCreated PwaApp[]    @relation("PwaCreator")
 
   @@map("campaign_users")
 }
 
 model TeamUser {
-  id                 String                  @id @default(uuid())
-  teamId             String                  @map("team_id")
-  roleId             Int                     @map("role_id")
-  createdAt          DateTime                @default(now()) @map("created_at")
-  userProfileId      String                  @unique @map("user_profile_id")
-  cloaksCreated      Cloak[]                 @relation("TeamCloakCreator")
-  pwaAppsCreated     PwaApp[]                @relation("TeamPwaCreator")
-  sharesCreatedRole  ShareRole[]             @relation("ShareRoleCreatorTeam")
-  role               Role                    @relation(fields: [roleId], references: [id])
-  team               Team                    @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  profile            UserProfile             @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
-  TeamLeaderOf       Team[]                  @relation("TeamLeader")
-  workingObjectLinks WorkingObjectTeamUser[]
+  id             String      @id @default(uuid())
+  teamId         String      @map("team_id")
+  roleId         Int         @map("role_id")
+  createdAt      DateTime    @default(now()) @map("created_at")
+  userProfileId  String      @unique @map("user_profile_id")
+  cloaksCreated  Cloak[]     @relation("TeamCloakCreator")
+  pwaAppsCreated PwaApp[]    @relation("TeamPwaCreator")
+  role           Role        @relation(fields: [roleId], references: [id])
+  team           Team        @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  profile        UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+  TeamLeaderOf   Team[]      @relation("TeamLeader")
 
   @@map("team_users")
 }
@@ -125,23 +124,22 @@ model Admin {
 }
 
 model Campaign {
-  id                String                 @id @default(uuid())
-  name              String                 @unique
-  createdAt         DateTime               @default(now()) @map("created_at")
-  legalOwnerId      String?                @map("legal_owner_id")
-  alerts            Alert[]
-  members           CampaignUser[]
-  owner             UserProfile?           @relation("LegalCampaignOwner", fields: [legalOwnerId], references: [id])
-  cloaks            Cloak[]
-  eventLogs         EventLog[]
-  financials        Financial[]
-  pixelTokens       PixelToken[]
-  pwaApps           PwaApp[]
-  pwaSessions       PwaSession[]
-  roles             Role[]
-  tasks             Task[]
-  teams             Team[]
-  workingObjectLink         WorkingObjectCampaign?
+  id                        String                     @id @default(uuid())
+  name                      String                     @unique
+  createdAt                 DateTime                   @default(now()) @map("created_at")
+  legalOwnerId              String?                    @map("legal_owner_id")
+  alerts                    Alert[]
+  members                   CampaignUser[]
+  owner                     UserProfile?               @relation("LegalCampaignOwner", fields: [legalOwnerId], references: [id])
+  cloaks                    Cloak[]
+  eventLogs                 EventLog[]
+  financials                Financial[]
+  pixelTokens               PixelToken[]
+  pwaApps                   PwaApp[]
+  pwaSessions               PwaSession[]
+  roles                     Role[]
+  tasks                     Task[]
+  teams                     Team[]
   campaignBalance           CampaignBalance?
   campaignBalanceOperations CampaignBalanceOperation[]
   campaignCryptoPayments    CampaignCryptoPayment[]
@@ -167,7 +165,7 @@ model Team {
   members            TeamUser[]
   campaign           Campaign           @relation(fields: [campaignId], references: [id])
   teamLead           TeamUser?          @relation("TeamLeader", fields: [teamLeadId], references: [id])
-  workingObjectLink  WorkingObjectTeam?
+  domains            Domain[]
   teamBalance        TeamBalance?
   balanceOperations  BalanceOperation[]
   cryptoPayments     CryptoPayment[]
@@ -184,32 +182,33 @@ model Domain {
   ownerId   String?      @map("owner_id")
   autoRenew Boolean      @default(false) @map("auto_renew")
   expiresAt DateTime?    @map("expires_at")
+  teamId    String?      @map("team_id")
   createdAt DateTime     @default(now()) @map("created_at")
   updatedAt DateTime     @updatedAt @map("updated_at")
   owner     UserProfile? @relation("DomainOwner", fields: [ownerId], references: [id])
   pwaApp    PwaApp?      @relation(fields: [pwaAppId], references: [id])
+  team      Team?        @relation(fields: [teamId], references: [id])
   eventLogs EventLog[]
 
   @@map("domains")
 }
 
 model PixelToken {
-  id                String                   @id
-  token             String                   @unique
-  description       String?
-  ownerId           String?                  @map("owner_id")
-  status            Status                   @default(active)
-  createdAt         DateTime?                @default(now()) @map("created_at")
-  updatedAt         DateTime?                @updatedAt @map("updated_at")
-  campaignId        String?                  @map("campaign_id")
-  teamId            String?                  @map("team_id")
-  eventLogs         EventLog[]
-  campaign          Campaign?                @relation(fields: [campaignId], references: [id])
-  owner             UserProfile?             @relation(fields: [ownerId], references: [id])
-  team              Team?                    @relation(fields: [teamId], references: [id])
-  pwaApps           PwaApp[]
-  sessions          PwaSession[]
-  workingObjectLink WorkingObjectPixelToken?
+  id          String       @id
+  token       String       @unique
+  description String?
+  ownerId     String?      @map("owner_id")
+  status      Status       @default(active)
+  createdAt   DateTime?    @default(now()) @map("created_at")
+  updatedAt   DateTime?    @updatedAt @map("updated_at")
+  campaignId  String?      @map("campaign_id")
+  teamId      String?      @map("team_id")
+  eventLogs   EventLog[]
+  campaign    Campaign?    @relation(fields: [campaignId], references: [id])
+  owner       UserProfile? @relation(fields: [ownerId], references: [id])
+  team        Team?        @relation(fields: [teamId], references: [id])
+  pwaApps     PwaApp[]
+  sessions    PwaSession[]
 
   @@map("pixel-token-manager")
 }
@@ -267,7 +266,6 @@ model PwaApp {
   tags                    PwaTag[]
   terms                   PwaTerm[]
   versions                PwaVersion[]
-  workingObjectLink       WorkingObjectPwa?
   vapidPublicKey          String?           @map("vapid_public_key")
   vapidPrivateKey         String?           @map("vapid_private_key")
   vapidSubject            String?           @map("vapid_subject")
@@ -367,27 +365,26 @@ model PwaVersion {
 }
 
 model Cloak {
-  id                      String              @id @default(uuid())
+  id                      String         @id @default(uuid())
   name                    String
-  campaignId              String?             @map("campaign_id")
-  teamId                  String?             @map("team_id")
-  ownerId                 String?             @map("owner_id")
-  domainId                String?             @map("domain_id")
-  createdByCampaignUserId String?             @map("created_by_campaign_user_id")
-  createdByTeamUserId     String?             @map("created_by_team_user_id")
-  pwaAppId                String?             @map("pwa_app_id")
-  createdAt               DateTime            @default(now()) @map("created_at")
-  updatedAt               DateTime            @updatedAt @map("updated_at")
+  campaignId              String?        @map("campaign_id")
+  teamId                  String?        @map("team_id")
+  ownerId                 String?        @map("owner_id")
+  domainId                String?        @map("domain_id")
+  createdByCampaignUserId String?        @map("created_by_campaign_user_id")
+  createdByTeamUserId     String?        @map("created_by_team_user_id")
+  pwaAppId                String?        @map("pwa_app_id")
+  createdAt               DateTime       @default(now()) @map("created_at")
+  updatedAt               DateTime       @updatedAt @map("updated_at")
   segments                CloakSegment[]
-  campaign                Campaign?           @relation(fields: [campaignId], references: [id])
-  creatorCampaign         CampaignUser?       @relation("CloakCreator", fields: [createdByCampaignUserId], references: [id])
-  creatorTeam             TeamUser?           @relation("TeamCloakCreator", fields: [createdByTeamUserId], references: [id])
-  owner                   UserProfile?        @relation("CloakOwner", fields: [ownerId], references: [id])
-  pwaApp                  PwaApp?             @relation("CloakTargetPwa", fields: [pwaAppId], references: [id])
-  team                    Team?               @relation(fields: [teamId], references: [id])
+  campaign                Campaign?      @relation(fields: [campaignId], references: [id])
+  creatorCampaign         CampaignUser?  @relation("CloakCreator", fields: [createdByCampaignUserId], references: [id])
+  creatorTeam             TeamUser?      @relation("TeamCloakCreator", fields: [createdByTeamUserId], references: [id])
+  owner                   UserProfile?   @relation("CloakOwner", fields: [ownerId], references: [id])
+  pwaApp                  PwaApp?        @relation("CloakTargetPwa", fields: [pwaAppId], references: [id])
+  team                    Team?          @relation(fields: [teamId], references: [id])
   eventLogs               EventLog[]
-  pwaAppsUsingThisCloak   PwaApp[]            @relation("SelectedCloakForApp")
-  workingObjectLink       WorkingObjectCloak?
+  pwaAppsUsingThisCloak   PwaApp[]       @relation("SelectedCloakForApp")
 
   @@index([campaignId, teamId])
   @@map("cloaks")
@@ -540,176 +537,6 @@ model Region {
 
   @@index([countryId, name])
   @@map("regions")
-}
-
-model WorkingObject {
-  id                String                   @id @default(uuid())
-  type              WorkingObjectType
-  status            Status                   @default(active)
-  createdAt         DateTime                 @default(now()) @map("created_at")
-  updatedAt         DateTime                 @updatedAt @map("updated_at")
-  sharesRole        ShareRole[]
-  sharesUserProfile ShareUserProfile[]
-  campaignLink      WorkingObjectCampaign?
-  cloakLink         WorkingObjectCloak?
-  pixelTokenLink    WorkingObjectPixelToken?
-  pwaLink           WorkingObjectPwa?
-  teamLink          WorkingObjectTeam?
-  teamUserLinks     WorkingObjectTeamUser[]
-
-  @@index([type])
-  @@map("working_objects")
-}
-
-model WorkingObjectPwa {
-  workingObjectId String        @id @map("working_object_id")
-  pwaAppId        String        @unique @map("pwa_app_id")
-  pwaApp          PwaApp        @relation(fields: [pwaAppId], references: [id], onDelete: Cascade)
-  workingObject   WorkingObject @relation(fields: [workingObjectId], references: [id], onDelete: Cascade)
-
-  @@map("working_object_pwa")
-}
-
-model WorkingObjectCloak {
-  workingObjectId String        @id @map("working_object_id")
-  cloakId         String        @unique @map("cloak_id")
-  cloak           Cloak         @relation(fields: [cloakId], references: [id], onDelete: Cascade)
-  workingObject   WorkingObject @relation(fields: [workingObjectId], references: [id], onDelete: Cascade)
-
-  @@map("working_object_cloak")
-}
-
-model WorkingObjectPixelToken {
-  workingObjectId String        @id @map("working_object_id")
-  pixelTokenId    String        @unique @map("pixel_token_id")
-  pixelToken      PixelToken    @relation(fields: [pixelTokenId], references: [id], onDelete: Cascade)
-  workingObject   WorkingObject @relation(fields: [workingObjectId], references: [id], onDelete: Cascade)
-
-  @@map("working_object_pixel_token")
-}
-
-model WorkingObjectCampaign {
-  workingObjectId String        @id @map("working_object_id")
-  campaignId      String        @unique @map("campaign_id")
-  campaign        Campaign      @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  workingObject   WorkingObject @relation(fields: [workingObjectId], references: [id], onDelete: Cascade)
-
-  @@map("working_object_campaign")
-}
-
-model WorkingObjectTeam {
-  workingObjectId String        @id @map("working_object_id")
-  teamId          String        @unique @map("team_id")
-  createdAt       DateTime      @default(now()) @map("created_at")
-  team            Team          @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  workingObject   WorkingObject @relation(fields: [workingObjectId], references: [id], onDelete: Cascade)
-
-  @@map("working_object_team")
-}
-
-model WorkingObjectTeamUser {
-  workingObjectId String                    @map("working_object_id")
-  teamUserId      String                    @map("team_user_id")
-  relation        WorkingObjectUserRelation @default(Owner)
-  createdAt       DateTime                  @default(now()) @map("created_at")
-  teamUser        TeamUser                  @relation(fields: [teamUserId], references: [id], onDelete: Cascade)
-  workingObject   WorkingObject             @relation(fields: [workingObjectId], references: [id], onDelete: Cascade)
-
-  @@unique([workingObjectId, teamUserId, relation])
-  @@index([teamUserId])
-  @@map("working_object_team_user")
-}
-
-model ShareRole {
-  id                      String        @id @default(uuid())
-  roleId                  Int           @map("role_id")
-  workingObjectId         String        @map("working_object_id")
-  accessProfileId         String        @map("access_profile_id")
-  createdByCampaignUserId String?       @map("created_by_campaign_user_id")
-  createdByTeamUserId     String?       @map("created_by_team_user_id")
-  expiresAt               DateTime?     @map("expires_at")
-  createdAt               DateTime      @default(now()) @map("created_at")
-  accessProfile           AccessProfile @relation(fields: [accessProfileId], references: [id])
-  creatorCampaign         CampaignUser? @relation("ShareRoleCreator", fields: [createdByCampaignUserId], references: [id])
-  creatorTeam             TeamUser?     @relation("ShareRoleCreatorTeam", fields: [createdByTeamUserId], references: [id])
-  role                    Role          @relation(fields: [roleId], references: [id], onDelete: Cascade)
-  workingObject           WorkingObject @relation(fields: [workingObjectId], references: [id], onDelete: Cascade)
-
-  @@unique([roleId, workingObjectId])
-  @@map("shares_role")
-}
-
-model ShareUserProfile {
-  id              String        @id @default(uuid())
-  userProfileId   String        @map("user_profile_id")
-  workingObjectId String        @map("working_object_id")
-  accessProfileId String        @map("access_profile_id")
-  createdBy       String        @map("created_by")
-  expiresAt       DateTime?     @map("expires_at")
-  createdAt       DateTime      @default(now()) @map("created_at")
-  accessProfile   AccessProfile @relation(fields: [accessProfileId], references: [id])
-  creator         UserProfile   @relation("UserProfileShareCreator", fields: [createdBy], references: [id])
-  userProfile     UserProfile   @relation("UserProfileShares", fields: [userProfileId], references: [id], onDelete: Cascade)
-  workingObject   WorkingObject @relation(fields: [workingObjectId], references: [id], onDelete: Cascade)
-
-  @@unique([userProfileId, workingObjectId])
-  @@map("shares_user_profile")
-}
-
-model GlobalAccessRules {
-  id             String          @id @default(uuid())
-  statAccess     AccessLevel     @default(View) @map("stat_access")
-  finAccess      AccessLevel     @default(None) @map("fin_access")
-  logAccess      AccessLevel     @default(None) @map("log_access")
-  usersAccess    AccessLevel     @default(None) @map("users_access")
-  createdAt      DateTime        @default(now()) @map("created_at")
-  updatedAt      DateTime        @updatedAt @map("updated_at")
-  sharingAccess  AccessLevel     @default(View) @map("sharing_access")
-  accessProfiles AccessProfile[]
-
-  @@map("global_access_rules")
-}
-
-model CrudAccessRules {
-  id             String          @id @default(uuid())
-  read           Boolean         @default(true)
-  update         Boolean         @default(false)
-  delete         Boolean         @default(false)
-  create         Boolean         @default(false)
-  createdAt      DateTime        @default(now()) @map("created_at")
-  updatedAt      DateTime        @updatedAt @map("updated_at")
-  accessProfiles AccessProfile[]
-
-  @@map("crud_access_rules")
-}
-
-model AccessProfile {
-  id                 String             @id @default(uuid())
-  name               String             @unique
-  createdAt          DateTime           @default(now()) @map("created_at")
-  updatedAt          DateTime           @updatedAt @map("updated_at")
-  crudRulesId        String?            @map("crud_rules_id")
-  globalRulesId      String?            @map("global_rules_id")
-  crudRules          CrudAccessRules?   @relation(fields: [crudRulesId], references: [id])
-  globalRules        GlobalAccessRules? @relation(fields: [globalRulesId], references: [id])
-  GlobalAccessUser   GlobalAccessUser[]
-  roleAccess         RoleAccess[]
-  sharesRoles        ShareRole[]
-  sharesUserProfiles ShareUserProfile[]
-
-  @@map("access_profiles")
-}
-
-model GlobalAccessUser {
-  id              String        @id @default(uuid())
-  userId          String        @unique @map("user_id")
-  accessProfileId String        @map("access_profile_id")
-  createdAt       DateTime      @default(now()) @map("created_at")
-  updatedAt       DateTime      @updatedAt @map("updated_at")
-  accessProfile   AccessProfile @relation(fields: [accessProfileId], references: [id])
-  user            UserProfile   @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@map("global_access_user")
 }
 
 model AuditLog {
@@ -866,19 +693,11 @@ enum ErrorLevel {
   TrashholdReached
 }
 
-enum AccessLevel {
+enum ResourceAccessLevel {
   None
-  View
-  Edit
-  Manage
-}
-
-enum WorkingObjectType {
-  PWA
-  CLOAK
-  PIXEL_TOKEN
-  TEAM
-  CAMPAIGN
+  Own
+  Team
+  Organization
 }
 
 enum ObjectRelationType {
@@ -900,32 +719,26 @@ enum DeviceOs {
   IOS
 }
 
-enum WorkingObjectUserRelation {
-  Owner
-  Editor
-  Viewer
-}
-
 model PushSubscriber {
-  id              String    @id @default(uuid())
-  sessionId       String?   @map("session_id")
-  pwaAppId        String    @map("pwa_app_id")
-  endpoint        String    @unique
-  p256dh          String    @map("p256dh")
-  authKey         String    @map("auth_key")
+  id              String        @id @default(uuid())
+  sessionId       String?       @map("session_id")
+  pwaAppId        String        @map("pwa_app_id")
+  endpoint        String        @unique
+  p256dh          String        @map("p256dh")
+  authKey         String        @map("auth_key")
   geo             String?
   lang            String?
   timezone        String?
-  hasInstall      Boolean   @default(false) @map("has_install")
-  hasRegistration Boolean   @default(false) @map("has_registration")
-  hasDeposit      Boolean   @default(false) @map("has_deposit")
-  isPushEnabled   Boolean   @default(true) @map("is_push_enabled")
-  isActive        Boolean   @default(true) @map("is_active")
-  lastSeenAt      DateTime? @map("last_seen_at")
-  lastEventAt     DateTime? @map("last_event_at")
-  createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
-  pwaApp          PwaApp    @relation(fields: [pwaAppId], references: [id], onDelete: Cascade)
+  hasInstall      Boolean       @default(false) @map("has_install")
+  hasRegistration Boolean       @default(false) @map("has_registration")
+  hasDeposit      Boolean       @default(false) @map("has_deposit")
+  isPushEnabled   Boolean       @default(true) @map("is_push_enabled")
+  isActive        Boolean       @default(true) @map("is_active")
+  lastSeenAt      DateTime?     @map("last_seen_at")
+  lastEventAt     DateTime?     @map("last_event_at")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+  pwaApp          PwaApp        @relation(fields: [pwaAppId], references: [id], onDelete: Cascade)
   sendLogs        PushSendLog[]
 
   @@index([pwaAppId, isActive])
@@ -976,12 +789,12 @@ model PushScenarioSet {
 }
 
 model PushScenarioSlot {
-  id            String          @id @default(uuid())
-  scenarioSetId String          @map("scenario_set_id")
-  dayOfWeek     Int             @map("day_of_week")
-  isActive      Boolean         @default(true) @map("is_active")
+  id            String  @id @default(uuid())
+  scenarioSetId String  @map("scenario_set_id")
+  dayOfWeek     Int     @map("day_of_week")
+  isActive      Boolean @default(true) @map("is_active")
 
-  scenarioSet PushScenarioSet  @relation(fields: [scenarioSetId], references: [id], onDelete: Cascade)
+  scenarioSet PushScenarioSet    @relation(fields: [scenarioSetId], references: [id], onDelete: Cascade)
   rules       PushScenarioRule[]
   sendLogs    PushSendLog[]
 
@@ -1009,13 +822,13 @@ model PushScenarioRule {
 }
 
 model PushTranslationCache {
-  id               String                @id @default(uuid())
-  ruleId           String                @map("rule_id")
-  languageCode     String                @map("language_code")
-  translatedTitle  String                @map("translated_title")
-  translatedBody   String                @map("translated_body")
-  status           PushTranslationStatus @default(pending)
-  updatedAt        DateTime              @updatedAt @map("updated_at")
+  id              String                @id @default(uuid())
+  ruleId          String                @map("rule_id")
+  languageCode    String                @map("language_code")
+  translatedTitle String                @map("translated_title")
+  translatedBody  String                @map("translated_body")
+  status          PushTranslationStatus @default(pending)
+  updatedAt       DateTime              @updatedAt @map("updated_at")
 
   rule PushScenarioRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
 
@@ -1024,22 +837,22 @@ model PushTranslationCache {
 }
 
 model PushSendLog {
-  id               String              @id @default(uuid())
-  subscriberId     String              @map("subscriber_id")
-  scenarioSetId    String?             @map("scenario_set_id")
-  slotId           String?             @map("slot_id")
-  ruleId           String?             @map("rule_id")
-  pwaAppId         String              @map("pwa_app_id")
-  geo              String?
-  language         String?
-  conditionType    PushConditionType?  @map("condition_type")
-  scheduledForUtc  DateTime            @map("scheduled_for_utc")
-  sentAt           DateTime?           @map("sent_at")
-  openAt           DateTime?           @map("open_at")
-  clickAt          DateTime?           @map("click_at")
-  deliveryStatus   PushDeliveryStatus  @default(queued) @map("delivery_status")
-  conversionType   String?             @map("conversion_type")
-  conversionAt     DateTime?           @map("conversion_at")
+  id              String             @id @default(uuid())
+  subscriberId    String             @map("subscriber_id")
+  scenarioSetId   String?            @map("scenario_set_id")
+  slotId          String?            @map("slot_id")
+  ruleId          String?            @map("rule_id")
+  pwaAppId        String             @map("pwa_app_id")
+  geo             String?
+  language        String?
+  conditionType   PushConditionType? @map("condition_type")
+  scheduledForUtc DateTime           @map("scheduled_for_utc")
+  sentAt          DateTime?          @map("sent_at")
+  openAt          DateTime?          @map("open_at")
+  clickAt         DateTime?          @map("click_at")
+  deliveryStatus  PushDeliveryStatus @default(queued) @map("delivery_status")
+  conversionType  String?            @map("conversion_type")
+  conversionAt    DateTime?          @map("conversion_at")
 
   subscriber PushSubscriber    @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
   slot       PushScenarioSlot? @relation(fields: [slotId], references: [id])
@@ -1101,17 +914,17 @@ model TeamBalance {
 }
 
 model BalanceOperation {
-  id            String               @id @default(uuid())
-  teamId        String               @map("team_id")
-  campaignId    String?              @map("campaign_id")
-  type          BalanceOperationType
-  amount        Decimal              @db.Decimal(18, 8)
-  currency      String               @default("USD")
-  balanceBefore Decimal              @map("balance_before") @db.Decimal(18, 8)
-  balanceAfter  Decimal              @map("balance_after") @db.Decimal(18, 8)
-  status        OperationStatus      @default(completed)
-  referenceType String?              @map("reference_type")
-  referenceId   String?              @map("reference_id")
+  id              String               @id @default(uuid())
+  teamId          String               @map("team_id")
+  campaignId      String?              @map("campaign_id")
+  type            BalanceOperationType
+  amount          Decimal              @db.Decimal(18, 8)
+  currency        String               @default("USD")
+  balanceBefore   Decimal              @map("balance_before") @db.Decimal(18, 8)
+  balanceAfter    Decimal              @map("balance_after") @db.Decimal(18, 8)
+  status          OperationStatus      @default(completed)
+  referenceType   String?              @map("reference_type")
+  referenceId     String?              @map("reference_id")
   createdById     String?              @map("created_by_id")
   createdByName   String?              @map("created_by_name")
   initiatedByName String?              @map("initiated_by_name")
@@ -1232,7 +1045,7 @@ model InstallCostConfig {
   id             String   @id @default(uuid())
   scopeType      String   @default("global") @map("scope_type")
   scopeId        String?  @map("scope_id")
-  costPerInstall Decimal  @default(0) @db.Decimal(18, 8) @map("cost_per_install")
+  costPerInstall Decimal  @default(0) @map("cost_per_install") @db.Decimal(18, 8)
   currency       String   @default("USD")
   updatedAt      DateTime @updatedAt @map("updated_at")
   updatedById    String?  @map("updated_by_id")

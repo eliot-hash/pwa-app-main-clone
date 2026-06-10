@@ -175,7 +175,6 @@ message PwaAppResponse {
     optional string cloak_id = 16;
     repeated string geos = 17;
     optional string working_object_id = 18;
-    optional shared.CrudRules crud_rules = 19;
 }
 
 message ListAppsResponse {
