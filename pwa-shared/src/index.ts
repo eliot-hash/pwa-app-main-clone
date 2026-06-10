@@ -66,6 +66,11 @@ export * from "./types/org/member/dto/filter-query.dto";
 export * from "./types/org/member/dto/create-team-member.dto";
 
 export * from "./types/org/roles/enums/scope.enum";
+export * from "./types/org/roles/enums/resource-access-level.enum";
+// ResourceType (./types/org/roles/enums/resource.enum) поки НЕ реекспортується тут,
+// бо в barrel ще присутній старий ResourceType зі ./types/org/sharing/enums/access.enum
+// (конфлікт імен при `export *`). Реекспорт буде додано в TASK-005 разом із видаленням
+// старого sharing-модуля.
 export * from "./types/org/roles/dto/assign-role.dto";
 export * from "./types/org/roles/dto/filters-query.dto";
 export * from "./types/org/roles/dto/update-role.dto";
