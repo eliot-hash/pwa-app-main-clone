@@ -8,10 +8,10 @@ message PaginationParams {
 }
 
 enum ResourceAccessLevel {
-    NONE = 0;
-    OWN = 1;
-    TEAM = 2;
-    ORGANIZATION = 3;
+    None = 0;
+    Own = 1;
+    Team = 2;
+    Organization = 3;
 }
 
 message AccessProfile {

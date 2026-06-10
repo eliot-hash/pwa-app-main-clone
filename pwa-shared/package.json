@@ -1,6 +1,10 @@
 {
   "name": "@pwa/shared",
   "private": true,
+  "scripts": {
+    "test": "jest",
+    "test:ci": "jest --runInBand --detectOpenHandles --forceExit"
+  },
   "dependencies": {
     "@grpc/grpc-js": "^1.14.0",
     "@nestjs/microservices": "^11.1.6",

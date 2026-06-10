@@ -6,16 +6,19 @@ import {
   NotFoundException,
   OnModuleInit,
 } from "@nestjs/common";
+import { RpcException } from "@nestjs/microservices";
+import { status } from "@grpc/grpc-js";
 import { RoleRepository } from "./role.repository";
 import {
   RolePriority,
   SystemRoleName,
 } from "../../../pwa-shared/src/types/org/roles/enums/role.enums";
 import {
-  AccessLevel,
+  AccessProfileDto,
   AssignRoleDto,
   CreateRoleDto,
   PaginationQueryDto,
+  ResourceAccessLevel,
   RoleFilterQueryDto,
   SCOPE_PRIORITY,
   ScopeType,
@@ -34,6 +37,7 @@ export class RoleService implements OnModuleInit {
       SystemRoleName.PRODUCT_OWNER,
       ScopeType.SYSTEM,
     );
+
     if (!rootRole) {
       this.logger.log(
         `Initializing Root Role: ${SystemRoleName.PRODUCT_OWNER}`,
@@ -44,16 +48,18 @@ export class RoleService implements OnModuleInit {
           priority: RolePriority.ROOT,
           description: "Super Admin of the entire platform",
           scope: ScopeType.SYSTEM,
+          isProtected: true,
         },
-        `auto_gen_root_${Date.now()}`,
-        {
-          statAccess: AccessLevel.Manage,
-          finAccess: AccessLevel.Manage,
-          logAccess: AccessLevel.Manage,
-          usersAccess: AccessLevel.Manage,
-          sharingAccess: AccessLevel.Manage,
-        },
+        this.fullAccessProfile(ResourceAccessLevel.Organization),
       );
+    } else if (!rootRole.isProtected) {
+      // Self-heal: under the new model the root role is guarded exclusively by
+      // isProtected (the old name-based block is removed), so an existing
+      // unprotected root role must be marked protected.
+      this.logger.log(
+        `Marking existing Root Role "${SystemRoleName.PRODUCT_OWNER}" as protected`,
+      );
+      await this.repo.update(rootRole.id, { isProtected: true }, null);
     }
   }
 
@@ -63,6 +69,7 @@ export class RoleService implements OnModuleInit {
     contextId?: string,
     priority?: number,
     user?: UserPayload,
+    allowProtected = false,
   ) {
     if (user && user.scope !== ScopeType.SYSTEM) {
       if (userScope === ScopeType.TEAM && contextId) {
@@ -82,13 +89,12 @@ export class RoleService implements OnModuleInit {
       }
     }
 
-    const rulesData = {
-      statAccess: dto.globalRules.statAccess ?? AccessLevel.None,
-      finAccess: dto.globalRules.finAccess ?? AccessLevel.None,
-      logAccess: dto.globalRules.logAccess ?? AccessLevel.None,
-      usersAccess: dto.globalRules.usersAccess ?? AccessLevel.None,
-      sharingAccess: dto.globalRules.sharingAccess ?? AccessLevel.None,
-    };
+    if (dto.isProtected === true && !allowProtected) {
+      throw new RpcException({
+        code: status.INVALID_ARGUMENT,
+        message: "isProtected cannot be set by clients",
+      });
+    }
 
     const newPriority = priority ?? RolePriority.MEMBER;
 
@@ -98,6 +104,8 @@ export class RoleService implements OnModuleInit {
       priority: newPriority,
       scope: userScope,
     };
+
+    if (allowProtected && dto.isProtected) roleData.isProtected = true;
 
     if (userScope === ScopeType.CAMPAIGN) {
       if (!contextId) throw new BadRequestException("Campaign ID required");
@@ -117,65 +125,53 @@ export class RoleService implements OnModuleInit {
         "Role with this name already exists in this context",
       );
 
-    const role = await this.repo.create(
-      roleData,
-      `auto_gen_${Date.now()}_${Math.random()}`,
-      rulesData,
-    );
+    // If accessProfile is omitted, an empty object lets Prisma apply the
+    // RoleAccessProfile model defaults (blueprint 3.2). If provided, it must be
+    // valid against table 2.1 BEFORE being written.
+    let profileData: any = {};
+    if (dto.accessProfile) {
+      this.validateAccessProfile(dto.accessProfile);
+      profileData = this.toProfileData(dto.accessProfile);
+    }
+
+    const role = await this.repo.create(roleData, profileData);
 
     return this.toRoleResponse(role);
   }
 
-  async update(dto: UpdateRoleDto, user: UserPayload) {
+  async update(dto: UpdateRoleDto, user: UserPayload, allowProtected = false) {
     const roleId = parseInt(dto.id);
     const role = await this.repo.findById(roleId);
 
     if (!role) throw new NotFoundException("Role not found");
 
-    if (user.scope !== ScopeType.SYSTEM) {
-      if (role.scope === ScopeType.CAMPAIGN) {
-        if (
-          user.scope !== ScopeType.CAMPAIGN ||
-          user.contextId !== role.campaignId
-        ) {
-          throw new ForbiddenException(
-            "Access to this campaign role is denied",
-          );
-        }
-      } else if (role.scope === ScopeType.TEAM) {
-        const isTeamAdmin =
-          user.scope === ScopeType.TEAM && user.contextId === role.teamId;
-        const isCampaignAdminOfTeam =
-          user.scope === ScopeType.CAMPAIGN &&
-          role.team?.campaignId === user.contextId;
+    this.assertContextAccess(role, user, "edit");
 
-        if (!isTeamAdmin && !isCampaignAdminOfTeam) {
-          throw new ForbiddenException("Access to this team role is denied");
-        }
-      } else {
-        throw new ForbiddenException("Only system users can edit system roles");
-      }
+    if (role.isProtected) {
+      throw new RpcException({
+        code: status.FAILED_PRECONDITION,
+        message: "Role is protected and cannot be edited",
+      });
     }
 
-    if (role.name === SystemRoleName.PRODUCT_OWNER) {
-      throw new BadRequestException("Cannot edit Root System Role");
+    if (dto.isProtected === true && !allowProtected) {
+      throw new RpcException({
+        code: status.INVALID_ARGUMENT,
+        message: "isProtected cannot be set by clients",
+      });
     }
 
-    const rulesUpdateData = dto.globalRules
-      ? {
-          statAccess: dto.globalRules.statAccess,
-          finAccess: dto.globalRules.finAccess,
-          logAccess: dto.globalRules.logAccess,
-          usersAccess: dto.globalRules.usersAccess,
-          sharingAccess: dto.globalRules.sharingAccess,
-        }
-      : {};
+    let profileData: any;
+    if (dto.accessProfile) {
+      this.validateAccessProfile(dto.accessProfile);
+      profileData = this.toProfileData(dto.accessProfile);
+    }
 
     const updatedRole = await this.repo.update(
       roleId,
       { name: dto.name, description: dto.description },
-      role.accessProfile!.accessProfileId,
-      rulesUpdateData,
+      role.accessProfileId,
+      profileData,
     );
 
     return this.toRoleResponse(updatedRole);
@@ -186,28 +182,7 @@ export class RoleService implements OnModuleInit {
 
     if (!role) throw new NotFoundException("Role not found");
 
-    if (user.scope !== ScopeType.SYSTEM) {
-      if (role.scope === ScopeType.CAMPAIGN) {
-        if (
-          user.scope !== ScopeType.CAMPAIGN ||
-          user.contextId !== role.campaignId
-        ) {
-          throw new ForbiddenException(
-            "Access to this campaign role is denied",
-          );
-        }
-      } else if (role.scope === ScopeType.TEAM) {
-        const isTeamAdmin =
-          user.scope === ScopeType.TEAM && user.contextId === role.teamId;
-        const isCampaignAdminOfTeam =
-          user.scope === ScopeType.CAMPAIGN &&
-          role.team?.campaignId === user.contextId;
-
-        if (!isTeamAdmin && !isCampaignAdminOfTeam) {
-          throw new ForbiddenException("Access to this team role is denied");
-        }
-      }
-    }
+    this.assertContextAccess(role, user, "view");
 
     return this.toRoleResponse(role);
   }
@@ -301,40 +276,64 @@ export class RoleService implements OnModuleInit {
 
     if (!role) throw new NotFoundException("Role not found");
 
-    if (user.scope !== ScopeType.SYSTEM) {
-      if (role.scope === ScopeType.CAMPAIGN) {
-        if (
-          user.scope !== ScopeType.CAMPAIGN ||
-          user.contextId !== role.campaignId
-        ) {
-          throw new ForbiddenException(
-            "Access to this campaign role is denied",
-          );
-        }
-      } else if (role.scope === ScopeType.TEAM) {
-        const isTeamAdmin =
-          user.scope === ScopeType.TEAM && user.contextId === role.teamId;
-        const isCampaignAdminOfTeam =
-          user.scope === ScopeType.CAMPAIGN &&
-          role.team?.campaignId === user.contextId;
+    this.assertContextAccess(role, user, "delete");
 
-        if (!isTeamAdmin && !isCampaignAdminOfTeam) {
-          throw new ForbiddenException("Access to this team role is denied");
-        }
-      } else {
-        throw new ForbiddenException(
-          "Only system users can delete system roles",
-        );
-      }
+    if (role.isProtected) {
+      throw new RpcException({
+        code: status.FAILED_PRECONDITION,
+        message: "Role is protected and cannot be deleted",
+      });
     }
 
-    if (Object.values(SystemRoleName).includes(role.name as SystemRoleName)) {
-      throw new BadRequestException(
-        `Cannot delete system role "${role.name}". This role was generated automatically and cannot be removed.`,
-      );
+    const activeUsers = await this.repo.countActiveUsers(id);
+    if (activeUsers > 0) {
+      throw new RpcException({
+        code: status.FAILED_PRECONDITION,
+        message: `Cannot delete role: ${activeUsers} active users assigned. Reassign or delete users first.`,
+      });
     }
 
     await this.repo.delete(id);
+  }
+
+  async getAccessProfile(roleId: string) {
+    const id = parseInt(roleId);
+    const role = await this.repo.findById(id);
+
+    if (!role) throw new NotFoundException("Role not found");
+
+    if (role.isProtected) {
+      throw new RpcException({
+        code: status.FAILED_PRECONDITION,
+        message: "Role is protected",
+      });
+    }
+
+    return { roleId, access: this.toAccessProfile(role.accessProfile) };
+  }
+
+  async updateAccessProfile(roleId: string, access: AccessProfileDto) {
+    const id = parseInt(roleId);
+    const role = await this.repo.findById(id);
+
+    if (!role) throw new NotFoundException("Role not found");
+
+    if (role.isProtected) {
+      throw new RpcException({
+        code: status.FAILED_PRECONDITION,
+        message: "Role is protected and cannot be edited",
+      });
+    }
+
+    this.validateAccessProfile(access);
+
+    const updatedRole = await this.repo.upsertAccessProfile(
+      id,
+      role.accessProfileId,
+      this.toProfileData(access),
+    );
+
+    return { roleId, access: this.toAccessProfile(updatedRole.accessProfile) };
   }
 
   async updateMemberRole(
@@ -361,29 +360,134 @@ export class RoleService implements OnModuleInit {
     return this.repo.updateCampaignMemberRole(userId, roleId, campaignId);
   }
 
-  private toRoleResponse(role: any) {
-    const globalRules = role.accessProfile?.accessProfile?.globalRules || {
-      statAccess: AccessLevel.None,
-      finAccess: AccessLevel.None,
-      logAccess: AccessLevel.None,
-      usersAccess: AccessLevel.None,
-      sharingAccess: AccessLevel.None,
-    };
+  /**
+   * Validates an access profile against the allowed levels of table 2.1.
+   * Throws INVALID_ARGUMENT listing every offending field. Called before any
+   * write (create / update / updateAccessProfile), i.e. BEFORE the
+   * AccessProfile → RoleAccessProfile mapping.
+   */
+  private validateAccessProfile(profile: AccessProfileDto): void {
+    const errors: string[] = [];
 
+    if (profile.usersAccess === ResourceAccessLevel.Own) {
+      errors.push("usersAccess: Own is not allowed (minimum Team)");
+    }
+    if (profile.pwaAccess === ResourceAccessLevel.None) {
+      errors.push("pwaAccess: None is not allowed (minimum Own)");
+    }
+    if (profile.domainsAccess === ResourceAccessLevel.None) {
+      errors.push("domainsAccess: None is not allowed (minimum Own)");
+    }
+    if (profile.statisticsAccess === ResourceAccessLevel.None) {
+      errors.push("statisticsAccess: None is not allowed (minimum Own)");
+    }
+    if (
+      profile.billingAccess === ResourceAccessLevel.None ||
+      profile.billingAccess === ResourceAccessLevel.Own
+    ) {
+      errors.push("billingAccess: only Team or Organization are allowed");
+    }
+
+    if (errors.length > 0) {
+      throw new RpcException({
+        code: status.INVALID_ARGUMENT,
+        message: `Invalid access profile: ${errors.join("; ")}`,
+      });
+    }
+  }
+
+  private toProfileData(profile: AccessProfileDto) {
+    return {
+      pwaAccess: profile.pwaAccess,
+      pushesAccess: profile.pushesAccess,
+      domainsAccess: profile.domainsAccess,
+      usersAccess: profile.usersAccess,
+      statisticsAccess: profile.statisticsAccess,
+      tokensAccess: profile.tokensAccess,
+      billingAccess: profile.billingAccess,
+    };
+  }
+
+  private fullAccessProfile(level: ResourceAccessLevel) {
+    return {
+      pwaAccess: level,
+      pushesAccess: level,
+      domainsAccess: level,
+      usersAccess: level,
+      statisticsAccess: level,
+      tokensAccess: level,
+      billingAccess: level,
+    };
+  }
+
+  private toAccessProfile(profile: any): AccessProfileDto {
+    if (!profile) {
+      // fail-safe default (blueprint 7.1): no implicit access, billing = Team
+      // because None is not a valid Billing level (2.1)
+      return {
+        pwaAccess: ResourceAccessLevel.None,
+        pushesAccess: ResourceAccessLevel.None,
+        domainsAccess: ResourceAccessLevel.None,
+        usersAccess: ResourceAccessLevel.None,
+        statisticsAccess: ResourceAccessLevel.None,
+        tokensAccess: ResourceAccessLevel.None,
+        billingAccess: ResourceAccessLevel.Team,
+      };
+    }
+
+    return {
+      pwaAccess: profile.pwaAccess,
+      pushesAccess: profile.pushesAccess,
+      domainsAccess: profile.domainsAccess,
+      usersAccess: profile.usersAccess,
+      statisticsAccess: profile.statisticsAccess,
+      tokensAccess: profile.tokensAccess,
+      billingAccess: profile.billingAccess,
+    };
+  }
+
+  /** Context (scope) authorization, shared by findOne / update / delete. */
+  private assertContextAccess(
+    role: any,
+    user: UserPayload,
+    action: "view" | "edit" | "delete",
+  ): void {
+    if (user.scope === ScopeType.SYSTEM) return;
+
+    if (role.scope === ScopeType.CAMPAIGN) {
+      if (
+        user.scope !== ScopeType.CAMPAIGN ||
+        user.contextId !== role.campaignId
+      ) {
+        throw new ForbiddenException("Access to this campaign role is denied");
+      }
+    } else if (role.scope === ScopeType.TEAM) {
+      const isTeamAdmin =
+        user.scope === ScopeType.TEAM && user.contextId === role.teamId;
+      const isCampaignAdminOfTeam =
+        user.scope === ScopeType.CAMPAIGN &&
+        role.team?.campaignId === user.contextId;
+
+      if (!isTeamAdmin && !isCampaignAdminOfTeam) {
+        throw new ForbiddenException("Access to this team role is denied");
+      }
+    } else if (action !== "view") {
+      throw new ForbiddenException(
+        `Only system users can ${action} system roles`,
+      );
+    }
+  }
+
+  private toRoleResponse(role: any) {
     return {
       id: role.id.toString(),
       name: role.name,
       description: role.description || "",
       scope: role.scope,
-      globalRules: {
-        statAccess: globalRules.statAccess,
-        finAccess: globalRules.finAccess,
-        logAccess: globalRules.logAccess,
-        usersAccess: globalRules.usersAccess,
-        sharingAccess: globalRules.sharingAccess,
-      },
+      access: this.toAccessProfile(role.accessProfile),
       priority: role.priority,
       isSystem: role.scope === ScopeType.SYSTEM,
+      isProtected: role.isProtected ?? false,
     };
   }
 }
