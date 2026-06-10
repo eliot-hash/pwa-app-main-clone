@@ -2,6 +2,7 @@ import { Controller, UseInterceptors } from "@nestjs/common";
 import { GrpcMethod, Payload } from "@nestjs/microservices";
 import { RoleService } from "./role.service";
 import {
+  AccessProfileDto,
   CreateRoleDto,
   UpdateRoleDto,
   RoleFilterQueryDto,
@@ -77,5 +78,21 @@ export class RoleGrpcController {
     @GrpcUser() user: UserPayload,
   ) {
     return this.roleService.assignRoleToUser(dto, user);
+  }
+
+  @GrpcMethod("RoleService", "GetAccessProfile")
+  async getAccessProfile(
+    @Payload(IsRoleExists) dto: { roleId: string },
+  ) {
+    return this.roleService.getAccessProfile(dto.roleId);
+  }
+
+  @GrpcMethod("RoleService", "UpdateAccessProfile")
+  @CheckRolePriority("roleId")
+  @UseInterceptors(RolePriorityInterceptor)
+  async updateAccessProfile(
+    @Payload(IsRoleExists) dto: { roleId: string; access: AccessProfileDto },
+  ) {
+    return this.roleService.updateAccessProfile(dto.roleId, dto.access);
   }
 }

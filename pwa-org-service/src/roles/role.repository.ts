@@ -13,15 +13,7 @@ export class RoleRepository {
   private get roleInclude() {
     return {
       team: true,
-      accessProfile: {
-        include: {
-          accessProfile: {
-            include: {
-              globalRules: true,
-            },
-          },
-        },
-      },
+      accessProfile: true,
     };
   }
 
@@ -122,7 +114,9 @@ export class RoleRepository {
       userContextId,
     } = filters;
 
-    const andConditions: Prisma.RoleWhereInput[] = [];
+    // Protected roles (e.g. "Company owner") are hidden from the role
+    // management list (blueprint 6.5 / 9) — filtered at the repository level.
+    const andConditions: Prisma.RoleWhereInput[] = [{ isProtected: false }];
 
     if (userScope === ScopeType.CAMPAIGN && userContextId) {
       andConditions.push({
@@ -151,8 +145,7 @@ export class RoleRepository {
       });
     }
 
-    const where: Prisma.RoleWhereInput =
-      andConditions.length > 0 ? { AND: andConditions } : {};
+    const where: Prisma.RoleWhereInput = { AND: andConditions };
 
     const [items, total] = await this.prisma.$transaction([
       this.prisma.role.findMany({
@@ -168,54 +161,47 @@ export class RoleRepository {
     return { items, total };
   }
 
+  /**
+   * Creates a role together with its OWN, non-shared RoleAccessProfile row
+   * (1:1 cardinality, blueprint 3.2). `profileData` may be partial/empty — the
+   * RoleAccessProfile model defaults (3.2) are applied by Prisma for any field
+   * not provided.
+   */
   async create(
-    roleData: Prisma.RoleCreateInput,
-    accessProfileName: string,
-    globalRulesData: Prisma.GlobalAccessRulesCreateInput,
+    roleData: Omit<Prisma.RoleUncheckedCreateInput, "accessProfileId">,
+    profileData: Prisma.RoleAccessProfileCreateInput,
   ) {
     return this.prisma.$transaction(async (tx) => {
-      let role = await tx.role.create({ data: roleData });
-      const profile = await tx.accessProfile.create({
-        data: {
-          name: accessProfileName,
-          globalRules: {
-            create: globalRulesData,
-          },
-        },
-      });
+      const profile = await tx.roleAccessProfile.create({ data: profileData });
 
-      await tx.roleAccess.create({
-        data: { roleId: role.id, accessProfileId: profile.id },
+      return tx.role.create({
+        data: { ...roleData, accessProfileId: profile.id },
+        include: this.roleInclude,
       });
-
-      role = await tx.role.findUniqueOrThrow({
-        where: { id: role.id },
-        include: {
-          accessProfile: {
-            include: {
-              accessProfile: {
-                include: { globalRules: true },
-              },
-            },
-          },
-        },
-      });
-      return role;
     });
   }
 
   async update(
     roleId: number,
-    roleData: Prisma.RoleUpdateInput,
-    profileId: string,
-    globalRulesData: Prisma.GlobalAccessRulesUpdateInput,
+    roleData: Prisma.RoleUncheckedUpdateInput,
+    profileId: string | null,
+    profileData?: Prisma.RoleAccessProfileUpdateInput,
   ) {
     return this.prisma.$transaction(async (tx) => {
-      if (Object.keys(globalRulesData).length > 0) {
-        await tx.accessProfile.update({
-          where: { id: profileId },
-          data: { globalRules: { update: globalRulesData } },
-        });
+      if (profileData && Object.keys(profileData).length > 0) {
+        if (profileId) {
+          // Profile belongs solely to this role → mutate IN PLACE (3.2)
+          await tx.roleAccessProfile.update({
+            where: { id: profileId },
+            data: profileData,
+          });
+        } else {
+          // fail-safe: role without a profile (7.1) → create and link one
+          const profile = await tx.roleAccessProfile.create({
+            data: profileData as Prisma.RoleAccessProfileCreateInput,
+          });
+          roleData.accessProfileId = profile.id;
+        }
       }
 
       return tx.role.update({
@@ -226,24 +212,65 @@ export class RoleRepository {
     });
   }
 
+  /**
+   * Updates a role's RoleAccessProfile IN PLACE without touching any other role
+   * field (used by the UpdateAccessProfile RPC). If the role has no profile yet
+   * (fail-safe 7.1), creates one and links it.
+   */
+  async upsertAccessProfile(
+    roleId: number,
+    profileId: string | null,
+    profileData: Prisma.RoleAccessProfileUpdateInput,
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      if (profileId) {
+        await tx.roleAccessProfile.update({
+          where: { id: profileId },
+          data: profileData,
+        });
+      } else {
+        const profile = await tx.roleAccessProfile.create({
+          data: profileData as Prisma.RoleAccessProfileCreateInput,
+        });
+        await tx.role.update({
+          where: { id: roleId },
+          data: { accessProfileId: profile.id },
+        });
+      }
+
+      return tx.role.findUniqueOrThrow({
+        where: { id: roleId },
+        include: this.roleInclude,
+      });
+    });
+  }
+
+  /** Count users assigned to a role across all scopes (blueprint 6.2). */
+  async countActiveUsers(roleId: number): Promise<number> {
+    const [systemCount, campaignCount, teamCount] =
+      await this.prisma.$transaction([
+        this.prisma.systemUser.count({ where: { roleId } }),
+        this.prisma.campaignUser.count({ where: { roleId } }),
+        this.prisma.teamUser.count({ where: { roleId } }),
+      ]);
+
+    return systemCount + campaignCount + teamCount;
+  }
+
   async delete(id: number) {
     return this.prisma.$transaction(async (tx) => {
-      const relation = await tx.roleAccess.findUnique({
-        where: { roleId: id },
-        include: { accessProfile: true },
+      const role = await tx.role.findUnique({
+        where: { id },
+        select: { accessProfileId: true },
       });
 
       await tx.role.delete({ where: { id } });
 
-      if (relation && relation.accessProfile) {
-        const profile = relation.accessProfile;
-        await tx.accessProfile.delete({ where: { id: profile.id } });
-
-        if (profile.globalRulesId) {
-          await tx.globalAccessRules.delete({
-            where: { id: profile.globalRulesId },
-          });
-        }
+      // RoleAccessProfile is 1:1 and owned by this role — clean up the orphan.
+      if (role?.accessProfileId) {
+        await tx.roleAccessProfile.delete({
+          where: { id: role.accessProfileId },
+        });
       }
     });
   }
@@ -328,7 +355,11 @@ export class RoleRepository {
 
   async isCampaignOwner(userId: string, campaignId: string): Promise<boolean> {
     const membership = await this.prisma.campaignUser.findFirst({
-      where: { userProfileId: userId, campaignId, role: { priority: { lte: 20 } } },
+      where: {
+        userProfileId: userId,
+        campaignId,
+        role: { priority: { lte: 20 } },
+      },
     });
     return !!membership;
   }
