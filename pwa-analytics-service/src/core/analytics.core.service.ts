@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { AnalyticsRepository } from "./analytics.repository";
-import { UserPayload, ScopeType } from "@pwa/shared";
+import { UserPayload } from "@pwa/shared";
+import { buildStatsScope } from "../common/scope-filter";
 
 @Injectable()
 export class AnalyticsCoreService {
@@ -53,12 +54,17 @@ export class AnalyticsCoreService {
     };
   }
 
-  async getBatchAnalytics(params: {
-    appIds: string[];
-    from?: string;
-    to?: string;
-  }) {
+  async getBatchAnalytics(
+    params: {
+      appIds: string[];
+      from?: string;
+      to?: string;
+    },
+    user: UserPayload,
+  ) {
     const { appIds, from, to } = params;
+
+    const scope = buildStatsScope(user);
 
     if (!appIds || appIds.length === 0) {
       return { items: [] };
@@ -78,6 +84,7 @@ export class AnalyticsCoreService {
 
     const { stats, totals } = await this.repo.getBatchAnalytics(
       apps,
+      scope,
       parsedRange,
     );
 
@@ -101,22 +108,21 @@ export class AnalyticsCoreService {
     const granularity: "hour" | "day" =
       params.from === params.to ? "hour" : "day";
 
-    let campaignId = params.campaignId;
-    let teamId = params.teamId;
-    if (user.scope === ScopeType.CAMPAIGN && user.contextId) {
-      campaignId = user.contextId;
-    } else if (user.scope === ScopeType.TEAM && user.contextId) {
-      teamId = user.contextId;
-    }
+    const scope = buildStatsScope(user);
+
+    const narrowCampaignId =
+      scope.mode === "all" ? params.campaignId : undefined;
+    const narrowTeamId = scope.mode === "all" ? params.teamId : undefined;
 
     const { totals, timeline, countries, topApps } =
       await this.repo.getGlobalAnalytics({
         from,
         to,
         granularity,
+        scope,
         pwaAppId: params.pwaAppId,
-        campaignId,
-        teamId,
+        campaignId: narrowCampaignId,
+        teamId: narrowTeamId,
       });
 
     return {
