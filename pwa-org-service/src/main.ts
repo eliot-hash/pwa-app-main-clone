@@ -15,7 +15,6 @@ async function bootstrap() {
           "org.campaign",
           "org.team",
           "org.member",
-          "org.sharing",
           "org.role",
           "org.common",
         ],
@@ -25,7 +24,6 @@ async function bootstrap() {
           join(PROTO_DIR, "org/member.proto"),
           join(PROTO_DIR, "org/role.proto"),
           join(PROTO_DIR, "org/common.proto"),
-          join(PROTO_DIR, "org/sharing.proto"),
         ],
         url: process.env.PWA_ORG_SERVICE_GRPC_URL || "0.0.0.0:50056",
         loader: {

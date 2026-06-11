@@ -25,12 +25,6 @@ export class CampaignRepository {
     });
   }
 
-  async findWorkingObjectLink(campaignId: string) {
-    return this.prisma.workingObjectCampaign.findUnique({
-      where: { campaignId },
-    });
-  }
-
   async findOne(id: string) {
     return this.prisma.campaign.findUnique({
       where: { id },

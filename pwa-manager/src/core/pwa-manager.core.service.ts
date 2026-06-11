@@ -313,8 +313,6 @@ export class PwaManagerCoreService {
       cloakId: app.cloakId,
       pushConfigId: app.pushConfigId || null,
       geos: app.geos || [],
-      workingObjectId: app.workingObjectLink?.workingObjectId ?? null,
-      crudRules: null,
     };
   }
 }

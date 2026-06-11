@@ -3,7 +3,6 @@ import {
   PrismaService,
   Prisma,
   PwaStatus,
-  WorkingObjectType,
 } from "../../../pwa-prisma/src";
 import {
   CreateAppDto,
@@ -11,13 +10,11 @@ import {
   PaginationQueryDto,
   PwaAppStatus,
   PwaAppFiltersQueryDto,
+  ResourceType,
 } from "../../../pwa-shared/src";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 import { ScopeType } from "../../../pwa-shared/src/types/org/roles/enums/scope.enum";
-import {
-  SharableEntityRepository,
-  CrudRules,
-} from "../../../pwa-shared/src/common/abstracts/sharable-entity.repository";
+import { buildScopeFilter } from "../../../pwa-shared/src/common/access/build-scope-filter";
 
 const appInclude = {
   details: true,
@@ -43,7 +40,6 @@ const appInclude = {
     },
   },
   domains: true,
-  workingObjectLink: { select: { workingObjectId: true } },
   selectedCloak: {
     include: {
       segments: {
@@ -58,10 +54,8 @@ export type PwaAppWithRelations = Prisma.PwaAppGetPayload<{
 }>;
 
 @Injectable()
-export class PwaManagerRepository extends SharableEntityRepository {
-  constructor(private readonly prisma: PrismaService) {
-    super();
-  }
+export class PwaManagerRepository {
+  constructor(private readonly prisma: PrismaService) {}
 
   async createApp(data: CreateAppDto, scope: ScopeType) {
     const eventsConfig = this.mapEventsToProfile(data.events);
@@ -164,29 +158,6 @@ export class PwaManagerRepository extends SharableEntityRepository {
         include: appInclude,
       });
 
-      const workingObject = await tx.workingObject.create({
-        data: { type: WorkingObjectType.PWA },
-      });
-
-      await tx.workingObjectPwa.create({
-        data: { workingObjectId: workingObject.id, pwaAppId: pwaApp.id },
-      });
-
-      const crudRules = await tx.crudAccessRules.create({
-        data: { read: true, update: true, delete: true, create: true },
-      });
-      const accessProfile = await tx.accessProfile.create({
-        data: { name: `share-${crudRules.id}`, crudRulesId: crudRules.id },
-      });
-      await tx.shareUserProfile.create({
-        data: {
-          workingObjectId: workingObject.id,
-          userProfileId: data.ownerId,
-          accessProfileId: accessProfile.id,
-          createdBy: data.ownerId,
-        },
-      });
-
       // Write the Kafka intent atomically with the pwaApp record.
       // The OutboxPollerWorker will pick this up and publish to Kafka.
       // If this transaction rolls back, the event is never written → no orphaned DB record.
@@ -244,50 +215,17 @@ export class PwaManagerRepository extends SharableEntityRepository {
       isDeleted: false,
     };
 
+    const andConditions: Prisma.PwaAppWhereInput[] = [];
+
     if (user) {
-      if (user.scope === ScopeType.CAMPAIGN && user.contextId) {
-        where.campaignId = user.contextId;
-      } else if (user.scope === ScopeType.TEAM && user.contextId) {
-        const team = await this.prisma.team.findUnique({
-          where: { id: user.contextId },
-          select: {
-            campaignId: true,
-            teamLead: { select: { userProfileId: true } },
-          },
-        });
-
-        const isTeamLead = team?.teamLead?.userProfileId === user.id;
-
-        if (isTeamLead) {
-          where.OR = [
-            { teamId: user.contextId },
-            ...(team ? [{ campaignId: team.campaignId, teamId: null }] : []),
-          ];
-        } else {
-          const sharedPwaIds = await this.getSharedPwaIds(
-            user.id,
-            user.contextId,
-            team?.campaignId ?? null,
-          );
-          where.OR = [
-            { teamId: user.contextId, ownerId: user.id },
-            ...(team
-              ? [
-                  {
-                    campaignId: team.campaignId,
-                    teamId: null,
-                    ownerId: user.id,
-                  },
-                ]
-              : []),
-            ...(sharedPwaIds.length ? [{ id: { in: sharedPwaIds } }] : []),
-          ];
-        }
+      const scopeFilter = buildScopeFilter(
+        user,
+        ResourceType.PWA,
+      ) as Prisma.PwaAppWhereInput;
+      if (Object.keys(scopeFilter).length) {
+        andConditions.push(scopeFilter);
       }
     }
-
-    const scopeOrConditions = where.OR ? [...where.OR] : undefined;
-    if (scopeOrConditions) delete where.OR;
 
     if (filters?.status) {
       where.status = filters.status as PwaAppStatus.PUBLISHED;
@@ -309,10 +247,8 @@ export class PwaManagerRepository extends SharableEntityRepository {
       };
     }
 
-    const filterAndConditions: Prisma.PwaAppWhereInput[] = [];
-
     if (filters?.ownerName) {
-      filterAndConditions.push({
+      andConditions.push({
         OR: [
           {
             creatorCampaign: {
@@ -333,19 +269,12 @@ export class PwaManagerRepository extends SharableEntityRepository {
     }
 
     if (filters?.ownerId) {
-      filterAndConditions.push({
+      andConditions.push({
         OR: [
           { creatorCampaign: { userProfileId: filters.ownerId } },
           { creatorTeam: { userProfileId: filters.ownerId } },
         ],
       });
-    }
-
-    if (scopeOrConditions || filterAndConditions.length) {
-      where.AND = [
-        ...(scopeOrConditions ? [{ OR: scopeOrConditions }] : []),
-        ...filterAndConditions,
-      ];
     }
 
     if (filters?.name) {
@@ -359,11 +288,22 @@ export class PwaManagerRepository extends SharableEntityRepository {
     }
 
     if (filters?.search) {
-      where.OR = [
-        ...(where.OR || []),
-        { name: { contains: filters.search, mode: 'insensitive' } },
-        { domains: { some: { hostname: { contains: filters.search, mode: 'insensitive' } } } },
-      ];
+      andConditions.push({
+        OR: [
+          { name: { contains: filters.search, mode: 'insensitive' } },
+          {
+            domains: {
+              some: {
+                hostname: { contains: filters.search, mode: 'insensitive' },
+              },
+            },
+          },
+        ],
+      });
+    }
+
+    if (andConditions.length) {
+      where.AND = andConditions;
     }
 
     const [items, total] = await this.prisma.$transaction([
@@ -377,78 +317,6 @@ export class PwaManagerRepository extends SharableEntityRepository {
       this.prisma.pwaApp.count({ where }),
     ]);
     return { items, total };
-  }
-
-  async getCrudRulesMap(
-    userId: string,
-    scope: ScopeType,
-    contextId: string | undefined,
-    workingObjectIds: string[],
-  ): Promise<Map<string, CrudRules>> {
-    const full: CrudRules = {
-      read: true,
-      update: true,
-      delete: true,
-      create: true,
-    };
-
-    if (scope === ScopeType.SYSTEM || scope === ScopeType.CAMPAIGN) {
-      return new Map(workingObjectIds.map((id) => [id, full]));
-    }
-
-    const teamUser = await this.prisma.teamUser.findFirst({
-      where: { userProfileId: userId, teamId: contextId },
-      select: { roleId: true },
-    });
-
-    const now = new Date();
-
-    const [roleShares, personalShares] = await Promise.all([
-      teamUser?.roleId
-        ? this.prisma.shareRole.findMany({
-            where: {
-              roleId: teamUser.roleId,
-              workingObjectId: { in: workingObjectIds },
-              OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-            },
-            include: { accessProfile: { include: { crudRules: true } } },
-          })
-        : Promise.resolve([]),
-      this.prisma.shareUserProfile.findMany({
-        where: {
-          userProfileId: userId,
-          workingObjectId: { in: workingObjectIds },
-          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-        },
-        include: { accessProfile: { include: { crudRules: true } } },
-      }),
-    ]);
-
-    const result = new Map<string, CrudRules>();
-
-    for (const share of roleShares) {
-      const r = share.accessProfile.crudRules;
-      if (r)
-        result.set(share.workingObjectId, {
-          read: r.read,
-          update: r.update,
-          delete: r.delete,
-          create: r.create,
-        });
-    }
-
-    for (const share of personalShares) {
-      const r = share.accessProfile.crudRules;
-      if (r)
-        result.set(share.workingObjectId, {
-          read: r.read,
-          update: r.update,
-          delete: r.delete,
-          create: r.create,
-        });
-    }
-
-    return result;
   }
 
   async update(id: string, data: UpdateAppDto) {
@@ -581,51 +449,6 @@ export class PwaManagerRepository extends SharableEntityRepository {
         data: { pwaAppId: null },
       });
 
-      const workingObjectLink = await tx.workingObjectPwa.findUnique({
-        where: { pwaAppId: id },
-        select: { workingObjectId: true },
-      });
-
-      if (workingObjectLink) {
-        const { workingObjectId } = workingObjectLink;
-
-        const userShares = await tx.shareUserProfile.findMany({
-          where: { workingObjectId },
-          select: { id: true, accessProfileId: true },
-        });
-        for (const share of userShares) {
-          await tx.shareUserProfile.delete({ where: { id: share.id } });
-          const profile = await tx.accessProfile.delete({
-            where: { id: share.accessProfileId },
-            select: { crudRulesId: true },
-          });
-          if (profile.crudRulesId) {
-            await tx.crudAccessRules.delete({
-              where: { id: profile.crudRulesId },
-            });
-          }
-        }
-
-        const roleShares = await tx.shareRole.findMany({
-          where: { workingObjectId },
-          select: { id: true, accessProfileId: true },
-        });
-        for (const share of roleShares) {
-          await tx.shareRole.delete({ where: { id: share.id } });
-          const profile = await tx.accessProfile.delete({
-            where: { id: share.accessProfileId },
-            select: { crudRulesId: true },
-          });
-          if (profile.crudRulesId) {
-            await tx.crudAccessRules.delete({
-              where: { id: profile.crudRulesId },
-            });
-          }
-        }
-
-        await tx.workingObject.delete({ where: { id: workingObjectId } });
-      }
-
       return tx.pwaApp.delete({ where: { id } });
     });
   }
@@ -693,54 +516,5 @@ export class PwaManagerRepository extends SharableEntityRepository {
       dep: events.includes("dep"),
       redep: events.includes("redep"),
     };
-  }
-
-  private async getSharedPwaIds(
-    userId: string,
-    teamId: string,
-    campaignId: string | null,
-  ): Promise<string[]> {
-    const teamUser = await this.prisma.teamUser.findFirst({
-      where: { userProfileId: userId, teamId },
-      select: { roleId: true },
-    });
-
-    const now = new Date();
-    const notExpired = {
-      OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-    };
-
-    const [personalShares, roleShares] = await Promise.all([
-      this.prisma.shareUserProfile.findMany({
-        where: { userProfileId: userId, ...notExpired },
-        select: { workingObjectId: true },
-      }),
-      teamUser?.roleId
-        ? this.prisma.shareRole.findMany({
-            where: { roleId: teamUser.roleId, ...notExpired },
-            select: { workingObjectId: true },
-          })
-        : Promise.resolve([]),
-    ]);
-
-    const workingObjectIds = [
-      ...personalShares.map((s) => s.workingObjectId),
-      ...roleShares.map((s) => s.workingObjectId),
-    ];
-
-    if (!workingObjectIds.length) return [];
-
-    // Scope to current campaign to prevent stale shares from previous contexts leaking in
-    const pwaWhere: Prisma.WorkingObjectPwaWhereInput = {
-      workingObjectId: { in: workingObjectIds },
-    };
-    if (campaignId) pwaWhere.pwaApp = { campaignId };
-
-    const links = await this.prisma.workingObjectPwa.findMany({
-      where: pwaWhere,
-      select: { pwaAppId: true },
-    });
-
-    return links.map((l) => l.pwaAppId);
   }
 }

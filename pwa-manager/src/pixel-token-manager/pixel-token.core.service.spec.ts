@@ -73,7 +73,7 @@ describe('PixelTokenService — integration', () => {
   describe('create', () => {
     it('creates a pixel token linked to campaign', async () => {
       const result = await service.create(
-        { id: `${TOKEN_PREFIX}-1`, token: `${TOKEN_PREFIX}-tok-1`, description: 'Test token' },
+        { id: `${TOKEN_PREFIX}-1`, token: `${TOKEN_PREFIX}-tok-1`, description: 'Test token', ownerId: USER_ID },
         userPayload as any,
       );
       expect(result.id).toBe(`${TOKEN_PREFIX}-1`);
@@ -85,7 +85,7 @@ describe('PixelTokenService — integration', () => {
       const noMemberUser = { ...userPayload, id: 'no-member-user-000' };
       await expect(
         service.create(
-          { id: `${TOKEN_PREFIX}-none`, token: `${TOKEN_PREFIX}-tok-none` },
+          { id: `${TOKEN_PREFIX}-none`, token: `${TOKEN_PREFIX}-tok-none`, ownerId: 'no-member-user-000' },
           noMemberUser as any,
         ),
       ).rejects.toMatchObject({ error: { code: 9 } });
@@ -166,7 +166,7 @@ describe('PixelTokenService — integration', () => {
     it('hard-deletes token when no sessions or logs reference it', async () => {
       const tokenId = `${TOKEN_PREFIX}-2`;
       await service.create(
-        { id: tokenId, token: `${TOKEN_PREFIX}-tok-2`, description: 'To delete' },
+        { id: tokenId, token: `${TOKEN_PREFIX}-tok-2`, description: 'To delete', ownerId: USER_ID },
         userPayload as any,
       );
 
@@ -180,7 +180,7 @@ describe('PixelTokenService — integration', () => {
     it('soft-deletes (sets status=inactive) when pwa session exists', async () => {
       const tokenId = `${TOKEN_PREFIX}-3`;
       await service.create(
-        { id: tokenId, token: `${TOKEN_PREFIX}-tok-3`, description: 'Soft delete' },
+        { id: tokenId, token: `${TOKEN_PREFIX}-tok-3`, description: 'Soft delete', ownerId: USER_ID },
         userPayload as any,
       );
 

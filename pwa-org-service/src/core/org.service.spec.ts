@@ -78,23 +78,14 @@ describe("Org System Integration Test (Campaign, Role, Team, Member)", () => {
     teamService = module.get(TeamService);
     memberService = module.get(MemberService);
 
-    await prisma.workingObjectTeamUser.deleteMany();
     await prisma.teamUser.deleteMany();
-    await prisma.shareUserProfile.deleteMany();
-    await prisma.shareRole.deleteMany();
     await prisma.team.deleteMany();
     await prisma.campaignUser.deleteMany();
-    await prisma.roleAccess.deleteMany();
     await prisma.role.deleteMany({
       where: {
         name: { not: SystemRoleName.PRODUCT_OWNER },
       },
     });
-    await prisma.workingObject.deleteMany();
-    await prisma.accessProfile.deleteMany({
-      where: { name: { not: "Root Admin Profile" } },
-    });
-    await prisma.crudAccessRules.deleteMany();
     await prisma.pwaDetails.deleteMany();
     await prisma.pwaVersion.deleteMany();
     await prisma.cloak.deleteMany();
@@ -734,83 +725,6 @@ describe("Org System Integration Test (Campaign, Role, Team, Member)", () => {
         where: { id: autoTeam.id },
       });
       expect(teamAfter?.teamLeadId).toBeNull();
-    });
-
-    it("should transfer working object ownership when reassigning team lead", async () => {
-      const woLeadUser = await prisma.userProfile.create({
-        data: {
-          username: "wo_lead",
-          email: "wo_lead@test.com",
-          scope: ScopeType.SYSTEM,
-          passwordHash: "hash",
-        },
-      });
-      const woNewLeadUser = await prisma.userProfile.create({
-        data: {
-          username: "wo_new_lead",
-          email: "wo_new_lead@test.com",
-          scope: ScopeType.SYSTEM,
-          passwordHash: "hash",
-        },
-      });
-      await campaignService.addMember(
-        woLeadUser.id,
-        campaignId,
-        parseInt(customRoleId),
-      );
-      await campaignService.addMember(
-        woNewLeadUser.id,
-        campaignId,
-        parseInt(customRoleId),
-      );
-
-      const woTeam = await teamService.create(
-        {
-          name: "WO Transfer Team",
-          campaignId: campaignId,
-          leadId: woLeadUser.id,
-        },
-        { scope: ScopeType.SYSTEM } as UserPayload,
-      );
-      await teamService.addMemberToTeam(
-        {
-          teamId: woTeam.id,
-          userId: woNewLeadUser.id,
-          roleId: parseInt(customRoleId),
-        },
-        { scope: ScopeType.SYSTEM } as UserPayload,
-      );
-
-      // First remove lead to avoid "Team already has lead" error
-      await prisma.team.update({
-        where: { id: woTeam.id },
-        data: { teamLeadId: null },
-      });
-      await teamService.assignTeamLead(
-        {
-          teamId: woTeam.id,
-          userId: woNewLeadUser.id,
-        },
-        { scope: ScopeType.SYSTEM } as UserPayload,
-      );
-
-      // Verify WO ownership transferred to new lead
-      const woTeamLink = await prisma.workingObjectTeam.findUnique({
-        where: { teamId: woTeam.id },
-      });
-      expect(woTeamLink).toBeDefined();
-
-      const newLeadTeamUser = await prisma.teamUser.findUnique({
-        where: { userProfileId: woNewLeadUser.id },
-      });
-      const woOwnership = await prisma.workingObjectTeamUser.findFirst({
-        where: {
-          workingObjectId: woTeamLink!.workingObjectId,
-          relation: "Owner",
-        },
-      });
-      expect(woOwnership).toBeDefined();
-      expect(woOwnership?.teamUserId).toBe(newLeadTeamUser?.id);
     });
 
     it("should NOT allow deleting a user who is a campaign owner", async () => {
