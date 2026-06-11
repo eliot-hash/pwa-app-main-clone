@@ -55,7 +55,11 @@ export class PwaManagerController {
 
   @GrpcMethod("PwaAppsManagerService", "UpdateApp")
   @RequireAccess(ResourceType.PWA, ResourceAccessLevel.Own)
-  @Audit({ action: "pwa-app.update", entityType: "PwaApp", entityIdFrom: "arg" })
+  @Audit({
+    action: "pwa-app.update",
+    entityType: "PwaApp",
+    entityIdFrom: "arg",
+  })
   async updateApp(@Payload() data: UpdateAppDto & { id: string }) {
     const { id, ...updateDto } = data;
     return this.coreService.updateApp(id, updateDto);
@@ -63,7 +67,11 @@ export class PwaManagerController {
 
   @GrpcMethod("PwaAppsManagerService", "DeleteApp")
   @RequireAccess(ResourceType.PWA, ResourceAccessLevel.Own)
-  @Audit({ action: "pwa-app.delete", entityType: "PwaApp", entityIdFrom: "arg" })
+  @Audit({
+    action: "pwa-app.delete",
+    entityType: "PwaApp",
+    entityIdFrom: "arg",
+  })
   async deleteApp(@Payload() data: { id: string }) {
     return this.coreService.deleteApp(data.id);
   }

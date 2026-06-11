@@ -1,8 +1,6 @@
 import { RpcException } from "@nestjs/microservices";
 import { ResourceType } from "../../types/org/roles/enums/resource.enum";
-import {
-  ResourceAccessLevel,
-} from "../../types/org/roles/enums/resource-access-level.enum";
+import { ResourceAccessLevel } from "../../types/org/roles/enums/resource-access-level.enum";
 import { ScopeType } from "../../types/org/roles/enums/scope.enum";
 import { UserPayload } from "../../types/auth/dto/user-payload.dto";
 import { RESOURCE_ACCESS_KEY } from "./resource-access-key";

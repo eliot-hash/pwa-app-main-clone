@@ -82,13 +82,23 @@ describe("buildScopeFilter", () => {
     };
 
     it("Own", () => {
-      expect(buildScopeFilter(tokensUser(ResourceAccessLevel.Own), ResourceType.TOKENS)).toEqual({
+      expect(
+        buildScopeFilter(
+          tokensUser(ResourceAccessLevel.Own),
+          ResourceType.TOKENS,
+        ),
+      ).toEqual({
         ownerId: "user-1",
       });
     });
 
     it("Team", () => {
-      expect(buildScopeFilter(tokensUser(ResourceAccessLevel.Team), ResourceType.TOKENS)).toEqual({
+      expect(
+        buildScopeFilter(
+          tokensUser(ResourceAccessLevel.Team),
+          ResourceType.TOKENS,
+        ),
+      ).toEqual({
         OR: [{ teamId: "ctx-1" }, { ownerId: "user-1" }],
       });
     });
@@ -104,7 +114,10 @@ describe("buildScopeFilter", () => {
 
     it("None throws", () => {
       expect(() =>
-        buildScopeFilter(tokensUser(ResourceAccessLevel.None), ResourceType.TOKENS),
+        buildScopeFilter(
+          tokensUser(ResourceAccessLevel.None),
+          ResourceType.TOKENS,
+        ),
       ).toThrow(RpcException);
     });
   });
