@@ -41,17 +41,6 @@ export * from "./types/org/campaign/dto/update-campaign.dto";
 export * from "./types/org/campaign/dto/filters-query.dto";
 export * from "./types/pagination-query.dto";
 
-export * from "./types/org/sharing/enums/access.enum";
-export * from "./types/org/sharing/enums/workin-object.enum";
-export * from "./types/org/sharing/dto/crud-rules.dto";
-export * from "./types/org/sharing/dto/share-with-role.dto";
-export * from "./types/org/sharing/dto/share-with-user.dto";
-export * from "./types/org/sharing/dto/revoke-share.dto";
-export * from "./types/org/sharing/dto/update-share.dto";
-export * from "./types/org/sharing/dto/set-global-user-access.dto";
-export * from "./types/org/sharing/dto/set-global-role-access.dto";
-export * from "./types/org/sharing/dto/get-object-shares.dto";
-
 export * from "./types/org/team/dto/create-team.dto";
 export * from "./types/org/team/dto/update-team.dto";
 export * from "./types/org/team/dto/add-member.dto";
@@ -68,10 +57,7 @@ export * from "./types/org/member/dto/create-team-member.dto";
 
 export * from "./types/org/roles/enums/scope.enum";
 export * from "./types/org/roles/enums/resource-access-level.enum";
-// ResourceType (./types/org/roles/enums/resource.enum) поки НЕ реекспортується тут,
-// бо в barrel ще присутній старий ResourceType зі ./types/org/sharing/enums/access.enum
-// (конфлікт імен при `export *`). Реекспорт буде додано в TASK-005 разом із видаленням
-// старого sharing-модуля.
+export * from "./types/org/roles/enums/resource.enum";
 export * from "./types/org/roles/dto/assign-role.dto";
 export * from "./types/org/roles/dto/filters-query.dto";
 export * from "./types/org/roles/dto/update-role.dto";

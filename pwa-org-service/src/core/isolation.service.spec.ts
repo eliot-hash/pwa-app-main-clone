@@ -5,7 +5,6 @@ import { RoleService } from "../roles/role.service";
 import { TeamService } from "../team/team.service";
 import { MemberService } from "../member/member.service";
 import {
-  AccessLevel,
   ResourceAccessLevel,
   ScopeType,
 } from "../../../pwa-shared/src";
@@ -126,18 +125,12 @@ describe("Multi-Tenant Isolation Security Tests", () => {
     teamService = module.get(TeamService);
     memberService = module.get(MemberService);
 
-    await prisma.workingObjectTeamUser.deleteMany();
     await prisma.teamUser.deleteMany();
-    await prisma.shareUserProfile.deleteMany();
-    await prisma.shareRole.deleteMany();
     await prisma.team.deleteMany();
     await prisma.campaignUser.deleteMany();
-    await prisma.roleAccess.deleteMany();
     await prisma.role.deleteMany({
       where: { name: { not: SystemRoleName.PRODUCT_OWNER } },
     });
-    await prisma.workingObject.deleteMany();
-    await prisma.crudAccessRules.deleteMany();
     await prisma.pwaDetails.deleteMany();
     await prisma.pwaVersion.deleteMany();
     await prisma.cloak.deleteMany();
@@ -944,11 +937,13 @@ describe("Multi-Tenant Isolation Security Tests", () => {
         scope: ScopeType.CAMPAIGN,
         contextId: campaignAId,
         access: {
-          statAccess: AccessLevel.None,
-          finAccess: AccessLevel.None,
-          logAccess: AccessLevel.None,
-          usersAccess: AccessLevel.None,
-          sharingAccess: AccessLevel.None,
+          pwaAccess: ResourceAccessLevel.None,
+          pushesAccess: ResourceAccessLevel.None,
+          domainsAccess: ResourceAccessLevel.None,
+          usersAccess: ResourceAccessLevel.None,
+          statisticsAccess: ResourceAccessLevel.None,
+          tokensAccess: ResourceAccessLevel.None,
+          billingAccess: ResourceAccessLevel.None,
         },
       } as any;
     });

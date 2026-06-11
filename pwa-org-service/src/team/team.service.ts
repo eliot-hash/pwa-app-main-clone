@@ -13,7 +13,6 @@ import {
   ScopeType,
   TeamFilterQueryDto,
   UpdateTeamDto,
-  WorkingObjectType,
 } from "../../../pwa-shared/src";
 import { RolePriority } from "../../../pwa-shared/src/types/org/roles/enums/role.enums";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
@@ -37,17 +36,10 @@ export class TeamService {
       });
     }
 
-    const team = await this.repo.createTeamTransaction(
-      {
-        name: dto.name,
-        campaignId: dto.campaignId,
-      },
-      {
-        type: WorkingObjectType.TEAM,
-        status: "active",
-      },
-      user.id,
-    );
+    const team = await this.repo.createTeamTransaction({
+      name: dto.name,
+      campaignId: dto.campaignId,
+    });
 
     let teamLeadId: string | null = null;
     if (dto.leadId) {
@@ -418,7 +410,6 @@ export class TeamService {
       team.campaignId,
     );
     await this.repo.update(dto.teamId, { teamLeadId: newLead.id });
-    await this.repo.transferWorkingObjectOwnership(dto.teamId, newLead.id);
 
     return newLead.id;
   }
@@ -441,8 +432,6 @@ export class TeamService {
             username: m.profile.username,
           }))
         : [],
-      workingObjectId: team.workingObjectLink?.workingObjectId ?? null,
-      crudRules: null,
     };
   }
 }

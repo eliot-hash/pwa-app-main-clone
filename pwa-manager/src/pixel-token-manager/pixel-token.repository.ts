@@ -4,9 +4,10 @@ import {
   CreatePixelTokenDto,
   PaginationQueryDto,
   PixelTokenFiltersQueryDto,
-  ScopeType,
+  ResourceType,
 } from "../../../pwa-shared/src";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
+import { buildScopeFilter } from "../../../pwa-shared/src/common/access/build-scope-filter";
 
 @Injectable()
 export class PixelTokenRepository {
@@ -29,11 +30,14 @@ export class PixelTokenRepository {
     const skip = Number(offset);
 
     const where: Prisma.PixelTokenWhereInput = {};
+    const andConditions: Prisma.PixelTokenWhereInput[] = [];
 
-    if (user.scope === ScopeType.CAMPAIGN) {
-      where.campaignId = user.contextId;
-    } else if (user.scope === ScopeType.TEAM) {
-      where.teamId = user.contextId;
+    const scopeFilter = buildScopeFilter(
+      user,
+      ResourceType.TOKENS,
+    ) as Prisma.PixelTokenWhereInput;
+    if (Object.keys(scopeFilter).length) {
+      andConditions.push(scopeFilter);
     }
 
     if (filters.ownerUsername) {
@@ -55,15 +59,21 @@ export class PixelTokenRepository {
     }
 
     if (filters.search) {
-      where.OR = [
-        { token: { contains: filters.search, mode: "insensitive" } },
-        { description: { contains: filters.search, mode: "insensitive" } },
-        {
-          owner: {
-            username: { contains: filters.search, mode: "insensitive" },
+      andConditions.push({
+        OR: [
+          { token: { contains: filters.search, mode: "insensitive" } },
+          { description: { contains: filters.search, mode: "insensitive" } },
+          {
+            owner: {
+              username: { contains: filters.search, mode: "insensitive" },
+            },
           },
-        },
-      ];
+        ],
+      });
+    }
+
+    if (andConditions.length) {
+      where.AND = andConditions;
     }
 
     const [items, total] = await this.prisma.$transaction([

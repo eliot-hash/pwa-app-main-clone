@@ -29,11 +29,6 @@ export class CampaignService {
   async create(dto: CreateCampaignDto, userId: string) {
     dto.ownerId = dto.ownerId || userId;
     const campaign = await this.repo.create(dto);
-    const woLink = await this.repo.findWorkingObjectLink(campaign.id);
-
-    if (!woLink) {
-      this.logger.error(`Working Object for campaign ${campaign.id} not found`);
-    }
 
     this.logger.log(`Campaign created: ${campaign.id}. Initializing roles...`);
 
