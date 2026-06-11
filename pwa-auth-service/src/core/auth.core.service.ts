@@ -20,11 +20,11 @@ import { firstValueFrom, Observable } from 'rxjs'
 import { RefreshStore } from '../../../pwa-shared/src/modules/auth/common/refresh.store'
 import { AuthRepository } from './auth.repository'
 import {
-  AccessLevel,
   RestorePasswordDto,
   SignInDto,
   SignUpDto,
 } from '../../../pwa-shared/src'
+import { ResourceAccessLevel } from '../../../pwa-shared/src/types/org/roles/enums/resource-access-level.enum'
 import { TelegramAuthDto } from '../../../pwa-shared/src/types/auth/dto/telegram-auth.dto'
 import { ScopeType } from '../../../pwa-shared/src/types/org/roles/enums/scope.enum'
 import { JwtVerifierService } from '../../../pwa-shared/src/modules/auth/jwt-verifier.service'
@@ -305,13 +305,7 @@ export class AuthCoreService implements OnModuleInit {
         email,
         username: profile.username,
         scope: ScopeType.CAMPAIGN,
-        access: {
-          statAccess: AccessLevel.Manage,
-          finAccess: AccessLevel.Manage,
-          logAccess: AccessLevel.Manage,
-          usersAccess: AccessLevel.Manage,
-          sharingAccess: AccessLevel.Manage,
-        },
+        access: this.fullOrganizationAccess(),
       }
 
       const { accessToken } = await this.issueTokens(tempPayload)
@@ -329,13 +323,6 @@ export class AuthCoreService implements OnModuleInit {
       )
       tempPayload.contextId = campaignResponse.id
       campaignResponse.campaignUser = tempPayload
-      campaignResponse.campaignUser.role = {
-        accessProfile: {
-          accessProfile: {
-            globalRules: tempPayload.access,
-          },
-        },
-      }
       await this.sendConfirmationEmail(email, profile.id)
       return this.issueTokens(
         this.mapUserToPayload(profile, campaignResponse.campaignUser),
@@ -686,13 +673,6 @@ export class AuthCoreService implements OnModuleInit {
   }
 
   private mapUserToPayload(profile: any, contextUser: any): UserPayload {
-    const personalRules =
-      profile.GlobalAccessUser?.[0]?.accessProfile?.globalRules
-    const roleRules =
-      contextUser?.role?.accessProfile?.accessProfile?.globalRules
-    const effectiveRules = personalRules || roleRules
-    const isSystem = profile.scope === ScopeType.SYSTEM
-
     return {
       id: profile.id,
       email: profile.email ?? null,
@@ -705,13 +685,60 @@ export class AuthCoreService implements OnModuleInit {
         undefined,
       tgId: profile.tgId ? String(profile.tgId) : null,
       hasPassword: !!profile.passwordHash,
-      access: {
-        statAccess: isSystem ? AccessLevel.Manage : (effectiveRules?.statAccess || 'None'),
-        finAccess: isSystem ? AccessLevel.Manage : (effectiveRules?.finAccess || 'None'),
-        logAccess: isSystem ? AccessLevel.Manage : (effectiveRules?.logAccess || 'None'),
-        usersAccess: isSystem ? AccessLevel.Manage : (effectiveRules?.usersAccess || 'None'),
-        sharingAccess: isSystem ? AccessLevel.Manage : (effectiveRules?.sharingAccess || 'View'),
-      },
+      access: this.buildAccessProfile(profile.scope, contextUser),
+    }
+  }
+
+  // Будує access-профіль для JWT за алгоритмом розділу 7.1 блупринта.
+  // SYSTEM/CAMPAIGN — повний Organization по всіх ресурсах (рівні з ролі ігноруються, п.2.4).
+  // TEAM — реальний RoleAccessProfile з ролі; якщо профілю немає — fail-safe дефолти.
+  private buildAccessProfile(
+    scope: ScopeType,
+    contextUser: any,
+  ): UserPayload['access'] {
+    if (scope === ScopeType.SYSTEM || scope === ScopeType.CAMPAIGN) {
+      return this.fullOrganizationAccess()
+    }
+
+    const profile = contextUser?.role?.accessProfile
+    if (!profile) {
+      // Fail-safe: роль без RoleAccessProfile НЕ повинна давати неявний доступ.
+      // billing = Team (мінімально допустимий рівень — None для Billing не існує, п.2.1).
+      const roleId = contextUser?.role?.id ?? contextUser?.roleId ?? 'unknown'
+      console.warn(
+        `Role ${roleId} has no accessProfile, applying None defaults`,
+      )
+      return {
+        pwaAccess: ResourceAccessLevel.None,
+        pushesAccess: ResourceAccessLevel.None,
+        domainsAccess: ResourceAccessLevel.None,
+        usersAccess: ResourceAccessLevel.None,
+        statisticsAccess: ResourceAccessLevel.None,
+        tokensAccess: ResourceAccessLevel.None,
+        billingAccess: ResourceAccessLevel.Team,
+      }
+    }
+
+    return {
+      pwaAccess: profile.pwaAccess as ResourceAccessLevel,
+      pushesAccess: profile.pushesAccess as ResourceAccessLevel,
+      domainsAccess: profile.domainsAccess as ResourceAccessLevel,
+      usersAccess: profile.usersAccess as ResourceAccessLevel,
+      statisticsAccess: profile.statisticsAccess as ResourceAccessLevel,
+      tokensAccess: profile.tokensAccess as ResourceAccessLevel,
+      billingAccess: profile.billingAccess as ResourceAccessLevel,
+    }
+  }
+
+  private fullOrganizationAccess(): UserPayload['access'] {
+    return {
+      pwaAccess: ResourceAccessLevel.Organization,
+      pushesAccess: ResourceAccessLevel.Organization,
+      domainsAccess: ResourceAccessLevel.Organization,
+      usersAccess: ResourceAccessLevel.Organization,
+      statisticsAccess: ResourceAccessLevel.Organization,
+      tokensAccess: ResourceAccessLevel.Organization,
+      billingAccess: ResourceAccessLevel.Organization,
     }
   }
 

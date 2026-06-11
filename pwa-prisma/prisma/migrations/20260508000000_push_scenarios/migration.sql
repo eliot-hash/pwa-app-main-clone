@@ -1,3 +1,22 @@
+-- Baseline repair: push_subscribers історично заводилась через `db push`, а не
+-- міграцією, тож на чистій БД її ще немає і подальші ALTER-и падають з 42P01.
+-- CREATE ... IF NOT EXISTS відтворює до-цієї-міграції структуру (фінальна схема
+-- мінус 8 колонок, які додаються нижче) — на існуючих БД, де таблиця вже є,
+-- це no-op; на чистій — дає базу, яку ALTER-и нижче доводять до фінального стану.
+CREATE TABLE IF NOT EXISTS "push_subscribers" (
+  "id"           TEXT NOT NULL,
+  "pwa_app_id"   TEXT NOT NULL,
+  "endpoint"     TEXT NOT NULL,
+  "p256dh"       TEXT NOT NULL,
+  "auth_key"     TEXT NOT NULL,
+  "lang"         TEXT,
+  "timezone"     TEXT,
+  "is_active"    BOOLEAN NOT NULL DEFAULT true,
+  "last_seen_at" TIMESTAMP(3),
+  "created_at"   TIMESTAMP(3) NOT NULL DEFAULT NOW(),
+  CONSTRAINT "push_subscribers_pkey" PRIMARY KEY ("id")
+);
+
 -- Drop old push campaign tables and config
 ALTER TABLE "pwa_apps" DROP COLUMN IF EXISTS "push_config_id";
 DROP TABLE IF EXISTS "push_analytics";
