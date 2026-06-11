@@ -14,7 +14,9 @@
     "baseUrl": "./",
     "paths": {
       "@pwa/prisma": ["../pwa-prisma/src"],
-      "@pwa/prisma/*": ["../pwa-prisma/src/*"]
+      "@pwa/prisma/*": ["../pwa-prisma/src/*"],
+      "@pwa/shared": ["../pwa-shared/src"],
+      "@pwa/shared/*": ["../pwa-shared/src/*"]
     },
     "strictPropertyInitialization": false
   },

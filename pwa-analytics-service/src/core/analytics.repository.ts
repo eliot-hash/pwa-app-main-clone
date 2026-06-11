@@ -1,5 +1,10 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService, Prisma } from "@pwa/prisma";
+import {
+  StatsScope,
+  statsScopeToWhere,
+  statsScopeToSql,
+} from "../common/scope-filter";
 
 @Injectable()
 export class AnalyticsRepository {
@@ -15,8 +20,11 @@ export class AnalyticsRepository {
 
   async getBatchAnalytics(
     apps: { id: string; domainId: string | null }[],
+    scope: StatsScope,
     dateRange?: { from?: Date; to?: Date },
   ) {
+    // Scope filter applied at the WHERE level on event_logs.
+    const scopeWhere = statsScopeToWhere(scope);
     const appIds = apps.map((a) => a.id);
     const domainToApp = new Map(
       apps.filter((a) => a.domainId).map((a) => [a.domainId!, a.id]),
@@ -36,12 +44,12 @@ export class AnalyticsRepository {
     const [statsByApp, totalsByApp] = await Promise.all([
       this.prisma.eventLog.groupBy({
         by: ["pwaAppId", "eventType"],
-        where: { pwaAppId: { in: appIds }, ...dateFilter },
+        where: { pwaAppId: { in: appIds }, ...dateFilter, ...scopeWhere },
         _count: { _all: true },
       }),
       this.prisma.eventLog.groupBy({
         by: ["pwaAppId"],
-        where: { pwaAppId: { in: appIds }, ...dateFilter },
+        where: { pwaAppId: { in: appIds }, ...dateFilter, ...scopeWhere },
         _count: { _all: true },
       }),
     ]);
@@ -51,12 +59,22 @@ export class AnalyticsRepository {
         ? await Promise.all([
             this.prisma.eventLog.groupBy({
               by: ["domainId", "eventType"],
-              where: { domainId: { in: domainIds }, pwaAppId: null, ...dateFilter },
+              where: {
+                domainId: { in: domainIds },
+                pwaAppId: null,
+                ...dateFilter,
+                ...scopeWhere,
+              },
               _count: { _all: true },
             }),
             this.prisma.eventLog.groupBy({
               by: ["domainId"],
-              where: { domainId: { in: domainIds }, pwaAppId: null, ...dateFilter },
+              where: {
+                domainId: { in: domainIds },
+                pwaAppId: null,
+                ...dateFilter,
+                ...scopeWhere,
+              },
               _count: { _all: true },
             }),
           ])
@@ -114,13 +132,20 @@ export class AnalyticsRepository {
     from: Date;
     to: Date;
     granularity: "hour" | "day";
+    scope: StatsScope;
     pwaAppId?: string;
     campaignId?: string;
     teamId?: string;
   }) {
-    const { from, to, granularity, pwaAppId, campaignId, teamId } = params;
+    const { from, to, granularity, scope, pwaAppId, campaignId, teamId } =
+      params;
 
-    const truncUnit = granularity === "hour" ? Prisma.sql`'hour'` : Prisma.sql`'day'`;
+    const truncUnit =
+      granularity === "hour" ? Prisma.sql`'hour'` : Prisma.sql`'day'`;
+
+    // Enforced scope filter — ANDed with any caller narrowing.
+    const scopeSql = statsScopeToSql(scope);
+    const scopeJoinSql = statsScopeToSql(scope, "el.");
 
     const conditions: Prisma.Sql[] = [
       Prisma.sql`created_at >= ${from}`,
@@ -129,6 +154,7 @@ export class AnalyticsRepository {
     if (pwaAppId) conditions.push(Prisma.sql`pwa_app_id = ${pwaAppId}`);
     if (campaignId) conditions.push(Prisma.sql`campaign_id = ${campaignId}`);
     if (teamId) conditions.push(Prisma.sql`team_id = ${teamId}`);
+    if (scopeSql) conditions.push(scopeSql);
     const whereClause = Prisma.join(conditions, " AND ");
 
     const joinConditions: Prisma.Sql[] = [
@@ -136,8 +162,10 @@ export class AnalyticsRepository {
       Prisma.sql`el.created_at <= ${to}`,
     ];
     if (pwaAppId) joinConditions.push(Prisma.sql`el.pwa_app_id = ${pwaAppId}`);
-    if (campaignId) joinConditions.push(Prisma.sql`el.campaign_id = ${campaignId}`);
+    if (campaignId)
+      joinConditions.push(Prisma.sql`el.campaign_id = ${campaignId}`);
     if (teamId) joinConditions.push(Prisma.sql`el.team_id = ${teamId}`);
+    if (scopeJoinSql) joinConditions.push(scopeJoinSql);
     const joinWhereClause = Prisma.join(joinConditions, " AND ");
 
     const [totals, timeline, countries, topApps] = await Promise.all([
@@ -254,12 +282,21 @@ export class AnalyticsRepository {
       if (params.endDate) where.scheduledForUtc.lte = params.endDate;
     }
 
-    const [totalSent, totalOpened, totalClicked, totalConverted] = await Promise.all([
-      this.prisma.pushSendLog.count({ where: { ...where, sentAt: { not: null } } }),
-      this.prisma.pushSendLog.count({ where: { ...where, openAt: { not: null } } }),
-      this.prisma.pushSendLog.count({ where: { ...where, clickAt: { not: null } } }),
-      this.prisma.pushSendLog.count({ where: { ...where, conversionAt: { not: null } } }),
-    ]);
+    const [totalSent, totalOpened, totalClicked, totalConverted] =
+      await Promise.all([
+        this.prisma.pushSendLog.count({
+          where: { ...where, sentAt: { not: null } },
+        }),
+        this.prisma.pushSendLog.count({
+          where: { ...where, openAt: { not: null } },
+        }),
+        this.prisma.pushSendLog.count({
+          where: { ...where, clickAt: { not: null } },
+        }),
+        this.prisma.pushSendLog.count({
+          where: { ...where, conversionAt: { not: null } },
+        }),
+      ]);
 
     const ctr = totalSent > 0 ? (totalClicked / totalSent) * 100 : 0;
     const openRate = totalSent > 0 ? (totalOpened / totalSent) * 100 : 0;
