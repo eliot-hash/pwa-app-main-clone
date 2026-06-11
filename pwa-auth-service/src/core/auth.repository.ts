@@ -9,58 +9,19 @@ export class AuthRepository {
 
   private get userIncludes() {
     return {
-      GlobalAccessUser: {
-        include: {
-          accessProfile: {
-            include: {
-              globalRules: true,
-            },
-          },
-        },
-      },
       systemUser: {
         include: {
-          role: {
-            include: {
-              accessProfile: {
-                include: {
-                  accessProfile: {
-                    include: { globalRules: true },
-                  },
-                },
-              },
-            },
-          },
+          role: { include: { accessProfile: true } },
         },
       },
       campaignUser: {
         include: {
-          role: {
-            include: {
-              accessProfile: {
-                include: {
-                  accessProfile: {
-                    include: { globalRules: true },
-                  },
-                },
-              },
-            },
-          },
+          role: { include: { accessProfile: true } },
         },
       },
       teamUser: {
         include: {
-          role: {
-            include: {
-              accessProfile: {
-                include: {
-                  accessProfile: {
-                    include: { globalRules: true },
-                  },
-                },
-              },
-            },
-          },
+          role: { include: { accessProfile: true } },
         },
       },
     };

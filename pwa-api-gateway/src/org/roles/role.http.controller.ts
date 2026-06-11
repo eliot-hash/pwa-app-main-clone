@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   Req,
   UseGuards,
@@ -19,6 +20,7 @@ import {
   UpdateRoleDto,
 } from "../../../../pwa-shared/src";
 import { AssignRoleDto, RoleFilterQueryDto } from "../../../../pwa-shared/src";
+import { AccessProfileDto } from "../../../../pwa-shared/src/types/org/roles/dto/access-profile.dto";
 import { buildGrpcMetadata } from "../../common/jwt-to-metadata";
 
 @ApiTags("Roles")
@@ -42,6 +44,22 @@ export class RoleHttpController {
     @Req() req: any,
   ) {
     return this.client.findAll(pagination, filters, buildGrpcMetadata(req));
+  }
+
+  @Get(":id/access")
+  @ApiOperation({ summary: "Get role access profile" })
+  async getAccessProfile(@Param("id") id: string, @Req() req: any) {
+    return this.client.getAccessProfile(id, buildGrpcMetadata(req));
+  }
+
+  @Put(":id/access")
+  @ApiOperation({ summary: "Update role access profile" })
+  async updateAccessProfile(
+    @Param("id") id: string,
+    @Body() dto: AccessProfileDto,
+    @Req() req: any,
+  ) {
+    return this.client.updateAccessProfile(id, dto, buildGrpcMetadata(req));
   }
 
   @Get(":id")

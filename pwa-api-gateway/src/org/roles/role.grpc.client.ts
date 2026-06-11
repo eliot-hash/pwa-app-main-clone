@@ -9,6 +9,7 @@ import {
 } from "../../../../pwa-shared/src";
 import { RoleFilterQueryDto } from "../../../../pwa-shared/src/types/org/roles/dto/filters-query.dto";
 import { AssignRoleDto } from "../../../../pwa-shared/src/types/org/roles/dto/assign-role.dto";
+import { AccessProfileDto } from "../../../../pwa-shared/src/types/org/roles/dto/access-profile.dto";
 
 interface IRoleGrpcService {
   Create(data: CreateRoleDto, md?: Metadata): Observable<any>;
@@ -20,6 +21,11 @@ interface IRoleGrpcService {
   Update(data: UpdateRoleDto, md?: Metadata): Observable<any>;
   Delete(data: { id: string }, md?: Metadata): Observable<any>;
   Assign(data: AssignRoleDto, md?: Metadata): Observable<any>;
+  GetAccessProfile(data: { roleId: string }, md?: Metadata): Observable<any>;
+  UpdateAccessProfile(
+    data: { roleId: string; access: AccessProfileDto },
+    md?: Metadata,
+  ): Observable<any>;
 }
 
 @Injectable()
@@ -60,5 +66,19 @@ export class RoleGrpcClient implements OnModuleInit {
 
   async assign(data: AssignRoleDto, metadata?: Metadata) {
     return lastValueFrom(this.svc.Assign(data, metadata));
+  }
+
+  async getAccessProfile(roleId: string, metadata?: Metadata) {
+    return lastValueFrom(this.svc.GetAccessProfile({ roleId }, metadata));
+  }
+
+  async updateAccessProfile(
+    roleId: string,
+    access: AccessProfileDto,
+    metadata?: Metadata,
+  ) {
+    return lastValueFrom(
+      this.svc.UpdateAccessProfile({ roleId, access }, metadata),
+    );
   }
 }
