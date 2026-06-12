@@ -36,7 +36,7 @@ export class CampaignService {
       {
         name: SystemRoleName.CAMPAIGN_OWNER,
         description: "Full access to all campaign resources",
-        accessProfile: {
+        access: {
           pwaAccess: ResourceAccessLevel.Organization,
           pushesAccess: ResourceAccessLevel.Organization,
           domainsAccess: ResourceAccessLevel.Organization,
@@ -66,7 +66,7 @@ export class CampaignService {
       {
         name: SystemRoleName.TEAM_LEAD,
         description: "Operational Manager",
-        accessProfile: {
+        access: {
           pwaAccess: ResourceAccessLevel.Team,
           pushesAccess: ResourceAccessLevel.Team,
           domainsAccess: ResourceAccessLevel.Team,
@@ -85,7 +85,7 @@ export class CampaignService {
       {
         name: SystemRoleName.MEDIA_BUYER,
         description: "Standard Media Buyer",
-        accessProfile: {
+        access: {
           pwaAccess: ResourceAccessLevel.Own,
           pushesAccess: ResourceAccessLevel.Own,
           domainsAccess: ResourceAccessLevel.Own,

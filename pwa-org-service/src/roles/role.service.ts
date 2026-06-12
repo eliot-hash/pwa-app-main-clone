@@ -125,13 +125,13 @@ export class RoleService implements OnModuleInit {
         "Role with this name already exists in this context",
       );
 
-    // If accessProfile is omitted, an empty object lets Prisma apply the
+    // If access is omitted, an empty object lets Prisma apply the
     // RoleAccessProfile model defaults (blueprint 3.2). If provided, it must be
     // valid against table 2.1 BEFORE being written.
     let profileData: any = {};
-    if (dto.accessProfile) {
-      this.validateAccessProfile(dto.accessProfile);
-      profileData = this.toProfileData(dto.accessProfile);
+    if (dto.access) {
+      this.validateAccessProfile(dto.access);
+      profileData = this.toProfileData(dto.access);
     }
 
     const role = await this.repo.create(roleData, profileData);
@@ -162,9 +162,9 @@ export class RoleService implements OnModuleInit {
     }
 
     let profileData: any;
-    if (dto.accessProfile) {
-      this.validateAccessProfile(dto.accessProfile);
-      profileData = this.toProfileData(dto.accessProfile);
+    if (dto.access) {
+      this.validateAccessProfile(dto.access);
+      profileData = this.toProfileData(dto.access);
     }
 
     const updatedRole = await this.repo.update(

@@ -201,7 +201,7 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       {
         name: SystemRoleName.TEAM_LEAD,
         description: "Lead",
-        accessProfile: {
+        access: {
             pwaAccess: ResourceAccessLevel.Own,
             pushesAccess: ResourceAccessLevel.Own,
             domainsAccess: ResourceAccessLevel.Own,
@@ -220,7 +220,7 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       {
         name: SystemRoleName.MEDIA_BUYER,
         description: "Member",
-        accessProfile: {
+        access: {
             pwaAccess: ResourceAccessLevel.Own,
             pushesAccess: ResourceAccessLevel.Own,
             domainsAccess: ResourceAccessLevel.Own,
@@ -239,7 +239,7 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       {
         name: "Role A1",
         description: "Desc",
-        accessProfile: {
+        access: {
             pwaAccess: ResourceAccessLevel.Own,
             pushesAccess: ResourceAccessLevel.Own,
             domainsAccess: ResourceAccessLevel.Own,
@@ -258,7 +258,7 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       {
         name: "Role B",
         description: "Desc",
-        accessProfile: {
+        access: {
             pwaAccess: ResourceAccessLevel.Own,
             pushesAccess: ResourceAccessLevel.Own,
             domainsAccess: ResourceAccessLevel.Own,
@@ -342,7 +342,7 @@ describe("Multi-Tenant Isolation Security Tests", () => {
         {
           name: "Team-Specific Role",
           description: "Team scope",
-          accessProfile: {
+          access: {
             pwaAccess: ResourceAccessLevel.Own,
             pushesAccess: ResourceAccessLevel.Own,
             domainsAccess: ResourceAccessLevel.Own,
@@ -367,7 +367,7 @@ describe("Multi-Tenant Isolation Security Tests", () => {
         {
           name: "Campaign-Wide Role",
           description: "Campaign scope",
-          accessProfile: {
+          access: {
             pwaAccess: ResourceAccessLevel.Own,
             pushesAccess: ResourceAccessLevel.Own,
             domainsAccess: ResourceAccessLevel.Own,
@@ -497,7 +497,7 @@ describe("Multi-Tenant Isolation Security Tests", () => {
         {
           name: "Role for Team A",
           description: "A",
-          accessProfile: {
+          access: {
             pwaAccess: ResourceAccessLevel.Own,
             pushesAccess: ResourceAccessLevel.Own,
             domainsAccess: ResourceAccessLevel.Own,
@@ -516,7 +516,7 @@ describe("Multi-Tenant Isolation Security Tests", () => {
         {
           name: "Role for Team B",
           description: "B",
-          accessProfile: {
+          access: {
             pwaAccess: ResourceAccessLevel.Own,
             pushesAccess: ResourceAccessLevel.Own,
             domainsAccess: ResourceAccessLevel.Own,
@@ -908,7 +908,7 @@ describe("Multi-Tenant Isolation Security Tests", () => {
         {
           name: "Read Only Role",
           description: "No write access",
-          accessProfile: {
+          access: {
             pwaAccess: ResourceAccessLevel.Own,
             pushesAccess: ResourceAccessLevel.Own,
             domainsAccess: ResourceAccessLevel.Own,
@@ -953,7 +953,7 @@ describe("Multi-Tenant Isolation Security Tests", () => {
         {
           name: "Cross Camp Role",
           description: "test",
-          accessProfile: {
+          access: {
             pwaAccess: ResourceAccessLevel.Own,
             pushesAccess: ResourceAccessLevel.Own,
             domainsAccess: ResourceAccessLevel.Own,
@@ -991,7 +991,7 @@ describe("Multi-Tenant Isolation Security Tests", () => {
         {
           name: "Role to Delete",
           description: "test",
-          accessProfile: {
+          access: {
             pwaAccess: ResourceAccessLevel.Own,
             pushesAccess: ResourceAccessLevel.Own,
             domainsAccess: ResourceAccessLevel.Own,
