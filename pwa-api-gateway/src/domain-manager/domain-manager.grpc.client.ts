@@ -6,12 +6,13 @@ import { CreateDomainDto, UpdateDomainDto } from "../../../pwa-shared/src";
 import {
   DomainFilterQueryDto,
   PaginationQueryDto,
+  FindAllDomainsRequestDto,
 } from "../../../pwa-shared/src";
 
 interface IDomainGrpcService {
   Create(data: CreateDomainDto, metadata?: Metadata): Observable<any>;
   FindAll(
-    data: { pagination: PaginationQueryDto; filters: DomainFilterQueryDto },
+    data: FindAllDomainsRequestDto,
     metadata?: Metadata,
   ): Observable<any>;
   FindOne(data: { id: string }, metadata?: Metadata): Observable<any>;

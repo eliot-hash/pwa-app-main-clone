@@ -5,7 +5,9 @@ import { PrismaService, Prisma, Domain } from "../../../pwa-prisma/src";
 export class DomainManagerRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(data: Prisma.DomainCreateInput): Promise<Domain> {
+  async create(
+    data: Prisma.DomainUncheckedCreateInput,
+  ): Promise<Domain> {
     return this.prisma.domain.create({ data });
   }
 

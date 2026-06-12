@@ -1,6 +1,6 @@
 import {
   Controller, Get, Post, Put, Delete, Body, Param, Query,
-  UseGuards, Inject, OnModuleInit, Req,
+  UseGuards, Inject, OnModuleInit, Req, ForbiddenException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { ClientGrpc } from '@nestjs/microservices';
@@ -15,6 +15,10 @@ import {
   TrackPushEventDto,
   CreateScenarioSetDto,
   UpsertScenarioDto,
+  ScopeType,
+  ResourceAccessLevel,
+  RESOURCE_ACCESS_WEIGHT,
+  PushScenarioScopeType,
 } from '../../../pwa-shared/src';
 
 interface PushServiceClient {
@@ -41,6 +45,42 @@ export class PushController implements OnModuleInit {
 
   onModuleInit() {
     this.svc = this.client.getService<PushServiceClient>('PushService');
+  }
+
+  /**
+   * Gates scenario endpoints by the user's pushes access level.
+   *
+   * - SYSTEM and CAMPAIGN implicitly hold Organization on every resource and
+   *   are always allowed.
+   * - Every scenario endpoint requires at least Own (pushesAccess !== None).
+   * - Writing a "global" scenario additionally requires Organization.
+   */
+  private assertPushAccess(user: UserPayload, requireOrganization: boolean) {
+    if (user.scope === ScopeType.SYSTEM || user.scope === ScopeType.CAMPAIGN) {
+      return;
+    }
+
+    const level = user.access?.pushesAccess ?? ResourceAccessLevel.None;
+    const required = requireOrganization
+      ? ResourceAccessLevel.Organization
+      : ResourceAccessLevel.Own;
+
+    if (RESOURCE_ACCESS_WEIGHT[level] < RESOURCE_ACCESS_WEIGHT[required]) {
+      throw new ForbiddenException(
+        `Access denied. Required pushes >= ${required}. You have: ${level}`,
+      );
+    }
+  }
+
+  private async isGlobalScenario(id: string): Promise<boolean> {
+    try {
+      const existing = await lastValueFrom(this.svc.GetScenario({ id }));
+      return existing?.scopeType === PushScenarioScopeType.GLOBAL;
+    } catch {
+      // Scenario does not exist yet (e.g. upsert creating a new set): there is
+      // no existing global config to protect.
+      return false;
+    }
   }
 
 
@@ -74,14 +114,16 @@ export class PushController implements OnModuleInit {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'List all push scenarios' })
-  getScenarios() {
+  getScenarios(@GrpcUser() user: UserPayload) {
+    this.assertPushAccess(user, false);
     return lastValueFrom(this.svc.GetScenarios({}));
   }
 
   @Get('scenarios/:id')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  getScenario(@Param('id') id: string) {
+  getScenario(@Param('id') id: string, @GrpcUser() user: UserPayload) {
+    this.assertPushAccess(user, false);
     return lastValueFrom(this.svc.GetScenario({ id }));
   }
 
@@ -90,6 +132,7 @@ export class PushController implements OnModuleInit {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Create push scenario set' })
   createScenario(@Body() dto: CreateScenarioSetDto, @GrpcUser() user: UserPayload, @Req() req: any) {
+    this.assertPushAccess(user, dto.scopeType === PushScenarioScopeType.GLOBAL);
     const payload = JSON.parse(JSON.stringify({ ...dto, userId: user.id }));
     return lastValueFrom(this.svc.CreateScenario(payload, buildGrpcMetadata(req)));
   }
@@ -98,7 +141,13 @@ export class PushController implements OnModuleInit {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Save full scenario config (metadata + all slots + rules). Frontend manages structure locally.' })
-  upsertScenario(@Param('id') id: string, @Body() dto: UpsertScenarioDto, @GrpcUser() user: UserPayload, @Req() req: any) {
+  async upsertScenario(@Param('id') id: string, @Body() dto: UpsertScenarioDto, @GrpcUser() user: UserPayload, @Req() req: any) {
+    // Global applies when the incoming payload targets a global scope or the
+    // edited scenario is already global.
+    const isGlobal =
+      dto.scopeType === PushScenarioScopeType.GLOBAL ||
+      (await this.isGlobalScenario(id));
+    this.assertPushAccess(user, isGlobal);
     const payload = JSON.parse(JSON.stringify({ ...dto, id, userId: user.id }));
     return lastValueFrom(this.svc.UpsertScenario(payload, buildGrpcMetadata(req)));
   }
@@ -106,7 +155,8 @@ export class PushController implements OnModuleInit {
   @Delete('scenarios/:id')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  deleteScenario(@Param('id') id: string) {
+  async deleteScenario(@Param('id') id: string, @GrpcUser() user: UserPayload) {
+    this.assertPushAccess(user, await this.isGlobalScenario(id));
     return lastValueFrom(this.svc.DeleteScenario({ id }));
   }
 }
