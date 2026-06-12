@@ -121,17 +121,15 @@ export class TeamRepository {
   }
 
   async hasLead(teamId: string): Promise<boolean> {
+    // The designated lead is authoritatively tracked by team_lead_id. Counting
+    // members that merely hold the lead-priority role would falsely report a
+    // lead while one is being assigned (the role is granted before the
+    // designation is written), so rely solely on team_lead_id.
     const team = await this.prisma.team.findUnique({
       where: { id: teamId },
-      select: {
-        teamLeadId: true,
-        members: {
-          where: { role: { priority: 40 } },
-          select: { id: true },
-        },
-      },
+      select: { teamLeadId: true },
     });
-    return !!team?.teamLeadId || (team?.members?.length ?? 0) > 0;
+    return !!team?.teamLeadId;
   }
 
   async removeMember(userId: string) {
