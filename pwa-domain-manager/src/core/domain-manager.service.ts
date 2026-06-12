@@ -15,7 +15,11 @@ import {
   PurchaseDomainDto,
   RenewDomainRequestDto,
   Status,
+  ResourceType,
+  ResourceAccessLevel,
+  UserPayload,
 } from "../../../pwa-shared/src";
+import { buildScopeFilter } from "../../../pwa-shared/src/common/access/build-scope-filter";
 import { Prisma } from "../../../pwa-prisma/src";
 import { NamecheapService } from "./namecheap.service";
 import { CloudflareService } from "./cloudflare.service";
@@ -60,6 +64,7 @@ export class DomainManagerService {
       status: Status.inactive,
       ownerId,
       autoRenew: dto.autoRenew ?? false,
+      ...(dto.teamId ? { teamId: dto.teamId } : {}),
     } as any);
 
     // 3. Reserve funds based on scope:
@@ -225,7 +230,7 @@ export class DomainManagerService {
   async findAll(
     pagination: PaginationQueryDto,
     filters: DomainFilterQueryDto,
-    scope: ScopeType,
+    user: UserPayload,
   ) {
     const where: Prisma.DomainWhereInput = {};
 
@@ -233,20 +238,48 @@ export class DomainManagerService {
       where.hostname = { contains: filters.search, mode: "insensitive" };
     }
 
-    if (scope === ScopeType.SYSTEM && filters?.status) {
-      where.status = filters.status as any;
+    if (user.scope === ScopeType.SYSTEM && filters?.status) {
+      where.status = filters.status as Status;
       if (filters?.pwaAppId) where.pwaAppId = filters.pwaAppId;
     } else {
-      where.status = { in: [Status.active, Status.staging, Status.inactive] as any };
+      where.status = {
+        in: [Status.active, Status.staging, Status.inactive],
+      };
       // Show only free domains (pwaAppId = null) unless explicitly scoped to a specific app.
       // A domain with pwaAppId set is occupied regardless of status.
       where.pwaAppId = filters?.pwaAppId ?? null;
+    }
+
+    // SYSTEM sees every domain; everyone else is restricted to the domains
+    // their access level allows.
+    if (user.scope !== ScopeType.SYSTEM) {
+      where.AND = [this.buildDomainScopeFilter(user)];
     }
 
     const take = pagination.limit ?? 10;
     const skip = pagination.offset ?? 0;
 
     return this.repository.findAll({ where, skip, take });
+  }
+
+  private buildDomainScopeFilter(user: UserPayload): Prisma.DomainWhereInput {
+    const level = user.access?.domainsAccess ?? ResourceAccessLevel.None;
+
+    // Domain has no campaignId column, so the Organization level is scoped
+    // through the team relation and additionally includes the unclaimed shared
+    // pool (domains with no team), which stays available to everyone.
+    if (level === ResourceAccessLevel.Organization) {
+      return {
+        OR: [{ team: { campaignId: user.contextId } }, { teamId: null }],
+      };
+    }
+
+    // Own → ownerId; Team → team OR owner (a user moved between teams keeps
+    // access to domains they created elsewhere); None → PERMISSION_DENIED.
+    return buildScopeFilter(
+      user,
+      ResourceType.DOMAINS,
+    ) as Prisma.DomainWhereInput;
   }
 
   async findOne(id: string) {

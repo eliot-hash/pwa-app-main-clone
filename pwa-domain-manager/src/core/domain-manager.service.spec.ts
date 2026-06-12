@@ -4,6 +4,26 @@ import { DomainManagerRepository } from "./domain-manager.repository";
 import { NamecheapService } from "./namecheap.service";
 import { CloudflareService } from "./cloudflare.service";
 import { BillingGrpcClient } from "./billing.grpc.client";
+import {
+  ScopeType,
+  ResourceAccessLevel,
+  UserPayload,
+} from "../../../pwa-shared/src";
+
+const makeUser = (
+  scope: ScopeType,
+  domainsAccess: ResourceAccessLevel,
+  overrides: Partial<UserPayload> = {},
+): UserPayload =>
+  ({
+    id: "user-1",
+    email: null,
+    username: "tester",
+    scope,
+    contextId: "ctx-1",
+    access: { domainsAccess } as UserPayload["access"],
+    ...overrides,
+  }) as UserPayload;
 
 describe("DomainManagerService.purchaseDomain", () => {
   let service: DomainManagerService;
@@ -22,6 +42,7 @@ describe("DomainManagerService.purchaseDomain", () => {
             create: jest.fn(),
             findOneByHostname: jest.fn(),
             update: jest.fn(),
+            findAll: jest.fn(),
           },
         },
         {
@@ -90,6 +111,60 @@ describe("DomainManagerService.purchaseDomain", () => {
     expect(billing.reserveDomainFunds).toHaveBeenCalledWith("team-1", "10.99", "dom-1");
     expect(billing.confirmDomainCharge).toHaveBeenCalledWith("res-1");
     expect(billing.refundDomainCharge).not.toHaveBeenCalled();
+  });
+
+  it("should persist teamId on the created domain when dto.teamId is provided", async () => {
+    namecheap.checkDomain.mockResolvedValue({
+      hostname: "test.com",
+      available: true,
+      price: 10.99,
+      currency: "USD",
+      period: "1Y",
+    });
+    repo.create.mockResolvedValue({ id: "dom-1" } as any);
+    billing.reserveDomainFunds.mockResolvedValue({
+      reservationId: "res-1",
+      balanceBefore: "50",
+      balanceAfter: "39.01",
+    });
+    cloudflare.createZone.mockResolvedValue({ id: "zone-1", name_servers: ["ns1", "ns2"] } as any);
+    cloudflare.getOriginIp.mockReturnValue("1.2.3.4");
+    cloudflare.createDnsRecord.mockResolvedValue(undefined as any);
+    cloudflare.updateSslMode.mockResolvedValue(undefined as any);
+    namecheap.purchaseDomain.mockResolvedValue(undefined as any);
+    billing.confirmDomainCharge.mockResolvedValue({ id: "op-1", status: "completed" });
+    repo.findOneByHostname.mockResolvedValue({ id: "dom-1", hostname: "test.com" } as any);
+    repo.update.mockResolvedValue({ id: "dom-1", hostname: "test.com", status: "staging" } as any);
+
+    await service.purchaseDomain({ hostname: "test.com", teamId: "team-1" } as any, "owner-1");
+
+    expect(repo.create).toHaveBeenCalledWith(
+      expect.objectContaining({ ownerId: "owner-1", teamId: "team-1" }),
+    );
+  });
+
+  it("should not set teamId on the created domain when dto.teamId is absent", async () => {
+    namecheap.checkDomain.mockResolvedValue({
+      hostname: "test.com",
+      available: true,
+      price: 10.99,
+      currency: "USD",
+      period: "1Y",
+    });
+    repo.create.mockResolvedValue({ id: "dom-1" } as any);
+    cloudflare.createZone.mockResolvedValue({ id: "zone-1", name_servers: ["ns1", "ns2"] } as any);
+    cloudflare.getOriginIp.mockReturnValue("1.2.3.4");
+    cloudflare.createDnsRecord.mockResolvedValue(undefined as any);
+    cloudflare.updateSslMode.mockResolvedValue(undefined as any);
+    namecheap.purchaseDomain.mockResolvedValue(undefined as any);
+    repo.findOneByHostname.mockResolvedValue({ id: "dom-1", hostname: "test.com" } as any);
+    repo.update.mockResolvedValue({ id: "dom-1", hostname: "test.com", status: "staging" } as any);
+
+    await service.purchaseDomain({ hostname: "test.com" } as any, "owner-1");
+
+    expect(repo.create).toHaveBeenCalledWith(
+      expect.not.objectContaining({ teamId: expect.anything() }),
+    );
   });
 
   it("should throw when balance is insufficient (FAILED_PRECONDITION)", async () => {
@@ -226,5 +301,63 @@ describe("DomainManagerService.purchaseDomain", () => {
     expect(billing.reserveCampaignDomainFunds).not.toHaveBeenCalled();
     expect(billing.confirmDomainCharge).not.toHaveBeenCalled();
     expect(billing.confirmCampaignDomainCharge).not.toHaveBeenCalled();
+  });
+
+  describe("findAll scope filtering", () => {
+    const captureWhere = () => {
+      const call = (repo.findAll as jest.Mock).mock.calls[0][0];
+      return call.where;
+    };
+
+    beforeEach(() => {
+      repo.findAll.mockResolvedValue({ items: [], total: 0 } as any);
+    });
+
+    it("Own level restricts to domains the user owns", async () => {
+      const user = makeUser(ScopeType.TEAM, ResourceAccessLevel.Own);
+
+      await service.findAll({} as any, {} as any, user);
+
+      expect(captureWhere().AND).toEqual([{ ownerId: "user-1" }]);
+    });
+
+    it("Team level matches the user's team OR owned domains", async () => {
+      const user = makeUser(ScopeType.TEAM, ResourceAccessLevel.Team, {
+        contextId: "team-1",
+      });
+
+      await service.findAll({} as any, {} as any, user);
+
+      expect(captureWhere().AND).toEqual([
+        { OR: [{ teamId: "team-1" }, { ownerId: "user-1" }] },
+      ]);
+    });
+
+    it("Organization level matches the campaign's teams plus the unclaimed pool", async () => {
+      const user = makeUser(ScopeType.TEAM, ResourceAccessLevel.Organization, {
+        contextId: "camp-1",
+      });
+
+      await service.findAll({} as any, {} as any, user);
+
+      expect(captureWhere().AND).toEqual([
+        { OR: [{ team: { campaignId: "camp-1" } }, { teamId: null }] },
+      ]);
+    });
+
+    it("None level throws PERMISSION_DENIED before querying", async () => {
+      const user = makeUser(ScopeType.TEAM, ResourceAccessLevel.None);
+
+      await expect(service.findAll({} as any, {} as any, user)).rejects.toThrow();
+      expect(repo.findAll).not.toHaveBeenCalled();
+    });
+
+    it("SYSTEM scope applies no scope filter", async () => {
+      const user = makeUser(ScopeType.SYSTEM, ResourceAccessLevel.None);
+
+      await service.findAll({} as any, {} as any, user);
+
+      expect(captureWhere().AND).toBeUndefined();
+    });
   });
 });

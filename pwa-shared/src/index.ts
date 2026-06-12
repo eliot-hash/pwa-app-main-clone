@@ -70,6 +70,7 @@ export * from "./types/domain-manager/types/dto/update-domain.dto";
 export * from "./types/domain-manager/types/dto/purchase-domain.dto";
 export * from "./types/domain-manager/types/dto/check-domain.dto";
 export * from "./types/domain-manager/types/dto/renew-domain.dto";
+export * from "./types/domain-manager/types/dto/find-all-domains-request.dto";
 
 export * from "./types/push";
 
