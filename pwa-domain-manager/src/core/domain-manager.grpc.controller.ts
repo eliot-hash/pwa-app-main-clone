@@ -29,7 +29,10 @@ export class DomainManagerGrpcController {
 
   @GrpcMethod("DomainService", "PurchaseDomain")
   @Audit({ action: "domain.purchase", entityType: "Domain" })
-  async purchaseDomain(@Payload() data: PurchaseDomainDto, @GrpcUser() user: UserPayload) {
+  async purchaseDomain(
+    @Payload() data: PurchaseDomainDto,
+    @GrpcUser() user: UserPayload,
+  ) {
     return this.service.purchaseDomain(data, user.id);
   }
 
