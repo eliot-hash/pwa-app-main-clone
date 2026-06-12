@@ -93,7 +93,7 @@ describe("RoleService", () => {
   describe("validateAccessProfile (via create)", () => {
     const createWith = (profile: AccessProfileDto) =>
       service.create(
-        { name: "R", accessProfile: profile },
+        { name: "R", access: profile },
         ScopeType.SYSTEM,
       );
 
@@ -144,7 +144,7 @@ describe("RoleService", () => {
     it("accepts a valid profile and maps all 7 fields", async () => {
       repo.create.mockResolvedValue(buildRole());
       const profile = validProfile();
-      await service.create({ name: "R", accessProfile: profile }, ScopeType.SYSTEM);
+      await service.create({ name: "R", access: profile }, ScopeType.SYSTEM);
 
       expect(repo.create).toHaveBeenCalledTimes(1);
       const profileData = repo.create.mock.calls[0][1];
@@ -213,7 +213,7 @@ describe("RoleService", () => {
         service.update(
           {
             id: "5",
-            accessProfile: validProfile({ billingAccess: ResourceAccessLevel.Own }),
+            access: validProfile({ billingAccess: ResourceAccessLevel.Own }),
           },
           SYSTEM_USER,
         ),

@@ -31,7 +31,7 @@ export class CreateRoleDto {
   @IsOptional()
   @ValidateNested()
   @Type(() => AccessProfileDto)
-  accessProfile?: AccessProfileDto;
+  access?: AccessProfileDto;
 
   @ApiPropertyOptional({
     description:

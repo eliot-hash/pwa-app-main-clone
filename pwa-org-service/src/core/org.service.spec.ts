@@ -168,7 +168,7 @@ describe("Org System Integration Test (Campaign, Role, Team, Member)", () => {
         {
           name: "Marketing Manager",
           description: "Can manage ads",
-          accessProfile: {
+          access: {
             pwaAccess: ResourceAccessLevel.Own,
             pushesAccess: ResourceAccessLevel.Own,
             domainsAccess: ResourceAccessLevel.Own,
@@ -208,7 +208,7 @@ describe("Org System Integration Test (Campaign, Role, Team, Member)", () => {
         {
           name: "Campaign Viewer",
           description: "Read only",
-          accessProfile: {
+          access: {
             pwaAccess: ResourceAccessLevel.Own,
             pushesAccess: ResourceAccessLevel.Own,
             domainsAccess: ResourceAccessLevel.Own,
@@ -259,7 +259,7 @@ describe("Org System Integration Test (Campaign, Role, Team, Member)", () => {
         {
           name: "Team Lead",
           description: "Squad leader",
-          accessProfile: {
+          access: {
             pwaAccess: ResourceAccessLevel.Own,
             pushesAccess: ResourceAccessLevel.Own,
             domainsAccess: ResourceAccessLevel.Own,
@@ -356,7 +356,7 @@ describe("Org System Integration Test (Campaign, Role, Team, Member)", () => {
         {
           name: "Media Buyer",
           description: "Regular member",
-          accessProfile: {
+          access: {
             pwaAccess: ResourceAccessLevel.Own,
             pushesAccess: ResourceAccessLevel.Own,
             domainsAccess: ResourceAccessLevel.Own,
@@ -383,7 +383,7 @@ describe("Org System Integration Test (Campaign, Role, Team, Member)", () => {
         {
           name: "Team Lead",
           description: "Lead",
-          accessProfile: {
+          access: {
             pwaAccess: ResourceAccessLevel.Own,
             pushesAccess: ResourceAccessLevel.Own,
             domainsAccess: ResourceAccessLevel.Own,
