@@ -1,6 +1,7 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common'
 import { ClientsModule } from '@nestjs/microservices'
 import { JwtAuthGuard } from './common/jwt-auth.guard'
+import { BillingAccessGuard } from './common/billing-access.guard'
 import {
   appsManager,
   authClient,
@@ -79,6 +80,7 @@ import { BillingWebhookController } from './billing/billing.webhook.controller'
   ],
   providers: [
     JwtAuthGuard,
+    BillingAccessGuard,
     AuthGrpcClient,
     EventHandlerGrpcClient,
     PwaManagerGrpcClient,

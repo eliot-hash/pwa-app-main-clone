@@ -16,27 +16,31 @@ export class LoggerConsumer {
 
   @MessagePattern(EVENT_LOG_TOPIC)
   async handleEventLog(@Payload() data: CreateEventLogPayload): Promise<void> {
-    const { eventLogId, pwaAppId, teamId } = await this.repo.createEventLog(data);
+    const { eventLogId, pwaAppId, teamId, campaignId } =
+      await this.repo.createEventLog(data);
 
     this.logger.log(
       `[${EVENT_LOG_TOPIC}] processed eventType=${data.eventType} session=${data.sessionId}`,
     );
 
-    // Publish install charge for Lead events when team context is available
-    if (data.eventType === "Lead" && teamId && pwaAppId) {
+    // Publish install charge for every Lead with a resolved PWA. Routing to the
+    // team or campaign balance is decided downstream by the presence of teamId,
+    // so org-owned PWAs (without a team) are still billed to their campaign.
+    if (data.eventType === "Lead" && pwaAppId && campaignId) {
       try {
         await this.billingProducer.emitInstallCharge({
           sessionId: data.sessionId,
           teamId,
+          campaignId,
           pwaAppId,
           leadEventLogId: eventLogId,
         });
         this.logger.log(
-          `[billing.install.charge] emitted team=${teamId} lead=${eventLogId}`,
+          `[billing.install.charge] emitted team=${teamId ?? "none"} campaign=${campaignId} lead=${eventLogId}`,
         );
       } catch (err) {
         this.logger.error(
-          `[billing.install.charge] failed to emit team=${teamId} lead=${eventLogId}`,
+          `[billing.install.charge] failed to emit campaign=${campaignId} lead=${eventLogId}`,
           err,
         );
       }

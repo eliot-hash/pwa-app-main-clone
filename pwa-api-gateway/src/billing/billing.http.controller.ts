@@ -12,8 +12,14 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { IsIn, IsOptional, IsString } from "class-validator";
 import { JwtAuthGuard } from "../common/jwt-auth.guard";
 import { SystemScopeGuard } from "../common/system-scope.guard";
+import { BillingAccessGuard } from "../common/billing-access.guard";
 import { BillingGrpcClient } from "./billing.grpc.client";
 import { buildGrpcMetadata } from "../common/jwt-to-metadata";
+import { RequireAccess } from "../../../pwa-shared/src/common/decorators/access.decorator";
+import {
+  ResourceType,
+  ResourceAccessLevel,
+} from "../../../pwa-shared/src";
 
 class CreateDepositDto {
   @IsString()
@@ -44,18 +50,20 @@ class ManualAdjustmentDto {
 
 @ApiTags("Billing")
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, BillingAccessGuard)
 @Controller("billing")
 export class BillingHttpController {
   constructor(private readonly billing: BillingGrpcClient) {}
 
   @Get("team/:teamId/balance")
+  @RequireAccess(ResourceType.BILLING, ResourceAccessLevel.Team)
   @ApiOperation({ summary: "Get team balance" })
   async getTeamBalance(@Param("teamId") teamId: string, @Req() req: any) {
     return this.billing.getTeamBalance(teamId, buildGrpcMetadata(req));
   }
 
   @Get("campaign/:campaignId/balance")
+  @RequireAccess(ResourceType.BILLING, ResourceAccessLevel.Organization)
   @ApiOperation({ summary: "Get campaign balance (sum of all teams)" })
   async getCampaignBalance(
     @Param("campaignId") campaignId: string,
@@ -65,6 +73,7 @@ export class BillingHttpController {
   }
 
   @Get("team/:teamId/operations")
+  @RequireAccess(ResourceType.BILLING, ResourceAccessLevel.Team)
   @ApiOperation({ summary: "Get operations history for a team" })
   async getOperationsHistory(
     @Param("teamId") teamId: string,
@@ -89,6 +98,7 @@ export class BillingHttpController {
   }
 
   @Post("team/:teamId/deposit/create")
+  @RequireAccess(ResourceType.BILLING, ResourceAccessLevel.Team)
   @ApiOperation({ summary: "Create crypto/fiat deposit payment" })
   async createDeposit(
     @Param("teamId") teamId: string,
@@ -105,6 +115,7 @@ export class BillingHttpController {
   }
 
   @Get("team/:teamId/deposit/:paymentId/status")
+  @RequireAccess(ResourceType.BILLING, ResourceAccessLevel.Team)
   @ApiOperation({ summary: "Get deposit payment status" })
   async getDepositStatus(
     @Param("paymentId") paymentId: string,
@@ -114,12 +125,14 @@ export class BillingHttpController {
   }
 
   @Get("team/:teamId/deposit/pending")
+  @RequireAccess(ResourceType.BILLING, ResourceAccessLevel.Team)
   @ApiOperation({ summary: "Get active pending deposit for a team (if any)" })
   async getPendingDeposit(@Param("teamId") teamId: string, @Req() req: any) {
     return this.billing.getPendingPayment(teamId, buildGrpcMetadata(req));
   }
 
   @Get("estimate")
+  @RequireAccess(ResourceType.BILLING, ResourceAccessLevel.Team)
   @ApiOperation({ summary: "Get USDT estimate for a USD amount" })
   async getEstimate(
     @Query("amount") amount: string,
@@ -178,6 +191,7 @@ export class BillingHttpController {
   // ─── Campaign balance ──────────────────────────────────────────────────────
 
   @Get("campaign/:campaignId/stored-balance")
+  @RequireAccess(ResourceType.BILLING, ResourceAccessLevel.Organization)
   @ApiOperation({
     summary: "Get campaign stored balance (for domain purchases)",
   })
@@ -192,6 +206,7 @@ export class BillingHttpController {
   }
 
   @Get("campaign/:campaignId/operations")
+  @RequireAccess(ResourceType.BILLING, ResourceAccessLevel.Organization)
   @ApiOperation({ summary: "Get campaign balance operations history" })
   async getCampaignOperationsHistory(
     @Param("campaignId") campaignId: string,
@@ -216,6 +231,7 @@ export class BillingHttpController {
   }
 
   @Post("campaign/:campaignId/deposit/create")
+  @RequireAccess(ResourceType.BILLING, ResourceAccessLevel.Organization)
   @ApiOperation({ summary: "Create crypto deposit for campaign balance" })
   async createCampaignDeposit(
     @Param("campaignId") campaignId: string,
@@ -232,6 +248,7 @@ export class BillingHttpController {
   }
 
   @Get("campaign/:campaignId/deposit/:paymentId/status")
+  @RequireAccess(ResourceType.BILLING, ResourceAccessLevel.Organization)
   @ApiOperation({ summary: "Get campaign deposit payment status" })
   async getCampaignDepositStatus(
     @Param("paymentId") paymentId: string,
@@ -244,6 +261,7 @@ export class BillingHttpController {
   }
 
   @Get("campaign/:campaignId/deposit/pending")
+  @RequireAccess(ResourceType.BILLING, ResourceAccessLevel.Organization)
   @ApiOperation({ summary: "Get active pending deposit for campaign (if any)" })
   async getCampaignPendingDeposit(
     @Param("campaignId") campaignId: string,

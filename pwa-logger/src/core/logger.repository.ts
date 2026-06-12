@@ -66,6 +66,7 @@ export class LoggerRepository {
       let pwaAppId: string | null = null;
       let domainId: string | null = null;
       let teamId: string | null = null;
+      let campaignId: string | null = null;
       if (sessionId) {
         const session = await this.prisma.pwaSession.findUnique({
           where: { id: sessionId },
@@ -76,10 +77,11 @@ export class LoggerRepository {
           // Use PwaApp.domainId — more reliable than Domain.pwaAppId which can be null.
           const pwaApp = await this.prisma.pwaApp.findUnique({
             where: { id: session.pwaAppId },
-            select: { domainId: true, teamId: true },
+            select: { domainId: true, teamId: true, campaignId: true },
           });
           domainId = pwaApp?.domainId ?? null;
           teamId = pwaApp?.teamId ?? null;
+          campaignId = pwaApp?.campaignId ?? null;
         }
       }
 
@@ -115,7 +117,7 @@ export class LoggerRepository {
         await this.linkLogToSession(sessionId, eventType, event.id);
       }
 
-      return { eventLogId: event.id, pwaAppId, teamId };
+      return { eventLogId: event.id, pwaAppId, teamId, campaignId };
     } catch (error) {
       console.error("Error creating event log:", error);
       throw error;

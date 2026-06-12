@@ -2,6 +2,11 @@ import { HttpException, HttpStatus } from "@nestjs/common";
 import { status } from "@grpc/grpc-js";
 
 export function mapGrpcError(e: any): HttpException {
+  // Locally thrown HTTP exceptions (e.g. ForbiddenException from a guard or
+  // handler) already carry the right status — pass them through untouched
+  // instead of remapping them as upstream gRPC errors.
+  if (e instanceof HttpException) return e;
+
   const code = e?.code || e?.status;
   const msg = e?.details || e?.response || e?.message || "Upstream error";
 
