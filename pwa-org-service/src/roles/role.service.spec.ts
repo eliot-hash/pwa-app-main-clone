@@ -127,11 +127,11 @@ describe("RoleService", () => {
       );
     });
 
-    it("rejects billingAccess = None", async () => {
-      await expectRpcCode(
+    it("accepts billingAccess = None", async () => {
+      repo.create.mockResolvedValue(buildRole());
+      await expect(
         createWith(validProfile({ billingAccess: ResourceAccessLevel.None })),
-        status.INVALID_ARGUMENT,
-      );
+      ).resolves.toBeDefined();
     });
 
     it("rejects billingAccess = Own", async () => {

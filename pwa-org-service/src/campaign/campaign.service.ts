@@ -92,7 +92,7 @@ export class CampaignService {
           usersAccess: ResourceAccessLevel.None,
           statisticsAccess: ResourceAccessLevel.Own,
           tokensAccess: ResourceAccessLevel.Own,
-          billingAccess: ResourceAccessLevel.Team,
+          billingAccess: ResourceAccessLevel.None,
         },
       },
       ScopeType.CAMPAIGN,
