@@ -381,11 +381,10 @@ export class RoleService implements OnModuleInit {
     if (profile.statisticsAccess === ResourceAccessLevel.None) {
       errors.push("statisticsAccess: None is not allowed (minimum Own)");
     }
-    if (
-      profile.billingAccess === ResourceAccessLevel.None ||
-      profile.billingAccess === ResourceAccessLevel.Own
-    ) {
-      errors.push("billingAccess: only Team or Organization are allowed");
+    if (profile.billingAccess === ResourceAccessLevel.Own) {
+      errors.push(
+        "billingAccess: Own is not allowed (None, Team or Organization)",
+      );
     }
 
     if (errors.length > 0) {
