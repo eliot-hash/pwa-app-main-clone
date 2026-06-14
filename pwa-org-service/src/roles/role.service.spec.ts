@@ -20,7 +20,6 @@ const SYSTEM_USER: UserPayload = {
     pushesAccess: ResourceAccessLevel.Organization,
     domainsAccess: ResourceAccessLevel.Organization,
     usersAccess: ResourceAccessLevel.Organization,
-    statisticsAccess: ResourceAccessLevel.Organization,
     tokensAccess: ResourceAccessLevel.Organization,
     billingAccess: ResourceAccessLevel.Organization,
   },
@@ -33,7 +32,6 @@ const validProfile = (
   pushesAccess: ResourceAccessLevel.Own,
   domainsAccess: ResourceAccessLevel.Own,
   usersAccess: ResourceAccessLevel.Team,
-  statisticsAccess: ResourceAccessLevel.Own,
   tokensAccess: ResourceAccessLevel.Own,
   billingAccess: ResourceAccessLevel.Team,
   ...overrides,
@@ -56,7 +54,6 @@ const buildRole = (overrides: Partial<any> = {}): any => ({
     pushesAccess: ResourceAccessLevel.None,
     domainsAccess: ResourceAccessLevel.Own,
     usersAccess: ResourceAccessLevel.None,
-    statisticsAccess: ResourceAccessLevel.Own,
     tokensAccess: ResourceAccessLevel.Own,
     billingAccess: ResourceAccessLevel.Team,
   },
@@ -118,15 +115,6 @@ describe("RoleService", () => {
       );
     });
 
-    it("rejects statisticsAccess = None", async () => {
-      await expectRpcCode(
-        createWith(
-          validProfile({ statisticsAccess: ResourceAccessLevel.None }),
-        ),
-        status.INVALID_ARGUMENT,
-      );
-    });
-
     it("accepts billingAccess = None", async () => {
       repo.create.mockResolvedValue(buildRole());
       await expect(
@@ -153,7 +141,6 @@ describe("RoleService", () => {
         pushesAccess: profile.pushesAccess,
         domainsAccess: profile.domainsAccess,
         usersAccess: profile.usersAccess,
-        statisticsAccess: profile.statisticsAccess,
         tokensAccess: profile.tokensAccess,
         billingAccess: profile.billingAccess,
       });
@@ -275,7 +262,6 @@ describe("RoleService", () => {
           pushesAccess: role.accessProfile.pushesAccess,
           domainsAccess: role.accessProfile.domainsAccess,
           usersAccess: role.accessProfile.usersAccess,
-          statisticsAccess: role.accessProfile.statisticsAccess,
           tokensAccess: role.accessProfile.tokensAccess,
           billingAccess: role.accessProfile.billingAccess,
         },

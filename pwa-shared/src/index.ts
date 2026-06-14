@@ -57,6 +57,7 @@ export * from "./types/org/member/dto/create-team-member.dto";
 export * from "./types/org/roles/enums/scope.enum";
 export * from "./types/org/roles/enums/resource-access-level.enum";
 export * from "./types/org/roles/enums/resource.enum";
+export * from "./common/access/build-scope-filter";
 export * from "./types/org/roles/dto/assign-role.dto";
 export * from "./types/org/roles/dto/filters-query.dto";
 export * from "./types/org/roles/dto/update-role.dto";

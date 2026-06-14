@@ -378,9 +378,6 @@ export class RoleService implements OnModuleInit {
     if (profile.domainsAccess === ResourceAccessLevel.None) {
       errors.push("domainsAccess: None is not allowed (minimum Own)");
     }
-    if (profile.statisticsAccess === ResourceAccessLevel.None) {
-      errors.push("statisticsAccess: None is not allowed (minimum Own)");
-    }
     if (profile.billingAccess === ResourceAccessLevel.Own) {
       errors.push(
         "billingAccess: Own is not allowed (None, Team or Organization)",
@@ -401,7 +398,6 @@ export class RoleService implements OnModuleInit {
       pushesAccess: profile.pushesAccess,
       domainsAccess: profile.domainsAccess,
       usersAccess: profile.usersAccess,
-      statisticsAccess: profile.statisticsAccess,
       tokensAccess: profile.tokensAccess,
       billingAccess: profile.billingAccess,
     };
@@ -413,7 +409,6 @@ export class RoleService implements OnModuleInit {
       pushesAccess: level,
       domainsAccess: level,
       usersAccess: level,
-      statisticsAccess: level,
       tokensAccess: level,
       billingAccess: level,
     };
@@ -428,7 +423,6 @@ export class RoleService implements OnModuleInit {
         pushesAccess: ResourceAccessLevel.None,
         domainsAccess: ResourceAccessLevel.None,
         usersAccess: ResourceAccessLevel.None,
-        statisticsAccess: ResourceAccessLevel.None,
         tokensAccess: ResourceAccessLevel.None,
         billingAccess: ResourceAccessLevel.Team,
       };
@@ -439,7 +433,6 @@ export class RoleService implements OnModuleInit {
       pushesAccess: profile.pushesAccess,
       domainsAccess: profile.domainsAccess,
       usersAccess: profile.usersAccess,
-      statisticsAccess: profile.statisticsAccess,
       tokensAccess: profile.tokensAccess,
       billingAccess: profile.billingAccess,
     };

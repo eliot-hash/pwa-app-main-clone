@@ -14,7 +14,6 @@ export type UserPayload = {
         pushesAccess: ResourceAccessLevel;
         domainsAccess: ResourceAccessLevel;
         usersAccess: ResourceAccessLevel;
-        statisticsAccess: ResourceAccessLevel;
         tokensAccess: ResourceAccessLevel;
         billingAccess: ResourceAccessLevel;
     };

@@ -1,14 +1,28 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService, Prisma } from "@pwa/prisma";
-import {
-  StatsScope,
-  statsScopeToWhere,
-  statsScopeToSql,
-} from "../common/scope-filter";
+import { buildScopeFilter, ResourceType, UserPayload } from "@pwa/shared";
+import { PwaStatsScope, statsScopeToSql } from "../common/scope-filter";
 
 @Injectable()
 export class AnalyticsRepository {
   constructor(private readonly prisma: PrismaService) {}
+
+  // Statistics visibility follows PWA access: resolve the set of apps the user
+  // may see. SYSTEM (empty PWA filter) sees everything.
+  async resolvePwaStatsScope(user: UserPayload): Promise<PwaStatsScope> {
+    const where = buildScopeFilter(
+      user,
+      ResourceType.PWA,
+    ) as Prisma.PwaAppWhereInput;
+    if (Object.keys(where).length === 0) {
+      return { mode: "all" };
+    }
+    const apps = await this.prisma.pwaApp.findMany({
+      where,
+      select: { id: true },
+    });
+    return { mode: "apps", appIds: apps.map((a) => a.id) };
+  }
 
   async findAppDomainIds(appIds: string[]) {
     const apps = await this.prisma.pwaApp.findMany({
@@ -20,11 +34,8 @@ export class AnalyticsRepository {
 
   async getBatchAnalytics(
     apps: { id: string; domainId: string | null }[],
-    scope: StatsScope,
     dateRange?: { from?: Date; to?: Date },
   ) {
-    // Scope filter applied at the WHERE level on event_logs.
-    const scopeWhere = statsScopeToWhere(scope);
     const appIds = apps.map((a) => a.id);
     const domainToApp = new Map(
       apps.filter((a) => a.domainId).map((a) => [a.domainId!, a.id]),
@@ -44,12 +55,12 @@ export class AnalyticsRepository {
     const [statsByApp, totalsByApp] = await Promise.all([
       this.prisma.eventLog.groupBy({
         by: ["pwaAppId", "eventType"],
-        where: { pwaAppId: { in: appIds }, ...dateFilter, ...scopeWhere },
+        where: { pwaAppId: { in: appIds }, ...dateFilter },
         _count: { _all: true },
       }),
       this.prisma.eventLog.groupBy({
         by: ["pwaAppId"],
-        where: { pwaAppId: { in: appIds }, ...dateFilter, ...scopeWhere },
+        where: { pwaAppId: { in: appIds }, ...dateFilter },
         _count: { _all: true },
       }),
     ]);
@@ -63,7 +74,6 @@ export class AnalyticsRepository {
                 domainId: { in: domainIds },
                 pwaAppId: null,
                 ...dateFilter,
-                ...scopeWhere,
               },
               _count: { _all: true },
             }),
@@ -73,7 +83,6 @@ export class AnalyticsRepository {
                 domainId: { in: domainIds },
                 pwaAppId: null,
                 ...dateFilter,
-                ...scopeWhere,
               },
               _count: { _all: true },
             }),
@@ -132,7 +141,7 @@ export class AnalyticsRepository {
     from: Date;
     to: Date;
     granularity: "hour" | "day";
-    scope: StatsScope;
+    scope: PwaStatsScope;
     pwaAppId?: string;
     campaignId?: string;
     teamId?: string;

@@ -1,7 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { AnalyticsRepository } from "./analytics.repository";
 import { UserPayload } from "@pwa/shared";
-import { buildStatsScope } from "../common/scope-filter";
 
 @Injectable()
 export class AnalyticsCoreService {
@@ -64,13 +63,22 @@ export class AnalyticsCoreService {
   ) {
     const { appIds, from, to } = params;
 
-    const scope = buildStatsScope(user);
-
     if (!appIds || appIds.length === 0) {
       return { items: [] };
     }
 
-    const apps = await this.repo.findAppDomainIds(appIds);
+    // Statistics is shown only for apps the user can access.
+    const scope = await this.repo.resolvePwaStatsScope(user);
+    const scopedAppIds =
+      scope.mode === "all"
+        ? appIds
+        : appIds.filter((id) => scope.appIds.includes(id));
+
+    if (scopedAppIds.length === 0) {
+      return { items: [] };
+    }
+
+    const apps = await this.repo.findAppDomainIds(scopedAppIds);
 
     const parsedRange =
       from || to
@@ -84,12 +92,13 @@ export class AnalyticsCoreService {
 
     const { stats, totals } = await this.repo.getBatchAnalytics(
       apps,
-      scope,
       parsedRange,
     );
 
     return {
-      items: appIds.map((appId) => this.mapAnalytics(appId, stats, totals)),
+      items: scopedAppIds.map((appId) =>
+        this.mapAnalytics(appId, stats, totals),
+      ),
     };
   }
 
@@ -108,7 +117,7 @@ export class AnalyticsCoreService {
     const granularity: "hour" | "day" =
       params.from === params.to ? "hour" : "day";
 
-    const scope = buildStatsScope(user);
+    const scope = await this.repo.resolvePwaStatsScope(user);
 
     const narrowCampaignId =
       scope.mode === "all" ? params.campaignId : undefined;
