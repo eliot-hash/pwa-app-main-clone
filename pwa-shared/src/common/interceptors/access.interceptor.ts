@@ -26,7 +26,6 @@ const RESOURCE_ACCESS_KEY: Record<ResourceType, AccessKey> = {
   [ResourceType.PUSHES]: "pushesAccess",
   [ResourceType.DOMAINS]: "domainsAccess",
   [ResourceType.USERS]: "usersAccess",
-  [ResourceType.STATISTICS]: "statisticsAccess",
   [ResourceType.TOKENS]: "tokensAccess",
   [ResourceType.BILLING]: "billingAccess",
 };

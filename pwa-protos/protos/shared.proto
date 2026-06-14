@@ -15,11 +15,12 @@ enum ResourceAccessLevel {
 }
 
 message AccessProfile {
+    reserved 5;
+    reserved "statistics_access";
     ResourceAccessLevel pwa_access        = 1;
     ResourceAccessLevel pushes_access     = 2;
     ResourceAccessLevel domains_access    = 3;
     ResourceAccessLevel users_access      = 4;
-    ResourceAccessLevel statistics_access = 5;
     ResourceAccessLevel tokens_access     = 6;
     ResourceAccessLevel billing_access    = 7;
 }

@@ -713,7 +713,6 @@ export class AuthCoreService implements OnModuleInit {
         pushesAccess: ResourceAccessLevel.None,
         domainsAccess: ResourceAccessLevel.None,
         usersAccess: ResourceAccessLevel.None,
-        statisticsAccess: ResourceAccessLevel.None,
         tokensAccess: ResourceAccessLevel.None,
         billingAccess: ResourceAccessLevel.Team,
       }
@@ -724,7 +723,6 @@ export class AuthCoreService implements OnModuleInit {
       pushesAccess: profile.pushesAccess as ResourceAccessLevel,
       domainsAccess: profile.domainsAccess as ResourceAccessLevel,
       usersAccess: profile.usersAccess as ResourceAccessLevel,
-      statisticsAccess: profile.statisticsAccess as ResourceAccessLevel,
       tokensAccess: profile.tokensAccess as ResourceAccessLevel,
       billingAccess: profile.billingAccess as ResourceAccessLevel,
     }
@@ -736,7 +734,6 @@ export class AuthCoreService implements OnModuleInit {
       pushesAccess: ResourceAccessLevel.Organization,
       domainsAccess: ResourceAccessLevel.Organization,
       usersAccess: ResourceAccessLevel.Organization,
-      statisticsAccess: ResourceAccessLevel.Organization,
       tokensAccess: ResourceAccessLevel.Organization,
       billingAccess: ResourceAccessLevel.Organization,
     }

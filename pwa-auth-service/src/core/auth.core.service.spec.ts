@@ -155,7 +155,6 @@ describe('AuthCoreService', () => {
         pushesAccess: ResourceAccessLevel.Organization,
         domainsAccess: ResourceAccessLevel.Organization,
         usersAccess: ResourceAccessLevel.Organization,
-        statisticsAccess: ResourceAccessLevel.Organization,
         tokensAccess: ResourceAccessLevel.Organization,
         billingAccess: ResourceAccessLevel.Organization,
       },
@@ -198,7 +197,6 @@ describe('AuthCoreService', () => {
         pushesAccess: ResourceAccessLevel.Team,
         domainsAccess: ResourceAccessLevel.Team,
         usersAccess: ResourceAccessLevel.Team,
-        statisticsAccess: ResourceAccessLevel.Team,
         tokensAccess: ResourceAccessLevel.Team,
         billingAccess: ResourceAccessLevel.Team,
       },
@@ -590,7 +588,6 @@ describe('AuthCoreService', () => {
         pushesAccess: ResourceAccessLevel.Team,
         domainsAccess: ResourceAccessLevel.Team,
         usersAccess: ResourceAccessLevel.Team,
-        statisticsAccess: ResourceAccessLevel.Team,
         tokensAccess: ResourceAccessLevel.Team,
         billingAccess: ResourceAccessLevel.Team,
       })
@@ -605,7 +602,6 @@ describe('AuthCoreService', () => {
         pushesAccess: ResourceAccessLevel.None,
         domainsAccess: ResourceAccessLevel.None,
         usersAccess: ResourceAccessLevel.None,
-        statisticsAccess: ResourceAccessLevel.None,
         tokensAccess: ResourceAccessLevel.None,
         billingAccess: ResourceAccessLevel.Team,
       })
@@ -620,7 +616,6 @@ describe('AuthCoreService', () => {
         pushesAccess: ResourceAccessLevel.Organization,
         domainsAccess: ResourceAccessLevel.Organization,
         usersAccess: ResourceAccessLevel.Organization,
-        statisticsAccess: ResourceAccessLevel.Organization,
         tokensAccess: ResourceAccessLevel.Organization,
         billingAccess: ResourceAccessLevel.Organization,
       })
@@ -635,7 +630,6 @@ describe('AuthCoreService', () => {
         pushesAccess: ResourceAccessLevel.Organization,
         domainsAccess: ResourceAccessLevel.Organization,
         usersAccess: ResourceAccessLevel.Organization,
-        statisticsAccess: ResourceAccessLevel.Organization,
         tokensAccess: ResourceAccessLevel.Organization,
         billingAccess: ResourceAccessLevel.Organization,
       })
@@ -649,7 +643,6 @@ describe('AuthCoreService', () => {
         pushesAccess: ResourceAccessLevel.None,
         domainsAccess: ResourceAccessLevel.None,
         usersAccess: ResourceAccessLevel.None,
-        statisticsAccess: ResourceAccessLevel.None,
         tokensAccess: ResourceAccessLevel.None,
         billingAccess: ResourceAccessLevel.Team,
       })

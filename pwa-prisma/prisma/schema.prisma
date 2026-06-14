@@ -62,7 +62,6 @@ model RoleAccessProfile {
   pushesAccess     ResourceAccessLevel @default(None) @map("pushes_access")
   domainsAccess    ResourceAccessLevel @default(Own) @map("domains_access")
   usersAccess      ResourceAccessLevel @default(None) @map("users_access")
-  statisticsAccess ResourceAccessLevel @default(Own) @map("statistics_access")
   tokensAccess     ResourceAccessLevel @default(None) @map("tokens_access")
   billingAccess    ResourceAccessLevel @default(Team) @map("billing_access")
   createdAt        DateTime            @default(now()) @map("created_at")

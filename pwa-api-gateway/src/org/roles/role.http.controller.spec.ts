@@ -15,7 +15,6 @@ describe("RoleHttpController — access profile endpoints", () => {
     pushesAccess: ResourceAccessLevel.Team,
     domainsAccess: ResourceAccessLevel.Team,
     usersAccess: ResourceAccessLevel.Team,
-    statisticsAccess: ResourceAccessLevel.Team,
     tokensAccess: ResourceAccessLevel.Team,
     billingAccess: ResourceAccessLevel.Team,
   };

@@ -21,7 +21,7 @@ export class AnalyticsController {
 
   @GrpcMethod("AnalyticsService", "GetGlobalAnalytics")
   @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN, ScopeType.TEAM)
-  @RequireAccess(ResourceType.STATISTICS, ResourceAccessLevel.Own)
+  @RequireAccess(ResourceType.PWA, ResourceAccessLevel.Own)
   async getGlobalAnalytics(
     @Payload()
     data: {
@@ -37,7 +37,7 @@ export class AnalyticsController {
   }
 
   @GrpcMethod("AnalyticsService", "GetBatchAnalytics")
-  @RequireAccess(ResourceType.STATISTICS, ResourceAccessLevel.Own)
+  @RequireAccess(ResourceType.PWA, ResourceAccessLevel.Own)
   async getBatchAnalytics(
     @Payload() data: { appIds: string[]; from?: string; to?: string },
     @GrpcUser() user: UserPayload,
@@ -46,7 +46,7 @@ export class AnalyticsController {
   }
 
   @GrpcMethod("AnalyticsService", "GetPushAnalytics")
-  @RequireAccess(ResourceType.STATISTICS, ResourceAccessLevel.Own)
+  @RequireAccess(ResourceType.PWA, ResourceAccessLevel.Own)
   async getPushAnalytics(
     @Payload()
     data: {

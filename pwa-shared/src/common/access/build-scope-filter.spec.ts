@@ -20,7 +20,6 @@ const makeUser = (
     pushesAccess: level,
     domainsAccess: level,
     usersAccess: level,
-    statisticsAccess: level,
     tokensAccess: level,
     billingAccess: level,
   },
@@ -114,7 +113,7 @@ describe("buildScopeFilter", () => {
     it("uses a custom owner field (e.g. PwaSession.ownerUserId)", () => {
       const user = makeUser(ScopeType.TEAM, ResourceAccessLevel.Team);
       expect(
-        buildScopeFilter(user, ResourceType.STATISTICS, {
+        buildScopeFilter(user, ResourceType.PWA, {
           ownerField: "ownerUserId",
         }),
       ).toEqual({

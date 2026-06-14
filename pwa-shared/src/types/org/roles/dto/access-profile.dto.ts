@@ -22,13 +22,6 @@ export class AccessProfileDto {
   @IsEnum(ResourceAccessLevel)
   usersAccess: ResourceAccessLevel;
 
-  @ApiProperty({
-    enum: ResourceAccessLevel,
-    description: "Statistics access level",
-  })
-  @IsEnum(ResourceAccessLevel)
-  statisticsAccess: ResourceAccessLevel;
-
   @ApiProperty({ enum: ResourceAccessLevel, description: "Tokens access level" })
   @IsEnum(ResourceAccessLevel)
   tokensAccess: ResourceAccessLevel;

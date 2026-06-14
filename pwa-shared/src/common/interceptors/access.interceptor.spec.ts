@@ -22,7 +22,6 @@ const buildUser = (
     pushesAccess: ResourceAccessLevel.None,
     domainsAccess: ResourceAccessLevel.None,
     usersAccess: ResourceAccessLevel.None,
-    statisticsAccess: ResourceAccessLevel.None,
     tokensAccess: ResourceAccessLevel.None,
     billingAccess: ResourceAccessLevel.None,
     ...access,
@@ -109,13 +108,13 @@ describe("AccessInterceptor", () => {
 
   it("passes when user level exceeds the minimum", async () => {
     mockRequirement({
-      resource: ResourceType.STATISTICS,
+      resource: ResourceType.PWA,
       minLevel: ResourceAccessLevel.Own,
     });
     await expect(
       run(
         buildUser(ScopeType.TEAM, {
-          statisticsAccess: ResourceAccessLevel.Organization,
+          pwaAccess: ResourceAccessLevel.Team,
         }),
       ),
     ).resolves.toBe(HANDLED);
