@@ -15,7 +15,7 @@ import { Type } from "class-transformer";
 export type EventType = "reg" | "dep" | "redep" | "sub";
 
 export class TermDto {
-  @ApiProperty({ example: "Умови використання..." })
+  @ApiProperty({ example: "Terms of use..." })
   @IsString()
   @IsNotEmpty()
   text!: string;
@@ -29,28 +29,28 @@ export class TagDto {
 }
 
 export class CommentDto {
-  @ApiProperty({ example: "Media Buyer 1", description: "Автор коментаря" })
+  @ApiProperty({ example: "Media Buyer 1", description: "Comment author" })
   @IsString()
   @IsNotEmpty()
   author!: string;
 
-    @ApiProperty({
-        example: 'Потрібно змінити логотип',
-        description: 'Текст коментаря',
-    })
-    @IsString()
-    @IsNotEmpty()
-    text!: string;
+  @ApiProperty({
+    example: "The logo needs to be changed",
+    description: "Comment text",
+  })
+  @IsString()
+  @IsNotEmpty()
+  text!: string;
 
-    @ApiProperty({ example: 5, description: 'Рейтинг' })
-    @IsOptional()
-    @IsNumber()
-    rating!: number;
+  @ApiProperty({ example: 5, description: "Rating" })
+  @IsOptional()
+  @IsNumber()
+  rating!: number;
 
-    @ApiProperty({ example: '2022-01-01', description: 'Дата' })
-    @IsOptional()
-    @IsString()
-    date!: string;
+  @ApiProperty({ example: "2022-01-01", description: "Date" })
+  @IsOptional()
+  @IsString()
+  date!: string;
 }
 
 export class CreateAppDto {
@@ -82,7 +82,7 @@ export class CreateAppDto {
 
   @ApiProperty({
     type: [CommentDto],
-    description: "Масив коментарів (автор + текст)",
+    description: "Array of comments (author + text)",
   })
   @IsArray()
   @ValidateNested({ each: true })
@@ -94,7 +94,7 @@ export class CreateAppDto {
   @IsNotEmpty()
   lang!: string;
 
-  @ApiProperty({ type: [TermDto], description: "Масив юридичних текстів" })
+  @ApiProperty({ type: [TermDto], description: "Array of legal texts" })
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => TermDto)
@@ -102,7 +102,7 @@ export class CreateAppDto {
 
   @ApiProperty({
     type: [TagDto],
-    description: "Масив тегів для пошуку та групування",
+    description: "Array of tags for search and grouping",
   })
   @IsArray()
   @ValidateNested({ each: true })
@@ -111,7 +111,7 @@ export class CreateAppDto {
 
   @ApiProperty({
     example: ["page_view", "registration", "deposit"],
-    description: "Список подій для трекінгу",
+    description: "List of events to track",
     type: [String],
   })
   @IsArray()
