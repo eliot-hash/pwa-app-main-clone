@@ -1,4 +1,4 @@
--- Migration 4 (§10): add access_profile_id to roles (§3.3)
+-- Migration 4: add access_profile_id to roles
 -- AlterTable
 ALTER TABLE "roles" ADD COLUMN "access_profile_id" TEXT;
 

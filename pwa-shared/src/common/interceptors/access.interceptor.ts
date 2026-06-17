@@ -56,7 +56,7 @@ export class AccessInterceptor implements NestInterceptor {
     }
 
     // SYSTEM bypasses all level checks; CAMPAIGN implicitly has Organization
-    // on every resource (see blueprint 2.4 / 7.1), so it is also skipped.
+    // on every resource, so it is also skipped.
     if (user.scope === ScopeType.SYSTEM || user.scope === ScopeType.CAMPAIGN) {
       return next.handle();
     }

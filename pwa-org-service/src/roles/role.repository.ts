@@ -115,7 +115,7 @@ export class RoleRepository {
     } = filters;
 
     // Protected roles (e.g. "Company owner") are hidden from the role
-    // management list (blueprint 6.5 / 9) — filtered at the repository level.
+    // management list — filtered at the repository level.
     const andConditions: Prisma.RoleWhereInput[] = [{ isProtected: false }];
 
     if (userScope === ScopeType.CAMPAIGN && userContextId) {
@@ -163,8 +163,8 @@ export class RoleRepository {
 
   /**
    * Creates a role together with its OWN, non-shared RoleAccessProfile row
-   * (1:1 cardinality, blueprint 3.2). `profileData` may be partial/empty — the
-   * RoleAccessProfile model defaults (3.2) are applied by Prisma for any field
+   * (1:1 cardinality). `profileData` may be partial/empty — the
+   * RoleAccessProfile model defaults are applied by Prisma for any field
    * not provided.
    */
   async create(
@@ -190,13 +190,13 @@ export class RoleRepository {
     return this.prisma.$transaction(async (tx) => {
       if (profileData && Object.keys(profileData).length > 0) {
         if (profileId) {
-          // Profile belongs solely to this role → mutate IN PLACE (3.2)
+          // Profile belongs solely to this role → mutate IN PLACE
           await tx.roleAccessProfile.update({
             where: { id: profileId },
             data: profileData,
           });
         } else {
-          // fail-safe: role without a profile (7.1) → create and link one
+          // fail-safe: role without a profile → create and link one
           const profile = await tx.roleAccessProfile.create({
             data: profileData as Prisma.RoleAccessProfileCreateInput,
           });
@@ -214,8 +214,8 @@ export class RoleRepository {
 
   /**
    * Updates a role's RoleAccessProfile IN PLACE without touching any other role
-   * field (used by the UpdateAccessProfile RPC). If the role has no profile yet
-   * (fail-safe 7.1), creates one and links it.
+   * field (used by the UpdateAccessProfile RPC). If the role has no profile yet,
+   * creates one and links it (fail-safe).
    */
   async upsertAccessProfile(
     roleId: number,
@@ -245,7 +245,7 @@ export class RoleRepository {
     });
   }
 
-  /** Count users assigned to a role across all scopes (blueprint 6.2). */
+  /** Count users assigned to a role across all scopes. */
   async countActiveUsers(roleId: number): Promise<number> {
     const [systemCount, campaignCount, teamCount] =
       await this.prisma.$transaction([

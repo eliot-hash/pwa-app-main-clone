@@ -1,20 +1,20 @@
 -- ============================================================================
--- Repair: вирівнювання дрейфу між історією міграцій та schema.prisma.
+-- Repair: align the drift between migration history and schema.prisma.
 --
--- Контекст: частина об'єктів (cloak-підсистема, campaign-billing таблиці,
--- окремі колонки/індекси/FK) історично заводилась через `prisma db push`
--- поза історією міграцій, а легасі flows-підсистема навпаки — створена
--- старими міграціями, але давно прибрана зі схеми. Через це чистий
--- `migrate deploy` давав схему, що НЕ збігається зі schema.prisma.
+-- Context: some objects (the cloak subsystem, campaign-billing tables, a few
+-- columns/indexes/FKs) were historically created via `prisma db push` outside
+-- migration history, while the legacy flows subsystem was instead created by
+-- old migrations but long ago removed from the schema. Because of this a clean
+-- `migrate deploy` produced a schema that did NOT match schema.prisma.
 --
--- Ця міграція згенерована з `prisma migrate diff` (реплейнута БД → схема)
--- та ідемпотизована: на існуючих БД (прод/дев, де все вже у фінальному
--- стані) кожен statement — no-op; на чистій БД — доводить схему до еталона.
--- Acceptance: після неї `migrate diff` чистого деплою проти schema.prisma
--- має бути порожнім.
+-- This migration was generated from `prisma migrate diff` (replayed DB → schema)
+-- and made idempotent: on existing DBs (prod/dev, already in the final state)
+-- every statement is a no-op; on a clean DB it brings the schema to the target.
+-- Acceptance: afterwards `migrate diff` of a clean deploy against schema.prisma
+-- must be empty.
 -- ============================================================================
 
--- ---------- Cloak enums (db push only; на проді вже існують) ----------
+-- ---------- Cloak enums (db push only; already exist on prod) ----------
 DO $$ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'CloakStatus') THEN
         CREATE TYPE "CloakStatus" AS ENUM ('draft', 'published', 'archived');
@@ -39,7 +39,7 @@ DO $$ BEGIN
     END IF;
 END $$;
 
--- ---------- Відсутні enum-значення (db push only) ----------
+-- ---------- Missing enum values (db push only) ----------
 ALTER TYPE "PwaStatus" ADD VALUE IF NOT EXISTS 'building';
 ALTER TYPE "PwaStatus" ADD VALUE IF NOT EXISTS 'failed';
 
@@ -47,7 +47,7 @@ ALTER TYPE "Status" ADD VALUE IF NOT EXISTS 'staging';
 ALTER TYPE "Status" ADD VALUE IF NOT EXISTS 'pending';
 ALTER TYPE "Status" ADD VALUE IF NOT EXISTS 'error';
 
--- ---------- Легасі flows-підсистема (є лише в старих міграціях) ----------
+-- ---------- Legacy flows subsystem (exists only in old migrations) ----------
 ALTER TABLE IF EXISTS "event_logs" DROP CONSTRAINT IF EXISTS "event_logs_flow_id_fkey";
 ALTER TABLE IF EXISTS "flow_versions" DROP CONSTRAINT IF EXISTS "flow_versions_created_by_fkey";
 ALTER TABLE IF EXISTS "flow_versions" DROP CONSTRAINT IF EXISTS "flow_versions_flow_id_fkey";
@@ -66,9 +66,9 @@ DROP TYPE IF EXISTS "FlowStatus";
 
 ALTER TABLE "event_logs" DROP COLUMN IF EXISTS "flow_id";
 
--- ---------- push_scenario_*: переїзд time_local зі slots у rules ----------
--- На реплеї старі unique існують як CONSTRAINT (20260508), на проді їх немає
--- взагалі (db push одразу створив фінальні) — дропаємо обидва варіанти.
+-- ---------- push_scenario_*: move time_local from slots to rules ----------
+-- On replay the old uniques exist as a CONSTRAINT (from 20260508); on prod they
+-- don't exist at all (db push created the final ones directly) — drop both forms.
 ALTER TABLE "push_scenario_rules" DROP CONSTRAINT IF EXISTS "push_scenario_rules_slot_id_condition_type_key";
 DROP INDEX IF EXISTS "push_scenario_rules_slot_id_condition_type_key";
 ALTER TABLE "push_scenario_slots" DROP CONSTRAINT IF EXISTS "push_scenario_slots_scenario_set_id_day_of_week_time_local_key";
@@ -77,7 +77,7 @@ DROP INDEX IF EXISTS "push_scenario_slots_scenario_set_id_day_of_week_time_local
 ALTER TABLE "push_scenario_rules" ADD COLUMN IF NOT EXISTS "time_local" TEXT NOT NULL;
 ALTER TABLE "push_scenario_slots" DROP COLUMN IF EXISTS "time_local";
 
--- ---------- Відсутні колонки (db push only) ----------
+-- ---------- Missing columns (db push only) ----------
 ALTER TABLE "balance_operations" ADD COLUMN IF NOT EXISTS "initiated_by_name" TEXT;
 ALTER TABLE "crypto_payments" ADD COLUMN IF NOT EXISTS "initiated_by_name" TEXT;
 ALTER TABLE "crypto_payments" ADD COLUMN IF NOT EXISTS "invoice_url" TEXT;
@@ -87,9 +87,9 @@ ALTER TABLE "pwa_apps" ADD COLUMN IF NOT EXISTS "geos" TEXT[] DEFAULT ARRAY[]::T
 ALTER TABLE "pwa_comments" ADD COLUMN IF NOT EXISTS "date" TEXT;
 ALTER TABLE "pwa_comments" ADD COLUMN IF NOT EXISTS "rating" INTEGER;
 
--- ---------- Зайві DB-дефолти з SQL-міграцій ----------
--- schema.prisma керує uuid()/updatedAt на боці клієнта — DB-дефолти зайві.
--- DROP DEFAULT — no-op якщо дефолта немає.
+-- ---------- Redundant DB defaults from SQL migrations ----------
+-- schema.prisma manages uuid()/updatedAt on the client side — DB defaults are
+-- redundant. DROP DEFAULT is a no-op when no default exists.
 ALTER TABLE "push_scenario_rules" ALTER COLUMN "id" DROP DEFAULT;
 ALTER TABLE "push_scenario_sets" ALTER COLUMN "id" DROP DEFAULT;
 ALTER TABLE "push_scenario_sets" ALTER COLUMN "updated_at" DROP DEFAULT;
@@ -100,7 +100,7 @@ ALTER TABLE "push_subscribers" ALTER COLUMN "updated_at" DROP DEFAULT;
 ALTER TABLE "push_translation_cache" ALTER COLUMN "id" DROP DEFAULT;
 ALTER TABLE "push_translation_cache" ALTER COLUMN "updated_at" DROP DEFAULT;
 
--- ---------- Cloak-підсистема (db push only) ----------
+-- ---------- Cloak subsystem (db push only) ----------
 CREATE TABLE IF NOT EXISTS "cloaks" (
     "id" TEXT NOT NULL,
     "name" TEXT NOT NULL,
@@ -144,7 +144,7 @@ CREATE TABLE IF NOT EXISTS "cloak_branches" (
     CONSTRAINT "cloak_branches_pkey" PRIMARY KEY ("id")
 );
 
--- ---------- Campaign-billing таблиці (db push only) ----------
+-- ---------- Campaign-billing tables (db push only) ----------
 CREATE TABLE IF NOT EXISTS "campaign_balances" (
     "id" TEXT NOT NULL,
     "campaign_id" TEXT NOT NULL,
@@ -176,7 +176,7 @@ CREATE TABLE IF NOT EXISTS "campaign_balance_operations" (
     CONSTRAINT "campaign_balance_operations_pkey" PRIMARY KEY ("id")
 );
 
--- ---------- Індекси ----------
+-- ---------- Indexes ----------
 CREATE INDEX IF NOT EXISTS "cloaks_campaign_id_team_id_idx" ON "cloaks"("campaign_id", "team_id");
 CREATE UNIQUE INDEX IF NOT EXISTS "campaign_balances_campaign_id_key" ON "campaign_balances"("campaign_id");
 CREATE INDEX IF NOT EXISTS "campaign_balance_operations_campaign_id_created_at_idx" ON "campaign_balance_operations"("campaign_id", "created_at");
@@ -184,7 +184,7 @@ CREATE INDEX IF NOT EXISTS "campaign_balance_operations_reference_type_reference
 CREATE UNIQUE INDEX IF NOT EXISTS "push_scenario_rules_slot_id_time_local_condition_type_key" ON "push_scenario_rules"("slot_id", "time_local", "condition_type");
 CREATE UNIQUE INDEX IF NOT EXISTS "push_scenario_slots_scenario_set_id_day_of_week_key" ON "push_scenario_slots"("scenario_set_id", "day_of_week");
 
--- ---------- Foreign keys (guard через pg_constraint; ADD CONSTRAINT не має IF NOT EXISTS) ----------
+-- ---------- Foreign keys (guarded via pg_constraint; ADD CONSTRAINT has no IF NOT EXISTS) ----------
 DO $$ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'pwa_apps_cloak_id_fkey') THEN
         ALTER TABLE "pwa_apps" ADD CONSTRAINT "pwa_apps_cloak_id_fkey" FOREIGN KEY ("cloak_id") REFERENCES "cloaks"("id") ON DELETE SET NULL ON UPDATE CASCADE;
@@ -263,9 +263,9 @@ DO $$ BEGIN
     END IF;
 END $$;
 
--- ---------- Push FK: вирівнювання ON DELETE семантики ----------
--- На реплеї FK створені 20260508 без ON DELETE для slot/rule (NO ACTION),
--- схема вимагає SET NULL. Drop + re-add — конвергує обидва шляхи до еталона.
+-- ---------- Push FK: align ON DELETE semantics ----------
+-- On replay the FKs created in 20260508 have no ON DELETE for slot/rule (NO ACTION),
+-- but the schema requires SET NULL. Drop + re-add converges both paths to the target.
 ALTER TABLE "push_scenario_slots" DROP CONSTRAINT IF EXISTS "push_scenario_slots_scenario_set_id_fkey";
 ALTER TABLE "push_scenario_slots" ADD CONSTRAINT "push_scenario_slots_scenario_set_id_fkey" FOREIGN KEY ("scenario_set_id") REFERENCES "push_scenario_sets"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 

@@ -1,8 +1,9 @@
--- Baseline repair: push_subscribers історично заводилась через `db push`, а не
--- міграцією, тож на чистій БД її ще немає і подальші ALTER-и падають з 42P01.
--- CREATE ... IF NOT EXISTS відтворює до-цієї-міграції структуру (фінальна схема
--- мінус 8 колонок, які додаються нижче) — на існуючих БД, де таблиця вже є,
--- це no-op; на чистій — дає базу, яку ALTER-и нижче доводять до фінального стану.
+-- Baseline repair: push_subscribers was historically created via `db push`, not
+-- by a migration, so on a clean DB it does not yet exist and the ALTERs below
+-- would fail with 42P01. CREATE ... IF NOT EXISTS recreates the pre-this-migration
+-- structure (final schema minus the 8 columns added below) — on existing DBs where
+-- the table already exists it is a no-op; on a clean DB it provides the base that
+-- the ALTERs below bring to the final state.
 CREATE TABLE IF NOT EXISTS "push_subscribers" (
   "id"           TEXT NOT NULL,
   "pwa_app_id"   TEXT NOT NULL,

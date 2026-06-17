@@ -1,4 +1,4 @@
--- Migration 2 (§10): new table role_access_profiles (§3.2)
+-- Migration 2: new table role_access_profiles
 -- CreateTable
 CREATE TABLE "role_access_profiles" (
     "id" TEXT NOT NULL,
