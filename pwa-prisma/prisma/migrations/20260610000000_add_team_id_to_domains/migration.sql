@@ -1,4 +1,4 @@
--- AlterTable: add team_id to domains (pairs with TASK-001 Domain.teamId)
+-- AlterTable: add team_id to domains (pairs with Domain.teamId)
 ALTER TABLE "domains" ADD COLUMN "team_id" TEXT;
 
 -- AddForeignKey

@@ -56,7 +56,8 @@ export class PwaManagerGrpcClient implements OnModuleInit {
     const galleryUrls: string[] = [];
     const protocol = req.protocol || "http";
     const host = req.headers.host;
-    const fileParts: { fieldname: string; filename: string; buffer: Buffer }[] = [];
+    const fileParts: { fieldname: string; filename: string; buffer: Buffer }[] =
+      [];
 
     // Pass 1: consume the entire multipart stream without any heavy async ops.
     // Sharp/writeFile inside the loop delays iterator advancement and causes
@@ -67,18 +68,26 @@ export class PwaManagerGrpcClient implements OnModuleInit {
         try {
           buffer = await part.toBuffer();
         } catch (e: any) {
-          this.logger.warn(`Error reading file "${part.fieldname}": ${e.message}`);
+          this.logger.warn(
+            `Error reading file "${part.fieldname}": ${e.message}`,
+          );
           continue;
         }
         if (buffer.length > 0 && part.filename) {
-          fileParts.push({ fieldname: part.fieldname, filename: part.filename, buffer });
+          fileParts.push({
+            fieldname: part.fieldname,
+            filename: part.filename,
+            buffer,
+          });
         }
       } else {
         dto[part.fieldname] = part.value;
       }
     }
 
-    this.logger.log(`parseMultipart done: dto.domainId="${dto.domainId}", keys=[${Object.keys(dto).join(',')}]`);
+    this.logger.log(
+      `parseMultipart done: dto.domainId="${dto.domainId}", keys=[${Object.keys(dto).join(",")}]`,
+    );
 
     // Pass 2: process files with sharp/writeFile — after the stream is fully consumed.
     for (const { fieldname, filename, buffer } of fileParts) {
@@ -126,7 +135,7 @@ export class PwaManagerGrpcClient implements OnModuleInit {
         try {
           dto[field] = JSON.parse(dto[field]);
         } catch (e: any) {
-          console.log(`Помилка парсингу JSON для ${field}:`, e.message);
+          console.log(`Failed to parse JSON for ${field}:`, e.message);
           dto[field] = [];
         }
       }
@@ -136,7 +145,10 @@ export class PwaManagerGrpcClient implements OnModuleInit {
     if (Array.isArray(dto.comments)) {
       dto.comments = dto.comments.map((c: any) => ({
         ...c,
-        rating: c.rating !== undefined && c.rating !== null && c.rating !== "" ? Number(c.rating) : undefined,
+        rating:
+          c.rating !== undefined && c.rating !== null && c.rating !== ""
+            ? Number(c.rating)
+            : undefined,
       }));
     }
 
@@ -189,7 +201,6 @@ export class PwaManagerGrpcClient implements OnModuleInit {
     return await lastValueFrom(this.svc.FindOne({ app_id: id }, metadata));
   }
 
-
   async findAll(
     pagination: PaginationQueryDto,
     filters?: PwaAppFiltersQueryDto,
@@ -197,13 +208,20 @@ export class PwaManagerGrpcClient implements OnModuleInit {
   ) {
     const { from, to, ...appFilters } = filters ?? {};
     const appsResult = await lastValueFrom(
-      this.svc.FindAll({ pagination, filters: appFilters as PwaAppFiltersQueryDto }, metadata),
+      this.svc.FindAll(
+        { pagination, filters: appFilters as PwaAppFiltersQueryDto },
+        metadata,
+      ),
     );
 
     const appIds: string[] = (appsResult.items ?? []).map((i: any) => i.id);
-    const analyticsResult = appIds.length > 0
-      ? await this.analyticsClient.getBatchAnalytics({ appIds, from, to }, metadata)
-      : { items: [] };
+    const analyticsResult =
+      appIds.length > 0
+        ? await this.analyticsClient.getBatchAnalytics(
+            { appIds, from, to },
+            metadata,
+          )
+        : { items: [] };
 
     const analyticsMap = new Map(
       (analyticsResult.items ?? []).map((a: any) => [a.appId, a]),

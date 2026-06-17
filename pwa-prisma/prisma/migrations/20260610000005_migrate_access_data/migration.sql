@@ -1,17 +1,17 @@
--- Migration 5 (§10): data migration GlobalAccessRules -> RoleAccessProfile.
--- Кожна роль отримує власний (1:1) рядок role_access_profiles (DP16).
---   Крок А — дефолтні ролі організацій (§9), визначаються за (старою назвою + priority),
---            щоб не зачепити кастомні ролі, перейменовані вручну на ту саму назву:
---              "Владелец Кампании" (20) -> "Company owner"  (всі 7 = Organization, is_protected=true)
---              "Тимлид"            (40) -> "Team Lead"       (всі 7 = Team)
---              "Медиабаер"         (50) -> "Media Buyer"     (own-профіль §9)
---            Для цих ролей попередні globalRules ІГНОРУЮТЬСЯ (стандартизація).
---   Крок Б — усі інші (кастомні) ролі: конвертація GlobalAccessRules -> RoleAccessProfile за DP1:
+-- Migration 5: data migration GlobalAccessRules -> RoleAccessProfile.
+-- Every role gets its own (1:1) role_access_profiles row.
+--   Step A — default organization roles, matched by (old name + priority) so that
+--            custom roles manually renamed to the same name are not affected:
+--              "Владелец Кампании" (20) -> "Company owner"  (all 7 = Organization, is_protected=true)
+--              "Тимлид"            (40) -> "Team Lead"       (all 7 = Team)
+--              "Медиабаер"         (50) -> "Media Buyer"     (own profile)
+--            For these roles the previous globalRules are IGNORED (standardization).
+--   Step B — all other (custom) roles: convert GlobalAccessRules -> RoleAccessProfile:
 --              level: None->None, View->Own, Edit->Team, Manage->Organization
---              усі нові ресурси без аналога (pwa/pushes/domains/tokens) -> Own
---              statistics <- stat_access (загальний маппінг), users <- users_access (спец. маппінг)
---              billing -> Team (Own не підтримується для Billing, §2.1)
---            usersAccess спец. маппінг (DP1): None->None, View->Team, Edit->Team, Manage->Organization
+--              all new resources with no analog (pwa/pushes/domains/tokens) -> Own
+--              statistics <- stat_access (general mapping), users <- users_access (special mapping)
+--              billing -> Team (Own is not supported for Billing)
+--            usersAccess special mapping: None->None, View->Team, Edit->Team, Manage->Organization
 
 DO $$
 DECLARE
@@ -33,7 +33,7 @@ BEGIN
   LOOP
     v_id := gen_random_uuid()::text;
 
-    -- Крок А: дефолтні ролі (назва + priority)
+    -- Step A: default roles (name + priority)
     IF r.role_name = 'Владелец Кампании' AND r.priority = 20 THEN
       INSERT INTO "role_access_profiles"
         (id, pwa_access, pushes_access, domains_access, users_access, statistics_access, tokens_access, billing_access, created_at, updated_at)
@@ -55,22 +55,22 @@ BEGIN
         (v_id, 'Own', 'Own', 'Own', 'None', 'Own', 'Own', 'Team', now(), now());
       UPDATE "roles" SET name = 'Media Buyer', access_profile_id = v_id WHERE id = r.role_id;
 
-    -- Крок Б: кастомні ролі — конвертація за DP1
+    -- Step B: custom roles — conversion
     ELSE
       v_stat := (CASE r.stat_access
         WHEN 'None'   THEN 'None'
         WHEN 'View'   THEN 'Own'
         WHEN 'Edit'   THEN 'Team'
         WHEN 'Manage' THEN 'Organization'
-        ELSE 'Own'                       -- роль без global_access_rules -> дефолт Own
+        ELSE 'Own'                       -- role without global_access_rules -> default Own
       END)::"ResourceAccessLevel";
 
       v_users := (CASE r.users_access
         WHEN 'None'   THEN 'None'
-        WHEN 'View'   THEN 'Team'        -- спец. маппінг: Users не підтримує Own (§2.1)
+        WHEN 'View'   THEN 'Team'        -- special mapping: Users does not support Own
         WHEN 'Edit'   THEN 'Team'
         WHEN 'Manage' THEN 'Organization'
-        ELSE 'None'                      -- роль без global_access_rules -> дефолт None
+        ELSE 'None'                      -- role without global_access_rules -> default None
       END)::"ResourceAccessLevel";
 
       INSERT INTO "role_access_profiles"
@@ -81,8 +81,9 @@ BEGIN
     END IF;
   END LOOP;
 
-  -- Safety-check (§6.6 / TASK-002): попередження для профілів, що порушують табл. 2.1.
-  -- За коректного маппінгу DP1 порушень бути не повинно; якщо є — лог WARNING, міграція НЕ падає.
+  -- Safety-check: warn about profiles that violate the allowed-levels table.
+  -- With a correct mapping there should be no violations; if any exist — log a
+  -- WARNING, the migration does NOT fail.
   FOR r IN
     SELECT ro.id AS role_id,
            rap.users_access, rap.pwa_access, rap.domains_access, rap.statistics_access, rap.billing_access
@@ -94,7 +95,7 @@ BEGIN
        OR rap.statistics_access = 'None'
        OR rap.billing_access IN ('None', 'Own')
   LOOP
-    RAISE WARNING 'RoleAccessProfile for role % violates table 2.1 (users=%, pwa=%, domains=%, statistics=%, billing=%) — kept as-is for manual fix',
+    RAISE WARNING 'RoleAccessProfile for role % violates allowed levels (users=%, pwa=%, domains=%, statistics=%, billing=%) — kept as-is for manual fix',
       r.role_id, r.users_access, r.pwa_access, r.domains_access, r.statistics_access, r.billing_access;
   END LOOP;
 END $$;

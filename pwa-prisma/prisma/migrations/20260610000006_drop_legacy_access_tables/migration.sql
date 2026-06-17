@@ -1,5 +1,5 @@
--- Migration 6 (§10): drop legacy Sharing / GlobalAccess / WorkingObject tables.
--- CASCADE прибирає FK-залежності між цими таблицями незалежно від порядку.
+-- Migration 6: drop legacy Sharing / GlobalAccess / WorkingObject tables.
+-- CASCADE removes FK dependencies between these tables regardless of order.
 -- DropTable
 DROP TABLE IF EXISTS "shares_role" CASCADE;
 DROP TABLE IF EXISTS "shares_user_profile" CASCADE;

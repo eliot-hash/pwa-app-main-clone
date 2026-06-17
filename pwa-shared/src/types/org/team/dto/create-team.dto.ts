@@ -9,7 +9,7 @@ import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
 export class CreateTeamDto {
   @ApiProperty({
-    description: "Название команды (от 3 до 50 символов)",
+    description: "Team name (3 to 50 characters)",
     example: "Alpha Squad",
     minLength: 3,
     maxLength: 50,
@@ -19,7 +19,7 @@ export class CreateTeamDto {
   name!: string;
 
   @ApiProperty({
-    description: "UUID кампании, к которой будет привязана команда",
+    description: "UUID of the campaign the team will be linked to",
     example: "d290f1ee-6c54-4b01-90e6-d701748f0851",
   })
   @IsString()
@@ -28,7 +28,7 @@ export class CreateTeamDto {
 
   @ApiPropertyOptional({
     description:
-      "UUID пользователя, который будет назначен лидером (опционально при создании)",
+      "UUID of the user to be assigned as lead (optional on creation)",
     example: "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11",
   })
   @IsOptional()

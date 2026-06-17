@@ -3,7 +3,7 @@ import { ApiProperty } from "@nestjs/swagger";
 
 export class CreateDomainDto {
   @ApiProperty({
-    description: "Доменне ім'я (без протоколу)",
+    description: "Domain name (without protocol)",
     example: "shop.example.com",
   })
   @IsString()

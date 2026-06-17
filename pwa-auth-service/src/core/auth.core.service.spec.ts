@@ -19,7 +19,7 @@ class MailerServiceMock {
   sendMail = jest.fn().mockResolvedValue(undefined)
 }
 
-// campaignUser перезаписується tempPayload-ом усередині signUp, тож достатньо id
+// campaignUser is overwritten by tempPayload inside signUp, so the id is enough
 const mockCampaignResponse = {
   id: 'campaign-uuid-123',
   name: 'Test Campaign',
@@ -147,8 +147,8 @@ describe('AuthCoreService', () => {
       },
     })
 
-    // CAMPAIGN-роль: профіль ігнорується для CAMPAIGN scope (завжди Organization),
-    // але роль повинна існувати й мати RoleAccessProfile (кардинальність 1:1)
+    // CAMPAIGN role: the profile is ignored for CAMPAIGN scope (always Organization),
+    // but the role must exist and have a RoleAccessProfile (1:1 cardinality)
     const campaignProfile = await prisma.roleAccessProfile.create({
       data: {
         pwaAccess: ResourceAccessLevel.Organization,
@@ -185,7 +185,7 @@ describe('AuthCoreService', () => {
       },
     })
 
-    // TEAM-роль з реальним accessProfile (всі поля Team)
+    // TEAM role with a real accessProfile (all fields Team)
     const team = await prisma.team.create({
       data: { name: 'Auth Spec Team', campaignId },
     })
@@ -221,7 +221,7 @@ describe('AuthCoreService', () => {
       data: { userProfileId: teamUserId, teamId, roleId: teamRole.id },
     })
 
-    // TEAM-роль БЕЗ accessProfile (fail-safe кейс)
+    // TEAM role WITHOUT an accessProfile (fail-safe case)
     const teamRoleNoProfile = await prisma.role.create({
       data: {
         name: 'Team No Profile',
@@ -245,7 +245,7 @@ describe('AuthCoreService', () => {
       },
     })
 
-    // SYSTEM-роль: профіль ігнорується (завжди Organization)
+    // SYSTEM role: the profile is ignored (always Organization)
     const systemRole = await prisma.role.create({
       data: { name: 'System Owner', scope: ScopeType.SYSTEM },
     })
@@ -578,8 +578,8 @@ describe('AuthCoreService', () => {
     })
   })
 
-  describe('access profile (розділ 7.1)', () => {
-    it('TEAM scope → реальний accessProfile з ролі (всі поля Team)', async () => {
+  describe('access profile', () => {
+    it('TEAM scope → real accessProfile from the role (all fields Team)', async () => {
       const payload = await service.getMe(teamUserId)
 
       expect(payload.scope).toBe(ScopeType.TEAM)
@@ -593,7 +593,7 @@ describe('AuthCoreService', () => {
       })
     })
 
-    it('TEAM scope з роллю без accessProfile → None дефолти + billing Team', async () => {
+    it('TEAM scope with a role without accessProfile → None defaults + billing Team', async () => {
       const payload = await service.getMe(teamNoProfileUserId)
 
       expect(payload.scope).toBe(ScopeType.TEAM)
@@ -607,7 +607,7 @@ describe('AuthCoreService', () => {
       })
     })
 
-    it('CAMPAIGN scope → всі 7 ресурсів = Organization (профіль ролі ігнорується)', async () => {
+    it('CAMPAIGN scope → all resources = Organization (the role profile is ignored)', async () => {
       const payload = await service.getMe(userId)
 
       expect(payload.scope).toBe(ScopeType.CAMPAIGN)
@@ -621,7 +621,7 @@ describe('AuthCoreService', () => {
       })
     })
 
-    it('SYSTEM scope → всі 7 ресурсів = Organization', async () => {
+    it('SYSTEM scope → all resources = Organization', async () => {
       const payload = await service.getMe(systemUserId)
 
       expect(payload.scope).toBe(ScopeType.SYSTEM)
@@ -635,7 +635,7 @@ describe('AuthCoreService', () => {
       })
     })
 
-    it('TEAM scope без ролі (contextUser=null) → None дефолти + billing Team', () => {
+    it('TEAM scope without a role (contextUser=null) → None defaults + billing Team', () => {
       const access = (service as any).buildAccessProfile(ScopeType.TEAM, null)
 
       expect(access).toEqual({

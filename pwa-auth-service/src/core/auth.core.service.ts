@@ -689,9 +689,9 @@ export class AuthCoreService implements OnModuleInit {
     }
   }
 
-  // Будує access-профіль для JWT за алгоритмом розділу 7.1 блупринта.
-  // SYSTEM/CAMPAIGN — повний Organization по всіх ресурсах (рівні з ролі ігноруються, п.2.4).
-  // TEAM — реальний RoleAccessProfile з ролі; якщо профілю немає — fail-safe дефолти.
+  // Builds the JWT access profile.
+  // SYSTEM/CAMPAIGN scopes get full Organization access on every resource (the role's levels are ignored).
+  // TEAM scope uses the role's actual RoleAccessProfile; if there is none, fail-safe defaults apply.
   private buildAccessProfile(
     scope: ScopeType,
     contextUser: any,
@@ -702,8 +702,8 @@ export class AuthCoreService implements OnModuleInit {
 
     const profile = contextUser?.role?.accessProfile
     if (!profile) {
-      // Fail-safe: роль без RoleAccessProfile НЕ повинна давати неявний доступ.
-      // billing = Team (мінімально допустимий рівень — None для Billing не існує, п.2.1).
+      // Fail-safe: a role without a RoleAccessProfile must NOT grant implicit access.
+      // billing = Team (the minimum allowed level — None does not exist for Billing).
       const roleId = contextUser?.role?.id ?? contextUser?.roleId ?? 'unknown'
       console.warn(
         `Role ${roleId} has no accessProfile, applying None defaults`,

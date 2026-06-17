@@ -379,7 +379,7 @@ describe("AnalyticsCoreService", () => {
   });
 
   describe("getBatchAnalytics", () => {
-    it("повертає analytics для одного app з правильними totals", async () => {
+    it("returns analytics for a single app with correct totals", async () => {
       const result = await service.getBatchAnalytics(
         { appIds: [testApp1Id] },
         systemUser,
@@ -396,7 +396,7 @@ describe("AnalyticsCoreService", () => {
       expect(item.subscribe).toBe(0);
     });
 
-    it("правильно рахує ratios (clickToInstall, installToReg, regToDep)", async () => {
+    it("correctly computes ratios (clickToInstall, installToReg, regToDep)", async () => {
       const result = await service.getBatchAnalytics(
         { appIds: [testApp1Id] },
         systemUser,
@@ -411,7 +411,7 @@ describe("AnalyticsCoreService", () => {
       expect(item.regToDep).toBe(50);
     });
 
-    it("повертає нулі для app без event_logs", async () => {
+    it("returns zeros for an app without event_logs", async () => {
       const result = await service.getBatchAnalytics(
         { appIds: [testApp2Id] },
         systemUser,
@@ -425,7 +425,7 @@ describe("AnalyticsCoreService", () => {
       expect(item.clickToInstall).toBe(0);
     });
 
-    it("повертає analytics для кількох apps одночасно", async () => {
+    it("returns analytics for several apps at once", async () => {
       const result = await service.getBatchAnalytics(
         { appIds: [testApp1Id, testApp2Id] },
         systemUser,
@@ -438,7 +438,7 @@ describe("AnalyticsCoreService", () => {
       expect(app2.viewContent).toBe(2);
     });
 
-    it("фільтрує по dateRange — повертає тільки події в діапазоні", async () => {
+    it("filters by dateRange — returns only events within the range", async () => {
       const result = await service.getBatchAnalytics(
         {
           appIds: [testApp1Id],
@@ -455,7 +455,7 @@ describe("AnalyticsCoreService", () => {
       expect(item.lead).toBe(2);
     });
 
-    it("повертає порожній масив якщо appIds порожній", async () => {
+    it("returns an empty array when appIds is empty", async () => {
       const result = await service.getBatchAnalytics(
         { appIds: [] },
         systemUser,
@@ -507,7 +507,7 @@ describe("AnalyticsCoreService", () => {
   describe("getGlobalAnalytics", () => {
     const wideRange = { from: "2026-04-18", to: "2026-04-21" };
 
-    it("повертає правильні totals по всіх типах подій", async () => {
+    it("returns correct totals across all event types", async () => {
       const result = await service.getGlobalAnalytics(
         { ...wideRange, pwaAppId: testApp1Id },
         systemUser,
@@ -520,7 +520,7 @@ describe("AnalyticsCoreService", () => {
       expect(result.totals.subscribe).toBe(0);
     });
 
-    it("повертає timeline з гранулярністю day коли from !== to", async () => {
+    it("returns a timeline with day granularity when from !== to", async () => {
       const result = await service.getGlobalAnalytics(
         { ...wideRange, pwaAppId: testApp1Id },
         systemUser,
@@ -531,7 +531,7 @@ describe("AnalyticsCoreService", () => {
       expect(() => new Date(result.timeline[0].date)).not.toThrow();
     });
 
-    it("повертає timeline з гранулярністю hour коли from === to", async () => {
+    it("returns a timeline with hour granularity when from === to", async () => {
       const result = await service.getGlobalAnalytics(
         { from: "2026-04-20", to: "2026-04-20", pwaAppId: testApp1Id },
         systemUser,
@@ -544,7 +544,7 @@ describe("AnalyticsCoreService", () => {
       });
     });
 
-    it("фільтрує по pwaAppId — повертає тільки дані для одного app", async () => {
+    it("filters by pwaAppId — returns data for a single app only", async () => {
       const result = await service.getGlobalAnalytics(
         { ...wideRange, pwaAppId: testApp1Id },
         systemUser,
@@ -553,7 +553,7 @@ describe("AnalyticsCoreService", () => {
       expect(result.totals.viewContent).toBe(4);
     });
 
-    it("повертає нульові totals коли немає записів у діапазоні", async () => {
+    it("returns zero totals when there are no records in the range", async () => {
       const result = await service.getGlobalAnalytics(
         { from: "2020-01-01", to: "2020-01-02" },
         systemUser,
@@ -564,7 +564,7 @@ describe("AnalyticsCoreService", () => {
       expect(result.totals.purchase).toBe(0);
     });
 
-    it("CAMPAIGN scope бачить дані всієї кампанії", async () => {
+    it("CAMPAIGN scope sees data for the whole campaign", async () => {
       const result = await service.getGlobalAnalytics(
         wideRange,
         campaignOrgUser,
@@ -572,7 +572,7 @@ describe("AnalyticsCoreService", () => {
       expect(result.totals.viewContent).toBeGreaterThanOrEqual(6);
     });
 
-    it("topApps відсортований по viewContent DESC", async () => {
+    it("topApps is sorted by viewContent DESC", async () => {
       const result = await service.getGlobalAnalytics(wideRange, systemUser);
 
       for (let i = 0; i < result.topApps.length - 1; i++) {

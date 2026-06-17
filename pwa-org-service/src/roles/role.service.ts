@@ -126,8 +126,8 @@ export class RoleService implements OnModuleInit {
       );
 
     // If access is omitted, an empty object lets Prisma apply the
-    // RoleAccessProfile model defaults (blueprint 3.2). If provided, it must be
-    // valid against table 2.1 BEFORE being written.
+    // RoleAccessProfile model defaults. If provided, it must be valid against
+    // the allowed-levels table BEFORE being written.
     let profileData: any = {};
     if (dto.access) {
       this.validateAccessProfile(dto.access);
@@ -416,8 +416,8 @@ export class RoleService implements OnModuleInit {
 
   private toAccessProfile(profile: any): AccessProfileDto {
     if (!profile) {
-      // fail-safe default (blueprint 7.1): no implicit access, billing = Team
-      // because None is not a valid Billing level (2.1)
+      // fail-safe default: no implicit access, billing = Team because None is
+      // not a valid Billing level
       return {
         pwaAccess: ResourceAccessLevel.None,
         pushesAccess: ResourceAccessLevel.None,
