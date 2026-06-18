@@ -7,28 +7,14 @@ import {
 import { Reflector } from "@nestjs/core";
 import { Observable } from "rxjs";
 import { RpcException } from "@nestjs/microservices";
-import {
-  ACCESS_KEY,
-  AccessRequirement,
-} from "../decorators/access.decorator";
-import { ResourceType } from "../../types/org/roles/enums/resource.enum";
+import { ACCESS_KEY, AccessRequirement } from "../decorators/access.decorator";
 import {
   ResourceAccessLevel,
   RESOURCE_ACCESS_WEIGHT,
 } from "../../types/org/roles/enums/resource-access-level.enum";
 import { ScopeType } from "../../types/org/roles/enums/scope.enum";
 import { UserPayload } from "../../types/auth/dto/user-payload.dto";
-
-type AccessKey = keyof UserPayload["access"];
-
-const RESOURCE_ACCESS_KEY: Record<ResourceType, AccessKey> = {
-  [ResourceType.PWA]: "pwaAccess",
-  [ResourceType.PUSHES]: "pushesAccess",
-  [ResourceType.DOMAINS]: "domainsAccess",
-  [ResourceType.USERS]: "usersAccess",
-  [ResourceType.TOKENS]: "tokensAccess",
-  [ResourceType.BILLING]: "billingAccess",
-};
+import { RESOURCE_ACCESS_KEY } from "../access/resource-access-key";
 
 @Injectable()
 export class AccessInterceptor implements NestInterceptor {
