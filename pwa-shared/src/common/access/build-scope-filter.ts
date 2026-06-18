@@ -5,17 +5,7 @@ import {
 } from "../../types/org/roles/enums/resource-access-level.enum";
 import { ScopeType } from "../../types/org/roles/enums/scope.enum";
 import { UserPayload } from "../../types/auth/dto/user-payload.dto";
-
-type AccessKey = keyof UserPayload["access"];
-
-const RESOURCE_ACCESS_KEY: Record<ResourceType, AccessKey> = {
-  [ResourceType.PWA]: "pwaAccess",
-  [ResourceType.PUSHES]: "pushesAccess",
-  [ResourceType.DOMAINS]: "domainsAccess",
-  [ResourceType.USERS]: "usersAccess",
-  [ResourceType.TOKENS]: "tokensAccess",
-  [ResourceType.BILLING]: "billingAccess",
-};
+import { RESOURCE_ACCESS_KEY } from "./resource-access-key";
 
 /**
  * Field names of the queried model used to scope records to a user.
