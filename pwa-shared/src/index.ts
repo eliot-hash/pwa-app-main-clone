@@ -33,7 +33,6 @@ export * from "./types/pwa-manager/pixel-token-manager/dto/filters-query.dto";
 export * from "./types/kafka/topics";
 export * from "./types/kafka/payload/event-log.payload";
 export * from "./types/kafka/payload/billing-install-charge.payload";
-export * from "./types/kafka/campaign-events";
 export * from "./types/bullmq/payload/create-app.payload";
 
 export * from "./types/org/campaign/dto/create-campaign.dto";
