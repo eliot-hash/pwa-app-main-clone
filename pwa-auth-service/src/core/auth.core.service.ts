@@ -1,4 +1,4 @@
-import { Inject, Injectable, OnModuleInit } from "@nestjs/common";
+import { Inject, Injectable, Logger, OnModuleInit } from "@nestjs/common";
 import {
   exportJWK,
   generateKeyPair,
@@ -48,6 +48,7 @@ interface CampaignGrpcService {
 
 @Injectable()
 export class AuthCoreService implements OnModuleInit {
+  private readonly logger = new Logger(AuthCoreService.name);
   private privateKey!: CryptoKey;
   private publicJwk!: any;
   private kid!: string;
@@ -711,7 +712,7 @@ export class AuthCoreService implements OnModuleInit {
     const profile = contextUser?.role?.accessProfile;
     if (!profile) {
       const roleId = contextUser?.role?.id ?? contextUser?.roleId ?? "unknown";
-      console.warn(
+      this.logger.warn(
         `Role ${roleId} has no accessProfile, applying None defaults`,
       );
       return {
