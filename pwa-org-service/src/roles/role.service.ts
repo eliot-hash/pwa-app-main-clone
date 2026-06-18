@@ -416,15 +416,13 @@ export class RoleService implements OnModuleInit {
 
   private toAccessProfile(profile: any): AccessProfileDto {
     if (!profile) {
-      // fail-safe default: no implicit access, billing = Team because None is
-      // not a valid Billing level
       return {
         pwaAccess: ResourceAccessLevel.None,
         pushesAccess: ResourceAccessLevel.None,
         domainsAccess: ResourceAccessLevel.None,
         usersAccess: ResourceAccessLevel.None,
         tokensAccess: ResourceAccessLevel.None,
-        billingAccess: ResourceAccessLevel.Team,
+        billingAccess: ResourceAccessLevel.None,
       };
     }
 

@@ -63,7 +63,7 @@ model RoleAccessProfile {
   domainsAccess    ResourceAccessLevel @default(Own) @map("domains_access")
   usersAccess      ResourceAccessLevel @default(None) @map("users_access")
   tokensAccess     ResourceAccessLevel @default(None) @map("tokens_access")
-  billingAccess    ResourceAccessLevel @default(Team) @map("billing_access")
+  billingAccess    ResourceAccessLevel @default(None) @map("billing_access")
   createdAt        DateTime            @default(now()) @map("created_at")
   updatedAt        DateTime            @updatedAt @map("updated_at")
   roles            Role[]
