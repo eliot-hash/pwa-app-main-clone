@@ -593,7 +593,7 @@ describe('AuthCoreService', () => {
       })
     })
 
-    it('TEAM scope with a role without accessProfile → None defaults + billing Team', async () => {
+    it('TEAM scope with a role without accessProfile → all None defaults', async () => {
       const payload = await service.getMe(teamNoProfileUserId)
 
       expect(payload.scope).toBe(ScopeType.TEAM)
@@ -603,7 +603,7 @@ describe('AuthCoreService', () => {
         domainsAccess: ResourceAccessLevel.None,
         usersAccess: ResourceAccessLevel.None,
         tokensAccess: ResourceAccessLevel.None,
-        billingAccess: ResourceAccessLevel.Team,
+        billingAccess: ResourceAccessLevel.None,
       })
     })
 
@@ -635,7 +635,7 @@ describe('AuthCoreService', () => {
       })
     })
 
-    it('TEAM scope without a role (contextUser=null) → None defaults + billing Team', () => {
+    it('TEAM scope without a role (contextUser=null) → all None defaults', () => {
       const access = (service as any).buildAccessProfile(ScopeType.TEAM, null)
 
       expect(access).toEqual({
@@ -644,7 +644,7 @@ describe('AuthCoreService', () => {
         domainsAccess: ResourceAccessLevel.None,
         usersAccess: ResourceAccessLevel.None,
         tokensAccess: ResourceAccessLevel.None,
-        billingAccess: ResourceAccessLevel.Team,
+        billingAccess: ResourceAccessLevel.None,
       })
     })
   })
