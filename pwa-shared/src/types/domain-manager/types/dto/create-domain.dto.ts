@@ -1,4 +1,4 @@
-import { IsString, IsUUID, Matches } from "class-validator";
+import { IsString, IsUUID, Matches, IsOptional, IsBoolean } from "class-validator";
 import { ApiProperty } from "@nestjs/swagger";
 
 export class CreateDomainDto {
@@ -14,4 +14,13 @@ export class CreateDomainDto {
     },
   )
   hostname: string;
+
+  @ApiProperty({
+    description: "Enable automatic renewal of the domain before expiry",
+    required: false,
+    default: false,
+  })
+  @IsBoolean()
+  @IsOptional()
+  autoRenew?: boolean;
 }

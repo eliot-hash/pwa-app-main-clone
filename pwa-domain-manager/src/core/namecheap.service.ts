@@ -147,6 +147,107 @@ export class NamecheapService {
     this.logger.log(`Purchase request for domain ${hostname} sent to Namecheap.`);
   }
 
+  /**
+   * Fetches the renewal price for a domain's TLD from Namecheap.
+   */
+  async getRenewalPrice(
+    hostname: string,
+  ): Promise<{ price: number; currency: string }> {
+    const tld = hostname.split('.').slice(-1)[0];
+
+    const pricingResult = await this.executeCommand('namecheap.users.getPricing', {
+      ProductType: 'DOMAIN',
+      ActionName: 'RENEW',
+      ProductName: tld,
+    });
+
+    let price = 0;
+    let currency = 'USD';
+    try {
+      const productList =
+        pricingResult?.UserGetPricingResult?.ProductType?.ProductCategory?.Product;
+      const product = Array.isArray(productList) ? productList[0] : productList;
+      const priceEntry = Array.isArray(product?.Price)
+        ? product.Price[0]
+        : product?.Price;
+      price = parseFloat(priceEntry?._YourPrice || priceEntry?._RegularPrice || '0');
+      currency = priceEntry?._Currency || 'USD';
+    } catch (e) {
+      this.logger.warn(`Could not parse renewal pricing for ${hostname}`);
+    }
+
+    return { price: isNaN(price) ? 0 : price, currency };
+  }
+
+  /**
+   * Fetches domain details from Namecheap (expiry date, status, lock/whois flags).
+   * Used to populate the local expiry date and to validate whether an expired
+   * domain can still be renewed.
+   */
+  async getDomainInfo(hostname: string): Promise<{
+    hostname: string;
+    status: string;
+    createdAt: Date | null;
+    expiresAt: Date | null;
+    isExpired: boolean;
+    isPremium: boolean;
+  }> {
+    const result = await this.executeCommand('namecheap.domains.getInfo', {
+      DomainName: hostname,
+    });
+
+    const info = result?.DomainGetInfoResult;
+    const details = info?.DomainDetails;
+
+    const createdRaw = details?.CreatedDate;
+    const expiresRaw = details?.ExpiredDate;
+
+    const createdAt = createdRaw ? new Date(createdRaw) : null;
+    const expiresAt = expiresRaw ? new Date(expiresRaw) : null;
+
+    const status = (info?._Status ?? 'Unknown').toString();
+    const isExpired =
+      status.toLowerCase() === 'expired' ||
+      (expiresAt !== null && expiresAt.getTime() < Date.now());
+    const isPremium =
+      info?._IsPremium === 'true' || info?._IsPremium === true;
+
+    return {
+      hostname,
+      status,
+      createdAt: createdAt && !isNaN(createdAt.getTime()) ? createdAt : null,
+      expiresAt: expiresAt && !isNaN(expiresAt.getTime()) ? expiresAt : null,
+      isExpired,
+      isPremium,
+    };
+  }
+
+  /**
+   * Renews a domain for the given number of years via Namecheap.
+   * Returns the new expiry date and the amount charged by Namecheap.
+   */
+  async renewDomain(
+    hostname: string,
+    years = 1,
+  ): Promise<{ expiresAt: Date | null; chargedAmount: number }> {
+    const result = await this.executeCommand('namecheap.domains.renew', {
+      DomainName: hostname,
+      Years: String(years),
+    });
+
+    const renewResult = result?.DomainRenewResult;
+    const expiresRaw = renewResult?.DomainDetails?.ExpiredDate;
+    const expiresAt = expiresRaw ? new Date(expiresRaw) : null;
+    const chargedAmount = parseFloat(renewResult?._ChargedAmount ?? '0');
+
+    this.logger.log(`Renewal request for domain ${hostname} sent to Namecheap.`);
+
+    return {
+      expiresAt: expiresAt && !isNaN(expiresAt.getTime()) ? expiresAt : null,
+      chargedAmount: isNaN(chargedAmount) ? 0 : chargedAmount,
+    };
+  }
+
   async setCustomNameservers(hostname: string, nameservers: string[]): Promise<void> {
     const splitIndex = hostname.lastIndexOf('.');
     if (splitIndex === -1) {

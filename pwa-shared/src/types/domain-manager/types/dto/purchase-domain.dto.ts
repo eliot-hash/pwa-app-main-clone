@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty, IsOptional } from "class-validator";
+import { IsString, IsNotEmpty, IsOptional, IsBoolean } from "class-validator";
 import { ApiProperty } from "@nestjs/swagger";
 
 export class PurchaseDomainDto {
@@ -9,6 +9,16 @@ export class PurchaseDomainDto {
   @IsString()
   @IsNotEmpty()
   hostname: string;
+
+  @ApiProperty({
+    description:
+      "Enable automatic renewal before expiry (renewed via Namecheap by the auto-renew worker)",
+    required: false,
+    default: false,
+  })
+  @IsBoolean()
+  @IsOptional()
+  autoRenew?: boolean;
 
   @ApiProperty({
     description: "Campaign ID whose balance will be charged (CAMPAIGN scope)",

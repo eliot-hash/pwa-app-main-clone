@@ -12,6 +12,7 @@ service DomainService {
     rpc FindOne (FindOneDomainRequest) returns (DomainResponse);
     rpc Update (UpdateDomainRequest) returns (DomainResponse);
     rpc Remove (FindOneDomainRequest) returns (DomainResponse);
+    rpc RenewDomain (RenewDomainRequest) returns (DomainResponse);
 }
 
 message DomainResponse {
@@ -22,6 +23,8 @@ message DomainResponse {
     string owner_id = 5;
     string created_at = 6;
     string updated_at = 7;
+    bool auto_renew = 8;
+    string expires_at = 9;
 }
 
 message CreateDomainRequest {
@@ -35,12 +38,21 @@ message PurchaseDomainRequest {
     string hostname = 1;
     string campaign_id = 2;
     string team_id = 3;
+    bool auto_renew = 4;
 }
 
 message UpdateDomainRequest {
     string id = 1;
     optional string hostname = 2;
     optional string status = 3;
+    optional bool auto_renew = 4;
+}
+
+message RenewDomainRequest {
+    string id = 1;
+    optional int32 years = 2;
+    optional string campaign_id = 3;
+    optional string team_id = 4;
 }
 
 message DomainFilter {

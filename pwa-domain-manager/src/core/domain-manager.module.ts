@@ -13,6 +13,7 @@ import { ScheduleModule } from "@nestjs/schedule";
 import { GrpcAuthInterceptor } from "../../../pwa-shared/src";
 import { DomainActivationWorker } from "./domain-activation.worker";
 import { DomainExpiryCheckerWorker } from "./domain-expiry-checker.worker";
+import { DomainAutoRenewWorker } from "./domain-auto-renew.worker";
 import { DomainSagaConsumer } from "./domain-saga.consumer";
 import { BillingGrpcClient } from "./billing.grpc.client";
 
@@ -83,6 +84,7 @@ const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
     CloudflareService,
     DomainActivationWorker,
     DomainExpiryCheckerWorker,
+    DomainAutoRenewWorker,
     BillingGrpcClient,
   ],
   exports: [DomainManagerService],

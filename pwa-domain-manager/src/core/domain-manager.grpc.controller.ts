@@ -8,6 +8,7 @@ import {
   ScopeType,
   UpdateDomainDto,
   PurchaseDomainDto,
+  RenewDomainRequestDto,
 } from "../../../pwa-shared/src";
 import { ScopeInterceptor } from "../../../pwa-shared/src/common/interceptors/scope.interceptor";
 import { AllowedScopes } from "../../../pwa-shared/src/common/decorators/check-scope.decorator";
@@ -33,6 +34,11 @@ export class DomainManagerGrpcController {
   @GrpcMethod("DomainService", "CheckDomain")
   async checkDomain(@Payload() data: { hostname: string }) {
     return this.service.checkDomain(data.hostname);
+  }
+
+  @GrpcMethod("DomainService", "RenewDomain")
+  async renewDomain(@Payload() data: RenewDomainRequestDto) {
+    return this.service.renewDomain(data);
   }
 
   @GrpcMethod("DomainService", "FindAll")

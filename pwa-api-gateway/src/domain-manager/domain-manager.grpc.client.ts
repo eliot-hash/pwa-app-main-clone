@@ -22,7 +22,21 @@ interface IDomainGrpcService {
   Remove(data: { id: string }, metadata?: Metadata): Observable<any>;
   CheckDomain(data: { hostname: string }, metadata?: Metadata): Observable<any>;
   PurchaseDomain(
-    data: { hostname: string; campaignId?: string; teamId?: string },
+    data: {
+      hostname: string;
+      campaignId?: string;
+      teamId?: string;
+      autoRenew?: boolean;
+    },
+    metadata?: Metadata,
+  ): Observable<any>;
+  RenewDomain(
+    data: {
+      id: string;
+      years?: number;
+      campaignId?: string;
+      teamId?: string;
+    },
     metadata?: Metadata,
   ): Observable<any>;
 }
@@ -52,9 +66,25 @@ export class DomainGrpcClient implements OnModuleInit {
     metadata?: Metadata,
     campaignId?: string,
     teamId?: string,
+    autoRenew?: boolean,
   ) {
     return await lastValueFrom(
-      this.svc.PurchaseDomain({ hostname, campaignId, teamId }, metadata),
+      this.svc.PurchaseDomain(
+        { hostname, campaignId, teamId, autoRenew },
+        metadata,
+      ),
+    );
+  }
+
+  async renew(
+    id: string,
+    metadata?: Metadata,
+    years?: number,
+    campaignId?: string,
+    teamId?: string,
+  ) {
+    return await lastValueFrom(
+      this.svc.RenewDomain({ id, years, campaignId, teamId }, metadata),
     );
   }
 

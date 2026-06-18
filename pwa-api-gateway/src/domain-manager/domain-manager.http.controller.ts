@@ -16,6 +16,7 @@ import {
   CreateDomainDto,
   DomainFilterQueryDto,
   PurchaseDomainDto,
+  RenewDomainDto,
   ScopeType,
 } from "../../../pwa-shared/src";
 import { DomainGrpcClient } from "./domain-manager.grpc.client";
@@ -60,7 +61,35 @@ export class DomainHttpController {
     }
     // ScopeType.SYSTEM → both undefined → billing skipped in domain-manager
 
-    return this.client.purchase(dto.hostname, metadata, campaignId, teamId);
+    return this.client.purchase(
+      dto.hostname,
+      metadata,
+      campaignId,
+      teamId,
+      dto.autoRenew,
+    );
+  }
+
+  @Post(":id/renew")
+  @ApiOperation({ summary: "Renew a domain (including expired ones)" })
+  async renew(
+    @Param("id") id: string,
+    @Body() dto: RenewDomainDto,
+    @Req() req: any,
+  ) {
+    const user = req.user;
+    const metadata = buildGrpcMetadata(req);
+
+    let campaignId: string | undefined;
+    let teamId: string | undefined;
+
+    if (user.scope === ScopeType.CAMPAIGN) {
+      campaignId = user.contextId;
+    } else if (user.scope === ScopeType.TEAM) {
+      teamId = user.contextId;
+    }
+
+    return this.client.renew(id, metadata, dto.years, campaignId, teamId);
   }
 
   @Get()

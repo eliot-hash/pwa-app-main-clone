@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   ConflictException,
+  BadRequestException,
   Logger,
 } from "@nestjs/common";
 import { DomainManagerRepository } from "./domain-manager.repository";
@@ -12,6 +13,7 @@ import {
   PaginationQueryDto,
   ScopeType,
   PurchaseDomainDto,
+  RenewDomainRequestDto,
   Status,
 } from "../../../pwa-shared/src";
 import { Prisma } from "../../../pwa-prisma/src";
@@ -35,6 +37,7 @@ export class DomainManagerService {
       return await this.repository.create({
         hostname: dto.hostname,
         status: "active",
+        autoRenew: dto.autoRenew ?? false,
       });
     } catch (error) {
       if (
@@ -56,6 +59,7 @@ export class DomainManagerService {
       hostname: dto.hostname,
       status: Status.inactive,
       ownerId,
+      autoRenew: dto.autoRenew ?? false,
     } as any);
 
     // 3. Reserve funds based on scope:
@@ -139,13 +143,28 @@ export class DomainManagerService {
         }
       }
 
-      // 7. Update domain status to staging
-      const updated = await this.repository.findOneByHostname(dto.hostname);
-      if (updated) {
-        await this.repository.update(updated.id, { status: Status.staging });
+      // 7. Fetch the registrar expiry date so the local record reflects the
+      //    real domain lifetime (used for listings and auto-renewal).
+      let expiresAt: Date | null = null;
+      try {
+        const info = await this.namecheapService.getDomainInfo(dto.hostname);
+        expiresAt = info.expiresAt;
+      } catch (error) {
+        this.logger.warn(
+          `Could not fetch expiry date for ${dto.hostname}: ${error instanceof Error ? error.message : String(error)}`,
+        );
       }
 
-      return updated;
+      // 8. Update domain status to staging (+ expiry date if available)
+      const updated = await this.repository.findOneByHostname(dto.hostname);
+      if (updated) {
+        await this.repository.update(updated.id, {
+          status: Status.staging,
+          ...(expiresAt ? { expiresAt } : {}),
+        });
+      }
+
+      return this.repository.findOneByHostname(dto.hostname);
     } catch (error) {
       // Refund reservation on any failure after reservation
       if (reservation) {
@@ -236,9 +255,128 @@ export class DomainManagerService {
     return domain;
   }
   async update(id: string, data: UpdateDomainDto) {
-    return this.repository.update(id, {
-      hostname: data.hostname,
-    });
+    const updateData: Prisma.DomainUpdateInput = {};
+    if (data.hostname !== undefined) updateData.hostname = data.hostname;
+    if ((data as any).status !== undefined)
+      updateData.status = (data as any).status;
+    if (data.autoRenew !== undefined) updateData.autoRenew = data.autoRenew;
+    return this.repository.update(id, updateData);
+  }
+
+  /**
+   * Renews a domain (including already-expired ones) via Namecheap.
+   * Validates renewability against the registrar, charges the relevant balance,
+   * then renews and reactivates the domain (and its bound PWA app).
+   */
+  async renewDomain(dto: RenewDomainRequestDto) {
+    const years = dto.years ?? 1;
+
+    const domain = await this.repository.findOne(dto.id);
+    if (!domain) {
+      throw new NotFoundException(`Domain ${dto.id} not found`);
+    }
+
+    // 1. Validate that the domain can still be renewed via Namecheap.
+    let info: Awaited<ReturnType<NamecheapService["getDomainInfo"]>>;
+    try {
+      info = await this.namecheapService.getDomainInfo(domain.hostname);
+    } catch (error) {
+      this.logger.error(
+        `Failed to fetch Namecheap info for ${domain.hostname}`,
+        error,
+      );
+      throw new BadRequestException(
+        `Domain ${domain.hostname} cannot be renewed: not found at registrar`,
+      );
+    }
+
+    const renewableStatuses = ["ok", "expired", "active"];
+    if (info.status && !renewableStatuses.includes(info.status.toLowerCase())) {
+      throw new BadRequestException(
+        `Domain ${domain.hostname} cannot be renewed (registrar status: ${info.status}). It may require redemption/reactivation.`,
+      );
+    }
+
+    // 2. Resolve renewal price for billing.
+    const { price } = await this.namecheapService.getRenewalPrice(
+      domain.hostname,
+    );
+
+    // 3. Reserve funds based on scope (mirrors purchaseDomain).
+    let reservation: { reservationId: string } | null = null;
+    let isCampaignReservation = false;
+
+    if (dto.campaignId) {
+      reservation = await this.billingClient.reserveCampaignDomainFunds(
+        dto.campaignId,
+        String(price * years),
+        domain.id,
+      );
+      isCampaignReservation = true;
+    } else if (dto.teamId) {
+      reservation = await this.billingClient.reserveDomainFunds(
+        dto.teamId,
+        String(price * years),
+        domain.id,
+      );
+    }
+
+    try {
+      // 4. Renew via Namecheap.
+      const result = await this.namecheapService.renewDomain(
+        domain.hostname,
+        years,
+      );
+
+      // 5. Confirm billing charge.
+      if (reservation) {
+        if (isCampaignReservation) {
+          await this.billingClient.confirmCampaignDomainCharge(
+            reservation.reservationId,
+          );
+        } else {
+          await this.billingClient.confirmDomainCharge(
+            reservation.reservationId,
+          );
+        }
+      }
+
+      // 6. Reactivate the domain and its bound PWA app.
+      await this.repository.update(domain.id, {
+        status: Status.active,
+        ...(result.expiresAt ? { expiresAt: result.expiresAt } : {}),
+      });
+
+      if (domain.pwaAppId) {
+        await this.repository.reactivatePwaApp(domain.pwaAppId);
+      }
+
+      this.logger.log(
+        `Domain ${domain.hostname} renewed for ${years} year(s); new expiry: ${result.expiresAt?.toISOString() ?? "unknown"}`,
+      );
+
+      return this.repository.findOne(domain.id);
+    } catch (error) {
+      if (reservation) {
+        try {
+          if (isCampaignReservation) {
+            await this.billingClient.refundCampaignDomainCharge(
+              reservation.reservationId,
+            );
+          } else {
+            await this.billingClient.refundDomainCharge(
+              reservation.reservationId,
+            );
+          }
+        } catch (refundErr) {
+          this.logger.error(
+            `Failed to refund reservation ${reservation.reservationId} for domain ${domain.hostname}`,
+            refundErr,
+          );
+        }
+      }
+      throw error;
+    }
   }
 
   async remove(id: string) {

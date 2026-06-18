@@ -78,6 +78,27 @@ export class DomainManagerRepository {
     }) as any;
   }
 
+  /**
+   * Domains flagged for auto-renewal whose expiry falls before the given date
+   * and that have not already expired/errored. Used by the auto-renew worker.
+   */
+  async findAutoRenewable(before: Date): Promise<Domain[]> {
+    return this.prisma.domain.findMany({
+      where: {
+        autoRenew: true,
+        expiresAt: { not: null, lte: before },
+        status: { notIn: ["expired", "error"] as any },
+      },
+    });
+  }
+
+  async reactivatePwaApp(pwaAppId: string): Promise<void> {
+    await this.prisma.pwaApp.update({
+      where: { id: pwaAppId },
+      data: { status: "active" as any },
+    });
+  }
+
   async markDomainExpired(domainId: string, pwaAppId: string | null): Promise<void> {
     await this.prisma.domain.update({
       where: { id: domainId },
