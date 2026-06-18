@@ -172,6 +172,7 @@ model Team {
   balanceOperations  BalanceOperation[]
   cryptoPayments     CryptoPayment[]
 
+  @@unique([name, campaignId])
   @@map("teams")
 }
 

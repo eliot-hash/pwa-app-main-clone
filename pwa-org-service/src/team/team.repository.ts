@@ -320,6 +320,21 @@ export class TeamRepository extends SharableEntityRepository {
     return result;
   }
 
+  async findByNameInCampaign(
+    name: string,
+    campaignId: string,
+    excludeId?: string,
+  ) {
+    return this.prisma.team.findFirst({
+      where: {
+        name,
+        campaignId,
+        ...(excludeId ? { id: { not: excludeId } } : {}),
+      },
+      select: { id: true },
+    });
+  }
+
   async findCampaignMember(campaignId: string, userId: string) {
     return this.prisma.campaignUser.findFirst({
       where: { campaignId, userProfileId: userId },

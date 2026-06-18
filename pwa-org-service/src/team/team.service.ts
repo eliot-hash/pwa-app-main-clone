@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
 import { RpcException } from "@nestjs/microservices";
+import { status } from "@grpc/grpc-js";
 import { TeamRepository } from "./team.repository";
 import { RoleService } from "../roles/role.service";
 import { Prisma } from "../../../pwa-prisma/src";
@@ -25,6 +26,17 @@ export class TeamService {
   ) {}
 
   async create(dto: CreateTeamDto, user: UserPayload) {
+    const duplicate = await this.repo.findByNameInCampaign(
+      dto.name,
+      dto.campaignId,
+    );
+    if (duplicate) {
+      throw new RpcException({
+        code: status.ALREADY_EXISTS,
+        message: `Team with name "${dto.name}" already exists in this campaign`,
+      });
+    }
+
     const team = await this.repo.createTeamTransaction(
       {
         name: dto.name,
@@ -130,7 +142,18 @@ export class TeamService {
     }
 
     const updateData: any = {};
-    if (dto.name && dto.name.trim() !== "") {
+    if (dto.name && dto.name.trim() !== "" && dto.name !== team.name) {
+      const duplicate = await this.repo.findByNameInCampaign(
+        dto.name,
+        team.campaignId,
+        team.id,
+      );
+      if (duplicate) {
+        throw new RpcException({
+          code: status.ALREADY_EXISTS,
+          message: `Team with name "${dto.name}" already exists in this campaign`,
+        });
+      }
       updateData.name = dto.name;
     }
     if (newTeamLeadId !== undefined) {
