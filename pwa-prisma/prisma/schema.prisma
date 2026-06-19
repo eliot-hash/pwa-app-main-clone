@@ -52,7 +52,10 @@ model Role {
   systemUsers     SystemUser[]
   teamUsers       TeamUser[]
 
-  @@unique([name, campaignId, teamId])
+  // Uniqueness is enforced by partial indexes (Prisma can't express WHERE on
+  // @@unique), see migration 20260619000000_role_name_unique_per_campaign:
+  //   UNIQUE(name, campaign_id) WHERE team_id IS NULL   -- campaign + system roles
+  //   UNIQUE(name, team_id)     WHERE team_id IS NOT NULL -- team roles per team
   @@map("roles")
 }
 
