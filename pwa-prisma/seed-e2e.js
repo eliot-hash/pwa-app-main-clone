@@ -12,73 +12,60 @@ const E2E_EMAIL              = 'e2e@bigd.local';
 const E2E_PASSWORD           = 'E2eTest1234!';
 const E2E_USERNAME           = 'e2e-tester';
 const E2E_HOSTNAME           = 'e2e.bigd.local';
-const E2E_ACCESS_PROFILE_NAME = 'e2e-access-profile';
 
 const main = async () => {
   console.log('[seed-e2e] Starting teardown of previous run data...');
+
+  // Collect the e2e role's access profile before cascade delete
+  // (Role → RoleAccessProfile; roles are cascaded away by the campaign delete).
+  const oldRoles = await prisma.role.findMany({
+    where: { campaignId: E2E_CAMPAIGN },
+    select: { accessProfileId: true },
+  }).catch(() => []);
+  const oldProfileIds = oldRoles.map(r => r.accessProfileId).filter(Boolean);
 
   // PwaApp has no onDelete:Cascade on campaign — must delete before campaign
   await prisma.pwaApp.deleteMany({ where: { campaignId: E2E_CAMPAIGN } }).catch(() => {});
   await prisma.domain.deleteMany({ where: { id: E2E_DOMAIN_ID } }).catch(() => {});
   // campaignUser cascades from campaign, but delete explicitly first for clarity
   await prisma.campaignUser.deleteMany({ where: { userProfileId: E2E_USER_ID } }).catch(() => {});
-  // campaign cascades to roles and roleAccess
+  // campaign cascades to roles
   await prisma.campaign.deleteMany({ where: { id: E2E_CAMPAIGN } }).catch(() => {});
   await prisma.userProfile.deleteMany({ where: { id: E2E_USER_ID } }).catch(() => {});
 
-  // Clean up AccessProfile and linked GlobalAccessRules from previous runs
-  const oldProfiles = await prisma.accessProfile.findMany({
-    where: { name: E2E_ACCESS_PROFILE_NAME },
-    select: { id: true, globalRulesId: true },
-  }).catch(() => []);
-  const oldRuleIds = oldProfiles.map(p => p.globalRulesId).filter(Boolean);
-  await prisma.accessProfile.deleteMany({ where: { name: E2E_ACCESS_PROFILE_NAME } }).catch(() => {});
-  if (oldRuleIds.length) {
-    await prisma.globalAccessRules.deleteMany({ where: { id: { in: oldRuleIds } } }).catch(() => {});
+  // Roles are gone (cascade); delete their now-orphaned access profiles
+  if (oldProfileIds.length) {
+    await prisma.roleAccessProfile.deleteMany({ where: { id: { in: oldProfileIds } } }).catch(() => {});
   }
 
   console.log('[seed-e2e] Teardown done. Seeding...');
 
   const passwordHash = await bcrypt.hash(E2E_PASSWORD, 10);
 
-  // 1. GlobalAccessRules — full access for e2e user
-  const globalRules = await prisma.globalAccessRules.create({
+  // 1. RoleAccessProfile — full (Organization) access for the e2e owner role
+  const accessProfile = await prisma.roleAccessProfile.create({
     data: {
-      statAccess:    'Manage',
-      finAccess:     'Manage',
-      logAccess:     'Manage',
-      usersAccess:   'Manage',
-      sharingAccess: 'Manage',
+      pwaAccess:     'Organization',
+      pushesAccess:  'Organization',
+      domainsAccess: 'Organization',
+      usersAccess:   'Organization',
+      tokensAccess:  'Organization',
+      billingAccess: 'Organization',
     },
   });
 
-  // 2. AccessProfile
-  const accessProfile = await prisma.accessProfile.create({
-    data: {
-      name:          E2E_ACCESS_PROFILE_NAME,
-      globalRulesId: globalRules.id,
-    },
-  });
-
-  // 3. Campaign (before Role because Role.campaignId references it)
+  // 2. Campaign (before Role because Role.campaignId references it)
   await prisma.campaign.create({
     data: { id: E2E_CAMPAIGN, name: 'E2E Campaign' },
   });
 
-  // 4. Role
+  // 3. Role — owns its access profile (Role.accessProfileId → RoleAccessProfile)
   const role = await prisma.role.create({
     data: {
-      name:       'E2E Campaign Owner',
-      scope:      'CAMPAIGN',
-      priority:   20,
-      campaignId: E2E_CAMPAIGN,
-    },
-  });
-
-  // 5. RoleAccess — links Role to AccessProfile
-  await prisma.roleAccess.create({
-    data: {
-      roleId:          role.id,
+      name:            'E2E Campaign Owner',
+      scope:           'CAMPAIGN',
+      priority:        20,
+      campaignId:      E2E_CAMPAIGN,
       accessProfileId: accessProfile.id,
     },
   });
