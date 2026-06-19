@@ -65,7 +65,7 @@ export class DomainManagerService {
       ownerId,
       autoRenew: dto.autoRenew ?? false,
       ...(dto.teamId ? { teamId: dto.teamId } : {}),
-    } as any);
+    });
 
     // 3. Reserve funds based on scope:
     //    campaignId present → campaign balance (CAMPAIGN scope)
