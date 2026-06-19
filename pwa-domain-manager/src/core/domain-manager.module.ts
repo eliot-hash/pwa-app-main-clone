@@ -10,7 +10,11 @@ import { join } from "path";
 import { ClientsModule, Transport } from "@nestjs/microservices";
 import { APP_INTERCEPTOR, Reflector } from "@nestjs/core";
 import { ScheduleModule } from "@nestjs/schedule";
-import { GrpcAuthInterceptor } from "../../../pwa-shared/src";
+import {
+  GrpcAuthInterceptor,
+  AuditInterceptor,
+  AuditLogKafkaModule,
+} from "../../../pwa-shared/src";
 import { DomainActivationWorker } from "./domain-activation.worker";
 import { DomainExpiryCheckerWorker } from "./domain-expiry-checker.worker";
 import { DomainAutoRenewWorker } from "./domain-auto-renew.worker";
@@ -23,6 +27,7 @@ const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
   imports: [
     PrismaModule,
     ConfigModule.forRoot({ isGlobal: true }),
+    AuditLogKafkaModule.register("domain-manager"),
     ScheduleModule.forRoot(),
     ClientsModule.register([
       {
@@ -77,6 +82,7 @@ const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
   controllers: [DomainManagerGrpcController, DomainSagaConsumer],
   providers: [
     { provide: APP_INTERCEPTOR, useClass: GrpcAuthInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
     Reflector,
     DomainManagerService,
     DomainManagerRepository,

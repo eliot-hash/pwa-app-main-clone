@@ -1,10 +1,11 @@
 import { Module } from "@nestjs/common";
+import { APP_INTERCEPTOR } from "@nestjs/core";
 import { ConfigModule } from "@nestjs/config";
 import { CloakController } from "./cloak.controller";
 import { CloakService } from "./cloak.service";
 import { CloakRepository } from "./cloak.repository";
 import { PrismaModule } from "@pwa/prisma";
-import { GrpcAuthModule } from "@pwa/shared";
+import { GrpcAuthModule, AuditInterceptor, AuditLogKafkaModule } from "@pwa/shared";
 import { ClientsModule, Transport } from "@nestjs/microservices";
 import { join, isAbsolute } from "path";
 import { ValidationModule } from "../validation/validation.module";
@@ -18,6 +19,7 @@ const INCLUDE_DIR = join(BASE_DIR, "protos");
     ConfigModule.forRoot({ isGlobal: true }),
     PrismaModule,
     GrpcAuthModule,
+    AuditLogKafkaModule.register("pwa-cloak-service"),
     ValidationModule,
     ClientsModule.register([
       {
@@ -40,7 +42,11 @@ const INCLUDE_DIR = join(BASE_DIR, "protos");
     ]),
   ],
   controllers: [CloakController],
-  providers: [CloakService, CloakRepository],
+  providers: [
+    CloakService,
+    CloakRepository,
+    { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
+  ],
   exports: [CloakService],
 })
 export class CloakModule {}

@@ -8,6 +8,7 @@ import {
   RoleFilterQueryDto,
   AssignRoleDto,
   GrpcAuthInterceptor,
+  Audit,
 } from "../../../pwa-shared/src";
 import { GrpcPagination } from "../../../pwa-shared/src/common/decorators/pagination.decorator";
 import { PaginationQueryDto } from "../../../pwa-shared/src";
@@ -26,6 +27,7 @@ export class RoleGrpcController {
 
   @GrpcMethod("RoleService", "Create")
   @UseInterceptors(RolePriorityInterceptor)
+  @Audit({ action: "role.create", entityType: "Role" })
   async create(@Payload() dto: CreateRoleDto, @GrpcUser() user: UserPayload) {
     return this.roleService.create(
       { ...dto },
@@ -53,6 +55,7 @@ export class RoleGrpcController {
   @GrpcMethod("RoleService", "Update")
   @CheckRolePriority("id")
   @UseInterceptors(RolePriorityInterceptor)
+  @Audit({ action: "role.update", entityType: "Role", entityIdFrom: "arg" })
   async update(
     @Payload(IsRoleExists) dto: UpdateRoleDto,
     @GrpcUser() user: UserPayload,
@@ -63,6 +66,7 @@ export class RoleGrpcController {
   @GrpcMethod("RoleService", "Delete")
   @CheckRolePriority("id")
   @UseInterceptors(RolePriorityInterceptor)
+  @Audit({ action: "role.delete", entityType: "Role", entityIdFrom: "arg" })
   async delete(
     @Payload(IsRoleExists) dto: { id: string },
     @GrpcUser() user: UserPayload,
@@ -73,6 +77,7 @@ export class RoleGrpcController {
   @GrpcMethod("RoleService", "Assign")
   @CheckRolePriority("roleId")
   @UseInterceptors(RolePriorityInterceptor)
+  @Audit({ action: "role.assign", entityType: "Role" })
   async assign(
     @Payload(IsRoleExists, IsUserProfileExists) dto: AssignRoleDto,
     @GrpcUser() user: UserPayload,
@@ -90,6 +95,7 @@ export class RoleGrpcController {
   @GrpcMethod("RoleService", "UpdateAccessProfile")
   @CheckRolePriority("roleId")
   @UseInterceptors(RolePriorityInterceptor)
+  @Audit({ action: "role.update_access_profile", entityType: "Role" })
   async updateAccessProfile(
     @Payload(IsRoleExists) dto: { roleId: string; access: AccessProfileDto },
   ) {

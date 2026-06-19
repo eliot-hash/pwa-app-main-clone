@@ -10,6 +10,7 @@ import {
   RestorePasswordDto,
   ConfirmEmailDto,
   RequestRestorePasswordDto,
+  Audit,
 } from "../../../pwa-shared/src";
 import { AllowAnonymous } from "../../../pwa-shared/src/modules/auth/decorators/allow-anon.decorator";
 import { GrpcUser } from "../../../pwa-shared/src/modules/auth/decorators/grpc-user.decorator";
@@ -25,18 +26,21 @@ export class AuthGrpcController {
 
   @AllowAnonymous()
   @GrpcMethod("AuthService", "SignUp")
+  @Audit({ action: "auth.sign_up", entityType: "User" })
   async signUp(dto: SignUpDto) {
     return this.auth.signUp(dto);
   }
 
   @AllowAnonymous()
   @GrpcMethod("AuthService", "OrgSignUp")
+  @Audit({ action: "auth.org_sign_up", entityType: "User" })
   async orgSignUp(dto: SignUpOrgDto) {
     return this.auth.orgSignUp(dto);
   }
 
   @AllowAnonymous()
   @GrpcMethod("AuthService", "SignIn")
+  @Audit({ action: "auth.sign_in", entityType: "User" })
   async signIn(dto: SignInDto) {
     const user = await this.auth.validateUser(dto);
     return this.auth.issueTokens(user);
@@ -44,18 +48,21 @@ export class AuthGrpcController {
 
   @AllowAnonymous()
   @GrpcMethod("AuthService", "RequestPasswordReset")
+  @Audit({ action: "auth.request_password_reset", entityType: "User" })
   async requestPasswordReset(dto: RequestRestorePasswordDto) {
     return this.auth.requestPasswordReset(dto.email);
   }
 
   @AllowAnonymous()
   @GrpcMethod("AuthService", "RestorePassword")
+  @Audit({ action: "auth.restore_password", entityType: "User" })
   async restorePassword(dto: RestorePasswordDto) {
     return this.auth.restorePassword(dto);
   }
 
   @AllowAnonymous()
   @GrpcMethod("AuthService", "ConfirmEmail")
+  @Audit({ action: "auth.confirm_email", entityType: "User" })
   async confirmEmail(dto: ConfirmEmailDto) {
     return this.auth.confirmEmail(dto.token);
   }
@@ -72,6 +79,7 @@ export class AuthGrpcController {
     return this.auth.refreshByToken(dto.refreshToken);
   }
 
+  @Audit({ action: "auth.sign_out", entityType: "User" })
   @GrpcMethod("AuthService", "SignOut")
   async signOut(
     _empty: {},
@@ -87,18 +95,21 @@ export class AuthGrpcController {
 
   @AllowAnonymous()
   @GrpcMethod("AuthService", "TelegramAuth")
+  @Audit({ action: "auth.telegram_auth", entityType: "User" })
   async telegramAuth(dto: TelegramAuthDto) {
     return this.auth.telegramAuth(dto);
   }
 
   @AllowAnonymous()
   @GrpcMethod('AuthService', 'LinkTelegramByBot')
+  @Audit({ action: "auth.link_telegram", entityType: "User" })
   async linkTelegramByBot(data: any) {
     const { userId, ...dto } = data;
     if (!userId) throw new RpcException({ code: status.INVALID_ARGUMENT, message: 'userId required' });
     return this.auth.linkTelegram(dto as TelegramAuthDto, userId);
   }
 
+  @Audit({ action: "auth.link_email", entityType: "User" })
   @GrpcMethod('AuthService', 'LinkEmail')
   async linkEmail(data: any) {
     const user = (data.user as UserPayload) ?? null;
@@ -115,6 +126,7 @@ export class AuthGrpcController {
 
   @AllowAnonymous()
   @GrpcMethod("AuthService", "UpdateCreds")
+  @Audit({ action: "auth.update_creds", entityType: "User" })
   async updateCreds(dto: {
     userId: string;
     email?: string;
@@ -125,6 +137,7 @@ export class AuthGrpcController {
 
   @AllowAnonymous()
   @GrpcMethod("AuthService", "DeleteUser")
+  @Audit({ action: "auth.delete_user", entityType: "User" })
   async deleteUser(dto: { userId: string }) {
     await this.auth.deleteUser(dto.userId);
     return {};

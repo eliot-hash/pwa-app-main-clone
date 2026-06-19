@@ -1,11 +1,55 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { CreateEventLogPayload } from "../../../pwa-shared/src/types/kafka/payload/event-log.payload";
+import { AuditLogPayload } from "../../../pwa-shared/src/types/kafka/payload/audit-log.payload";
 import { PrismaService } from "pwa-prisma/src/prisma.service";
 
 @Injectable()
 export class LoggerRepository {
+  private readonly logger = new Logger(LoggerRepository.name);
+
   constructor(private readonly prisma: PrismaService) {}
+
+  async createAuditLog(input: AuditLogPayload): Promise<void> {
+    try {
+      const {
+        userId,
+        action,
+        entityType,
+        entityId,
+        scope,
+        contextId,
+        status,
+        ip,
+        userAgent,
+        requestId,
+        errorMessage,
+        metadata,
+      } = input;
+
+      await this.prisma.auditLog.create({
+        data: {
+          userId: userId ?? null,
+          action,
+          metadata: {
+            entityType: entityType ?? null,
+            entityId: entityId ?? null,
+            scope: scope ?? null,
+            contextId: contextId ?? null,
+            status,
+            ip: ip ?? null,
+            userAgent: userAgent ?? null,
+            requestId: requestId ?? null,
+            errorMessage: errorMessage ?? null,
+            ...(metadata ?? {}),
+          } as Prisma.InputJsonValue,
+        },
+      });
+    } catch (error) {
+      // Audit log failure must never break the consumer.
+      this.logger.error(`audit.log.persist.error action=${input.action}`, error);
+    }
+  }
 
   async createEventLog(input: CreateEventLogPayload) {
     try {

@@ -9,6 +9,7 @@ import {
   PwaAppFiltersQueryDto,
   ResourceType,
   ResourceAccessLevel,
+  Audit,
 } from "../../../pwa-shared/src";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 import { GrpcUser } from "../../../pwa-shared/src/modules/auth/decorators/grpc-user.decorator";
@@ -23,6 +24,7 @@ export class PwaManagerController {
   constructor(private readonly coreService: PwaManagerCoreService) {}
 
   @GrpcMethod("PwaAppsManagerService", "CreateApp")
+  @Audit({ action: "pwa-app.create", entityType: "PwaApp" })
   async createApp(
     @Payload(IsDomainExists) data: CreateAppDto,
     @GrpcUser() user: UserPayload,
@@ -53,6 +55,7 @@ export class PwaManagerController {
 
   @GrpcMethod("PwaAppsManagerService", "UpdateApp")
   @RequireAccess(ResourceType.PWA, ResourceAccessLevel.Own)
+  @Audit({ action: "pwa-app.update", entityType: "PwaApp", entityIdFrom: "arg" })
   async updateApp(@Payload() data: UpdateAppDto & { id: string }) {
     const { id, ...updateDto } = data;
     return this.coreService.updateApp(id, updateDto);
@@ -60,6 +63,7 @@ export class PwaManagerController {
 
   @GrpcMethod("PwaAppsManagerService", "DeleteApp")
   @RequireAccess(ResourceType.PWA, ResourceAccessLevel.Own)
+  @Audit({ action: "pwa-app.delete", entityType: "PwaApp", entityIdFrom: "arg" })
   async deleteApp(@Payload() data: { id: string }) {
     return this.coreService.deleteApp(data.id);
   }

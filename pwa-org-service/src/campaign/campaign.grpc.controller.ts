@@ -4,6 +4,7 @@ import {
   CreateCampaignDto,
   GrpcAuthInterceptor,
   PaginationQueryDto,
+  Audit,
 } from "../../../pwa-shared/src";
 import { CampaignService } from "./campaign.service";
 import { ScopeInterceptor } from "../../../pwa-shared/src/common/interceptors/scope.interceptor";
@@ -19,6 +20,7 @@ export class CampaignGrpcController {
 
   @GrpcMethod("CampaignService", "Create")
   @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN)
+  @Audit({ action: "campaign.create", entityType: "Campaign" })
   async create(
     @Payload() dto: CreateCampaignDto,
     @GrpcUser() user: UserPayload,
@@ -53,6 +55,7 @@ export class CampaignGrpcController {
 
   @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN)
   @GrpcMethod("CampaignService", "Delete")
+  @Audit({ action: "campaign.delete", entityType: "Campaign", entityIdFrom: "arg" })
   async delete(@Payload() data: { id: string }, @GrpcUser() user: UserPayload) {
     return this.service.delete(data.id, user);
   }

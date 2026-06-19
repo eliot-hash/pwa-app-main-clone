@@ -9,6 +9,7 @@ import {
   TestBroadcastDto,
   CreateScenarioSetDto,
   UpsertScenarioDto,
+  Audit,
 } from '../../../pwa-shared/src';
 
 @Controller()
@@ -54,18 +55,21 @@ export class PushGrpcController {
   }
 
   @GrpcMethod('PushService', 'CreateScenario')
+  @Audit({ action: 'push-scenario.create', entityType: 'PushScenario' })
   createScenario(data: CreateScenarioSetDto & { userId: string }) {
     const { userId, ...dto } = data;
     return this.pushService.createScenario(dto, userId);
   }
 
   @GrpcMethod('PushService', 'UpsertScenario')
+  @Audit({ action: 'push-scenario.upsert', entityType: 'PushScenario', entityIdFrom: 'arg' })
   upsertScenario(data: UpsertScenarioDto & { id: string; userId: string }) {
     const { id, userId, ...dto } = data;
     return this.pushService.upsertScenario(id, dto, userId);
   }
 
   @GrpcMethod('PushService', 'DeleteScenario')
+  @Audit({ action: 'push-scenario.delete', entityType: 'PushScenario', entityIdFrom: 'arg' })
   deleteScenario(data: { id: string }) {
     return this.pushService.deleteScenario(data.id);
   }

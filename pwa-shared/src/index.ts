@@ -32,7 +32,12 @@ export * from "./types/pwa-manager/pixel-token-manager/dto/filters-query.dto";
 
 export * from "./types/kafka/topics";
 export * from "./types/kafka/payload/event-log.payload";
+export * from "./types/kafka/payload/audit-log.payload";
 export * from "./types/kafka/payload/billing-install-charge.payload";
+export * from "./common/decorators/audit.decorator";
+export * from "./common/interceptors/audit.interceptor";
+export * from "./common/kafka/audit-log.kafka.producer";
+export * from "./common/kafka/audit-log.kafka.module";
 export * from "./types/bullmq/payload/create-app.payload";
 
 export * from "./types/org/campaign/dto/create-campaign.dto";

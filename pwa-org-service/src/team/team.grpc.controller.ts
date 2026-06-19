@@ -11,6 +11,7 @@ import {
   UpdateTeamDto,
   ScopeType,
   GrpcAuthInterceptor,
+  Audit,
 } from "../../../pwa-shared/src";
 import { GrpcUser } from "../../../pwa-shared/src/modules/auth/decorators/grpc-user.decorator";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
@@ -31,6 +32,7 @@ export class TeamGrpcController {
   @UseInterceptors(ScopeInterceptor, IsLeadBelongsToCampaignInterceptor)
   @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN)
   @GrpcMethod("TeamService", "Create")
+  @Audit({ action: "team.create", entityType: "Team" })
   async create(
     @Payload(IsCampaignExists, IsUserProfileExists) data: CreateTeamDto,
     @GrpcUser() user: UserPayload,
@@ -47,12 +49,14 @@ export class TeamGrpcController {
   }
 
   @GrpcMethod("TeamService", "Update")
+  @Audit({ action: "team.update", entityType: "Team", entityIdFrom: "arg" })
   async update(@Payload() data: UpdateTeamDto, @GrpcUser() user: UserPayload) {
     return this.service.update(data, user);
   }
 
   @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN)
   @GrpcMethod("TeamService", "Delete")
+  @Audit({ action: "team.delete", entityType: "Team", entityIdFrom: "arg" })
   async delete(@Payload() data: { id: string }, @GrpcUser() user: UserPayload) {
     return this.service.delete(data.id, user);
   }
@@ -68,6 +72,7 @@ export class TeamGrpcController {
   }
 
   @GrpcMethod("TeamService", "AddMemberToTeam")
+  @Audit({ action: "team.add_member", entityType: "Team" })
   async addMember(
     @Payload(IsTeamExists, IsUserProfileExists) data: AddMemberDto,
     @GrpcUser() user: UserPayload,
@@ -76,6 +81,7 @@ export class TeamGrpcController {
   }
 
   @GrpcMethod("TeamService", "RemoveMember")
+  @Audit({ action: "team.remove_member", entityType: "Team" })
   async removeMember(
     @Payload(IsTeamExists, IsUserProfileExists) data: RemoveMemberDto,
     @GrpcUser() user: UserPayload,
@@ -86,6 +92,7 @@ export class TeamGrpcController {
   @UseInterceptors(ScopeInterceptor)
   @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN)
   @GrpcMethod("TeamService", "AssignTeamLead")
+  @Audit({ action: "team.assign_lead", entityType: "Team" })
   async assignTeamLead(
     @Payload(IsTeamExists, IsUserProfileExists) data: AssignLeadDto,
     @GrpcUser() user: UserPayload,

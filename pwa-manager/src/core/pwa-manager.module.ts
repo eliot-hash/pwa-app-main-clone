@@ -5,7 +5,11 @@ import { PwaManagerCoreService } from "./pwa-manager.core.service";
 import { PrismaModule } from "../../../pwa-prisma/src";
 import { PwaManagerRepository } from "./pwa-manager.repository";
 import { APP_INTERCEPTOR } from "@nestjs/core";
-import { GrpcAuthInterceptor } from "../../../pwa-shared/src";
+import {
+  GrpcAuthInterceptor,
+  AuditInterceptor,
+  AuditLogKafkaModule,
+} from "../../../pwa-shared/src";
 import { GrpcAuthModule } from "../../../pwa-shared/src/modules/auth/grpc-auth.module";
 import { PixelTokenModule } from "../pixel-token-manager/pixel-token.module";
 import { ClientsModule, Transport } from "@nestjs/microservices";
@@ -23,6 +27,7 @@ const AUTH_PROTO_DIR = join(PROTO_DIR, "protos", "auth.proto");
     PrismaModule,
     GrpcAuthModule,
     PixelTokenModule,
+    AuditLogKafkaModule.register("pwa-manager"),
     ScheduleModule.forRoot(),
     ClientsModule.register([
       {
@@ -60,6 +65,7 @@ const AUTH_PROTO_DIR = join(PROTO_DIR, "protos", "auth.proto");
   controllers: [PwaManagerController, PwaSagaConsumer],
   providers: [
     { provide: APP_INTERCEPTOR, useClass: GrpcAuthInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
     PwaManagerCoreService,
     PwaManagerRepository,
     IsDomainExists,

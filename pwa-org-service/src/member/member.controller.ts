@@ -8,6 +8,7 @@ import {
   ResourceAccessLevel,
   MemberFilterQueryDto,
   GrpcAuthInterceptor,
+  Audit,
 } from "../../../pwa-shared/src";
 import { AllowedScopes } from "../../../pwa-shared/src/common/decorators/check-scope.decorator";
 import { RequireAccess } from "../../../pwa-shared/src/common/decorators/access.decorator";
@@ -42,6 +43,7 @@ export class MemberGrpcController {
   @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN)
   @RequireAccess(ResourceType.USERS, ResourceAccessLevel.Team)
   @UseInterceptors(MemberScopeInterceptor, IsRoleBelongsToCampaignInterceptor)
+  @Audit({ action: "member.create_campaign_member", entityType: "User" })
   async createCampaignMember(
     @Payload(IsCampaignExists, IsRoleExists) dto: CreateCampaignMemberDto,
     @GrpcUser() user: UserPayload,
@@ -53,6 +55,7 @@ export class MemberGrpcController {
   @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN)
   @RequireAccess(ResourceType.USERS, ResourceAccessLevel.Team)
   @UseInterceptors(MemberScopeInterceptor)
+  @Audit({ action: "member.create_team_lead", entityType: "User" })
   async createTeamLead(
     @Payload(IsCampaignExists, IsTeamExists) dto: CreateTeamMemberDto,
     @GrpcUser() user: UserPayload,
@@ -64,6 +67,7 @@ export class MemberGrpcController {
   @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN, ScopeType.TEAM)
   @RequireAccess(ResourceType.USERS, ResourceAccessLevel.Team)
   @UseInterceptors(MemberScopeInterceptor)
+  @Audit({ action: "member.create_team_member", entityType: "User" })
   async createTeamMember(
     @Payload(IsCampaignExists, IsTeamExists) dto: CreateTeamMemberDto,
     @GrpcUser() user: UserPayload,
@@ -74,6 +78,7 @@ export class MemberGrpcController {
   @GrpcMethod("MemberService", "UpdateUser")
   @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN, ScopeType.TEAM)
   @RequireAccess(ResourceType.USERS, ResourceAccessLevel.Team)
+  @Audit({ action: "member.update_user", entityType: "User", entityIdFrom: "arg" })
   async updateUser(
     @Payload(IsUserProfileExists)
     dto: { id: string; email?: string; password?: string; username?: string },
@@ -94,6 +99,7 @@ export class MemberGrpcController {
   @GrpcMethod("MemberService", "DeleteUser")
   @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN)
   @RequireAccess(ResourceType.USERS, ResourceAccessLevel.Team)
+  @Audit({ action: "member.delete_user", entityType: "User" })
   async deleteUser(
     @Payload(IsUserProfileExists) dto: { userId: string },
     @GrpcUser() user: UserPayload,

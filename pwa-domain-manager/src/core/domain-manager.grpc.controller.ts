@@ -8,6 +8,7 @@ import {
   PurchaseDomainDto,
   RenewDomainRequestDto,
   FindAllDomainsRequestDto,
+  Audit,
 } from "../../../pwa-shared/src";
 import { ScopeInterceptor } from "../../../pwa-shared/src/common/interceptors/scope.interceptor";
 import { AllowedScopes } from "../../../pwa-shared/src/common/decorators/check-scope.decorator";
@@ -21,11 +22,13 @@ export class DomainManagerGrpcController {
 
   @AllowedScopes(ScopeType.SYSTEM)
   @GrpcMethod("DomainService", "Create")
+  @Audit({ action: "domain.create", entityType: "Domain" })
   async create(@Payload() data: any) {
     return this.service.create(data);
   }
 
   @GrpcMethod("DomainService", "PurchaseDomain")
+  @Audit({ action: "domain.purchase", entityType: "Domain" })
   async purchaseDomain(@Payload() data: PurchaseDomainDto, @GrpcUser() user: UserPayload) {
     return this.service.purchaseDomain(data, user.id);
   }
@@ -36,6 +39,7 @@ export class DomainManagerGrpcController {
   }
 
   @GrpcMethod("DomainService", "RenewDomain")
+  @Audit({ action: "domain.renew", entityType: "Domain" })
   async renewDomain(@Payload() data: RenewDomainRequestDto) {
     return this.service.renewDomain(data);
   }
@@ -55,12 +59,14 @@ export class DomainManagerGrpcController {
 
   @AllowedScopes(ScopeType.SYSTEM)
   @GrpcMethod("DomainService", "Update")
+  @Audit({ action: "domain.update", entityType: "Domain", entityIdFrom: "arg" })
   async update(@Payload() data: UpdateDomainDto) {
     return this.service.update(data.id, data);
   }
 
   @AllowedScopes(ScopeType.SYSTEM)
   @GrpcMethod("DomainService", "Remove")
+  @Audit({ action: "domain.delete", entityType: "Domain", entityIdFrom: "arg" })
   async remove(@Payload() data: { id: string }) {
     return this.service.remove(data.id);
   }
