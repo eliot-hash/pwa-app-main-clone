@@ -6,7 +6,7 @@
     "start": "nest start",
     "start:dev": "nest start --watch",
     "build": "nest build",
-    "prisma:generate": "npx ../pwa-prisma/prisma generate --schema=../pwa-prisma/prisma/schema.prisma",
+    "prisma:generate": "npx prisma generate --schema=../pwa-prisma/prisma/schema.prisma",
     "local": "nest build && node ../pwa-domain-manager/dist/pwa-domain-manager/src/main.js",
     "test": "jest",
     "test:ci": "jest --runInBand --detectOpenHandles --forceExit"

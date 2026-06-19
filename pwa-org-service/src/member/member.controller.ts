@@ -78,7 +78,11 @@ export class MemberGrpcController {
   @GrpcMethod("MemberService", "UpdateUser")
   @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN, ScopeType.TEAM)
   @RequireAccess(ResourceType.USERS, ResourceAccessLevel.Team)
-  @Audit({ action: "member.update_user", entityType: "User", entityIdFrom: "arg" })
+  @Audit({
+    action: "member.update_user",
+    entityType: "User",
+    entityIdFrom: "arg",
+  })
   async updateUser(
     @Payload(IsUserProfileExists)
     dto: { id: string; email?: string; password?: string; username?: string },
