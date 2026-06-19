@@ -351,7 +351,7 @@ describe("Org System Integration Test (Campaign, Role, Team, Member)", () => {
 
       const memberRole = await roleService.create(
         {
-          name: "Media Buyer",
+          name: "Media Buyer (test)",
           description: "Regular member",
           access: {
             pwaAccess: ResourceAccessLevel.Own,
@@ -359,7 +359,7 @@ describe("Org System Integration Test (Campaign, Role, Team, Member)", () => {
             domainsAccess: ResourceAccessLevel.Own,
             usersAccess: ResourceAccessLevel.Team,
             tokensAccess: ResourceAccessLevel.Own,
-            billingAccess: ResourceAccessLevel.Team,
+            billingAccess: ResourceAccessLevel.None,
           },
         },
         ScopeType.CAMPAIGN,
@@ -377,7 +377,7 @@ describe("Org System Integration Test (Campaign, Role, Team, Member)", () => {
 
       await roleService.create(
         {
-          name: "Team Lead",
+          name: "Team Lead (test)",
           description: "Lead",
           access: {
             pwaAccess: ResourceAccessLevel.Own,

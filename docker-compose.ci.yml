@@ -110,6 +110,7 @@ services:
       REDIS_PORT: 6379
       AUTH_SERVICE_GRPC_URL: 0.0.0.0:50051
       PORT: 4040
+      KAFKA_BROKERS: kafka-api:9092
     healthcheck:
       test: ["CMD-SHELL", "node -e \"const net = require('net'); const s = net.createConnection(50051, 'localhost'); s.on('connect', () => { s.end(); process.exit(0); }); s.on('error', () => process.exit(1)); setTimeout(() => process.exit(1), 2000);\""]
       interval: 5s
@@ -120,6 +121,8 @@ services:
       prisma-migrator-test:
         condition: service_completed_successfully
       redis-test:
+        condition: service_healthy
+      kafka-api:
         condition: service_healthy
 
   analytics-tests:
