@@ -238,6 +238,13 @@ export class PwaManagerCoreService {
       ageLimitLabel: app.ageLimitLabel || "",
       iconUrl: app.iconUrl || "",
       galleryUrls: app.galleryUrls || [],
+      // Persisted gallery order: galleryUrls is stored already sorted in the
+      // order the user requested, so the array index is the order. Expose it
+      // explicitly so the frontend can render and re-edit the gallery in order.
+      gallery: (app.galleryUrls || []).map((url: string, index: number) => ({
+        url,
+        order: index,
+      })),
       geos: app.geos || [],
       cloak: app.selectedCloak
         ? this.mapCloakToConfig(app.selectedCloak)

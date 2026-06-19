@@ -28,6 +28,24 @@ export class TagDto {
   text!: string;
 }
 
+export class GalleryImageDto {
+  @ApiProperty({ example: "https://cdn.example.com/screenshot-1.png" })
+  @IsString()
+  @IsNotEmpty()
+  url!: string;
+
+  @ApiProperty({
+    required: false,
+    example: 0,
+    description:
+      "Порядок відображення картинки (за зростанням). За замовчуванням — порядок завантаження.",
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  order?: number;
+}
+
 export class CommentDto {
   @ApiProperty({ example: "Media Buyer 1", description: "Comment author" })
   @IsString()
@@ -205,6 +223,18 @@ export class CreateAppDto {
   @IsOptional()
   @IsString({ each: true })
   galleryUrls?: string[];
+
+  @ApiProperty({
+    required: false,
+    type: [GalleryImageDto],
+    description:
+      "Картинки галереї з порядком відображення. Зберігаються та віддаються відсортованими за полем order. Якщо передано, має пріоритет над galleryUrls.",
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => GalleryImageDto)
+  gallery?: GalleryImageDto[];
 
   @ApiProperty({ required: false, type: [String] })
   @IsOptional()

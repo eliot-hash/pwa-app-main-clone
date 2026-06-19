@@ -73,6 +73,12 @@ export class PwaManagerHttpController {
         ageLimitLabel: { type: "string" },
         icon: { type: "string", format: "binary" },
         gallery: { type: "array", items: { type: "string", format: "binary" } },
+        galleryOrder: {
+          type: "string",
+          example: "[2,0,1]",
+          description:
+            "JSON-масив чисел, паралельний файлам gallery (у порядку додавання). Кожне число — бажана позиція відповідної картинки. Без нього — порядок завантаження.",
+        },
       },
       required: ["name", "domainId", "status", "lang"],
     },
@@ -128,6 +134,12 @@ export class PwaManagerHttpController {
         ageLimitLabel: { type: "string" },
         icon: { type: "string", format: "binary" },
         gallery: { type: "array", items: { type: "string", format: "binary" } },
+        galleryOrder: {
+          type: "string",
+          example: "[2,0,1]",
+          description:
+            "JSON-масив чисел, паралельний файлам gallery (у порядку додавання). Кожне число — бажана позиція відповідної картинки. Без нього — порядок завантаження.",
+        },
       },
     },
   })

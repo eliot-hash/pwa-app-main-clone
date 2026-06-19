@@ -111,6 +111,31 @@ export class PwaManagerGrpcClient implements OnModuleInit {
     return { dto, galleryUrls };
   }
 
+  /**
+   * Reorders the uploaded gallery URLs by the optional `galleryOrder` hint.
+   * `galleryOrder` is a JSON array of numbers, parallel to the gallery files in
+   * the order they were appended to the form-data — each number is the desired
+   * sort position of that file. When it's missing or malformed we fall back to
+   * the upload order (the order the files arrived in).
+   */
+  private orderGalleryUrls(urls: string[], rawOrder: unknown): string[] {
+    let order: unknown = rawOrder;
+    if (typeof rawOrder === "string") {
+      try {
+        order = JSON.parse(rawOrder);
+      } catch {
+        return urls;
+      }
+    }
+    if (!Array.isArray(order) || order.length !== urls.length) {
+      return urls;
+    }
+    return urls
+      .map((url, index) => ({ url, order: Number(order[index]) }))
+      .sort((a, b) => a.order - b.order)
+      .map(({ url }) => url);
+  }
+
   formatDto(dto: any, galleryUrls: string[]): any {
     const numericFields = [
       "reviewsCount",
@@ -121,8 +146,10 @@ export class PwaManagerGrpcClient implements OnModuleInit {
     const jsonFields = ["comments", "terms", "tags"];
 
     if (galleryUrls.length > 0) {
-      dto.galleryUrls = galleryUrls;
+      dto.galleryUrls = this.orderGalleryUrls(galleryUrls, dto.galleryOrder);
     }
+    // galleryOrder is a transport-only hint; never forward it to the manager.
+    delete dto.galleryOrder;
 
     for (const field of numericFields) {
       if (dto[field] !== undefined) {

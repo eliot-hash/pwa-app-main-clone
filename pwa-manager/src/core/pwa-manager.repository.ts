@@ -57,6 +57,28 @@ export type PwaAppWithRelations = Prisma.PwaAppGetPayload<{
 export class PwaManagerRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Builds the ordered list of gallery URLs that gets persisted.
+   * When `gallery` (url + order) is provided it wins over the legacy
+   * `galleryUrls` and is sorted by `order` ascending; items without an
+   * explicit order keep their upload order. Since `galleryUrls` is a Postgres
+   * array it preserves this order on read, so the frontend gets the gallery
+   * back in exactly the order the user requested.
+   */
+  private resolveGalleryUrls(data: Partial<CreateAppDto>): string[] | undefined {
+    if (data.gallery && data.gallery.length > 0) {
+      return data.gallery
+        .map((img, index) => ({ img, index }))
+        .sort((a, b) => {
+          const orderA = a.img.order ?? a.index;
+          const orderB = b.img.order ?? b.index;
+          return orderA !== orderB ? orderA - orderB : a.index - b.index;
+        })
+        .map(({ img }) => img.url);
+    }
+    return data.galleryUrls;
+  }
+
   async createApp(data: CreateAppDto, scope: ScopeType) {
     const eventsConfig = this.mapEventsToProfile(data.events);
 
@@ -117,7 +139,7 @@ export class PwaManagerRepository {
           ageLimitLabel: data.ageLimitLabel,
 
           iconUrl: data.iconUrl,
-          galleryUrls: data.galleryUrls || [],
+          galleryUrls: this.resolveGalleryUrls(data) || [],
 
           ownerId: data.ownerId,
           campaignId: campaignId,
@@ -323,6 +345,8 @@ export class PwaManagerRepository {
     return this.prisma.$transaction(async (tx) => {
       const defined = <T>(v: T | undefined): v is T => v !== undefined;
 
+      const galleryUrls = this.resolveGalleryUrls(data);
+
       await tx.pwaApp.update({
         where: { id },
         data: {
@@ -363,7 +387,7 @@ export class PwaManagerRepository {
             ageLimitLabel: data.ageLimitLabel,
           }),
           ...(defined(data.iconUrl) && { iconUrl: data.iconUrl }),
-          ...(defined(data.galleryUrls) && { galleryUrls: data.galleryUrls }),
+          ...(defined(galleryUrls) && { galleryUrls }),
           ...(defined(data.geos) && { geos: data.geos }),
           ...(data.cloakId !== undefined && { cloakId: data.cloakId || null }),
           ...(data.domainId && { domainId: data.domainId }),
