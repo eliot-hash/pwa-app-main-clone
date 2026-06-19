@@ -1,58 +1,61 @@
-import { Controller, UseInterceptors } from '@nestjs/common'
-import { GrpcMethod, Payload } from '@nestjs/microservices'
-import { AnalyticsCoreService } from './analytics.core.service'
+import { Controller, UseInterceptors } from "@nestjs/common";
+import { GrpcMethod, Payload } from "@nestjs/microservices";
+import { AnalyticsCoreService } from "./analytics.core.service";
 import {
   GrpcAuthInterceptor,
   GrpcUser,
   UserPayload,
-  ResourceType,
-  AccessLevel,
+  ResourceAccessLevel,
   ScopeType,
-} from '@pwa/shared'
-import { GlobalSharingInterceptor } from '../../../pwa-shared/src/common/interceptors/global-sharing.interceptor'
-import { ScopeInterceptor } from '../../../pwa-shared/src/common/interceptors/scope.interceptor'
-import { RequireGlobalAccess } from '../../../pwa-shared/src/common/decorators/access.decorators'
-import { AllowedScopes } from '../../../pwa-shared/src/common/decorators/check-scope.decorator'
+} from "@pwa/shared";
+import { ResourceType } from "../../../pwa-shared/src/types/org/roles/enums/resource.enum";
+import { AccessInterceptor } from "../../../pwa-shared/src/common/interceptors/access.interceptor";
+import { ScopeInterceptor } from "../../../pwa-shared/src/common/interceptors/scope.interceptor";
+import { RequireAccess } from "../../../pwa-shared/src/common/decorators/access.decorator";
+import { AllowedScopes } from "../../../pwa-shared/src/common/decorators/check-scope.decorator";
 
 @Controller()
-@UseInterceptors(
-  GrpcAuthInterceptor,
-  ScopeInterceptor,
-  GlobalSharingInterceptor,
-)
+@UseInterceptors(GrpcAuthInterceptor, ScopeInterceptor, AccessInterceptor)
 export class AnalyticsController {
   constructor(private readonly coreService: AnalyticsCoreService) {}
 
-  @GrpcMethod('AnalyticsService', 'GetGlobalAnalytics')
+  @GrpcMethod("AnalyticsService", "GetGlobalAnalytics")
   @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN, ScopeType.TEAM)
-  @RequireGlobalAccess(ResourceType.STAT, AccessLevel.View)
+  @RequireAccess(ResourceType.PWA, ResourceAccessLevel.Own)
   async getGlobalAnalytics(
     @Payload()
     data: {
-      from: string
-      to: string
-      pwaAppId?: string
-      campaignId?: string
-      teamId?: string
+      from: string;
+      to: string;
+      pwaAppId?: string;
+      campaignId?: string;
+      teamId?: string;
     },
     @GrpcUser() user: UserPayload,
   ) {
-    return this.coreService.getGlobalAnalytics(data, user)
+    return this.coreService.getGlobalAnalytics(data, user);
   }
 
-  @GrpcMethod('AnalyticsService', 'GetBatchAnalytics')
-  @RequireGlobalAccess(ResourceType.STAT, AccessLevel.View)
+  @GrpcMethod("AnalyticsService", "GetBatchAnalytics")
+  @RequireAccess(ResourceType.PWA, ResourceAccessLevel.Own)
   async getBatchAnalytics(
     @Payload() data: { appIds: string[]; from?: string; to?: string },
+    @GrpcUser() user: UserPayload,
   ) {
-    return this.coreService.getBatchAnalytics(data)
+    return this.coreService.getBatchAnalytics(data, user);
   }
 
-  @GrpcMethod('AnalyticsService', 'GetPushAnalytics')
-  @RequireGlobalAccess(ResourceType.STAT, AccessLevel.View)
+  @GrpcMethod("AnalyticsService", "GetPushAnalytics")
+  @RequireAccess(ResourceType.PWA, ResourceAccessLevel.Own)
   async getPushAnalytics(
-    @Payload() data: { pwaAppId?: string; geo?: string; startDate?: string; endDate?: string },
+    @Payload()
+    data: {
+      pwaAppId?: string;
+      geo?: string;
+      startDate?: string;
+      endDate?: string;
+    },
   ) {
-    return this.coreService.getPushAnalytics(data)
+    return this.coreService.getPushAnalytics(data);
   }
 }

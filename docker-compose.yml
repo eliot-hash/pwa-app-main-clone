@@ -249,27 +249,6 @@ services:
     volumes:
       - ./pwa-api-gateway/uploads:/app/uploads
 
-  data-backfill:
-    build:
-      context: .
-      dockerfile: pwa-manager/Dockerfile
-    environment:
-      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
-    command: ["node", "dist/pwa-manager/src/scripts/backfill-sharing.js"]
-    depends_on:
-      postgres:
-        condition: service_healthy
-      prisma-migrator:
-        condition: service_completed_successfully
-    restart: "no"
-    networks:
-      - pwa-network
-    deploy:
-      resources:
-        limits:
-          cpus: "0.2"
-          memory: "0.4g"
-
   pwa-manager:
     build:
       context: .
@@ -293,7 +272,7 @@ services:
         condition: service_healthy
       prisma-migrator:
         condition: service_completed_successfully
-      data-backfill:
+      ownership-backfill:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
@@ -307,6 +286,32 @@ services:
         limits:
           cpus: "0.3"
           memory: "0.6g"
+
+  # One-shot, idempotent ownership backfill (ownerId/teamId for PwaApp & Domain).
+  # Runs after migrations, before pwa-manager starts.
+  ownership-backfill:
+    build:
+      context: .
+      dockerfile: pwa-manager/Dockerfile
+    container_name: ownership-backfill
+    env_file:
+      - ./.env
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+    command: ["node", "dist/pwa-manager/src/scripts/backfill-ownership.js"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      prisma-migrator:
+        condition: service_completed_successfully
+    restart: "on-failure"
+    networks:
+      - pwa-network
+    deploy:
+      resources:
+        limits:
+          cpus: "0.2"
+          memory: "0.4g"
 
   org-service:
     build:

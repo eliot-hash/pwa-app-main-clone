@@ -2,13 +2,12 @@ import { Controller, UseInterceptors } from "@nestjs/common";
 import { GrpcMethod, Payload } from "@nestjs/microservices";
 import { DomainManagerService } from "./domain-manager.service";
 import {
-  PaginationQueryDto,
-  DomainFilterQueryDto,
   GrpcAuthInterceptor,
   ScopeType,
   UpdateDomainDto,
   PurchaseDomainDto,
   RenewDomainRequestDto,
+  FindAllDomainsRequestDto,
 } from "../../../pwa-shared/src";
 import { ScopeInterceptor } from "../../../pwa-shared/src/common/interceptors/scope.interceptor";
 import { AllowedScopes } from "../../../pwa-shared/src/common/decorators/check-scope.decorator";
@@ -43,14 +42,10 @@ export class DomainManagerGrpcController {
 
   @GrpcMethod("DomainService", "FindAll")
   async findAll(
-    @Payload()
-    {
-      pagination,
-      filters,
-    }: { pagination: PaginationQueryDto; filters: DomainFilterQueryDto },
+    @Payload() { pagination, filters }: FindAllDomainsRequestDto,
     @GrpcUser() user: UserPayload,
   ) {
-    return this.service.findAll(pagination, filters, user.scope);
+    return this.service.findAll(pagination, filters, user);
   }
 
   @GrpcMethod("DomainService", "FindOne")

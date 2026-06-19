@@ -3,10 +3,11 @@ import {
   IsNotEmpty,
   ValidateNested,
   IsOptional,
+  IsBoolean,
 } from "class-validator";
 import { Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { GlobalRulesDto } from "./global-rules.dto";
+import { AccessProfileDto } from "./access-profile.dto";
 
 export class CreateRoleDto {
   @ApiProperty({ example: "Admin", description: "The name of the role" })
@@ -22,11 +23,21 @@ export class CreateRoleDto {
   @IsString()
   description?: string;
 
-  @ApiProperty({
-    type: () => GlobalRulesDto,
-    description: "Global access rules for the role",
+  @ApiPropertyOptional({
+    type: () => AccessProfileDto,
+    description:
+      "Access profile for the role. If omitted, RoleAccessProfile model defaults are applied. If provided, all 7 resource fields are required.",
   })
+  @IsOptional()
   @ValidateNested()
-  @Type(() => GlobalRulesDto)
-  globalRules: GlobalRulesDto;
+  @Type(() => AccessProfileDto)
+  access?: AccessProfileDto;
+
+  @ApiPropertyOptional({
+    description:
+      "Protected role flag. Reserved for system role seeding — regular clients cannot set this to true.",
+  })
+  @IsOptional()
+  @IsBoolean()
+  isProtected?: boolean;
 }

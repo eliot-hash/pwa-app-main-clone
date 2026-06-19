@@ -1,3 +1,23 @@
+-- Baseline repair: push_subscribers was historically created via `db push`, not
+-- by a migration, so on a clean DB it does not yet exist and the ALTERs below
+-- would fail with 42P01. CREATE ... IF NOT EXISTS recreates the pre-this-migration
+-- structure (final schema minus the 8 columns added below) — on existing DBs where
+-- the table already exists it is a no-op; on a clean DB it provides the base that
+-- the ALTERs below bring to the final state.
+CREATE TABLE IF NOT EXISTS "push_subscribers" (
+  "id"           TEXT NOT NULL,
+  "pwa_app_id"   TEXT NOT NULL,
+  "endpoint"     TEXT NOT NULL,
+  "p256dh"       TEXT NOT NULL,
+  "auth_key"     TEXT NOT NULL,
+  "lang"         TEXT,
+  "timezone"     TEXT,
+  "is_active"    BOOLEAN NOT NULL DEFAULT true,
+  "last_seen_at" TIMESTAMP(3),
+  "created_at"   TIMESTAMP(3) NOT NULL DEFAULT NOW(),
+  CONSTRAINT "push_subscribers_pkey" PRIMARY KEY ("id")
+);
+
 -- Drop old push campaign tables and config
 ALTER TABLE "pwa_apps" DROP COLUMN IF EXISTS "push_config_id";
 DROP TABLE IF EXISTS "push_analytics";

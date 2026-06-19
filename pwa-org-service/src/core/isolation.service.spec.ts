@@ -4,7 +4,10 @@ import { CampaignService } from "../campaign/campaign.service";
 import { RoleService } from "../roles/role.service";
 import { TeamService } from "../team/team.service";
 import { MemberService } from "../member/member.service";
-import { AccessLevel, ScopeType } from "../../../pwa-shared/src";
+import {
+  ResourceAccessLevel,
+  ScopeType,
+} from "../../../pwa-shared/src";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 import {
   RolePriority,
@@ -13,12 +16,10 @@ import {
 import { ForbiddenException } from "@nestjs/common";
 import { join } from "path";
 import { ClientsModule, Transport } from "@nestjs/microservices";
-import { SharingService } from "../sharing/sharing.service";
 import { CampaignRepository } from "../campaign/campaign.repository";
 import { RoleRepository } from "../roles/role.repository";
 import { TeamRepository } from "../team/team.repository";
 import { MemberRepository } from "../member/member.repository";
-import { SharingRepository } from "../sharing/sharing.repository";
 
 describe("Multi-Tenant Isolation Security Tests", () => {
   jest.setTimeout(30000);
@@ -109,12 +110,10 @@ describe("Multi-Tenant Isolation Security Tests", () => {
         RoleService,
         TeamService,
         MemberService,
-        SharingService,
         CampaignRepository,
         RoleRepository,
         TeamRepository,
         MemberRepository,
-        SharingRepository,
       ],
     }).compile();
 
@@ -126,18 +125,12 @@ describe("Multi-Tenant Isolation Security Tests", () => {
     teamService = module.get(TeamService);
     memberService = module.get(MemberService);
 
-    await prisma.workingObjectTeamUser.deleteMany();
     await prisma.teamUser.deleteMany();
-    await prisma.shareUserProfile.deleteMany();
-    await prisma.shareRole.deleteMany();
     await prisma.team.deleteMany();
     await prisma.campaignUser.deleteMany();
-    await prisma.roleAccess.deleteMany();
     await prisma.role.deleteMany({
       where: { name: { not: SystemRoleName.PRODUCT_OWNER } },
     });
-    await prisma.workingObject.deleteMany();
-    await prisma.crudAccessRules.deleteMany();
     await prisma.pwaDetails.deleteMany();
     await prisma.pwaVersion.deleteMany();
     await prisma.cloak.deleteMany();
@@ -208,13 +201,14 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       {
         name: SystemRoleName.TEAM_LEAD,
         description: "Lead",
-        globalRules: {
-          statAccess: AccessLevel.View,
-          finAccess: AccessLevel.View,
-          logAccess: AccessLevel.View,
-          usersAccess: AccessLevel.View,
-          sharingAccess: AccessLevel.View,
-        },
+        access: {
+            pwaAccess: ResourceAccessLevel.Own,
+            pushesAccess: ResourceAccessLevel.Own,
+            domainsAccess: ResourceAccessLevel.Own,
+            usersAccess: ResourceAccessLevel.Team,
+            tokensAccess: ResourceAccessLevel.Own,
+            billingAccess: ResourceAccessLevel.Team,
+          },
       },
       ScopeType.CAMPAIGN,
       campaignAId,
@@ -225,13 +219,14 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       {
         name: SystemRoleName.MEDIA_BUYER,
         description: "Member",
-        globalRules: {
-          statAccess: AccessLevel.View,
-          finAccess: AccessLevel.None,
-          logAccess: AccessLevel.None,
-          usersAccess: AccessLevel.None,
-          sharingAccess: AccessLevel.None,
-        },
+        access: {
+            pwaAccess: ResourceAccessLevel.Own,
+            pushesAccess: ResourceAccessLevel.Own,
+            domainsAccess: ResourceAccessLevel.Own,
+            usersAccess: ResourceAccessLevel.Team,
+            tokensAccess: ResourceAccessLevel.Own,
+            billingAccess: ResourceAccessLevel.Team,
+          },
       },
       ScopeType.CAMPAIGN,
       campaignAId,
@@ -242,13 +237,14 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       {
         name: "Role A1",
         description: "Desc",
-        globalRules: {
-          statAccess: AccessLevel.View,
-          finAccess: AccessLevel.View,
-          logAccess: AccessLevel.View,
-          usersAccess: AccessLevel.View,
-          sharingAccess: AccessLevel.View,
-        },
+        access: {
+            pwaAccess: ResourceAccessLevel.Own,
+            pushesAccess: ResourceAccessLevel.Own,
+            domainsAccess: ResourceAccessLevel.Own,
+            usersAccess: ResourceAccessLevel.Team,
+            tokensAccess: ResourceAccessLevel.Own,
+            billingAccess: ResourceAccessLevel.Team,
+          },
       },
       ScopeType.CAMPAIGN,
       campaignAId,
@@ -259,13 +255,14 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       {
         name: "Role B",
         description: "Desc",
-        globalRules: {
-          statAccess: AccessLevel.View,
-          finAccess: AccessLevel.View,
-          logAccess: AccessLevel.View,
-          usersAccess: AccessLevel.View,
-          sharingAccess: AccessLevel.View,
-        },
+        access: {
+            pwaAccess: ResourceAccessLevel.Own,
+            pushesAccess: ResourceAccessLevel.Own,
+            domainsAccess: ResourceAccessLevel.Own,
+            usersAccess: ResourceAccessLevel.Team,
+            tokensAccess: ResourceAccessLevel.Own,
+            billingAccess: ResourceAccessLevel.Team,
+          },
       },
       ScopeType.CAMPAIGN,
       campaignBId,
@@ -341,12 +338,13 @@ describe("Multi-Tenant Isolation Security Tests", () => {
         {
           name: "Team-Specific Role",
           description: "Team scope",
-          globalRules: {
-            statAccess: AccessLevel.View,
-            finAccess: AccessLevel.None,
-            logAccess: AccessLevel.None,
-            usersAccess: AccessLevel.None,
-            sharingAccess: AccessLevel.None,
+          access: {
+            pwaAccess: ResourceAccessLevel.Own,
+            pushesAccess: ResourceAccessLevel.Own,
+            domainsAccess: ResourceAccessLevel.Own,
+            usersAccess: ResourceAccessLevel.Team,
+            tokensAccess: ResourceAccessLevel.Own,
+            billingAccess: ResourceAccessLevel.Team,
           },
         },
         ScopeType.TEAM,
@@ -364,12 +362,13 @@ describe("Multi-Tenant Isolation Security Tests", () => {
         {
           name: "Campaign-Wide Role",
           description: "Campaign scope",
-          globalRules: {
-            statAccess: AccessLevel.View,
-            finAccess: AccessLevel.None,
-            logAccess: AccessLevel.None,
-            usersAccess: AccessLevel.None,
-            sharingAccess: AccessLevel.None,
+          access: {
+            pwaAccess: ResourceAccessLevel.Own,
+            pushesAccess: ResourceAccessLevel.Own,
+            domainsAccess: ResourceAccessLevel.Own,
+            usersAccess: ResourceAccessLevel.Team,
+            tokensAccess: ResourceAccessLevel.Own,
+            billingAccess: ResourceAccessLevel.Team,
           },
         },
         ScopeType.CAMPAIGN,
@@ -492,12 +491,13 @@ describe("Multi-Tenant Isolation Security Tests", () => {
         {
           name: "Role for Team A",
           description: "A",
-          globalRules: {
-            statAccess: AccessLevel.View,
-            finAccess: AccessLevel.None,
-            logAccess: AccessLevel.None,
-            usersAccess: AccessLevel.None,
-            sharingAccess: AccessLevel.None,
+          access: {
+            pwaAccess: ResourceAccessLevel.Own,
+            pushesAccess: ResourceAccessLevel.Own,
+            domainsAccess: ResourceAccessLevel.Own,
+            usersAccess: ResourceAccessLevel.Team,
+            tokensAccess: ResourceAccessLevel.Own,
+            billingAccess: ResourceAccessLevel.Team,
           },
         },
         ScopeType.TEAM,
@@ -509,12 +509,13 @@ describe("Multi-Tenant Isolation Security Tests", () => {
         {
           name: "Role for Team B",
           description: "B",
-          globalRules: {
-            statAccess: AccessLevel.View,
-            finAccess: AccessLevel.None,
-            logAccess: AccessLevel.None,
-            usersAccess: AccessLevel.None,
-            sharingAccess: AccessLevel.None,
+          access: {
+            pwaAccess: ResourceAccessLevel.Own,
+            pushesAccess: ResourceAccessLevel.Own,
+            domainsAccess: ResourceAccessLevel.Own,
+            usersAccess: ResourceAccessLevel.Team,
+            tokensAccess: ResourceAccessLevel.Own,
+            billingAccess: ResourceAccessLevel.Team,
           },
         },
         ScopeType.TEAM,
@@ -899,12 +900,13 @@ describe("Multi-Tenant Isolation Security Tests", () => {
         {
           name: "Read Only Role",
           description: "No write access",
-          globalRules: {
-            statAccess: AccessLevel.None,
-            finAccess: AccessLevel.None,
-            logAccess: AccessLevel.None,
-            usersAccess: AccessLevel.None,
-            sharingAccess: AccessLevel.None,
+          access: {
+            pwaAccess: ResourceAccessLevel.Own,
+            pushesAccess: ResourceAccessLevel.Own,
+            domainsAccess: ResourceAccessLevel.Own,
+            usersAccess: ResourceAccessLevel.Team,
+            tokensAccess: ResourceAccessLevel.Own,
+            billingAccess: ResourceAccessLevel.Team,
           },
         },
         ScopeType.CAMPAIGN,
@@ -926,11 +928,12 @@ describe("Multi-Tenant Isolation Security Tests", () => {
         scope: ScopeType.CAMPAIGN,
         contextId: campaignAId,
         access: {
-          statAccess: AccessLevel.None,
-          finAccess: AccessLevel.None,
-          logAccess: AccessLevel.None,
-          usersAccess: AccessLevel.None,
-          sharingAccess: AccessLevel.None,
+          pwaAccess: ResourceAccessLevel.None,
+          pushesAccess: ResourceAccessLevel.None,
+          domainsAccess: ResourceAccessLevel.None,
+          usersAccess: ResourceAccessLevel.None,
+          tokensAccess: ResourceAccessLevel.None,
+          billingAccess: ResourceAccessLevel.None,
         },
       } as any;
     });
@@ -940,12 +943,13 @@ describe("Multi-Tenant Isolation Security Tests", () => {
         {
           name: "Cross Camp Role",
           description: "test",
-          globalRules: {
-            statAccess: AccessLevel.None,
-            finAccess: AccessLevel.None,
-            logAccess: AccessLevel.None,
-            usersAccess: AccessLevel.None,
-            sharingAccess: AccessLevel.None,
+          access: {
+            pwaAccess: ResourceAccessLevel.Own,
+            pushesAccess: ResourceAccessLevel.Own,
+            domainsAccess: ResourceAccessLevel.Own,
+            usersAccess: ResourceAccessLevel.Team,
+            tokensAccess: ResourceAccessLevel.Own,
+            billingAccess: ResourceAccessLevel.Team,
           },
         },
         ScopeType.CAMPAIGN,
@@ -976,12 +980,13 @@ describe("Multi-Tenant Isolation Security Tests", () => {
         {
           name: "Role to Delete",
           description: "test",
-          globalRules: {
-            statAccess: AccessLevel.None,
-            finAccess: AccessLevel.None,
-            logAccess: AccessLevel.None,
-            usersAccess: AccessLevel.None,
-            sharingAccess: AccessLevel.None,
+          access: {
+            pwaAccess: ResourceAccessLevel.Own,
+            pushesAccess: ResourceAccessLevel.Own,
+            domainsAccess: ResourceAccessLevel.Own,
+            usersAccess: ResourceAccessLevel.Team,
+            tokensAccess: ResourceAccessLevel.Own,
+            billingAccess: ResourceAccessLevel.Team,
           },
         },
         ScopeType.CAMPAIGN,

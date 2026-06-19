@@ -33,24 +33,12 @@ export * from "./types/pwa-manager/pixel-token-manager/dto/filters-query.dto";
 export * from "./types/kafka/topics";
 export * from "./types/kafka/payload/event-log.payload";
 export * from "./types/kafka/payload/billing-install-charge.payload";
-export * from "./types/kafka/campaign-events";
 export * from "./types/bullmq/payload/create-app.payload";
 
 export * from "./types/org/campaign/dto/create-campaign.dto";
 export * from "./types/org/campaign/dto/update-campaign.dto";
 export * from "./types/org/campaign/dto/filters-query.dto";
 export * from "./types/pagination-query.dto";
-
-export * from "./types/org/sharing/enums/access.enum";
-export * from "./types/org/sharing/enums/workin-object.enum";
-export * from "./types/org/sharing/dto/crud-rules.dto";
-export * from "./types/org/sharing/dto/share-with-role.dto";
-export * from "./types/org/sharing/dto/share-with-user.dto";
-export * from "./types/org/sharing/dto/revoke-share.dto";
-export * from "./types/org/sharing/dto/update-share.dto";
-export * from "./types/org/sharing/dto/set-global-user-access.dto";
-export * from "./types/org/sharing/dto/set-global-role-access.dto";
-export * from "./types/org/sharing/dto/get-object-shares.dto";
 
 export * from "./types/org/team/dto/create-team.dto";
 export * from "./types/org/team/dto/update-team.dto";
@@ -67,10 +55,14 @@ export * from "./types/org/member/dto/filter-query.dto";
 export * from "./types/org/member/dto/create-team-member.dto";
 
 export * from "./types/org/roles/enums/scope.enum";
+export * from "./types/org/roles/enums/resource-access-level.enum";
+export * from "./types/org/roles/enums/resource.enum";
+export * from "./common/access/build-scope-filter";
 export * from "./types/org/roles/dto/assign-role.dto";
 export * from "./types/org/roles/dto/filters-query.dto";
 export * from "./types/org/roles/dto/update-role.dto";
 export * from "./types/org/roles/dto/create-role.dto";
+export * from "./types/org/roles/dto/access-profile.dto";
 
 export * from "./types/domain-manager/types/dto/create-domain.dto";
 export * from "./types/domain-manager/types/dto/filters-query.dto";
@@ -78,6 +70,7 @@ export * from "./types/domain-manager/types/dto/update-domain.dto";
 export * from "./types/domain-manager/types/dto/purchase-domain.dto";
 export * from "./types/domain-manager/types/dto/check-domain.dto";
 export * from "./types/domain-manager/types/dto/renew-domain.dto";
+export * from "./types/domain-manager/types/dto/find-all-domains-request.dto";
 
 export * from "./types/push";
 

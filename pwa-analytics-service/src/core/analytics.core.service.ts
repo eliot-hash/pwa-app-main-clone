@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { AnalyticsRepository } from "./analytics.repository";
-import { UserPayload, ScopeType } from "@pwa/shared";
+import { UserPayload } from "@pwa/shared";
 
 @Injectable()
 export class AnalyticsCoreService {
@@ -53,18 +53,32 @@ export class AnalyticsCoreService {
     };
   }
 
-  async getBatchAnalytics(params: {
-    appIds: string[];
-    from?: string;
-    to?: string;
-  }) {
+  async getBatchAnalytics(
+    params: {
+      appIds: string[];
+      from?: string;
+      to?: string;
+    },
+    user: UserPayload,
+  ) {
     const { appIds, from, to } = params;
 
     if (!appIds || appIds.length === 0) {
       return { items: [] };
     }
 
-    const apps = await this.repo.findAppDomainIds(appIds);
+    // Statistics is shown only for apps the user can access.
+    const scope = await this.repo.resolvePwaStatsScope(user);
+    const scopedAppIds =
+      scope.mode === "all"
+        ? appIds
+        : appIds.filter((id) => scope.appIds.includes(id));
+
+    if (scopedAppIds.length === 0) {
+      return { items: [] };
+    }
+
+    const apps = await this.repo.findAppDomainIds(scopedAppIds);
 
     const parsedRange =
       from || to
@@ -82,7 +96,9 @@ export class AnalyticsCoreService {
     );
 
     return {
-      items: appIds.map((appId) => this.mapAnalytics(appId, stats, totals)),
+      items: scopedAppIds.map((appId) =>
+        this.mapAnalytics(appId, stats, totals),
+      ),
     };
   }
 
@@ -101,22 +117,21 @@ export class AnalyticsCoreService {
     const granularity: "hour" | "day" =
       params.from === params.to ? "hour" : "day";
 
-    let campaignId = params.campaignId;
-    let teamId = params.teamId;
-    if (user.scope === ScopeType.CAMPAIGN && user.contextId) {
-      campaignId = user.contextId;
-    } else if (user.scope === ScopeType.TEAM && user.contextId) {
-      teamId = user.contextId;
-    }
+    const scope = await this.repo.resolvePwaStatsScope(user);
+
+    const narrowCampaignId =
+      scope.mode === "all" ? params.campaignId : undefined;
+    const narrowTeamId = scope.mode === "all" ? params.teamId : undefined;
 
     const { totals, timeline, countries, topApps } =
       await this.repo.getGlobalAnalytics({
         from,
         to,
         granularity,
+        scope,
         pwaAppId: params.pwaAppId,
-        campaignId,
-        teamId,
+        campaignId: narrowCampaignId,
+        teamId: narrowTeamId,
       });
 
     return {

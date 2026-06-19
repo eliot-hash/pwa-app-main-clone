@@ -11,7 +11,7 @@ export class CreatePixelTokenDto {
   @IsNotEmpty()
   token!: string;
 
-  @ApiProperty({ example: "Основний піксель для FB", required: false })
+  @ApiProperty({ example: "Main pixel for FB", required: false })
   @IsOptional()
   @IsString()
   description?: string;

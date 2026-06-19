@@ -13,34 +13,17 @@ import { JwtVerifierService } from '../../../pwa-shared/src/modules/auth/jwt-ver
 import { Counter } from 'prom-client'
 import { of } from 'rxjs'
 import { ScopeType } from '../../../pwa-shared/src/types/org/roles/enums/scope.enum'
-import { AccessLevel } from '../../../pwa-shared/src'
+import { ResourceAccessLevel } from '../../../pwa-shared/src/types/org/roles/enums/resource-access-level.enum'
 
 class MailerServiceMock {
   sendMail = jest.fn().mockResolvedValue(undefined)
 }
 
+// campaignUser is overwritten by tempPayload inside signUp, so the id is enough
 const mockCampaignResponse = {
   id: 'campaign-uuid-123',
   name: 'Test Campaign',
   ownerId: 'owner-uuid',
-  campaignUser: {
-    campaignId: 'campaign-uuid-123',
-    role: {
-      id: 1,
-      name: 'Owner',
-      accessProfile: {
-        accessProfile: {
-          globalRules: {
-            statAccess: AccessLevel.View,
-            finAccess: AccessLevel.Manage,
-            logAccess: AccessLevel.View,
-            usersAccess: AccessLevel.Manage,
-            sharingAccess: AccessLevel.Manage,
-          },
-        },
-      },
-    },
-  },
 }
 
 const mockCampaignGrpcService = {
@@ -75,8 +58,16 @@ describe('AuthCoreService', () => {
   const testUsername = 'integrationuser'
   const signUpEmail = 'newuser@gmail.com'
   const signUpUsername = 'newsignupuser'
+  const teamEmail = 'auth_spec_team@gmail.com'
+  const teamNoProfileEmail = 'auth_spec_team_noprofile@gmail.com'
+  const systemEmail = 'auth_spec_system@gmail.com'
+  const campaignId = 'campaign-uuid-123'
 
   let userId: string
+  let teamUserId: string
+  let teamNoProfileUserId: string
+  let systemUserId: string
+  let teamId: string
   let accessToken: string
   let refreshToken: string
   let resetToken: string
@@ -116,37 +107,34 @@ describe('AuthCoreService', () => {
     store = module.get(RefreshStore)
     mailer = module.get(MailerService)
 
-    const emailsToDelete = [testEmail, signUpEmail]
+    const emailsToDelete = [
+      testEmail,
+      signUpEmail,
+      teamEmail,
+      teamNoProfileEmail,
+      systemEmail,
+    ]
 
+    await prisma.teamUser.deleteMany({
+      where: { profile: { email: { in: emailsToDelete } } },
+    })
     await prisma.campaignUser.deleteMany({
       where: {
         OR: [
           { profile: { email: { in: emailsToDelete } } },
-          { campaignId: 'campaign-uuid-123' },
+          { campaignId: campaignId },
         ],
       },
     })
-
-    await prisma.role.deleteMany({
-      where: {
-        OR: [
-          { name: 'Owner', campaignId: 'campaign-uuid-123' },
-          { campaignId: 'campaign-uuid-123' },
-        ],
-      },
+    await prisma.systemUser.deleteMany({
+      where: { profile: { email: { in: emailsToDelete } } },
     })
 
-    await prisma.roleAccess.deleteMany({
-      where: { accessProfile: { name: 'Owner Profile' } },
-    })
+    await prisma.team.deleteMany({ where: { campaignId } })
+    await prisma.role.deleteMany({ where: { campaignId } })
+    await prisma.role.deleteMany({ where: { name: { in: ['System Owner'] }, scope: ScopeType.SYSTEM } })
 
-    await prisma.accessProfile.deleteMany({
-      where: { name: 'Owner Profile' },
-    })
-
-    await prisma.campaign.deleteMany({
-      where: { id: 'campaign-uuid-123' },
-    })
+    await prisma.campaign.deleteMany({ where: { id: campaignId } })
 
     await prisma.userProfile.deleteMany({
       where: { email: { in: emailsToDelete } },
@@ -154,34 +142,29 @@ describe('AuthCoreService', () => {
 
     await prisma.campaign.create({
       data: {
-        id: 'campaign-uuid-123',
+        id: campaignId,
         name: 'Test Campaign For Auth Spec',
       },
     })
-    const accessProfile = await prisma.accessProfile.create({
-      data: {
-        name: 'Owner Profile',
-        globalRules: {
-          create: {
-            statAccess: AccessLevel.View,
-            finAccess: AccessLevel.Manage,
-            logAccess: AccessLevel.View,
-            usersAccess: AccessLevel.Manage,
-            sharingAccess: AccessLevel.Manage,
-          },
-        },
-      },
-      include: { globalRules: true },
-    })
 
-    const role = await prisma.role.create({
+    // CAMPAIGN role: the profile is ignored for CAMPAIGN scope (always Organization),
+    // but the role must exist and have a RoleAccessProfile (1:1 cardinality)
+    const campaignProfile = await prisma.roleAccessProfile.create({
+      data: {
+        pwaAccess: ResourceAccessLevel.Organization,
+        pushesAccess: ResourceAccessLevel.Organization,
+        domainsAccess: ResourceAccessLevel.Organization,
+        usersAccess: ResourceAccessLevel.Organization,
+        tokensAccess: ResourceAccessLevel.Organization,
+        billingAccess: ResourceAccessLevel.Organization,
+      },
+    })
+    const campaignRole = await prisma.role.create({
       data: {
         name: 'Owner',
         scope: ScopeType.CAMPAIGN,
-        campaignId: 'campaign-uuid-123',
-        accessProfile: {
-          create: { accessProfileId: accessProfile.id },
-        },
+        campaignId,
+        accessProfileId: campaignProfile.id,
       },
     })
 
@@ -192,15 +175,89 @@ describe('AuthCoreService', () => {
       passwordHash: hash,
       scope: ScopeType.CAMPAIGN,
     } as any)
-
     userId = user.id
 
     await prisma.campaignUser.create({
       data: {
         userProfileId: userId,
-        campaignId: 'campaign-uuid-123',
-        roleId: role.id,
+        campaignId,
+        roleId: campaignRole.id,
       },
+    })
+
+    // TEAM role with a real accessProfile (all fields Team)
+    const team = await prisma.team.create({
+      data: { name: 'Auth Spec Team', campaignId },
+    })
+    teamId = team.id
+
+    const teamProfile = await prisma.roleAccessProfile.create({
+      data: {
+        pwaAccess: ResourceAccessLevel.Team,
+        pushesAccess: ResourceAccessLevel.Team,
+        domainsAccess: ResourceAccessLevel.Team,
+        usersAccess: ResourceAccessLevel.Team,
+        tokensAccess: ResourceAccessLevel.Team,
+        billingAccess: ResourceAccessLevel.Team,
+      },
+    })
+    const teamRole = await prisma.role.create({
+      data: {
+        name: 'Team Lead',
+        scope: ScopeType.TEAM,
+        campaignId,
+        teamId,
+        accessProfileId: teamProfile.id,
+      },
+    })
+    const teamUserProfile = await repo.createBaseProfile({
+      email: teamEmail,
+      username: 'auth_spec_team_user',
+      passwordHash: hash,
+      scope: ScopeType.TEAM,
+    } as any)
+    teamUserId = teamUserProfile.id
+    await prisma.teamUser.create({
+      data: { userProfileId: teamUserId, teamId, roleId: teamRole.id },
+    })
+
+    // TEAM role WITHOUT an accessProfile (fail-safe case)
+    const teamRoleNoProfile = await prisma.role.create({
+      data: {
+        name: 'Team No Profile',
+        scope: ScopeType.TEAM,
+        campaignId,
+        teamId,
+      },
+    })
+    const teamNoProfileUserProfile = await repo.createBaseProfile({
+      email: teamNoProfileEmail,
+      username: 'auth_spec_team_noprofile',
+      passwordHash: hash,
+      scope: ScopeType.TEAM,
+    } as any)
+    teamNoProfileUserId = teamNoProfileUserProfile.id
+    await prisma.teamUser.create({
+      data: {
+        userProfileId: teamNoProfileUserId,
+        teamId,
+        roleId: teamRoleNoProfile.id,
+      },
+    })
+
+    // SYSTEM role: the profile is ignored (always Organization)
+    const systemRole = await prisma.role.create({
+      data: { name: 'System Owner', scope: ScopeType.SYSTEM },
+    })
+    const systemUserProfile = await repo.createBaseProfile({
+      email: systemEmail,
+      username: 'auth_spec_system_user',
+      passwordHash: hash,
+      scope: ScopeType.SYSTEM,
+    } as any)
+    systemUserId = systemUserProfile.id
+    await prisma.systemUser.create({
+      data: { userProfileId: systemUserId, roleId: systemRole.id },
     })
 
     await store.onModuleInit()
@@ -208,11 +265,24 @@ describe('AuthCoreService', () => {
   })
 
   afterAll(async () => {
+    const emailsToDelete = [
+      testEmail,
+      signUpEmail,
+      teamEmail,
+      teamNoProfileEmail,
+      systemEmail,
+    ]
+    await prisma.teamUser.deleteMany({
+      where: { profile: { email: { in: emailsToDelete } } },
+    })
     await prisma.campaignUser.deleteMany({
-      where: { profile: { email: { in: [testEmail, signUpEmail] } } },
+      where: { profile: { email: { in: emailsToDelete } } },
+    })
+    await prisma.systemUser.deleteMany({
+      where: { profile: { email: { in: emailsToDelete } } },
     })
     await prisma.userProfile.deleteMany({
-      where: { email: { in: [testEmail, signUpEmail] } },
+      where: { email: { in: emailsToDelete } },
     })
     await prisma.$disconnect()
   })
@@ -232,7 +302,8 @@ describe('AuthCoreService', () => {
     expect((res as any).user.scope).toBe(ScopeType.CAMPAIGN)
     expect((res as any).user.hasPassword).toBe(true)
 
-    expect((res as any).user.access.finAccess).toBe('Manage')
+    expect((res as any).user.access.billingAccess).toBe('Organization')
+    expect((res as any).user.access.pwaAccess).toBe('Organization')
     const dbUser = await repo.findByEmail(signUpEmail)
     expect(dbUser).toBeDefined()
   })
@@ -246,7 +317,8 @@ describe('AuthCoreService', () => {
     expect(payload.id).toBe(userId)
     expect(payload.email).toBe(testEmail)
     expect(payload.hasPassword).toBe(true)
-    expect(payload.access.finAccess).toBe('Manage')
+    expect(payload.access.billingAccess).toBe('Organization')
+    expect(payload.access.pwaAccess).toBe('Organization')
 
     const tokens = await service.issueTokens(payload)
     accessToken = tokens.accessToken
@@ -269,7 +341,8 @@ describe('AuthCoreService', () => {
     expect(payload.sub).toBe(userId)
     expect(payload.email).toBe(testEmail)
     expect(payload.scope).toBe(ScopeType.CAMPAIGN)
-    expect((payload.access as any).finAccess).toBe('Manage')
+    expect((payload.access as any).pwaAccess).toBe('Organization')
+    expect((payload.access as any).billingAccess).toBe('Organization')
   })
 
   it('refreshByToken', async () => {
@@ -502,6 +575,77 @@ describe('AuthCoreService', () => {
           message: 'Invalid user id',
         }),
       )
+    })
+  })
+
+  describe('access profile', () => {
+    it('TEAM scope → real accessProfile from the role (all fields Team)', async () => {
+      const payload = await service.getMe(teamUserId)
+
+      expect(payload.scope).toBe(ScopeType.TEAM)
+      expect(payload.access).toEqual({
+        pwaAccess: ResourceAccessLevel.Team,
+        pushesAccess: ResourceAccessLevel.Team,
+        domainsAccess: ResourceAccessLevel.Team,
+        usersAccess: ResourceAccessLevel.Team,
+        tokensAccess: ResourceAccessLevel.Team,
+        billingAccess: ResourceAccessLevel.Team,
+      })
+    })
+
+    it('TEAM scope with a role without accessProfile → all None defaults', async () => {
+      const payload = await service.getMe(teamNoProfileUserId)
+
+      expect(payload.scope).toBe(ScopeType.TEAM)
+      expect(payload.access).toEqual({
+        pwaAccess: ResourceAccessLevel.None,
+        pushesAccess: ResourceAccessLevel.None,
+        domainsAccess: ResourceAccessLevel.None,
+        usersAccess: ResourceAccessLevel.None,
+        tokensAccess: ResourceAccessLevel.None,
+        billingAccess: ResourceAccessLevel.None,
+      })
+    })
+
+    it('CAMPAIGN scope → all resources = Organization (the role profile is ignored)', async () => {
+      const payload = await service.getMe(userId)
+
+      expect(payload.scope).toBe(ScopeType.CAMPAIGN)
+      expect(payload.access).toEqual({
+        pwaAccess: ResourceAccessLevel.Organization,
+        pushesAccess: ResourceAccessLevel.Organization,
+        domainsAccess: ResourceAccessLevel.Organization,
+        usersAccess: ResourceAccessLevel.Organization,
+        tokensAccess: ResourceAccessLevel.Organization,
+        billingAccess: ResourceAccessLevel.Organization,
+      })
+    })
+
+    it('SYSTEM scope → all resources = Organization', async () => {
+      const payload = await service.getMe(systemUserId)
+
+      expect(payload.scope).toBe(ScopeType.SYSTEM)
+      expect(payload.access).toEqual({
+        pwaAccess: ResourceAccessLevel.Organization,
+        pushesAccess: ResourceAccessLevel.Organization,
+        domainsAccess: ResourceAccessLevel.Organization,
+        usersAccess: ResourceAccessLevel.Organization,
+        tokensAccess: ResourceAccessLevel.Organization,
+        billingAccess: ResourceAccessLevel.Organization,
+      })
+    })
+
+    it('TEAM scope without a role (contextUser=null) → all None defaults', () => {
+      const access = (service as any).buildAccessProfile(ScopeType.TEAM, null)
+
+      expect(access).toEqual({
+        pwaAccess: ResourceAccessLevel.None,
+        pushesAccess: ResourceAccessLevel.None,
+        domainsAccess: ResourceAccessLevel.None,
+        usersAccess: ResourceAccessLevel.None,
+        tokensAccess: ResourceAccessLevel.None,
+        billingAccess: ResourceAccessLevel.None,
+      })
     })
   })
 })

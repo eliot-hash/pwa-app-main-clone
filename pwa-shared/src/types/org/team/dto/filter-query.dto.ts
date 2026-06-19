@@ -3,7 +3,7 @@ import { ApiPropertyOptional } from "@nestjs/swagger";
 
 export class TeamFilterQueryDto {
   @ApiPropertyOptional({
-    description: "Поиск по названию команды (частичное совпадение)",
+    description: "Search by team name (partial match)",
     example: "Alpha",
   })
   @IsOptional()
@@ -11,7 +11,7 @@ export class TeamFilterQueryDto {
   search?: string;
 
   @ApiPropertyOptional({
-    description: "Фильтр по ID кампании (UUID)",
+    description: "Filter by campaign ID (UUID)",
     example: "d290f1ee-6c54-4b01-90e6-d701748f0851",
   })
   @IsOptional()
@@ -19,7 +19,7 @@ export class TeamFilterQueryDto {
   campaignId?: string;
 
   @ApiPropertyOptional({
-    description: "Фильтр по ID лидера команды (UUID)",
+    description: "Filter by team lead ID (UUID)",
     example: "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11",
   })
   @IsOptional()

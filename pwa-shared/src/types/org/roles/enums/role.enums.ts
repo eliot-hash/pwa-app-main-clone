@@ -2,11 +2,11 @@ export enum SystemRoleName {
   PRODUCT_OWNER = "Product Owner",
   PRODUCT_TECH = "Техничка Продукта",
   PRODUCT_FIN = "Фин Продукта",
-  CAMPAIGN_OWNER = "Владелец Кампании",
+  CAMPAIGN_OWNER = "Company owner",
   CAMPAIGN_TECH = "Тех Кампании",
   CAMPAIGN_FIN = "Фин Кампании",
-  TEAM_LEAD = "Тимлид",
-  MEDIA_BUYER = "Медиабаер",
+  TEAM_LEAD = "Team Lead",
+  MEDIA_BUYER = "Media Buyer",
   BUYER_ASSISTANT = "Помощник Баера",
 }
 

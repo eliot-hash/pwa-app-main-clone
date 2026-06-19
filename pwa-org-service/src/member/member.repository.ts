@@ -144,10 +144,6 @@ export class MemberRepository {
       await tx.systemUser.deleteMany({ where: { userProfileId: userId } });
       await tx.campaignUser.deleteMany({ where: { userProfileId: userId } });
       await tx.teamUser.deleteMany({ where: { userProfileId: userId } });
-      await tx.globalAccessUser.deleteMany({ where: { userId } });
-      await tx.shareUserProfile.deleteMany({
-        where: { OR: [{ createdBy: userId }, { userProfileId: userId }] },
-      });
       await tx.userProfile.delete({ where: { id: userId } });
     });
   }

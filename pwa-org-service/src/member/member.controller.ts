@@ -1,15 +1,16 @@
 import { Controller, UseInterceptors } from "@nestjs/common";
 import { GrpcMethod, Payload } from "@nestjs/microservices";
 import { ScopeInterceptor } from "../../../pwa-shared/src/common/interceptors/scope.interceptor";
+import { AccessInterceptor } from "../../../pwa-shared/src/common/interceptors/access.interceptor";
 import { MemberService } from "./member.service";
 import {
   ResourceType,
-  AccessLevel,
+  ResourceAccessLevel,
   MemberFilterQueryDto,
   GrpcAuthInterceptor,
 } from "../../../pwa-shared/src";
 import { AllowedScopes } from "../../../pwa-shared/src/common/decorators/check-scope.decorator";
-import { RequireGlobalAccess } from "../../../pwa-shared/src/common/decorators/access.decorators";
+import { RequireAccess } from "../../../pwa-shared/src/common/decorators/access.decorator";
 import {
   PaginationQueryDto,
   ScopeType,
@@ -28,7 +29,7 @@ import { IsRoleExists } from "../common/pipes/is-role-exists.pipe";
 import { IsUserProfileExists } from "../common/pipes/is-user-profile-exists.pipe";
 
 @Controller()
-@UseInterceptors(GrpcAuthInterceptor, ScopeInterceptor)
+@UseInterceptors(GrpcAuthInterceptor, ScopeInterceptor, AccessInterceptor)
 export class MemberGrpcController {
   constructor(private readonly service: MemberService) {}
 
@@ -39,7 +40,7 @@ export class MemberGrpcController {
 
   @GrpcMethod("MemberService", "CreateCampaignMember")
   @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN)
-  @RequireGlobalAccess(ResourceType.USERS, AccessLevel.Manage)
+  @RequireAccess(ResourceType.USERS, ResourceAccessLevel.Team)
   @UseInterceptors(MemberScopeInterceptor, IsRoleBelongsToCampaignInterceptor)
   async createCampaignMember(
     @Payload(IsCampaignExists, IsRoleExists) dto: CreateCampaignMemberDto,
@@ -50,7 +51,7 @@ export class MemberGrpcController {
 
   @GrpcMethod("MemberService", "CreateTeamLead")
   @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN)
-  @RequireGlobalAccess(ResourceType.USERS, AccessLevel.Manage)
+  @RequireAccess(ResourceType.USERS, ResourceAccessLevel.Team)
   @UseInterceptors(MemberScopeInterceptor)
   async createTeamLead(
     @Payload(IsCampaignExists, IsTeamExists) dto: CreateTeamMemberDto,
@@ -61,7 +62,7 @@ export class MemberGrpcController {
 
   @GrpcMethod("MemberService", "CreateTeamMember")
   @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN, ScopeType.TEAM)
-  @RequireGlobalAccess(ResourceType.USERS, AccessLevel.Manage)
+  @RequireAccess(ResourceType.USERS, ResourceAccessLevel.Team)
   @UseInterceptors(MemberScopeInterceptor)
   async createTeamMember(
     @Payload(IsCampaignExists, IsTeamExists) dto: CreateTeamMemberDto,
@@ -72,7 +73,7 @@ export class MemberGrpcController {
 
   @GrpcMethod("MemberService", "UpdateUser")
   @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN, ScopeType.TEAM)
-  @RequireGlobalAccess(ResourceType.USERS, AccessLevel.Manage)
+  @RequireAccess(ResourceType.USERS, ResourceAccessLevel.Team)
   async updateUser(
     @Payload(IsUserProfileExists)
     dto: { id: string; email?: string; password?: string; username?: string },
@@ -92,7 +93,7 @@ export class MemberGrpcController {
 
   @GrpcMethod("MemberService", "DeleteUser")
   @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN)
-  @RequireGlobalAccess(ResourceType.USERS, AccessLevel.Manage)
+  @RequireAccess(ResourceType.USERS, ResourceAccessLevel.Team)
   async deleteUser(
     @Payload(IsUserProfileExists) dto: { userId: string },
     @GrpcUser() user: UserPayload,

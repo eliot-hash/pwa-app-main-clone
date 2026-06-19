@@ -1,6 +1,8 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common'
 import { ClientsModule } from '@nestjs/microservices'
 import { JwtAuthGuard } from './common/jwt-auth.guard'
+import { BillingAccessGuard } from './common/billing-access.guard'
+import { PushAccessGuard } from './common/push-access.guard'
 import {
   appsManager,
   authClient,
@@ -32,9 +34,7 @@ import { MemberHttpController } from './org/member/member.http.controller'
 import { RoleGrpcClient } from './org/roles/role.grpc.client'
 import { RoleHttpController } from './org/roles/role.http.controller'
 import { TeamHttpController } from './org/team/team.http.controller'
-import { SharingHttpController } from './org/sharing/sharing.http.controller'
 import { TeamGrpcClient } from './org/team/team.grpc.client'
-import { SharingGrpcClient } from './org/sharing/sharing.grpc.client'
 import { DomainHttpController } from './domain-manager/domain-manager.http.controller'
 import { DomainGrpcClient } from './domain-manager/domain-manager.grpc.client'
 import { TelegramHttpController } from './telegram/telegram.http.controller'
@@ -71,7 +71,6 @@ import { BillingWebhookController } from './billing/billing.webhook.controller'
     CampaignHttpController,
     RoleHttpController,
     TeamHttpController,
-    SharingHttpController,
     DomainHttpController,
     CloakHttpController,
     TelegramHttpController,
@@ -82,6 +81,8 @@ import { BillingWebhookController } from './billing/billing.webhook.controller'
   ],
   providers: [
     JwtAuthGuard,
+    BillingAccessGuard,
+    PushAccessGuard,
     AuthGrpcClient,
     EventHandlerGrpcClient,
     PwaManagerGrpcClient,
@@ -91,7 +92,6 @@ import { BillingWebhookController } from './billing/billing.webhook.controller'
     RoleGrpcClient,
     TeamGrpcClient,
     DomainGrpcClient,
-    SharingGrpcClient,
     CloakGrpcClient,
     TelegramGrpcClient,
     AnalyticsGrpcClient,

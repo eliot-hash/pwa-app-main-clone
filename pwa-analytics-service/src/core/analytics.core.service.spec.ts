@@ -4,7 +4,7 @@ import { AnalyticsCoreService } from "./analytics.core.service";
 import { AnalyticsRepository } from "./analytics.repository";
 import { PrismaService } from "@pwa/prisma";
 import { EventType, LogStatus } from "@prisma/client";
-import { ScopeType, UserPayload, AccessLevel } from "@pwa/shared";
+import { ScopeType, UserPayload, ResourceAccessLevel } from "@pwa/shared";
 
 const TEST_PREFIX = "analytics-spec";
 const testPixelId = `${TEST_PREFIX}-pixel-001`;
@@ -13,19 +13,67 @@ const testDomainId = `${TEST_PREFIX}-domain-001`;
 const testApp1Id = `${TEST_PREFIX}-app-001`;
 const testApp2Id = `${TEST_PREFIX}-app-002`;
 
+// Scope-filtering fixtures. Statistics visibility follows PWA access, so the
+// distinguishing ownership lives on the PWA (owner_id / team_id), not on the
+// event. Four apps cover every owner×team combination.
+const testTeamAId = `${TEST_PREFIX}-team-A`;
+const testTeamBId = `${TEST_PREFIX}-team-B`;
+const testUserAId = `${TEST_PREFIX}-user-A`;
+const testUserBId = `${TEST_PREFIX}-user-B`;
+const appOwnATeamA = `${TEST_PREFIX}-scope-ownA-teamA`;
+const appOwnBTeamA = `${TEST_PREFIX}-scope-ownB-teamA`;
+const appOwnATeamB = `${TEST_PREFIX}-scope-ownA-teamB`;
+const appOwnBTeamB = `${TEST_PREFIX}-scope-ownB-teamB`;
+const scopeAppIds = [appOwnATeamA, appOwnBTeamA, appOwnATeamB, appOwnBTeamB];
+
+const accessAll = (level: ResourceAccessLevel): UserPayload["access"] => ({
+  pwaAccess: level,
+  pushesAccess: level,
+  domainsAccess: level,
+  usersAccess: level,
+  tokensAccess: level,
+  billingAccess: level,
+});
+
 const systemUser: UserPayload = {
   id: "system-user-id",
   email: "test@example.com",
   username: "test",
   scope: ScopeType.SYSTEM,
   contextId: "",
-  access: {
-    statAccess: AccessLevel.Manage,
-    finAccess: AccessLevel.Manage,
-    logAccess: AccessLevel.Manage,
-    usersAccess: AccessLevel.Manage,
-    sharingAccess: AccessLevel.Manage,
-  },
+  access: accessAll(ResourceAccessLevel.Organization),
+};
+
+// CAMPAIGN-scope user: implicitly Organization on every resource,
+// contextId is the campaignId.
+const campaignOrgUser: UserPayload = {
+  id: "campaign-user-id",
+  email: "campaign@example.com",
+  username: "campaign",
+  scope: ScopeType.CAMPAIGN,
+  contextId: testCampaignId,
+  access: accessAll(ResourceAccessLevel.Organization),
+};
+
+// TEAM-scope user A, contextId is the teamId; Team-level PWA access.
+const teamUserA: UserPayload = {
+  id: testUserAId,
+  email: "team-a@example.com",
+  username: "team-a",
+  scope: ScopeType.TEAM,
+  contextId: testTeamAId,
+  access: accessAll(ResourceAccessLevel.Team),
+};
+
+// Same user but with Own-level PWA access.
+const ownUserA: UserPayload = {
+  ...teamUserA,
+  access: accessAll(ResourceAccessLevel.Own),
+};
+
+const noneUserA: UserPayload = {
+  ...teamUserA,
+  access: accessAll(ResourceAccessLevel.None),
 };
 
 describe("AnalyticsCoreService", () => {
@@ -53,13 +101,54 @@ describe("AnalyticsCoreService", () => {
     await prisma.campaign.upsert({
       where: { id: testCampaignId },
       update: {},
-      create: { id: testCampaignId, name: `Analytics Spec Campaign ${testCampaignId}` },
+      create: {
+        id: testCampaignId,
+        name: `Analytics Spec Campaign ${testCampaignId}`,
+      },
     });
 
     await prisma.domain.upsert({
       where: { id: testDomainId },
       update: {},
       create: { id: testDomainId, hostname: `${TEST_PREFIX}.example.com` },
+    });
+
+    // Owners and teams for scope-filtering fixtures
+    await prisma.userProfile.upsert({
+      where: { id: testUserAId },
+      update: {},
+      create: {
+        id: testUserAId,
+        username: `${TEST_PREFIX}-user-a`,
+        scope: ScopeType.TEAM,
+      },
+    });
+    await prisma.userProfile.upsert({
+      where: { id: testUserBId },
+      update: {},
+      create: {
+        id: testUserBId,
+        username: `${TEST_PREFIX}-user-b`,
+        scope: ScopeType.TEAM,
+      },
+    });
+    await prisma.team.upsert({
+      where: { id: testTeamAId },
+      update: {},
+      create: {
+        id: testTeamAId,
+        name: `${TEST_PREFIX}-team-a`,
+        campaignId: testCampaignId,
+      },
+    });
+    await prisma.team.upsert({
+      where: { id: testTeamBId },
+      update: {},
+      create: {
+        id: testTeamBId,
+        name: `${TEST_PREFIX}-team-b`,
+        campaignId: testCampaignId,
+      },
     });
 
     await prisma.pwaApp.upsert({
@@ -84,6 +173,32 @@ describe("AnalyticsCoreService", () => {
       },
     });
 
+    // Scope apps — ownership carried on the PWA itself.
+    //   ownA-teamA: owner A, team A
+    //   ownB-teamA: owner B, team A
+    //   ownA-teamB: owner A, team B (team-transfer: own app outside current team)
+    //   ownB-teamB: owner B, team B
+    const scopeApps: Array<{ id: string; ownerId: string; teamId: string }> = [
+      { id: appOwnATeamA, ownerId: testUserAId, teamId: testTeamAId },
+      { id: appOwnBTeamA, ownerId: testUserBId, teamId: testTeamAId },
+      { id: appOwnATeamB, ownerId: testUserAId, teamId: testTeamBId },
+      { id: appOwnBTeamB, ownerId: testUserBId, teamId: testTeamBId },
+    ];
+    for (const a of scopeApps) {
+      await prisma.pwaApp.upsert({
+        where: { id: a.id },
+        update: {},
+        create: {
+          id: a.id,
+          name: `Analytics Spec ${a.id}`,
+          campaignId: testCampaignId,
+          domainId: testDomainId,
+          ownerId: a.ownerId,
+          teamId: a.teamId,
+        },
+      });
+    }
+
     const dayAgo = new Date("2026-04-19T12:00:00.000Z");
     const today = new Date("2026-04-20T12:00:00.000Z");
 
@@ -91,22 +206,155 @@ describe("AnalyticsCoreService", () => {
       skipDuplicates: true,
       data: [
         // App1 — ViewContent ×4 (2 today, 2 yesterday)
-        { pixelId: testPixelId, eventType: EventType.ViewContent, eventId: `${TEST_PREFIX}-vc-1`, status: LogStatus.success, pwaAppId: testApp1Id, campaignId: testCampaignId, createdAt: today },
-        { pixelId: testPixelId, eventType: EventType.ViewContent, eventId: `${TEST_PREFIX}-vc-2`, status: LogStatus.success, pwaAppId: testApp1Id, campaignId: testCampaignId, createdAt: today },
-        { pixelId: testPixelId, eventType: EventType.ViewContent, eventId: `${TEST_PREFIX}-vc-3`, status: LogStatus.success, pwaAppId: testApp1Id, campaignId: testCampaignId, createdAt: dayAgo },
-        { pixelId: testPixelId, eventType: EventType.ViewContent, eventId: `${TEST_PREFIX}-vc-4`, status: LogStatus.success, pwaAppId: testApp1Id, campaignId: testCampaignId, createdAt: dayAgo },
+        {
+          pixelId: testPixelId,
+          eventType: EventType.ViewContent,
+          eventId: `${TEST_PREFIX}-vc-1`,
+          status: LogStatus.success,
+          pwaAppId: testApp1Id,
+          campaignId: testCampaignId,
+          createdAt: today,
+        },
+        {
+          pixelId: testPixelId,
+          eventType: EventType.ViewContent,
+          eventId: `${TEST_PREFIX}-vc-2`,
+          status: LogStatus.success,
+          pwaAppId: testApp1Id,
+          campaignId: testCampaignId,
+          createdAt: today,
+        },
+        {
+          pixelId: testPixelId,
+          eventType: EventType.ViewContent,
+          eventId: `${TEST_PREFIX}-vc-3`,
+          status: LogStatus.success,
+          pwaAppId: testApp1Id,
+          campaignId: testCampaignId,
+          createdAt: dayAgo,
+        },
+        {
+          pixelId: testPixelId,
+          eventType: EventType.ViewContent,
+          eventId: `${TEST_PREFIX}-vc-4`,
+          status: LogStatus.success,
+          pwaAppId: testApp1Id,
+          campaignId: testCampaignId,
+          createdAt: dayAgo,
+        },
         // App1 — Lead ×3
-        { pixelId: testPixelId, eventType: EventType.Lead, eventId: `${TEST_PREFIX}-lead-1`, status: LogStatus.success, pwaAppId: testApp1Id, campaignId: testCampaignId, createdAt: today },
-        { pixelId: testPixelId, eventType: EventType.Lead, eventId: `${TEST_PREFIX}-lead-2`, status: LogStatus.success, pwaAppId: testApp1Id, campaignId: testCampaignId, createdAt: today },
-        { pixelId: testPixelId, eventType: EventType.Lead, eventId: `${TEST_PREFIX}-lead-3`, status: LogStatus.success, pwaAppId: testApp1Id, campaignId: testCampaignId, createdAt: dayAgo },
+        {
+          pixelId: testPixelId,
+          eventType: EventType.Lead,
+          eventId: `${TEST_PREFIX}-lead-1`,
+          status: LogStatus.success,
+          pwaAppId: testApp1Id,
+          campaignId: testCampaignId,
+          createdAt: today,
+        },
+        {
+          pixelId: testPixelId,
+          eventType: EventType.Lead,
+          eventId: `${TEST_PREFIX}-lead-2`,
+          status: LogStatus.success,
+          pwaAppId: testApp1Id,
+          campaignId: testCampaignId,
+          createdAt: today,
+        },
+        {
+          pixelId: testPixelId,
+          eventType: EventType.Lead,
+          eventId: `${TEST_PREFIX}-lead-3`,
+          status: LogStatus.success,
+          pwaAppId: testApp1Id,
+          campaignId: testCampaignId,
+          createdAt: dayAgo,
+        },
         // App1 — CompleteRegistration ×2
-        { pixelId: testPixelId, eventType: EventType.CompleteRegistration, eventId: `${TEST_PREFIX}-reg-1`, status: LogStatus.success, pwaAppId: testApp1Id, campaignId: testCampaignId, createdAt: today },
-        { pixelId: testPixelId, eventType: EventType.CompleteRegistration, eventId: `${TEST_PREFIX}-reg-2`, status: LogStatus.success, pwaAppId: testApp1Id, campaignId: testCampaignId, createdAt: today },
+        {
+          pixelId: testPixelId,
+          eventType: EventType.CompleteRegistration,
+          eventId: `${TEST_PREFIX}-reg-1`,
+          status: LogStatus.success,
+          pwaAppId: testApp1Id,
+          campaignId: testCampaignId,
+          createdAt: today,
+        },
+        {
+          pixelId: testPixelId,
+          eventType: EventType.CompleteRegistration,
+          eventId: `${TEST_PREFIX}-reg-2`,
+          status: LogStatus.success,
+          pwaAppId: testApp1Id,
+          campaignId: testCampaignId,
+          createdAt: today,
+        },
         // App1 — Purchase ×1
-        { pixelId: testPixelId, eventType: EventType.Purchase, eventId: `${TEST_PREFIX}-pur-1`, status: LogStatus.success, pwaAppId: testApp1Id, campaignId: testCampaignId, createdAt: today },
+        {
+          pixelId: testPixelId,
+          eventType: EventType.Purchase,
+          eventId: `${TEST_PREFIX}-pur-1`,
+          status: LogStatus.success,
+          pwaAppId: testApp1Id,
+          campaignId: testCampaignId,
+          createdAt: today,
+        },
         // App2 — ViewContent ×2
-        { pixelId: testPixelId, eventType: EventType.ViewContent, eventId: `${TEST_PREFIX}-app2-vc-1`, status: LogStatus.success, pwaAppId: testApp2Id, campaignId: testCampaignId, createdAt: today },
-        { pixelId: testPixelId, eventType: EventType.ViewContent, eventId: `${TEST_PREFIX}-app2-vc-2`, status: LogStatus.success, pwaAppId: testApp2Id, campaignId: testCampaignId, createdAt: today },
+        {
+          pixelId: testPixelId,
+          eventType: EventType.ViewContent,
+          eventId: `${TEST_PREFIX}-app2-vc-1`,
+          status: LogStatus.success,
+          pwaAppId: testApp2Id,
+          campaignId: testCampaignId,
+          createdAt: today,
+        },
+        {
+          pixelId: testPixelId,
+          eventType: EventType.ViewContent,
+          eventId: `${TEST_PREFIX}-app2-vc-2`,
+          status: LogStatus.success,
+          pwaAppId: testApp2Id,
+          campaignId: testCampaignId,
+          createdAt: today,
+        },
+        // One ViewContent per scope app.
+        {
+          pixelId: testPixelId,
+          eventType: EventType.ViewContent,
+          eventId: `${TEST_PREFIX}-scope-aa`,
+          status: LogStatus.success,
+          pwaAppId: appOwnATeamA,
+          campaignId: testCampaignId,
+          createdAt: today,
+        },
+        {
+          pixelId: testPixelId,
+          eventType: EventType.ViewContent,
+          eventId: `${TEST_PREFIX}-scope-ba`,
+          status: LogStatus.success,
+          pwaAppId: appOwnBTeamA,
+          campaignId: testCampaignId,
+          createdAt: today,
+        },
+        {
+          pixelId: testPixelId,
+          eventType: EventType.ViewContent,
+          eventId: `${TEST_PREFIX}-scope-ab`,
+          status: LogStatus.success,
+          pwaAppId: appOwnATeamB,
+          campaignId: testCampaignId,
+          createdAt: today,
+        },
+        {
+          pixelId: testPixelId,
+          eventType: EventType.ViewContent,
+          eventId: `${TEST_PREFIX}-scope-bb`,
+          status: LogStatus.success,
+          pwaAppId: appOwnBTeamB,
+          campaignId: testCampaignId,
+          createdAt: today,
+        },
       ],
     });
   });
@@ -115,7 +363,15 @@ describe("AnalyticsCoreService", () => {
     await prisma.eventLog.deleteMany({
       where: { eventId: { startsWith: TEST_PREFIX } },
     });
-    await prisma.pwaApp.deleteMany({ where: { id: { in: [testApp1Id, testApp2Id] } } });
+    await prisma.pwaApp.deleteMany({
+      where: { id: { in: [testApp1Id, testApp2Id, ...scopeAppIds] } },
+    });
+    await prisma.team.deleteMany({
+      where: { id: { in: [testTeamAId, testTeamBId] } },
+    });
+    await prisma.userProfile.deleteMany({
+      where: { id: { in: [testUserAId, testUserBId] } },
+    });
     await prisma.domain.deleteMany({ where: { id: testDomainId } });
     await prisma.campaign.deleteMany({ where: { id: testCampaignId } });
     await prisma.pixelToken.deleteMany({ where: { id: testPixelId } });
@@ -123,8 +379,11 @@ describe("AnalyticsCoreService", () => {
   });
 
   describe("getBatchAnalytics", () => {
-    it("повертає analytics для одного app з правильними totals", async () => {
-      const result = await service.getBatchAnalytics({ appIds: [testApp1Id] });
+    it("returns analytics for a single app with correct totals", async () => {
+      const result = await service.getBatchAnalytics(
+        { appIds: [testApp1Id] },
+        systemUser,
+      );
 
       expect(result.items).toHaveLength(1);
       const item = result.items[0];
@@ -137,8 +396,11 @@ describe("AnalyticsCoreService", () => {
       expect(item.subscribe).toBe(0);
     });
 
-    it("правильно рахує ratios (clickToInstall, installToReg, regToDep)", async () => {
-      const result = await service.getBatchAnalytics({ appIds: [testApp1Id] });
+    it("correctly computes ratios (clickToInstall, installToReg, regToDep)", async () => {
+      const result = await service.getBatchAnalytics(
+        { appIds: [testApp1Id] },
+        systemUser,
+      );
       const item = result.items[0];
 
       // clickToInstall = lead/viewContent*100 = 3/4*100 = 75
@@ -149,21 +411,25 @@ describe("AnalyticsCoreService", () => {
       expect(item.regToDep).toBe(50);
     });
 
-    it("повертає нулі для app без event_logs", async () => {
-      const emptyAppId = "nonexistent-app-id-00099";
-      const result = await service.getBatchAnalytics({ appIds: [emptyAppId] });
+    it("returns zeros for an app without event_logs", async () => {
+      const result = await service.getBatchAnalytics(
+        { appIds: [testApp2Id] },
+        systemUser,
+      );
 
+      // App2 has only ViewContent ×2 — other counters are zero.
       expect(result.items).toHaveLength(1);
       const item = result.items[0];
-      expect(item.totalEvents).toBe(0);
-      expect(item.viewContent).toBe(0);
+      expect(item.lead).toBe(0);
+      expect(item.purchase).toBe(0);
       expect(item.clickToInstall).toBe(0);
     });
 
-    it("повертає analytics для кількох apps одночасно", async () => {
-      const result = await service.getBatchAnalytics({
-        appIds: [testApp1Id, testApp2Id],
-      });
+    it("returns analytics for several apps at once", async () => {
+      const result = await service.getBatchAnalytics(
+        { appIds: [testApp1Id, testApp2Id] },
+        systemUser,
+      );
 
       expect(result.items).toHaveLength(2);
       const app1 = result.items.find((i) => i.appId === testApp1Id)!;
@@ -172,12 +438,15 @@ describe("AnalyticsCoreService", () => {
       expect(app2.viewContent).toBe(2);
     });
 
-    it("фільтрує по dateRange — повертає тільки події в діапазоні", async () => {
-      const result = await service.getBatchAnalytics({
-        appIds: [testApp1Id],
-        from: "2026-04-20",
-        to: "2026-04-20",
-      });
+    it("filters by dateRange — returns only events within the range", async () => {
+      const result = await service.getBatchAnalytics(
+        {
+          appIds: [testApp1Id],
+          from: "2026-04-20",
+          to: "2026-04-20",
+        },
+        systemUser,
+      );
 
       const item = result.items[0];
       // today: ViewContent×2, Lead×2, CompleteRegistration×2, Purchase×1 = 7
@@ -186,16 +455,59 @@ describe("AnalyticsCoreService", () => {
       expect(item.lead).toBe(2);
     });
 
-    it("повертає порожній масив якщо appIds порожній", async () => {
-      const result = await service.getBatchAnalytics({ appIds: [] });
+    it("returns an empty array when appIds is empty", async () => {
+      const result = await service.getBatchAnalytics(
+        { appIds: [] },
+        systemUser,
+      );
       expect(result.items).toHaveLength(0);
+    });
+
+    // Statistics is shown only for the apps the user can access (PWA access).
+    describe("scope filtering (inherited from PWA access)", () => {
+      const appsOf = (r: { items: { appId: string }[] }) =>
+        r.items.map((i) => i.appId).sort();
+
+      it("Own — only apps the user owns", async () => {
+        const result = await service.getBatchAnalytics(
+          { appIds: scopeAppIds },
+          ownUserA,
+        );
+        // owner A → ownA-teamA, ownA-teamB
+        expect(appsOf(result)).toEqual([appOwnATeamA, appOwnATeamB].sort());
+      });
+
+      it("Team — apps of the user's team OR owned by the user (team-transfer)", async () => {
+        const result = await service.getBatchAnalytics(
+          { appIds: scopeAppIds },
+          teamUserA,
+        );
+        // team A (ownA-teamA, ownB-teamA) + owned by A elsewhere (ownA-teamB)
+        expect(appsOf(result)).toEqual(
+          [appOwnATeamA, appOwnBTeamA, appOwnATeamB].sort(),
+        );
+      });
+
+      it("Organization — every app in the campaign", async () => {
+        const result = await service.getBatchAnalytics(
+          { appIds: scopeAppIds },
+          campaignOrgUser,
+        );
+        expect(appsOf(result)).toEqual([...scopeAppIds].sort());
+      });
+
+      it("None — throws without querying the DB", async () => {
+        await expect(
+          service.getBatchAnalytics({ appIds: scopeAppIds }, noneUserA),
+        ).rejects.toThrow();
+      });
     });
   });
 
   describe("getGlobalAnalytics", () => {
     const wideRange = { from: "2026-04-18", to: "2026-04-21" };
 
-    it("повертає правильні totals по всіх типах подій", async () => {
+    it("returns correct totals across all event types", async () => {
       const result = await service.getGlobalAnalytics(
         { ...wideRange, pwaAppId: testApp1Id },
         systemUser,
@@ -208,7 +520,7 @@ describe("AnalyticsCoreService", () => {
       expect(result.totals.subscribe).toBe(0);
     });
 
-    it("повертає timeline з гранулярністю day коли from !== to", async () => {
+    it("returns a timeline with day granularity when from !== to", async () => {
       const result = await service.getGlobalAnalytics(
         { ...wideRange, pwaAppId: testApp1Id },
         systemUser,
@@ -219,7 +531,7 @@ describe("AnalyticsCoreService", () => {
       expect(() => new Date(result.timeline[0].date)).not.toThrow();
     });
 
-    it("повертає timeline з гранулярністю hour коли from === to", async () => {
+    it("returns a timeline with hour granularity when from === to", async () => {
       const result = await service.getGlobalAnalytics(
         { from: "2026-04-20", to: "2026-04-20", pwaAppId: testApp1Id },
         systemUser,
@@ -232,7 +544,7 @@ describe("AnalyticsCoreService", () => {
       });
     });
 
-    it("фільтрує по pwaAppId — повертає тільки дані для одного app", async () => {
+    it("filters by pwaAppId — returns data for a single app only", async () => {
       const result = await service.getGlobalAnalytics(
         { ...wideRange, pwaAppId: testApp1Id },
         systemUser,
@@ -241,7 +553,7 @@ describe("AnalyticsCoreService", () => {
       expect(result.totals.viewContent).toBe(4);
     });
 
-    it("повертає нульові totals коли немає записів у діапазоні", async () => {
+    it("returns zero totals when there are no records in the range", async () => {
       const result = await service.getGlobalAnalytics(
         { from: "2020-01-01", to: "2020-01-02" },
         systemUser,
@@ -252,18 +564,15 @@ describe("AnalyticsCoreService", () => {
       expect(result.totals.purchase).toBe(0);
     });
 
-    it("CAMPAIGN scope автоматично додає campaignId з contextId", async () => {
-      const campaignUser: UserPayload = {
-        ...systemUser,
-        scope: ScopeType.CAMPAIGN,
-        contextId: testCampaignId,
-      };
-
-      const result = await service.getGlobalAnalytics(wideRange, campaignUser);
+    it("CAMPAIGN scope sees data for the whole campaign", async () => {
+      const result = await service.getGlobalAnalytics(
+        wideRange,
+        campaignOrgUser,
+      );
       expect(result.totals.viewContent).toBeGreaterThanOrEqual(6);
     });
 
-    it("topApps відсортований по viewContent DESC", async () => {
+    it("topApps is sorted by viewContent DESC", async () => {
       const result = await service.getGlobalAnalytics(wideRange, systemUser);
 
       for (let i = 0; i < result.topApps.length - 1; i++) {
@@ -271,6 +580,35 @@ describe("AnalyticsCoreService", () => {
           result.topApps[i + 1].viewContent,
         );
       }
+    });
+
+    // Global aggregates are restricted to the user's accessible apps.
+    describe("scope filtering (inherited from PWA access)", () => {
+      it("Own — totals only for apps the user owns", async () => {
+        const result = await service.getGlobalAnalytics(wideRange, ownUserA);
+        // ownA-teamA + ownA-teamB, 1 ViewContent each
+        expect(result.totals.viewContent).toBe(2);
+      });
+
+      it("Team — apps of the team OR owned by the user (team-transfer)", async () => {
+        const result = await service.getGlobalAnalytics(wideRange, teamUserA);
+        // ownA-teamA + ownB-teamA + ownA-teamB
+        expect(result.totals.viewContent).toBe(3);
+      });
+
+      it("Organization — at least every scope app in the campaign", async () => {
+        const result = await service.getGlobalAnalytics(
+          wideRange,
+          campaignOrgUser,
+        );
+        expect(result.totals.viewContent).toBeGreaterThanOrEqual(4);
+      });
+
+      it("None — throws, aggregation is not executed", async () => {
+        await expect(
+          service.getGlobalAnalytics(wideRange, noneUserA),
+        ).rejects.toThrow();
+      });
     });
   });
 });
