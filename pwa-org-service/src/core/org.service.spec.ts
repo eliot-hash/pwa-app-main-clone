@@ -349,47 +349,24 @@ describe("Org System Integration Test (Campaign, Role, Team, Member)", () => {
         parseInt(customRoleId),
       );
 
-      const memberRole = await roleService.create(
-        {
-          name: "Media Buyer (test)",
-          description: "Regular member",
-          access: {
-            pwaAccess: ResourceAccessLevel.Own,
-            pushesAccess: ResourceAccessLevel.Own,
-            domainsAccess: ResourceAccessLevel.Own,
-            usersAccess: ResourceAccessLevel.Team,
-            tokensAccess: ResourceAccessLevel.Own,
-            billingAccess: ResourceAccessLevel.None,
-          },
+      // "Media Buyer" and "Team Lead" roles are auto-seeded when the campaign
+      // is created and role names are unique per campaign, so re-creating them
+      // here would be rejected. Reuse the seeded "Media Buyer" role instead.
+      const memberRole = await prisma.role.findFirst({
+        where: {
+          campaignId,
+          name: { startsWith: SystemRoleName.MEDIA_BUYER },
+          scope: ScopeType.CAMPAIGN,
         },
-        ScopeType.CAMPAIGN,
-        campaignId,
-      );
+      });
 
       await teamService.addMemberToTeam(
         {
           teamId: teamId,
           userId: newLeadId,
-          roleId: parseInt(memberRole.id),
+          roleId: memberRole!.id,
         },
         { scope: ScopeType.SYSTEM } as UserPayload,
-      );
-
-      await roleService.create(
-        {
-          name: "Team Lead (test)",
-          description: "Lead",
-          access: {
-            pwaAccess: ResourceAccessLevel.Own,
-            pushesAccess: ResourceAccessLevel.Own,
-            domainsAccess: ResourceAccessLevel.Own,
-            usersAccess: ResourceAccessLevel.Team,
-            tokensAccess: ResourceAccessLevel.Own,
-            billingAccess: ResourceAccessLevel.Team,
-          },
-        },
-        ScopeType.CAMPAIGN,
-        campaignId,
       );
 
       // Ensure user is in campaign or team before lead assignment

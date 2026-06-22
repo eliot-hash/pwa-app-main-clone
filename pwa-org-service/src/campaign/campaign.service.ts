@@ -31,10 +31,12 @@ export class CampaignService {
     const campaign = await this.repo.create(dto);
 
     this.logger.log(`Campaign created: ${campaign.id}. Initializing roles...`);
+    const withCampaign = (roleName: SystemRoleName) =>
+      `${roleName} (${campaign.name})`;
 
     const ownerRole = await this.roleService.create(
       {
-        name: SystemRoleName.CAMPAIGN_OWNER,
+        name: withCampaign(SystemRoleName.CAMPAIGN_OWNER),
         description: "Full access to all campaign resources",
         access: {
           pwaAccess: ResourceAccessLevel.Organization,
@@ -63,7 +65,7 @@ export class CampaignService {
 
     await this.roleService.create(
       {
-        name: SystemRoleName.TEAM_LEAD,
+        name: withCampaign(SystemRoleName.TEAM_LEAD),
         description: "Operational Manager",
         access: {
           pwaAccess: ResourceAccessLevel.Team,
@@ -81,7 +83,7 @@ export class CampaignService {
 
     await this.roleService.create(
       {
-        name: SystemRoleName.MEDIA_BUYER,
+        name: withCampaign(SystemRoleName.MEDIA_BUYER),
         description: "Standard Media Buyer",
         access: {
           pwaAccess: ResourceAccessLevel.Own,

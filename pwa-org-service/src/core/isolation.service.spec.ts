@@ -404,7 +404,10 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       expect(priorities).toContain(RolePriority.MEMBER);
 
       const ownerRole = roles.find((r) => r.priority === RolePriority.OWNER);
-      expect(ownerRole?.name).toBe(SystemRoleName.CAMPAIGN_OWNER);
+      // Default roles are suffixed with the campaign name on creation.
+      expect(ownerRole?.name).toBe(
+        `${SystemRoleName.CAMPAIGN_OWNER} (Auto Init Campaign)`,
+      );
 
       const member = await prisma.campaignUser.findFirst({
         where: { campaignId: newCamp.id, userProfileId: newUser.id },
