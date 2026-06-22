@@ -16,7 +16,7 @@ import {
   CreateDomainDto,
   DomainFilterQueryDto,
   PurchaseDomainDto,
-  RenewDomainDto,
+  UpdateDomainDto,
   ScopeType,
 } from "../../../pwa-shared/src";
 import { DomainGrpcClient } from "./domain-manager.grpc.client";
@@ -70,28 +70,6 @@ export class DomainHttpController {
     );
   }
 
-  @Post(":id/renew")
-  @ApiOperation({ summary: "Renew a domain (including expired ones)" })
-  async renew(
-    @Param("id") id: string,
-    @Body() dto: RenewDomainDto,
-    @Req() req: any,
-  ) {
-    const user = req.user;
-    const metadata = buildGrpcMetadata(req);
-
-    let campaignId: string | undefined;
-    let teamId: string | undefined;
-
-    if (user.scope === ScopeType.CAMPAIGN) {
-      campaignId = user.contextId;
-    } else if (user.scope === ScopeType.TEAM) {
-      teamId = user.contextId;
-    }
-
-    return this.client.renew(id, metadata, dto.years, campaignId, teamId);
-  }
-
   @Get()
   @ApiOperation({ summary: "Get list of domains" })
   async findAll(
@@ -113,9 +91,33 @@ export class DomainHttpController {
   }
 
   @Patch(":id")
-  @ApiOperation({ summary: "Update domain" })
-  async update(@Param("id") id: string, @Body() dto: any, @Req() req: any) {
-    return await this.client.update(id, dto, buildGrpcMetadata(req));
+  @ApiOperation({
+    summary:
+      "Update domain. Pass renew=true (optional years) to renew the domain, including expired ones",
+  })
+  async update(
+    @Param("id") id: string,
+    @Body() dto: UpdateDomainDto,
+    @Req() req: any,
+  ) {
+    const metadata = buildGrpcMetadata(req);
+
+    // renew=true turns the update into a renewal (charges balance by scope).
+    if (dto?.renew) {
+      const user = req.user;
+      let campaignId: string | undefined;
+      let teamId: string | undefined;
+
+      if (user.scope === ScopeType.CAMPAIGN) {
+        campaignId = user.contextId;
+      } else if (user.scope === ScopeType.TEAM) {
+        teamId = user.contextId;
+      }
+
+      return this.client.renew(id, metadata, dto.years, campaignId, teamId);
+    }
+
+    return await this.client.update(id, dto, metadata);
   }
 
   @Delete(":id")
