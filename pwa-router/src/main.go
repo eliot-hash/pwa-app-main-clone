@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"log"
+	"net/url"
 	"os"
 	"os/signal"
 	"syscall"
@@ -13,6 +14,28 @@ import (
 	"github.com/caarlos0/env"
 	"github.com/redis/go-redis/v9"
 )
+
+// normalizeDSN makes a Prisma-style DATABASE_URL (…?schema=public) safe for the
+// pgx driver. pgx forwards unknown URL query params to Postgres as startup
+// parameters, and "schema" is not a valid one — Postgres rejects the connection
+// with `FATAL: unrecognized configuration parameter "schema"`. The whole stack
+// standardizes on the Prisma URL, so translate "schema" to the real GUC
+// "search_path" instead of requiring a router-specific URL.
+func normalizeDSN(dsn string) string {
+	u, err := url.Parse(dsn)
+	if err != nil {
+		return dsn
+	}
+	q := u.Query()
+	if schema := q.Get("schema"); schema != "" {
+		q.Del("schema")
+		if q.Get("search_path") == "" {
+			q.Set("search_path", schema)
+		}
+		u.RawQuery = q.Encode()
+	}
+	return u.String()
+}
 
 // Config holds the router (config-cache) settings. The router has no build or
 // Kafka responsibilities — PWA pages are built and hosted separately. Its only
@@ -60,7 +83,7 @@ func main() {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	db, err := sql.Open("pgx", cfg.DatabaseURL)
+	db, err := sql.Open("pgx", normalizeDSN(cfg.DatabaseURL))
 	if err != nil {
 		log.Fatalf("[router] failed to open database: %v", err)
 	}

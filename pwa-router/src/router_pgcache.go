@@ -95,6 +95,60 @@ func lookupRouteByHostname(ctx context.Context, db *sql.DB, hostname string) (Ro
 
 const routeSelect = "SELECT d.hostname, p.id, p.campaign_id, p.status::text, d.id, array_to_json(p.geos), p.cloak_id FROM pwa_apps p JOIN domains d ON d.pwa_app_id = p.id"
 
+// SeoFields holds the SEO / meta fields for a host's PWA, served by /seo-fields.
+type SeoFields struct {
+	Hostname     string `json:"hostname"`
+	Title        string `json:"title"`
+	Author       string `json:"author,omitempty"`
+	Category     string `json:"category,omitempty"`
+	Subtitle     string `json:"subtitle,omitempty"`
+	IconURL      string `json:"iconUrl,omitempty"`
+	Locale       string `json:"locale,omitempty"`
+	Rating       string `json:"rating,omitempty"`
+	ReviewsCount *int   `json:"reviewsCount,omitempty"`
+	InstallCount *int   `json:"installCount,omitempty"`
+}
+
+// lookupSeoFieldsByHostname returns the SEO/meta fields of the PWA bound to the
+// given hostname (read-only against the shared DB). Not cached — /seo-fields is
+// far lower-frequency than /config routing.
+func lookupSeoFieldsByHostname(ctx context.Context, db *sql.DB, hostname string) (SeoFields, bool, error) {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	const q = "SELECT d.hostname, p.name, p.author, p.category, p.category_subtitle, p.icon_url, p.main_locale, p.rating, p.reviews_count, p.install_count " +
+		"FROM pwa_apps p JOIN domains d ON d.pwa_app_id = p.id WHERE d.hostname = $1 AND p.is_deleted = false"
+
+	var s SeoFields
+	var author, category, subtitle, iconURL, locale, rating sql.NullString
+	var reviews, installs sql.NullInt64
+	err := db.QueryRowContext(ctx, q, hostname).Scan(
+		&s.Hostname, &s.Title, &author, &category, &subtitle, &iconURL, &locale, &rating, &reviews, &installs,
+	)
+	if err == sql.ErrNoRows {
+		return SeoFields{}, false, nil
+	}
+	if err != nil {
+		return SeoFields{}, false, err
+	}
+
+	s.Author = author.String
+	s.Category = category.String
+	s.Subtitle = subtitle.String
+	s.IconURL = iconURL.String
+	s.Locale = locale.String
+	s.Rating = rating.String
+	if reviews.Valid {
+		v := int(reviews.Int64)
+		s.ReviewsCount = &v
+	}
+	if installs.Valid {
+		v := int(installs.Int64)
+		s.InstallCount = &v
+	}
+	return s, true, nil
+}
+
 func fmtQuery(where string) string {
 	return routeSelect + " WHERE " + where + " AND p.is_deleted = false"
 }

@@ -398,7 +398,10 @@ services:
       - ./.env
     environment:
       - ROUTER_HTTP_ADDR=:8089
-      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+      # No ?schema=public here: the router uses the pgx driver, which forwards
+      # unknown URL params to Postgres as startup params ("schema" is invalid →
+      # FATAL). normalizeDSN() also strips it defensively for k8s-sourced URLs.
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - ROUTER_CACHE_RESYNC_SECONDS=60

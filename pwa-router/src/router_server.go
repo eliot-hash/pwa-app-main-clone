@@ -18,6 +18,29 @@ func startRouterHTTPServer(addr string, cache *RouterCache, db *sql.DB) {
 		w.Write([]byte(`{"status":"ok"}`))
 	})
 
+	// /seo-fields?host= returns the SEO/meta fields of the host's PWA. Served
+	// directly from the DB (lower-frequency than /config routing).
+	mux.HandleFunc("/seo-fields", func(w http.ResponseWriter, r *http.Request) {
+		host := r.URL.Query().Get("host")
+		if host == "" {
+			http.Error(w, `{"error":"missing host query param"}`, http.StatusBadRequest)
+			return
+		}
+
+		seo, ok, err := lookupSeoFieldsByHostname(r.Context(), db, host)
+		if err != nil {
+			http.Error(w, `{"error":"lookup failed"}`, http.StatusInternalServerError)
+			return
+		}
+		if !ok {
+			http.Error(w, `{"error":"not found"}`, http.StatusNotFound)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(seo)
+	})
+
 	mux.HandleFunc("/config", func(w http.ResponseWriter, r *http.Request) {
 		host := r.URL.Query().Get("host")
 		if host == "" {
