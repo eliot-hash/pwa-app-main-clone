@@ -407,6 +407,8 @@ services:
       - ROUTER_CACHE_RESYNC_SECONDS=60
     expose:
       - "8089"
+    ports:
+      - "8089:8089"
     depends_on:
       postgres:
         condition: service_healthy

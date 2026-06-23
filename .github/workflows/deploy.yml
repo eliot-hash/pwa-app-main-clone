@@ -50,7 +50,10 @@ jobs:
 
       - name: Integration tests
         run: |
-          COMPOSE_DOCKER_CLI_BUILD=1 DOCKER_BUILDKIT=1 \
+          # Cap concurrent image builds: each service Dockerfile runs a full
+          # `npm ci`, so an unbounded --parallel fan-out (≈13 at once) saturates
+          # the npm registry and trips ETIMEDOUT. 3 keeps it fast but stable.
+          COMPOSE_DOCKER_CLI_BUILD=1 DOCKER_BUILDKIT=1 COMPOSE_PARALLEL_LIMIT=3 \
             docker compose -f docker-compose.ci.yml build --parallel
           docker compose -f docker-compose.ci.yml up -d postgres-test redis-test
           docker compose -f docker-compose.ci.yml up --abort-on-container-exit prisma-migrator-test
