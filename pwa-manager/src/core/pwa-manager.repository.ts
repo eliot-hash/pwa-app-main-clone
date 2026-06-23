@@ -114,7 +114,7 @@ export class PwaManagerRepository {
       const pwaApp = await tx.pwaApp.create({
         data: {
           name: data.name,
-          status: (data.status || PwaAppStatus.BUILDING) as any,
+          status: (data.status || PwaAppStatus.DRAFT) as any,
           mainLocale: data.lang,
           domainId: data.domainId,
           destinationUrl: data.destinationUrl,
@@ -475,14 +475,6 @@ export class PwaManagerRepository {
 
       return tx.pwaApp.delete({ where: { id } });
     });
-  }
-
-  async isBuilding(id: string): Promise<boolean> {
-    const app = await this.prisma.pwaApp.findUnique({
-      where: { id },
-      select: { status: true },
-    });
-    return app?.status === 'building';
   }
 
   async updateStatus(id: string, status: PwaAppStatus) {

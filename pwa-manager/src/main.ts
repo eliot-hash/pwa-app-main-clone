@@ -33,7 +33,7 @@ async function bootstrap() {
     },
   });
 
-  // Kafka consumer transport — receives saga events from domain-manager and pwa-builder
+  // Kafka consumer transport — receives saga events from domain-manager
   app.connectMicroservice<MicroserviceOptions>({
     transport: Transport.KAFKA,
     options: {

@@ -5,14 +5,18 @@ import { status } from '@grpc/grpc-js';
 import { PwaManagerCoreService } from './pwa-manager.core.service';
 import { PwaManagerRepository } from './pwa-manager.repository';
 import { PwaSagaOrchestrator } from './pwa-saga.orchestrator';
+import { RouterCacheInvalidator } from './router-cache.invalidator';
 import { PrismaService, ScopeType as PrismaScopeType } from '../../../pwa-prisma/src';
 import { ScopeType } from '../../../pwa-shared/src/types/org/roles/enums/scope.enum';
 
 const mockSaga = {
   startPwaCreationSaga: jest.fn().mockResolvedValue(undefined),
-  startPwaRebuildSaga: jest.fn().mockResolvedValue(undefined),
   startPwaDeletionSaga: jest.fn().mockResolvedValue(undefined),
   releaseDomain: jest.fn().mockResolvedValue(undefined),
+};
+
+const mockRouterCache = {
+  invalidateHost: jest.fn().mockResolvedValue(undefined),
 };
 
 const USER_ID = 'pwa-spec-user-core-001';
@@ -55,6 +59,7 @@ describe('PwaManagerCoreService — integration', () => {
         PwaManagerRepository,
         PrismaService,
         { provide: PwaSagaOrchestrator, useValue: mockSaga },
+        { provide: RouterCacheInvalidator, useValue: mockRouterCache },
       ],
     }).compile();
 
@@ -214,10 +219,10 @@ describe('PwaManagerCoreService — integration', () => {
     it('filters by status', async () => {
       const result = await service.getAllApps(
         { limit: 10, offset: 0 },
-        { status: 'building' as any },
+        { status: 'draft' as any },
         userPayload as any,
       );
-      result.items.forEach((i: any) => expect(i.status).toBe('building'));
+      result.items.forEach((i: any) => expect(i.status).toBe('draft'));
     });
 
     it('filters by domain hostname', async () => {
@@ -255,8 +260,8 @@ describe('PwaManagerCoreService — integration', () => {
   // ─── updateApp ────────────────────────────────────────────────────────────
 
   describe('updateApp', () => {
-    it('updates app metadata and triggers rebuild saga when no domain change', async () => {
-      // Same domain → rebuild path (saga only called when hostname found — here no domain linked)
+    it('updates app metadata and refreshes router cache when no domain change', async () => {
+      // Same domain → no build step; router cache is refreshed when a hostname is found.
       const result = await service.updateApp(createdAppId, {
         name: 'Spec PWA Updated',
         geos: ['BR'],

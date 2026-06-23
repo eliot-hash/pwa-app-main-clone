@@ -16,6 +16,7 @@ import {
   PwaAppFiltersQueryDto,
 } from "../../../pwa-shared/src";
 import { PwaSagaOrchestrator } from "./pwa-saga.orchestrator";
+import { RouterCacheInvalidator } from "./router-cache.invalidator";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 
 @Injectable()
@@ -26,6 +27,7 @@ export class PwaManagerCoreService {
     private readonly repo: PwaManagerRepository,
     @Inject(forwardRef(() => PwaSagaOrchestrator))
     private readonly sagaOrchestrator: PwaSagaOrchestrator,
+    private readonly routerCache: RouterCacheInvalidator,
   ) {}
 
   async createApp(data: CreateAppDto, user: UserPayload) {
@@ -44,7 +46,7 @@ export class PwaManagerCoreService {
       {
         ...data,
         ownerId: user.id,
-        status: "building" as any,
+        status: "draft" as any,
         vapidPublicKey: vapidKeys.publicKey,
         vapidPrivateKey: vapidKeys.privateKey,
         vapidSubject: `mailto:admin@flexpwa.com`,
@@ -99,13 +101,6 @@ export class PwaManagerCoreService {
     const app = await this.repo.findOne(id);
     if (!app) throw new NotFoundException("App not found");
 
-    // Atomic re-check: re-read status right before the write to close the TOCTOU window.
-    // repo.update() sets status="building" so two concurrent calls can't both sneak through.
-    if (await this.repo.isBuilding(id)) {
-      this.logger.warn(`updateApp blocked: app ${id} is building`);
-      throw new RpcException({ code: status.FAILED_PRECONDITION, message: 'App is currently building and cannot be edited' });
-    }
-
     const oldDomainId = app.domainId;
     const newDomainId =
       dto.domainId && dto.domainId !== oldDomainId ? dto.domainId : null;
@@ -120,14 +115,11 @@ export class PwaManagerCoreService {
       }
     }
 
-    const updated = await this.repo.update(id, {
-      ...dto,
-      status: "building" as any,
-    });
+    const updated = await this.repo.update(id, { ...dto });
 
     if (newDomainId) {
       // Domain changed: release old, bind new.
-      // handleDomainBound will trigger the build automatically after binding.
+      // handleDomainBound publishes the app on the new domain after binding.
       this.logger.log(
         `Domain swap for app ${id}: ${oldDomainId} → ${newDomainId}`,
       );
@@ -138,26 +130,16 @@ export class PwaManagerCoreService {
         domainId: newDomainId,
       });
     } else {
-      // Same domain: resolve hostname, trigger rebuild directly.
+      // Same domain: no build step — pwa-router renders dynamically from the DB.
+      // Just drop the shared cache so the router serves the updated config.
       let hostname = updated.domains?.[0]?.hostname;
       if (!hostname && updated.domainId) {
         const domain = await this.repo.findDomainById(updated.domainId);
         if (domain?.hostname) hostname = domain.hostname;
       }
       if (hostname) {
-        this.logger.log(
-          `Triggering rebuild for app ${id} on domain ${hostname}`,
-        );
-        await this.sagaOrchestrator.startPwaRebuildSaga(
-          updated.id,
-          hostname,
-          updated.domains?.[0]?.id || updated.domainId || '',
-          this.mapToConfig(updated),
-        );
-      } else {
-        this.logger.warn(
-          `No domain hostname found for app ${id} — rebuild skipped`,
-        );
+        this.logger.log(`Refreshing router cache for app ${id} on ${hostname}`);
+        await this.routerCache.invalidateHost(hostname);
       }
     }
 
@@ -167,10 +149,6 @@ export class PwaManagerCoreService {
   async deleteApp(id: string) {
     const app = await this.repo.findOne(id);
     if (!app) throw new NotFoundException("App not found");
-    if (await this.repo.isBuilding(id)) {
-      this.logger.warn(`deleteApp blocked: app ${id} is building`);
-      throw new RpcException({ code: status.FAILED_PRECONDITION, message: 'App is currently building and cannot be deleted' });
-    }
 
     const hostname = app.domains?.[0]?.hostname;
     const domainId = app.domains?.[0]?.id;

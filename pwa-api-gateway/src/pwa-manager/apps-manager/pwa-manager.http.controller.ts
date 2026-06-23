@@ -192,7 +192,7 @@ export class PwaManagerHttpController {
             [
               PwaAppStatus.PUBLISHED,
               PwaAppStatus.ARCHIVED,
-              PwaAppStatus.FAILED,
+              PwaAppStatus.EXPIRED,
               "error",
             ].includes(app.status)
           );

@@ -626,10 +626,8 @@ enum ScopeType {
 
 enum PwaStatus {
   draft
-  building
   published
   archived
-  failed
   expired
 }
 
