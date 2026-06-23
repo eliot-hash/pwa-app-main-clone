@@ -18,6 +18,7 @@ import { IsDomainExists } from "../common/pipes/is-domain-exists.pipe";
 import { PwaSagaOrchestrator } from './pwa-saga.orchestrator';
 import { PwaSagaConsumer } from './pwa-saga.consumer';
 import { OutboxPollerWorker } from './outbox-poller.worker';
+import { RouterCacheInvalidator } from './router-cache.invalidator';
 
 const PROTO_DIR = process.env.PROTO_DIR || process.cwd();
 const AUTH_PROTO_DIR = join(PROTO_DIR, "protos", "auth.proto");
@@ -71,6 +72,7 @@ const AUTH_PROTO_DIR = join(PROTO_DIR, "protos", "auth.proto");
     IsDomainExists,
     PwaSagaOrchestrator,
     OutboxPollerWorker,
+    RouterCacheInvalidator,
   ],
   exports: [PwaSagaOrchestrator],
 })

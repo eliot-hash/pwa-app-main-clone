@@ -149,12 +149,12 @@
             }
         },
         {
-            "name": "pwa-builder",
+            "name": "pwa-router",
             "type": "go",
             "request": "launch",
             "mode": "auto",
-            "program": "${workspaceFolder}/pwa-builder/src",
-            "cwd": "${workspaceFolder}/pwa-builder",
+            "program": "${workspaceFolder}/pwa-router/src",
+            "cwd": "${workspaceFolder}/pwa-router",
             "dlvFlags": [
                 "--check-go-version=false"
             ],

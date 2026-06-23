@@ -4,6 +4,7 @@ import { PwaManagerRepository } from './pwa-manager.repository';
 import { PwaAppStatus } from '../../../pwa-shared/src';
 import { lastValueFrom } from 'rxjs';
 import { PwaManagerCoreService } from './pwa-manager.core.service';
+import { RouterCacheInvalidator } from './router-cache.invalidator';
 
 export enum SagaEvents {
   PWA_CREATED = 'pwa.created',
@@ -29,6 +30,7 @@ export class PwaSagaOrchestrator implements OnModuleInit {
     @Inject('SAGA_KAFKA_CLIENT') private readonly kafkaClient: ClientKafka,
     private readonly repository: PwaManagerRepository,
     @Inject(forwardRef(() => PwaManagerCoreService)) private readonly coreService: PwaManagerCoreService,
+    private readonly routerCache: RouterCacheInvalidator,
   ) {}
 
   async onModuleInit() {
@@ -87,6 +89,10 @@ export class PwaSagaOrchestrator implements OnModuleInit {
 
   async startPwaDeletionSaga(pwaId: string, domainData: { domain: string, domainId?: string }) {
     this.logger.log(`Starting deletion Saga for PWA: ${pwaId}`);
+    // Instantly drop the shared cache for this hostname so the router stops
+    // serving the deleted PWA before the TTL would expire. Self-heals via the
+    // router's DB fallback if the deletion is later rolled back.
+    await this.routerCache.invalidateHost(domainData.domain);
     await this.emit(SagaEvents.PWA_DELETE_REQUESTED, {
       appId: pwaId,
       domain: domainData.domain,
@@ -192,6 +198,10 @@ export class PwaSagaOrchestrator implements OnModuleInit {
 
   async releaseDomain(domainId: string) {
     this.logger.log(`[SAGA] releasing domain ${domainId} → emitting ${SagaEvents.DOMAIN_UNBIND_REQUESTED}`);
+    // Resolve the hostname and drop its shared cache entry so the router stops
+    // serving the unbound domain immediately.
+    const domain = await this.repository.findDomainById(domainId);
+    await this.routerCache.invalidateHost(domain?.hostname);
     await this.emit(SagaEvents.DOMAIN_UNBIND_REQUESTED, { domainId });
   }
 

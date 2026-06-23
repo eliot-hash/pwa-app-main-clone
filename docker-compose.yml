@@ -383,34 +383,40 @@ services:
           cpus: "0.3"
           memory: "0.6g"
 
-  pwa-builder:
+  # Shared static router (config-cache only — no build/deploy). Serves
+  # /config?host= for ALL campaigns (empty CAMPAIGN_ID → hydrates every route
+  # from the DB). Reads from an in-memory cache, invalidated instantly over
+  # shared Redis pub/sub (router:cache:invalidate) with a periodic DB resync.
+  # Stateless: scale by load (replicas behind a load balancer); PWA pages are
+  # built and hosted separately.
+  pwa-router:
     build:
       context: .
-      dockerfile: pwa-builder/Dockerfile
-    container_name: pwa-builder
+      dockerfile: pwa-router/Dockerfile
+    container_name: pwa-router
     env_file:
       - ./.env
     environment:
+      - ROUTER_HTTP_ADDR=:8089
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
       - REDIS_HOST=redis
       - REDIS_PORT=6379
-      - "REDIS_PREFIX=pwa:"
-      - KAFKA_BROKERS=kafka:9092
-      - WORKER_CONCURRENCY=10
+      - ROUTER_CACHE_RESYNC_SECONDS=60
+    expose:
+      - "8089"
     depends_on:
+      postgres:
+        condition: service_healthy
       redis:
         condition: service_healthy
-      kafka:
-        condition: service_healthy
-      kafka-reset-offsets:
-        condition: service_completed_successfully
     restart: unless-stopped
     networks:
       - pwa-network
     deploy:
       resources:
         limits:
-          cpus: "1.5"
-          memory: "5g"
+          cpus: "0.5"
+          memory: "0.5g"
 
   cloak-service:
     build:
@@ -658,7 +664,7 @@ services:
       - --topic
       - pwa.build.requested
       - --group
-      - pwa-builder-group
+      - pwa-router-worker-group
       - --execute
     networks:
       - pwa-network

@@ -1,0 +1,114 @@
+# Shared pwa-router (config-cache) — one Deployment with N interchangeable
+# replicas serving /config?host= for ALL campaigns (CAMPAIGN_ID empty).
+#
+# Load balancing across replicas is done by the ClusterIP Service below
+# (kube-proxy, L4). It distributes per TCP connection, so callers MUST open a
+# new connection per request (disable HTTP keep-alive client-side) to get an
+# even split — see the consumer snippet in the PR description / docs.
+#
+# Apply:  kubectl apply -f pwa-router/k8s/pwa-router.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pwa-router
+  namespace: pwa
+  labels:
+    app: pwa-router
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: pwa-router
+  template:
+    metadata:
+      labels:
+        app: pwa-router
+    spec:
+      containers:
+        - name: pwa-router
+          image: pwa-router:latest
+          ports:
+            - name: http
+              containerPort: 8089
+          env:
+            - name: ROUTER_HTTP_ADDR
+              value: ":8089"
+            - name: CAMPAIGN_ID
+              value: ""
+            - name: ROUTER_CACHE_RESYNC_SECONDS
+              value: "60"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: pwa-router-secrets
+                  key: database-url
+            - name: REDIS_HOST
+              value: redis
+            - name: REDIS_PORT
+              value: "6379"
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: pwa-router-secrets
+                  key: redis-password
+                  optional: true
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+---
+# ClusterIP Service = the load balancer across the replicas above.
+# Round-robin/random per connection (iptables mode) or rr/lc (IPVS mode).
+apiVersion: v1
+kind: Service
+metadata:
+  name: pwa-router
+  namespace: pwa
+  labels:
+    app: pwa-router
+spec:
+  type: ClusterIP
+  selector:
+    app: pwa-router
+  ports:
+    - name: http
+      port: 8089
+      targetPort: http
+---
+# Optional: auto-scale the NUMBER of replicas by CPU (needs metrics-server).
+# HPA changes how many pods exist; the Service above still does per-request
+# routing across whatever replicas are ready.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: pwa-router
+  namespace: pwa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: pwa-router
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
