@@ -168,7 +168,11 @@ jobs:
 
       - name: Deploy on remote server
         run: |
-          ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST << 'EOF'
+          ssh -o StrictHostKeyChecking=no \
+              -o ServerAliveInterval=30 \
+              -o ServerAliveCountMax=20 \
+              -o TCPKeepAlive=yes \
+              $DEPLOY_USER@$DEPLOY_HOST << 'EOF'
             set -e
               
             # cleanup() {

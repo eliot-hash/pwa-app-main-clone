@@ -249,12 +249,16 @@ jobs:
 
       - name: Deploy
         run: |
-          ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST << 'ENDSSH'
+          ssh -o StrictHostKeyChecking=no \
+              -o ServerAliveInterval=30 \
+              -o ServerAliveCountMax=20 \
+              -o TCPKeepAlive=yes \
+              $DEPLOY_USER@$DEPLOY_HOST << 'ENDSSH'
             set -e
             cd ~/pwa-app
 
             echo "BUILD with cache & parallel"
-            DOCKER_BUILDKIT=1 docker compose build --parallel
+            DOCKER_BUILDKIT=1 COMPOSE_PARALLEL_LIMIT=3 docker compose build --parallel
 
             echo "Deploy"
             docker compose up -d --remove-orphans
