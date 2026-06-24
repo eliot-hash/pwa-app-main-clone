@@ -1,8 +1,8 @@
-import { Controller, UseInterceptors } from '@nestjs/common';
-import { GrpcMethod, RpcException } from '@nestjs/microservices';
-import { AuthCoreService } from './auth.core.service';
-import { Metadata } from '@grpc/grpc-js';
-import { status } from '@grpc/grpc-js';
+import { Controller, UseInterceptors } from "@nestjs/common";
+import { GrpcMethod, RpcException } from "@nestjs/microservices";
+import { AuthCoreService } from "./auth.core.service";
+import { Metadata } from "@grpc/grpc-js";
+import { status } from "@grpc/grpc-js";
 import {
   SignUpDto,
   SignInDto,
@@ -15,6 +15,7 @@ import {
 import { AllowAnonymous } from "../../../pwa-shared/src/modules/auth/decorators/allow-anon.decorator";
 import { GrpcUser } from "../../../pwa-shared/src/modules/auth/decorators/grpc-user.decorator";
 import { TelegramAuthDto } from "../../../pwa-shared/src/types/auth/dto/telegram-auth.dto";
+import { GoogleAuthDto } from "../../../pwa-shared/src/types/auth/dto/google-auth.dto";
 import { LocalAuthInterceptor } from "../common/interceptors/auth.interceptor";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 import { SignUpOrgDto } from "../../../pwa-shared/src/types/auth/dto/sing-up-org.dto";
@@ -86,10 +87,11 @@ export class AuthGrpcController {
     md: Metadata,
     @GrpcUser() user: UserPayload | null,
   ) {
-    const authHeader = md?.get?.('authorization')?.[0];
-    const token = typeof authHeader === 'string'
-      ? authHeader.replace(/^Bearer\s+/i, '')
-      : undefined;
+    const authHeader = md?.get?.("authorization")?.[0];
+    const token =
+      typeof authHeader === "string"
+        ? authHeader.replace(/^Bearer\s+/i, "")
+        : undefined;
     return this.auth.singOut(user?.id, token);
   }
 
@@ -101,26 +103,45 @@ export class AuthGrpcController {
   }
 
   @AllowAnonymous()
-  @GrpcMethod('AuthService', 'LinkTelegramByBot')
+  @GrpcMethod("AuthService", "GoogleAuth")
+  @Audit({ action: "auth.google_auth", entityType: "User" })
+  async googleAuth(dto: GoogleAuthDto) {
+    return this.auth.googleAuth(dto);
+  }
+
+  @AllowAnonymous()
+  @GrpcMethod("AuthService", "LinkTelegramByBot")
   @Audit({ action: "auth.link_telegram", entityType: "User" })
   async linkTelegramByBot(data: any) {
     const { userId, ...dto } = data;
-    if (!userId) throw new RpcException({ code: status.INVALID_ARGUMENT, message: 'userId required' });
+    if (!userId)
+      throw new RpcException({
+        code: status.INVALID_ARGUMENT,
+        message: "userId required",
+      });
     return this.auth.linkTelegram(dto as TelegramAuthDto, userId);
   }
 
   @Audit({ action: "auth.link_email", entityType: "User" })
-  @GrpcMethod('AuthService', 'LinkEmail')
+  @GrpcMethod("AuthService", "LinkEmail")
   async linkEmail(data: any) {
     const user = (data.user as UserPayload) ?? null;
-    if (!user?.id) throw new RpcException({ code: status.UNAUTHENTICATED, message: 'Unauthorized' });
+    if (!user?.id)
+      throw new RpcException({
+        code: status.UNAUTHENTICATED,
+        message: "Unauthorized",
+      });
     return this.auth.linkEmail(data.email, user.id);
   }
 
-  @GrpcMethod('AuthService', 'Me')
+  @GrpcMethod("AuthService", "Me")
   async me(data: any) {
     const user = (data.user as UserPayload) ?? null;
-    if (!user?.id) throw new RpcException({ code: status.UNAUTHENTICATED, message: 'Unauthorized' });
+    if (!user?.id)
+      throw new RpcException({
+        code: status.UNAUTHENTICATED,
+        message: "Unauthorized",
+      });
     return this.auth.getMe(user.id);
   }
 
