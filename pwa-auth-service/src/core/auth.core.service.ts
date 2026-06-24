@@ -232,31 +232,36 @@ export class AuthCoreService implements OnModuleInit {
     }
   }
 
-  async orgSignUp(dto: SignUpOrgDto) {
-    const { email, username, password, scope } = dto;
+  private async generateUniqueUsername(email: string): Promise<string> {
+    const base = email.split("@")[0].replace(/[^a-zA-Z0-9_]/g, "_");
+    let username = base;
+    let attempt = 0;
+    while ((await this.repo.findByUsername(username)) !== null) {
+      attempt++;
+      username = `${base}_${attempt}`;
+    }
+    return username;
+  }
 
-    const [emailRes, usernameRes] = await Promise.all([
-      this.repo.findByEmail(email),
-      this.repo.findByUsername(username),
-    ]);
+  async orgSignUp(dto: SignUpOrgDto) {
+    const { email, password, scope } = dto;
+
+    const emailRes = await this.repo.findByEmail(email);
 
     if (emailRes)
       throw new RpcException({
         code: status.ALREADY_EXISTS,
         message: "Email exists",
       });
-    if (usernameRes)
-      throw new RpcException({
-        code: status.ALREADY_EXISTS,
-        message: "Username taken",
-      });
+
+    const username = await this.generateUniqueUsername(email);
 
     const hash = await bcrypt.hash(password, 10);
 
     try {
       const profile = await this.repo.createBaseProfile({
         email,
-        username: username ?? email.split("@")[0],
+        username,
         passwordHash: hash,
         scope,
       });
@@ -272,22 +277,16 @@ export class AuthCoreService implements OnModuleInit {
   }
 
   async signUp(dto: SignUpDto) {
-    const { email, username, password } = dto;
-    const [emailRes, usernameRes] = await Promise.all([
-      this.repo.findByEmail(email),
-      this.repo.findByUsername(username),
-    ]);
+    const { email, password } = dto;
+    const emailRes = await this.repo.findByEmail(email);
 
     if (emailRes)
       throw new RpcException({
         code: status.ALREADY_EXISTS,
         message: "Email exists",
       });
-    if (usernameRes)
-      throw new RpcException({
-        code: status.ALREADY_EXISTS,
-        message: "Username taken",
-      });
+
+    const username = await this.generateUniqueUsername(email);
 
     const hash = await bcrypt.hash(password, 10);
 
@@ -295,7 +294,7 @@ export class AuthCoreService implements OnModuleInit {
     try {
       const profile = await this.repo.createBaseProfile({
         email,
-        username: username ?? email.split("@")[0],
+        username,
         passwordHash: hash,
         scope: ScopeType.CAMPAIGN,
       });
