@@ -19,69 +19,73 @@ import { join } from "path";
 const PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
 
 @Module({
-    imports: [
-        ConfigModule.forRoot(),
-        MonitoringModule,
-        PrismaModule,
-        GrpcAuthModule,
-        MailerModule.forRootAsync({
-            imports: [ConfigModule],
-            inject: [ConfigService],
-            useFactory: getMailConfig,
-        }),
-        ClientsModule.register([
-            {
-                name: 'CAMPAIGN_PACKAGE',
-                transport: Transport.GRPC,
-                options: {
-                    package: 'org.campaign',
-                    protoPath: join(PROTO_DIR, 'org/campaign.proto'),
-                    url: process.env.PWA_ORG_SERVICE_GRPC_URL || 'localhost:50056',
-                    loader: {
-                        includeDirs: [PROTO_DIR],
-                        keepCase: false,
-                        longs: String,
-                        enums: String,
-                        defaults: true,
-                        oneofs: true,
-                    },
-                },
-            },
-            {
-                name: 'TELEGRAM_PACKAGE',
-                transport: Transport.GRPC,
-                options: {
-                    package: 'telegram.v1',
-                    protoPath: join(PROTO_DIR, 'telegram.proto'),
-                    url: process.env.TELEGRAM_SERVICE_GRPC_URL || 'localhost:50060',
-                    loader: {
-                        includeDirs: [PROTO_DIR],
-                        keepCase: false,
-                        longs: String,
-                        enums: String,
-                        defaults: true,
-                        oneofs: true,
-                    },
-                },
-            },
-        ]),
-    ],
-    controllers: [AuthGrpcController, JwksController],
-    providers: [
-        AuthCoreService,
-        AuthRepository,
-        RefreshStore,
-        { provide: APP_INTERCEPTOR, useClass: LocalAuthInterceptor },
-        makeCounterProvider({
-            name: 'auth_login_success_total',
-            help: 'Total number of successful logins',
-            labelNames: ['method'],
-        }),
-        makeCounterProvider({
-            name: 'auth_login_errors_total',
-            help: 'Total number of login errors',
-            labelNames: ['error_type'],
-        }),
-    ],
+  imports: [
+    ConfigModule.forRoot(),
+    MonitoringModule,
+    PrismaModule,
+    GrpcAuthModule,
+    MailerModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: getMailConfig,
+    }),
+    ClientsModule.register([
+      {
+        name: "CAMPAIGN_PACKAGE",
+        transport: Transport.GRPC,
+        options: {
+          package: "org.campaign",
+          protoPath: join(PROTO_DIR, "org/campaign.proto"),
+          url: process.env.PWA_ORG_SERVICE_GRPC_URL || "localhost:50056",
+          loader: {
+            includeDirs: [PROTO_DIR],
+            keepCase: false,
+            longs: String,
+            enums: String,
+            defaults: true,
+            oneofs: true,
+          },
+        },
+      },
+      {
+        name: "TELEGRAM_PACKAGE",
+        transport: Transport.GRPC,
+        options: {
+          package: "telegram.v1",
+          protoPath: join(PROTO_DIR, "telegram.proto"),
+          url: process.env.TELEGRAM_SERVICE_GRPC_URL || "localhost:50060",
+          loader: {
+            includeDirs: [PROTO_DIR],
+            keepCase: false,
+            longs: String,
+            enums: String,
+            defaults: true,
+            oneofs: true,
+          },
+        },
+      },
+    ]),
+  ],
+  controllers: [AuthGrpcController, JwksController],
+  providers: [
+    AuthCoreService,
+    AuthRepository,
+    RefreshStore,
+    {
+      provide: "GOOGLE_CLIENT_ID",
+      useValue: process.env.GOOGLE_CLIENT_ID ?? "",
+    },
+    { provide: APP_INTERCEPTOR, useClass: LocalAuthInterceptor },
+    makeCounterProvider({
+      name: "auth_login_success_total",
+      help: "Total number of successful logins",
+      labelNames: ["method"],
+    }),
+    makeCounterProvider({
+      name: "auth_login_errors_total",
+      help: "Total number of login errors",
+      labelNames: ["error_type"],
+    }),
+  ],
 })
 export class AuthServiceModule {}

@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { Status } from "@prisma/client";
 import { PrismaService } from "../../../pwa-prisma/src/prisma.service";
 import { CreateUserDto } from "../common/types/dto/create-user.dto";
+import { ScopeType } from "../../../pwa-shared/src/types/org/roles/enums/scope.enum";
 
 @Injectable()
 export class AuthRepository {
@@ -46,6 +47,37 @@ export class AuthRepository {
     return this.prisma.userProfile.findUnique({
       where: { id },
       include: this.userIncludes,
+    });
+  }
+
+  async findByGoogleId(googleId: string) {
+    return this.prisma.userProfile.findUnique({
+      where: { googleId },
+      include: this.userIncludes,
+    });
+  }
+
+  async linkGoogleId(userId: string, googleId: string) {
+    return this.prisma.userProfile.update({
+      where: { id: userId },
+      data: { googleId },
+    });
+  }
+
+  async createGoogleProfile(data: {
+    email: string;
+    username: string;
+    googleId: string;
+    scope: ScopeType;
+  }) {
+    return this.prisma.userProfile.create({
+      data: {
+        email: data.email,
+        username: data.username,
+        googleId: data.googleId,
+        scope: data.scope,
+        status: Status.active,
+      },
     });
   }
 
