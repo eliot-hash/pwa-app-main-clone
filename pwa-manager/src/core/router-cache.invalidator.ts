@@ -1,14 +1,15 @@
 import { Injectable, Logger, OnModuleDestroy } from "@nestjs/common";
 import Redis from "ioredis";
 
-// Must match routerCacheChannel in the Go router (router_redissub.go).
-const ROUTER_CACHE_CHANNEL = "router:cache:invalidate";
+// Must match configCacheKeyPrefix in the Go router (router_pwadata.go). The
+// router caches each host's /config payload in the shared Redis; deleting the
+// key here forces the next /config request to refetch from the DB.
+const ROUTER_CONFIG_KEY_PREFIX = "router:config:";
 
-// Publishes to the SHARED Redis pub/sub channel that the router pods subscribe
-// to — the single link (besides the DB) between the isolated router cluster and
-// the rest of the stack. Each router drops the named hostname from its
-// in-memory cache on receipt, giving instant cross-pod invalidation on
-// delete/unbind instead of waiting for the periodic DB resync.
+// Refreshes the shared Redis config cache the router reads from. On a PWA
+// config update/delete (and domain bind/unbind) we delete the host's cached
+// entry so the router serves fresh data on the next request. No pub/sub — a
+// direct key delete on the shared Redis, plus the router's TTL as a safety net.
 @Injectable()
 export class RouterCacheInvalidator implements OnModuleDestroy {
   private readonly logger = new Logger(RouterCacheInvalidator.name);
@@ -30,14 +31,11 @@ export class RouterCacheInvalidator implements OnModuleDestroy {
   async invalidateHost(hostname?: string | null): Promise<void> {
     if (!hostname) return;
     try {
-      await this.redis.publish(
-        ROUTER_CACHE_CHANNEL,
-        JSON.stringify({ hostname }),
-      );
-      this.logger.log(`Published router cache invalidation for host ${hostname}`);
+      await this.redis.del(ROUTER_CONFIG_KEY_PREFIX + hostname);
+      this.logger.log(`Invalidated router config cache for host ${hostname}`);
     } catch (err: any) {
       this.logger.warn(
-        `Failed to publish router cache invalidation for ${hostname}: ${err.message}`,
+        `Failed to invalidate router config cache for ${hostname}: ${err.message}`,
       );
     }
   }

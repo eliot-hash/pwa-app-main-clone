@@ -5,12 +5,32 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"regexp"
+	"time"
+
+	"github.com/redis/go-redis/v9"
 )
 
-// startRouterHTTPServer serves the per-campaign config-lookup API. Every
-// /config request is served from the in-memory cache; on a miss it falls back
-// to the DB and populates the cache (self-healing for hosts not yet hydrated).
-func startRouterHTTPServer(addr string, cache *RouterCache, db *sql.DB) {
+// hostnameRe matches a normal DNS hostname: dot-separated labels of
+// alphanumerics/hyphens (no leading/trailing hyphen), at least one dot.
+var hostnameRe = regexp.MustCompile(`^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$`)
+
+// validHost rejects anything that isn't a well-formed hostname before it ever
+// reaches Redis or the DB. The SQL is already parameterized ($1), so this is
+// defense-in-depth: it shrinks the attack surface and drops junk/probe input
+// (control chars, quotes, SQL meta-characters) at the edge.
+func validHost(host string) bool {
+	if len(host) == 0 || len(host) > 253 {
+		return false
+	}
+	return hostnameRe.MatchString(host)
+}
+
+// startRouterHTTPServer serves the config-lookup API. /config is served from
+// the shared Redis cache, falling back to the DB on a miss (and caching the
+// result back into Redis with ttl). There is no in-memory cache and no pub/sub:
+// pwa-manager refreshes Redis by deleting the key on config update/delete.
+func startRouterHTTPServer(addr string, rdb *redis.Client, ttl time.Duration, db *sql.DB) {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -18,12 +38,12 @@ func startRouterHTTPServer(addr string, cache *RouterCache, db *sql.DB) {
 		w.Write([]byte(`{"status":"ok"}`))
 	})
 
-	// /seo-fields?host= returns the SEO/meta fields of the host's PWA. Served
-	// directly from the DB (lower-frequency than /config routing).
+	// /seo-fields?host= returns the SEO/meta fields of the host's PWA, straight
+	// from the DB (far lower-frequency than /config, so not cached).
 	mux.HandleFunc("/seo-fields", func(w http.ResponseWriter, r *http.Request) {
 		host := r.URL.Query().Get("host")
-		if host == "" {
-			http.Error(w, `{"error":"missing host query param"}`, http.StatusBadRequest)
+		if !validHost(host) {
+			http.Error(w, `{"error":"missing or invalid host query param"}`, http.StatusBadRequest)
 			return
 		}
 
@@ -41,30 +61,27 @@ func startRouterHTTPServer(addr string, cache *RouterCache, db *sql.DB) {
 		json.NewEncoder(w).Encode(seo)
 	})
 
+	// /config?host= returns the full PWA payload (the dynamic equivalent of the
+	// old static pwa-data.json), Redis-cached with a DB fallback.
 	mux.HandleFunc("/config", func(w http.ResponseWriter, r *http.Request) {
 		host := r.URL.Query().Get("host")
-		if host == "" {
-			http.Error(w, `{"error":"missing host query param"}`, http.StatusBadRequest)
+		if !validHost(host) {
+			http.Error(w, `{"error":"missing or invalid host query param"}`, http.StatusBadRequest)
 			return
 		}
 
-		cfg, ok := cache.Get(host)
+		body, ok, err := getPwaConfigJSON(r.Context(), rdb, db, ttl, host)
+		if err != nil {
+			http.Error(w, `{"error":"lookup failed"}`, http.StatusInternalServerError)
+			return
+		}
 		if !ok {
-			var err error
-			cfg, ok, err = lookupRouteByHostname(r.Context(), db, host)
-			if err != nil {
-				http.Error(w, `{"error":"lookup failed"}`, http.StatusInternalServerError)
-				return
-			}
-			if !ok {
-				http.Error(w, `{"error":"not found"}`, http.StatusNotFound)
-				return
-			}
-			cache.Set(host, cfg)
+			http.Error(w, `{"error":"not found"}`, http.StatusNotFound)
+			return
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(cfg)
+		w.Write(body)
 	})
 
 	log.Printf("[router] HTTP server listening on %s", addr)

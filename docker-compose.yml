@@ -404,7 +404,7 @@ services:
       - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       - REDIS_HOST=redis
       - REDIS_PORT=6379
-      - ROUTER_CACHE_RESYNC_SECONDS=60
+      - ROUTER_CACHE_TTL_SECONDS=60
     expose:
       - "8089"
     ports:
@@ -417,6 +417,21 @@ services:
     restart: unless-stopped
     networks:
       - pwa-network
+    labels:
+      # Serve /config and /seo-fields from pwa-router, not the API gateway.
+      # Higher priority than the gateway's catch-all Host(${DNS}) rule so
+      # Traefik routes these paths here; everything else still hits the gateway.
+      - "traefik.enable=true"
+      - "traefik.http.routers.pwa-router.rule=Host(`${DNS}`) && (PathPrefix(`/config`) || PathPrefix(`/seo-fields`))"
+      - "traefik.http.routers.pwa-router.entrypoints=web"
+      - "traefik.http.routers.pwa-router.priority=100"
+      - "traefik.http.routers.pwa-router.middlewares=router-cors@docker"
+      - "traefik.http.services.pwa-router.loadbalancer.server.port=8089"
+      - "traefik.http.middlewares.router-cors.headers.accesscontrolallowmethods=GET,OPTIONS"
+      - "traefik.http.middlewares.router-cors.headers.accesscontrolallowheaders=*"
+      - "traefik.http.middlewares.router-cors.headers.accesscontrolalloworiginlist=*"
+      - "traefik.http.middlewares.router-cors.headers.accesscontrolmaxage=600"
+      - "traefik.http.middlewares.router-cors.headers.addvaryheader=true"
     deploy:
       resources:
         limits:
