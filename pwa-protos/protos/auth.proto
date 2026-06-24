@@ -16,6 +16,7 @@ service AuthService {
   rpc RestorePassword       (RestorePasswordRequest)        returns (AuthResponse);
   rpc ConfirmEmail          (ConfirmEmailRequest)           returns (AuthResponse);
   rpc TelegramAuth          (TelegramAuthRequest)           returns (AuthResponse);
+  rpc GoogleAuth            (GoogleAuthRequest)             returns (AuthResponse);
   rpc LinkEmail             (LinkEmailRequest)              returns (AuthResponse);
   rpc ValidateToken         (ValidateTokenRequest)          returns (User);
   rpc UpdateCreds           (UpdateCredsRequest)            returns (UpdateCredsResponse);
@@ -92,6 +93,10 @@ message TelegramAuthRequest {
   string photo_url  = 5;
   int64  auth_date  = 6;
   string hash       = 7;
+}
+
+message GoogleAuthRequest {
+  string id_token = 1;
 }
 
 message LinkEmailRequest {

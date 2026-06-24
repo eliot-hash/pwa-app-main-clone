@@ -4,6 +4,7 @@ export * from "./types/auth/dto/refresh.dto";
 export * from "./types/auth/dto/confirm-email.dto";
 export * from "./types/auth/dto/request-restore-password.dto";
 export * from "./types/auth/dto/restore-password.dto";
+export * from "./types/auth/dto/google-auth.dto";
 export * from "./modules/auth/interceptors/grpc-auth.interceptor";
 export * from "./modules/auth/grpc-auth.module";
 export * from "./modules/auth/decorators/grpc-user.decorator";
