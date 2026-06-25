@@ -32,6 +32,7 @@ import { JwtVerifierService } from "../../../pwa-shared/src/modules/auth/jwt-ver
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 import { SignUpOrgDto } from "../../../pwa-shared/src/types/auth/dto/sing-up-org.dto";
 import { GoogleAuthDto } from "../../../pwa-shared/src/types/auth/dto/google-auth.dto";
+import { SetPasswordDto } from "../../../pwa-shared/src/types/auth/dto/set-password.dto";
 
 interface TelegramGrpcService {
   ResolveUser(data: any, metadata?: Metadata): Observable<{ userId: string }>;
@@ -791,6 +792,50 @@ export class AuthCoreService implements OnModuleInit {
     }
 
     await this.repo.updateCreds(userId, { email });
+
+    const user = await this.repo.findById(userId);
+    if (!user)
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: "User not found",
+      });
+
+    let contextUser: any = null;
+    if (user.scope === ScopeType.SYSTEM) contextUser = user.systemUser;
+    else if (user.scope === ScopeType.CAMPAIGN) contextUser = user.campaignUser;
+    else if (user.scope === ScopeType.TEAM) contextUser = user.teamUser;
+
+    return this.issueTokens(this.mapUserToPayload(user, contextUser));
+  }
+
+  async setPassword(dto: SetPasswordDto, userId: string) {
+    const current = await this.repo.findById(userId);
+    if (!current)
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: "User not found",
+      });
+
+    if (current.passwordHash) {
+      if (!dto.currentPassword)
+        throw new RpcException({
+          code: status.INVALID_ARGUMENT,
+          message: "Current password required",
+        });
+
+      const valid = await bcrypt.compare(
+        dto.currentPassword,
+        current.passwordHash,
+      );
+      if (!valid)
+        throw new RpcException({
+          code: status.UNAUTHENTICATED,
+          message: "Invalid current password",
+        });
+    }
+
+    const newHash = await bcrypt.hash(dto.newPassword, 10);
+    await this.repo.updateCreds(userId, { passwordHash: newHash });
 
     const user = await this.repo.findById(userId);
     if (!user)
