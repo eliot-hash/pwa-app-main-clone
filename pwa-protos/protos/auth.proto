@@ -18,6 +18,7 @@ service AuthService {
   rpc TelegramAuth          (TelegramAuthRequest)           returns (AuthResponse);
   rpc GoogleAuth            (GoogleAuthRequest)             returns (AuthResponse);
   rpc LinkEmail             (LinkEmailRequest)              returns (AuthResponse);
+  rpc SetPassword           (SetPasswordRequest)            returns (AuthResponse);
   rpc ValidateToken         (ValidateTokenRequest)          returns (User);
   rpc UpdateCreds           (UpdateCredsRequest)            returns (UpdateCredsResponse);
   rpc DeleteUser            (DeleteUserRequest)             returns (google.protobuf.Empty);
@@ -102,6 +103,11 @@ message GoogleAuthRequest {
 
 message LinkEmailRequest {
   string email = 1;
+}
+
+message SetPasswordRequest {
+  optional string current_password = 1;
+  string          new_password     = 2;
 }
 
 message UpdateCredsRequest {
