@@ -212,6 +212,8 @@ jobs:
           NOWPAYMENTS_API_KEY: ${{ secrets.NOWPAYMENTS_API_KEY }}
           NOWPAYMENTS_IPN_SECRET: ${{ secrets.NOWPAYMENTS_IPN_SECRET }}
           NOWPAYMENTS_IPN_CALLBACK_URL: ${{ secrets.NOWPAYMENTS_IPN_CALLBACK_URL }}
+          
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
         run: |
           ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "mkdir -p ~/pwa-app"
           cat > .env <<EOL
@@ -232,6 +234,8 @@ jobs:
           NOWPAYMENTS_API_KEY=${NOWPAYMENTS_API_KEY}
           NOWPAYMENTS_IPN_SECRET=${NOWPAYMENTS_IPN_SECRET}
           NOWPAYMENTS_IPN_CALLBACK_URL=${NOWPAYMENTS_IPN_CALLBACK_URL}
+
+          GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
           EOL
           scp -o StrictHostKeyChecking=no .env $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/.env
 
