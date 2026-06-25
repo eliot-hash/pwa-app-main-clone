@@ -18,6 +18,8 @@ service AuthService {
   rpc TelegramAuth          (TelegramAuthRequest)           returns (AuthResponse);
   rpc GoogleAuth            (GoogleAuthRequest)             returns (AuthResponse);
   rpc LinkEmail             (LinkEmailRequest)              returns (AuthResponse);
+  rpc LinkGoogle            (LinkGoogleRequest)             returns (AuthResponse);
+  rpc UnlinkGoogle          (google.protobuf.Empty)         returns (AuthResponse);
   rpc SetPassword           (SetPasswordRequest)            returns (AuthResponse);
   rpc ValidateToken         (ValidateTokenRequest)          returns (User);
   rpc UpdateCreds           (UpdateCredsRequest)            returns (UpdateCredsResponse);
@@ -98,6 +100,10 @@ message TelegramAuthRequest {
 }
 
 message GoogleAuthRequest {
+  string id_token = 1;
+}
+
+message LinkGoogleRequest {
   string id_token = 1;
 }
 
