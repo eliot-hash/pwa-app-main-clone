@@ -64,6 +64,13 @@ export class AuthRepository {
     });
   }
 
+  async unlinkGoogleId(userId: string) {
+    return this.prisma.userProfile.update({
+      where: { id: userId },
+      data: { googleId: null },
+    });
+  }
+
   async createGoogleProfile(data: {
     email: string;
     username: string;

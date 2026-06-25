@@ -32,6 +32,7 @@ import { JwtVerifierService } from "../../../pwa-shared/src/modules/auth/jwt-ver
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 import { SignUpOrgDto } from "../../../pwa-shared/src/types/auth/dto/sing-up-org.dto";
 import { GoogleAuthDto } from "../../../pwa-shared/src/types/auth/dto/google-auth.dto";
+import { LinkGoogleDto } from "../../../pwa-shared/src/types/auth/dto/link-google.dto";
 import { SetPasswordDto } from "../../../pwa-shared/src/types/auth/dto/set-password.dto";
 
 interface TelegramGrpcService {
@@ -794,6 +795,119 @@ export class AuthCoreService implements OnModuleInit {
     await this.repo.updateCreds(userId, { email });
 
     const user = await this.repo.findById(userId);
+    if (!user)
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: "User not found",
+      });
+
+    let contextUser: any = null;
+    if (user.scope === ScopeType.SYSTEM) contextUser = user.systemUser;
+    else if (user.scope === ScopeType.CAMPAIGN) contextUser = user.campaignUser;
+    else if (user.scope === ScopeType.TEAM) contextUser = user.teamUser;
+
+    return this.issueTokens(this.mapUserToPayload(user, contextUser));
+  }
+
+  async linkGoogle(dto: LinkGoogleDto, userId: string) {
+    // 1. VERIFY id_token (signature + audience) → extract stable sub as googleId
+    let googleId: string;
+    try {
+      const ticket = await this.googleOAuth2Client.verifyIdToken({
+        idToken: dto.idToken,
+        audience: this.googleClientId,
+      });
+      const payload = ticket.getPayload();
+      if (!payload?.sub) {
+        throw new RpcException({
+          code: status.UNAUTHENTICATED,
+          message: "Invalid Google token",
+        });
+      }
+      googleId = payload.sub;
+    } catch (e) {
+      if (e instanceof RpcException) throw e;
+      throw new RpcException({
+        code: status.UNAUTHENTICATED,
+        message: "Invalid Google token",
+      });
+    }
+
+    // 2. LOAD current user
+    let user = await this.repo.findById(userId);
+    if (!user)
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: "User not found",
+      });
+
+    // 3. Already linked on this account → reject double-link
+    if (user.googleId !== null)
+      throw new RpcException({
+        code: status.ALREADY_EXISTS,
+        message: "Google account already linked",
+      });
+
+    // 4. Conflict: sub already linked to another user
+    const existing = await this.repo.findByGoogleId(googleId);
+    if (existing && existing.id !== userId)
+      throw new RpcException({
+        code: status.ALREADY_EXISTS,
+        message: "Google account linked to another user",
+      });
+
+    // 5. LINK
+    try {
+      await this.repo.linkGoogleId(userId, googleId);
+    } catch (e: any) {
+      // Race: concurrent link → unique constraint violation (P2002)
+      if (e?.code === "P2002")
+        throw new RpcException({
+          code: status.ALREADY_EXISTS,
+          message: "Google account linked to another user",
+        });
+      throw e;
+    }
+
+    // 6. RELOAD unconditionally to pick up googleId
+    user = await this.repo.findById(userId);
+    if (!user)
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: "User not found",
+      });
+
+    let contextUser: any = null;
+    if (user.scope === ScopeType.SYSTEM) contextUser = user.systemUser;
+    else if (user.scope === ScopeType.CAMPAIGN) contextUser = user.campaignUser;
+    else if (user.scope === ScopeType.TEAM) contextUser = user.teamUser;
+
+    return this.issueTokens(this.mapUserToPayload(user, contextUser));
+  }
+
+  async unlinkGoogle(userId: string) {
+    let user = await this.repo.findById(userId);
+    if (!user)
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: "User not found",
+      });
+
+    if (user.googleId === null)
+      throw new RpcException({
+        code: status.FAILED_PRECONDITION,
+        message: "No Google account linked",
+      });
+
+    if (!user.passwordHash)
+      throw new RpcException({
+        code: status.FAILED_PRECONDITION,
+        message: "Set a password first to avoid account lockout",
+      });
+
+    await this.repo.unlinkGoogleId(userId);
+
+    user = await this.repo.findById(userId);
     if (!user)
       throw new RpcException({
         code: status.NOT_FOUND,
