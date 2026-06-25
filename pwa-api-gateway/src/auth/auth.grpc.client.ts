@@ -49,6 +49,11 @@ interface AuthService {
     md?: Metadata,
     opts?: Record<string, any>,
   ): Observable<any>;
+  SetPassword(
+    data: { currentPassword?: string; newPassword: string },
+    md?: Metadata,
+    opts?: Record<string, any>,
+  ): Observable<any>;
   Refresh(
     data: RefreshDto,
     md?: Metadata,
@@ -128,6 +133,15 @@ export class AuthGrpcClient {
 
   async linkEmail(dto: { email: string }, metadata?: Metadata) {
     return await lastValueFrom(this.svc.LinkEmail(dto, metadata));
+  }
+
+  async setPassword(
+    dto: { currentPassword?: string; newPassword: string },
+    metadata?: Metadata,
+  ) {
+    return await lastValueFrom(
+      this.svc.SetPassword(dto, metadata ?? new Metadata()),
+    );
   }
 
   async telegramAuth(dto: TelegramAuthDto) {

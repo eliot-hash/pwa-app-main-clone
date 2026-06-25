@@ -95,4 +95,14 @@ export class AuthHttpController {
   async linkEmail(@Body() dto: { email: string }, @Req() req: Request) {
     return this.client.linkEmail(dto, buildGrpcMetadata(req));
   }
+
+  @Post("account/password")
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  async setPassword(
+    @Body() dto: { currentPassword?: string; newPassword: string },
+    @Req() req: Request,
+  ) {
+    return this.client.setPassword(dto, buildGrpcMetadata(req));
+  }
 }
