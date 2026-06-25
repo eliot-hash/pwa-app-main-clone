@@ -16,6 +16,7 @@ import { AllowAnonymous } from "../../../pwa-shared/src/modules/auth/decorators/
 import { GrpcUser } from "../../../pwa-shared/src/modules/auth/decorators/grpc-user.decorator";
 import { TelegramAuthDto } from "../../../pwa-shared/src/types/auth/dto/telegram-auth.dto";
 import { GoogleAuthDto } from "../../../pwa-shared/src/types/auth/dto/google-auth.dto";
+import { LinkGoogleDto } from "../../../pwa-shared/src/types/auth/dto/link-google.dto";
 import { SetPasswordDto } from "../../../pwa-shared/src/types/auth/dto/set-password.dto";
 import { LocalAuthInterceptor } from "../common/interceptors/auth.interceptor";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
@@ -133,6 +134,31 @@ export class AuthGrpcController {
         message: "Unauthorized",
       });
     return this.auth.linkEmail(data.email, user.id);
+  }
+
+  @Audit({ action: "auth.link_google", entityType: "User" })
+  @GrpcMethod("AuthService", "LinkGoogle")
+  async linkGoogle(data: any) {
+    const user = (data.user as UserPayload) ?? null;
+    if (!user?.id)
+      throw new RpcException({
+        code: status.UNAUTHENTICATED,
+        message: "Unauthorized",
+      });
+    const dto: LinkGoogleDto = { idToken: data.idToken };
+    return this.auth.linkGoogle(dto, user.id);
+  }
+
+  @Audit({ action: "auth.unlink_google", entityType: "User" })
+  @GrpcMethod("AuthService", "UnlinkGoogle")
+  async unlinkGoogle(data: any) {
+    const user = (data.user as UserPayload) ?? null;
+    if (!user?.id)
+      throw new RpcException({
+        code: status.UNAUTHENTICATED,
+        message: "Unauthorized",
+      });
+    return this.auth.unlinkGoogle(user.id);
   }
 
   @Audit({ action: "auth.set_password", entityType: "User" })

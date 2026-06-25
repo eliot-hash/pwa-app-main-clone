@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Post,
@@ -94,6 +95,20 @@ export class AuthHttpController {
   @UseGuards(JwtAuthGuard)
   async linkEmail(@Body() dto: { email: string }, @Req() req: Request) {
     return this.client.linkEmail(dto, buildGrpcMetadata(req));
+  }
+
+  @Post("link/google")
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  async linkGoogle(@Body() dto: { idToken: string }, @Req() req: Request) {
+    return this.client.linkGoogle(dto, buildGrpcMetadata(req));
+  }
+
+  @Delete("link/google")
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  async unlinkGoogle(@Req() req: Request) {
+    return this.client.unlinkGoogle(buildGrpcMetadata(req));
   }
 
   @Post("account/password")

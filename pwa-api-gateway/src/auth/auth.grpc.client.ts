@@ -49,6 +49,16 @@ interface AuthService {
     md?: Metadata,
     opts?: Record<string, any>,
   ): Observable<any>;
+  LinkGoogle(
+    data: { idToken: string },
+    md?: Metadata,
+    opts?: Record<string, any>,
+  ): Observable<any>;
+  UnlinkGoogle(
+    data: any,
+    md?: Metadata,
+    opts?: Record<string, any>,
+  ): Observable<any>;
   SetPassword(
     data: { currentPassword?: string; newPassword: string },
     md?: Metadata,
@@ -133,6 +143,18 @@ export class AuthGrpcClient {
 
   async linkEmail(dto: { email: string }, metadata?: Metadata) {
     return await lastValueFrom(this.svc.LinkEmail(dto, metadata));
+  }
+
+  async linkGoogle(dto: { idToken: string }, metadata?: Metadata) {
+    return await lastValueFrom(
+      this.svc.LinkGoogle(dto, metadata ?? new Metadata()),
+    );
+  }
+
+  async unlinkGoogle(metadata?: Metadata) {
+    return await lastValueFrom(
+      this.svc.UnlinkGoogle({}, metadata ?? new Metadata()),
+    );
   }
 
   async setPassword(
