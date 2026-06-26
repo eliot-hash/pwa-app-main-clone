@@ -285,6 +285,7 @@ services:
       MAIL_FROM: "CI <noop@example.com>"
       TELEGRAM_SERVICE_GRPC_URL: localhost:59999
       KAFKA_BROKERS: kafka-api:9092
+      GOOGLE_CLIENT_ID: ci-google-client-id.apps.googleusercontent.com
     depends_on:
       seed-api:
         condition: service_completed_successfully

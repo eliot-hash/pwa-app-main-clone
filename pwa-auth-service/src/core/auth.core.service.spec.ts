@@ -98,6 +98,7 @@ describe('AuthCoreService', () => {
         { provide: 'CAMPAIGN_PACKAGE', useValue: mockCampaignClient },
         { provide: 'ROLE_PACKAGE', useValue: { getService: () => ({}) } },
         { provide: 'TELEGRAM_PACKAGE', useValue: mockTelegramClient },
+        { provide: 'GOOGLE_CLIENT_ID', useValue: 'test-google-client-id' },
       ],
     }).compile()
 
