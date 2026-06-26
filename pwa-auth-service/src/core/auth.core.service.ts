@@ -632,6 +632,13 @@ export class AuthCoreService implements OnModuleInit {
           message: "Invalid Google token",
         });
       }
+
+      if (payload.email_verified !== true) {
+        throw new RpcException({
+          code: status.UNAUTHENTICATED,
+          message: "Google email is not verified",
+        });
+      }
       googleId = payload.sub; // stable identifier, never changes
       email = payload.email ?? "";
       name = payload.name ?? "";
