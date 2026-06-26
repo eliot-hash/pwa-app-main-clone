@@ -16,6 +16,7 @@ import { MailerService } from "@nestjs-modules/mailer";
 import { Counter } from "prom-client";
 import { InjectMetric } from "@willsoto/nestjs-prometheus";
 import { firstValueFrom, Observable } from "rxjs";
+import { OAuth2Client } from "google-auth-library";
 
 import { RefreshStore } from "../../../pwa-shared/src/modules/auth/common/refresh.store";
 import { AuthRepository } from "./auth.repository";
@@ -30,6 +31,9 @@ import { ScopeType } from "../../../pwa-shared/src/types/org/roles/enums/scope.e
 import { JwtVerifierService } from "../../../pwa-shared/src/modules/auth/jwt-verifier.service";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 import { SignUpOrgDto } from "../../../pwa-shared/src/types/auth/dto/sing-up-org.dto";
+import { GoogleAuthDto } from "../../../pwa-shared/src/types/auth/dto/google-auth.dto";
+import { LinkGoogleDto } from "../../../pwa-shared/src/types/auth/dto/link-google.dto";
+import { SetPasswordDto } from "../../../pwa-shared/src/types/auth/dto/set-password.dto";
 
 interface TelegramGrpcService {
   ResolveUser(data: any, metadata?: Metadata): Observable<{ userId: string }>;
@@ -54,6 +58,7 @@ export class AuthCoreService implements OnModuleInit {
   private kid!: string;
   private campaignService!: CampaignGrpcService;
   private telegramService!: TelegramGrpcService;
+  private readonly googleOAuth2Client = new OAuth2Client();
 
   constructor(
     @InjectMetric("auth_login_success_total")
@@ -65,9 +70,16 @@ export class AuthCoreService implements OnModuleInit {
     private readonly jwt: JwtVerifierService,
     @Inject("CAMPAIGN_PACKAGE") private campaignClient: ClientGrpc,
     @Inject("TELEGRAM_PACKAGE") private telegramClient: ClientGrpc,
+    @Inject("GOOGLE_CLIENT_ID") private readonly googleClientId: string,
   ) {}
 
   async onModuleInit() {
+    if (!this.googleClientId) {
+      throw new Error(
+        "GOOGLE_CLIENT_ID is not set — Google OAuth will not work",
+      );
+    }
+
     this.campaignService =
       this.campaignClient.getService<CampaignGrpcService>("CampaignService");
     this.telegramService =
@@ -232,31 +244,36 @@ export class AuthCoreService implements OnModuleInit {
     }
   }
 
-  async orgSignUp(dto: SignUpOrgDto) {
-    const { email, username, password, scope } = dto;
+  private async generateUniqueUsername(email: string): Promise<string> {
+    const base = email.split("@")[0].replace(/[^a-zA-Z0-9_]/g, "_");
+    let username = base;
+    let attempt = 0;
+    while ((await this.repo.findByUsername(username)) !== null) {
+      attempt++;
+      username = `${base}_${attempt}`;
+    }
+    return username;
+  }
 
-    const [emailRes, usernameRes] = await Promise.all([
-      this.repo.findByEmail(email),
-      this.repo.findByUsername(username),
-    ]);
+  async orgSignUp(dto: SignUpOrgDto) {
+    const { email, password, scope } = dto;
+
+    const emailRes = await this.repo.findByEmail(email);
 
     if (emailRes)
       throw new RpcException({
         code: status.ALREADY_EXISTS,
         message: "Email exists",
       });
-    if (usernameRes)
-      throw new RpcException({
-        code: status.ALREADY_EXISTS,
-        message: "Username taken",
-      });
+
+    const username = await this.generateUniqueUsername(email);
 
     const hash = await bcrypt.hash(password, 10);
 
     try {
       const profile = await this.repo.createBaseProfile({
         email,
-        username: username ?? email.split("@")[0],
+        username,
         passwordHash: hash,
         scope,
       });
@@ -272,22 +289,16 @@ export class AuthCoreService implements OnModuleInit {
   }
 
   async signUp(dto: SignUpDto) {
-    const { email, username, password } = dto;
-    const [emailRes, usernameRes] = await Promise.all([
-      this.repo.findByEmail(email),
-      this.repo.findByUsername(username),
-    ]);
+    const { email, password } = dto;
+    const emailRes = await this.repo.findByEmail(email);
 
     if (emailRes)
       throw new RpcException({
         code: status.ALREADY_EXISTS,
         message: "Email exists",
       });
-    if (usernameRes)
-      throw new RpcException({
-        code: status.ALREADY_EXISTS,
-        message: "Username taken",
-      });
+
+    const username = await this.generateUniqueUsername(email);
 
     const hash = await bcrypt.hash(password, 10);
 
@@ -295,7 +306,7 @@ export class AuthCoreService implements OnModuleInit {
     try {
       const profile = await this.repo.createBaseProfile({
         email,
-        username: username ?? email.split("@")[0],
+        username,
         passwordHash: hash,
         scope: ScopeType.CAMPAIGN,
       });
@@ -604,6 +615,143 @@ export class AuthCoreService implements OnModuleInit {
     }
   }
 
+  async googleAuth(dto: GoogleAuthDto) {
+    // 1. VERIFY id_token (signature + audience) locally via google-auth-library
+    let googleId: string;
+    let email: string;
+    let name: string;
+    try {
+      const ticket = await this.googleOAuth2Client.verifyIdToken({
+        idToken: dto.idToken,
+        audience: this.googleClientId,
+      });
+      const payload = ticket.getPayload();
+      if (!payload) {
+        throw new RpcException({
+          code: status.UNAUTHENTICATED,
+          message: "Invalid Google token",
+        });
+      }
+
+      if (payload.email_verified !== true) {
+        throw new RpcException({
+          code: status.UNAUTHENTICATED,
+          message: "Google email is not verified",
+        });
+      }
+      googleId = payload.sub; // stable identifier, never changes
+      email = payload.email ?? "";
+      name = payload.name ?? "";
+    } catch (e) {
+      if (e instanceof RpcException) throw e;
+      this.loginErrorCounter.labels("google").inc();
+      // Generic response — do not leak whether expired vs bad signature
+      throw new RpcException({
+        code: status.UNAUTHENTICATED,
+        message: "Invalid Google token",
+      });
+    }
+
+    try {
+      if (!email) {
+        throw new RpcException({
+          code: status.INVALID_ARGUMENT,
+          message: "Google account has no email",
+        });
+      }
+
+      // 3. FIND OR CREATE
+      let user = await this.repo.findByGoogleId(googleId);
+
+      if (!user) {
+        const existingByEmail = await this.repo.findByEmail(email);
+        if (existingByEmail) {
+          await this.repo.linkGoogleId(existingByEmail.id, googleId);
+          user = existingByEmail;
+        }
+      }
+
+      if (!user) {
+        const base = name.replace(/[^a-zA-Z0-9_]/g, "_") || email.split("@")[0];
+        let username = base;
+        let attempt = 0;
+        while ((await this.repo.findByUsername(username)) !== null) {
+          attempt++;
+          username = `${base}_${attempt}`;
+        }
+
+        const profile = await this.repo.createGoogleProfile({
+          email,
+          username,
+          googleId,
+          scope: ScopeType.CAMPAIGN,
+        });
+
+        try {
+          const tempPayload: UserPayload = {
+            id: profile.id,
+            email,
+            username: profile.username,
+            scope: ScopeType.CAMPAIGN,
+            access: this.fullOrganizationAccess(),
+          };
+          const { accessToken } = await this.issueTokens(tempPayload);
+          const metadata = new Metadata();
+          metadata.add("Authorization", `Bearer ${accessToken}`);
+
+          await firstValueFrom(
+            this.campaignService.create(
+              {
+                name: `${profile.username}'s Campaign`,
+                ownerId: profile.id,
+              },
+              metadata,
+            ),
+          );
+        } catch (campaignErr) {
+          // Rollback orphan profile if Campaign.create failed
+          await this.repo.deleteUser(profile.id);
+          throw campaignErr;
+        }
+
+        user = await this.repo.findById(profile.id);
+      }
+
+      if (!user) {
+        throw new RpcException({
+          code: status.NOT_FOUND,
+          message: "User not found",
+        });
+      }
+
+      // 4. CONTEXT USER — reload unconditionally to pick up googleId after linkGoogleId
+      const dbUser = await this.repo.findById(user.id);
+      if (!dbUser) {
+        throw new RpcException({
+          code: status.NOT_FOUND,
+          message: "User not found",
+        });
+      }
+
+      let contextUser: any = null;
+      if (dbUser.scope === ScopeType.SYSTEM) contextUser = dbUser.systemUser;
+      else if (dbUser.scope === ScopeType.CAMPAIGN)
+        contextUser = dbUser.campaignUser;
+      else if (dbUser.scope === ScopeType.TEAM) contextUser = dbUser.teamUser;
+
+      // 5. ISSUE TOKENS
+      this.loginSuccessCounter.labels("google").inc();
+      return this.issueTokens(this.mapUserToPayload(dbUser, contextUser));
+    } catch (e) {
+      if (e instanceof RpcException) throw e;
+      this.loginErrorCounter.labels("google").inc();
+      throw new RpcException({
+        code: status.INTERNAL,
+        message: `Google auth error: ${e}`,
+      });
+    }
+  }
+
   async linkTelegram(dto: TelegramAuthDto, userId: string) {
     try {
       await firstValueFrom(
@@ -668,6 +816,163 @@ export class AuthCoreService implements OnModuleInit {
     return this.issueTokens(this.mapUserToPayload(user, contextUser));
   }
 
+  async linkGoogle(dto: LinkGoogleDto, userId: string) {
+    // 1. VERIFY id_token (signature + audience) → extract stable sub as googleId
+    let googleId: string;
+    try {
+      const ticket = await this.googleOAuth2Client.verifyIdToken({
+        idToken: dto.idToken,
+        audience: this.googleClientId,
+      });
+      const payload = ticket.getPayload();
+      if (!payload?.sub) {
+        throw new RpcException({
+          code: status.UNAUTHENTICATED,
+          message: "Invalid Google token",
+        });
+      }
+      googleId = payload.sub;
+    } catch (e) {
+      if (e instanceof RpcException) throw e;
+      throw new RpcException({
+        code: status.UNAUTHENTICATED,
+        message: "Invalid Google token",
+      });
+    }
+
+    // 2. LOAD current user
+    let user = await this.repo.findById(userId);
+    if (!user)
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: "User not found",
+      });
+
+    // 3. Already linked on this account → reject double-link
+    if (user.googleId !== null)
+      throw new RpcException({
+        code: status.ALREADY_EXISTS,
+        message: "Google account already linked",
+      });
+
+    // 4. Conflict: sub already linked to another user
+    const existing = await this.repo.findByGoogleId(googleId);
+    if (existing && existing.id !== userId)
+      throw new RpcException({
+        code: status.ALREADY_EXISTS,
+        message: "Google account linked to another user",
+      });
+
+    // 5. LINK
+    try {
+      await this.repo.linkGoogleId(userId, googleId);
+    } catch (e: any) {
+      // Race: concurrent link → unique constraint violation (P2002)
+      if (e?.code === "P2002")
+        throw new RpcException({
+          code: status.ALREADY_EXISTS,
+          message: "Google account linked to another user",
+        });
+      throw e;
+    }
+
+    // 6. RELOAD unconditionally to pick up googleId
+    user = await this.repo.findById(userId);
+    if (!user)
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: "User not found",
+      });
+
+    let contextUser: any = null;
+    if (user.scope === ScopeType.SYSTEM) contextUser = user.systemUser;
+    else if (user.scope === ScopeType.CAMPAIGN) contextUser = user.campaignUser;
+    else if (user.scope === ScopeType.TEAM) contextUser = user.teamUser;
+
+    return this.issueTokens(this.mapUserToPayload(user, contextUser));
+  }
+
+  async unlinkGoogle(userId: string) {
+    let user = await this.repo.findById(userId);
+    if (!user)
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: "User not found",
+      });
+
+    if (user.googleId === null)
+      throw new RpcException({
+        code: status.FAILED_PRECONDITION,
+        message: "No Google account linked",
+      });
+
+    if (!user.passwordHash)
+      throw new RpcException({
+        code: status.FAILED_PRECONDITION,
+        message: "Set a password first to avoid account lockout",
+      });
+
+    await this.repo.unlinkGoogleId(userId);
+
+    user = await this.repo.findById(userId);
+    if (!user)
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: "User not found",
+      });
+
+    let contextUser: any = null;
+    if (user.scope === ScopeType.SYSTEM) contextUser = user.systemUser;
+    else if (user.scope === ScopeType.CAMPAIGN) contextUser = user.campaignUser;
+    else if (user.scope === ScopeType.TEAM) contextUser = user.teamUser;
+
+    return this.issueTokens(this.mapUserToPayload(user, contextUser));
+  }
+
+  async setPassword(dto: SetPasswordDto, userId: string) {
+    const current = await this.repo.findById(userId);
+    if (!current)
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: "User not found",
+      });
+
+    if (current.passwordHash) {
+      if (!dto.currentPassword)
+        throw new RpcException({
+          code: status.INVALID_ARGUMENT,
+          message: "Current password required",
+        });
+
+      const valid = await bcrypt.compare(
+        dto.currentPassword,
+        current.passwordHash,
+      );
+      if (!valid)
+        throw new RpcException({
+          code: status.UNAUTHENTICATED,
+          message: "Invalid current password",
+        });
+    }
+
+    const newHash = await bcrypt.hash(dto.newPassword, 10);
+    await this.repo.updateCreds(userId, { passwordHash: newHash });
+
+    const user = await this.repo.findById(userId);
+    if (!user)
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: "User not found",
+      });
+
+    let contextUser: any = null;
+    if (user.scope === ScopeType.SYSTEM) contextUser = user.systemUser;
+    else if (user.scope === ScopeType.CAMPAIGN) contextUser = user.campaignUser;
+    else if (user.scope === ScopeType.TEAM) contextUser = user.teamUser;
+
+    return this.issueTokens(this.mapUserToPayload(user, contextUser));
+  }
+
   private async sendConfirmationEmail(email: string, userId: string) {
     const token = crypto.randomBytes(32).toString("hex");
     const exp = Math.floor(Date.now() / 1000) + 3600;
@@ -693,6 +998,7 @@ export class AuthCoreService implements OnModuleInit {
         contextUser?.contextId ||
         undefined,
       tgId: profile.tgId ? String(profile.tgId) : null,
+      googleId: profile.googleId ?? null,
       hasPassword: !!profile.passwordHash,
       access: this.buildAccessProfile(profile.scope, contextUser),
     };
