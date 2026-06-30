@@ -96,6 +96,16 @@ interface AuthService {
     opts?: Record<string, any>,
   ): Observable<any>;
   ValidateToken(data: { token: string }, md?: Metadata): Observable<any>;
+  CompleteInviteRegistration(
+    data: { token: string; email: string; password: string },
+    md?: Metadata,
+    opts?: Record<string, any>,
+  ): Observable<any>;
+  ConsumeInvite(
+    data: { token: string; userId: string },
+    md?: Metadata,
+    opts?: Record<string, any>,
+  ): Observable<any>;
 }
 
 @Injectable()
@@ -183,6 +193,24 @@ export class AuthGrpcClient {
   async validateToken(token: string) {
     return await lastValueFrom(
       this.svc.ValidateToken({ token }, new Metadata()),
+    );
+  }
+
+  async completeInvite(
+    dto: { token: string; email: string; password: string },
+    metadata?: Metadata,
+  ) {
+    return await lastValueFrom(
+      this.svc.CompleteInviteRegistration(dto, metadata ?? new Metadata()),
+    );
+  }
+
+  async consumeInvite(
+    dto: { token: string; userId: string },
+    metadata?: Metadata,
+  ) {
+    return await lastValueFrom(
+      this.svc.ConsumeInvite(dto, metadata ?? new Metadata()),
     );
   }
 }

@@ -7,6 +7,7 @@ export * from "./types/auth/dto/restore-password.dto";
 export * from "./types/auth/dto/google-auth.dto";
 export * from "./types/auth/dto/link-google.dto";
 export * from "./types/auth/dto/set-password.dto";
+export * from "./types/auth/dto/complete-invite-registration.dto";
 export * from "./modules/auth/interceptors/grpc-auth.interceptor";
 export * from "./modules/auth/grpc-auth.module";
 export * from "./modules/auth/decorators/grpc-user.decorator";

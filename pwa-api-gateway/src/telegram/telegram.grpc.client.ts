@@ -22,8 +22,8 @@ export class TelegramGrpcClient {
 
     // All four methods are called from HTTP handlers without request metadata —
     // new Metadata() to prevent grpc-js callOptions.interceptors crash
-    async initSession(token: string, mode: string, userId?: string): Promise<{ botUrl: string }> {
-        return lastValueFrom(this.svc.InitSession({ token, mode, userId: userId ?? '' }, new Metadata()));
+    async initSession(token: string, mode: string, userId?: string, inviteToken?: string): Promise<{ botUrl: string }> {
+        return lastValueFrom(this.svc.InitSession({ token, mode, userId: userId ?? '', inviteToken: inviteToken ?? '' }, new Metadata()));
     }
 
     async getSessionStatus(token: string): Promise<any> {

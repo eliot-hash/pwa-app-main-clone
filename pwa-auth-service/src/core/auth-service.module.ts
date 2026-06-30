@@ -15,6 +15,7 @@ import { makeCounterProvider } from "@willsoto/nestjs-prometheus";
 import { LocalAuthInterceptor } from "../common/interceptors/auth.interceptor";
 import { ClientsModule, Transport } from "@nestjs/microservices";
 import { join } from "path";
+import { InviteGrpcClient } from "../invite/invite.grpc.client";
 
 const PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
 
@@ -64,12 +65,30 @@ const PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
           },
         },
       },
+      {
+        name: "INVITE_PACKAGE",
+        transport: Transport.GRPC,
+        options: {
+          package: "org.invite",
+          protoPath: join(PROTO_DIR, "org/invite.proto"),
+          url: process.env.PWA_ORG_SERVICE_GRPC_URL || "localhost:50056",
+          loader: {
+            includeDirs: [PROTO_DIR],
+            keepCase: false,
+            longs: String,
+            enums: String,
+            defaults: true,
+            oneofs: true,
+          },
+        },
+      },
     ]),
   ],
   controllers: [AuthGrpcController, JwksController],
   providers: [
     AuthCoreService,
     AuthRepository,
+    InviteGrpcClient,
     RefreshStore,
     {
       provide: "GOOGLE_CLIENT_ID",

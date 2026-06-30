@@ -25,6 +25,10 @@ service AuthService {
   rpc UpdateCreds           (UpdateCredsRequest)            returns (UpdateCredsResponse);
   rpc DeleteUser            (DeleteUserRequest)             returns (google.protobuf.Empty);
   rpc LinkTelegramByBot     (LinkTelegramByBotRequest)      returns (AuthResponse);
+  // Invite-flow registration (email path): create the user, consume the invite, mint a JWT.
+  rpc CompleteInviteRegistration (CompleteInviteRegistrationRequest) returns (AuthResponse);
+  // Invite-flow registration (OAuth path): consume the invite for an already-resolved user.
+  rpc ConsumeInvite              (ConsumeInviteRequest)              returns (AuthResponse);
 }
 
 message User {
@@ -142,4 +146,15 @@ message LinkTelegramByBotRequest {
   string photo_url  = 6;
   int64  auth_date  = 7;
   string hash       = 8;
+}
+
+message CompleteInviteRegistrationRequest {
+  string token    = 1;
+  string email    = 2;
+  string password = 3;
+}
+
+message ConsumeInviteRequest {
+  string token   = 1;
+  string user_id = 2;
 }

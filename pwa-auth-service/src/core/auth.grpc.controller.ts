@@ -21,6 +21,8 @@ import { SetPasswordDto } from "../../../pwa-shared/src/types/auth/dto/set-passw
 import { LocalAuthInterceptor } from "../common/interceptors/auth.interceptor";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 import { SignUpOrgDto } from "../../../pwa-shared/src/types/auth/dto/sing-up-org.dto";
+import { CompleteInviteRegistrationDto } from "../../../pwa-shared/src/types/auth/dto/complete-invite-registration.dto";
+import { ConsumeInviteDto } from "../../../pwa-shared/src/types/org/invite/consume-invite.dto";
 
 @Controller()
 @UseInterceptors(LocalAuthInterceptor)
@@ -186,6 +188,20 @@ export class AuthGrpcController {
         message: "Unauthorized",
       });
     return this.auth.getMe(user.id);
+  }
+
+  @AllowAnonymous()
+  @GrpcMethod("AuthService", "CompleteInviteRegistration")
+  @Audit({ action: "auth.invite_complete", entityType: "User" })
+  async completeInviteRegistration(dto: CompleteInviteRegistrationDto) {
+    return this.auth.completeInviteRegistration(dto);
+  }
+
+  @AllowAnonymous()
+  @GrpcMethod("AuthService", "ConsumeInvite")
+  @Audit({ action: "auth.invite_consume", entityType: "User" })
+  async consumeInvite(dto: ConsumeInviteDto) {
+    return this.auth.consumeInvite(dto);
   }
 
   @AllowAnonymous()

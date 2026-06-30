@@ -97,6 +97,18 @@ export class AuthRepository {
     });
   }
 
+  async createUserNoUsername(data: { email: string; passwordHash: string }) {
+    return this.prisma.userProfile.create({
+      data: {
+        email: data.email,
+        username: null,
+        passwordHash: data.passwordHash,
+        scope: ScopeType.TEAM,
+        status: Status.active,
+      },
+    });
+  }
+
   async updatePassword(userProfileId: string, passwordHash: string) {
     return this.prisma.userProfile.update({
       where: { id: userProfileId },

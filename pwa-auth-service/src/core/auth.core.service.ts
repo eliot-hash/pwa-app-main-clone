@@ -34,6 +34,9 @@ import { SignUpOrgDto } from "../../../pwa-shared/src/types/auth/dto/sing-up-org
 import { GoogleAuthDto } from "../../../pwa-shared/src/types/auth/dto/google-auth.dto";
 import { LinkGoogleDto } from "../../../pwa-shared/src/types/auth/dto/link-google.dto";
 import { SetPasswordDto } from "../../../pwa-shared/src/types/auth/dto/set-password.dto";
+import { CompleteInviteRegistrationDto } from "../../../pwa-shared/src/types/auth/dto/complete-invite-registration.dto";
+import { ConsumeInviteDto } from "../../../pwa-shared/src/types/org/invite/consume-invite.dto";
+import { InviteGrpcClient } from "../invite/invite.grpc.client";
 
 interface TelegramGrpcService {
   ResolveUser(data: any, metadata?: Metadata): Observable<{ userId: string }>;
@@ -68,6 +71,7 @@ export class AuthCoreService implements OnModuleInit {
     private readonly repo: AuthRepository,
     private readonly mailerService: MailerService,
     private readonly jwt: JwtVerifierService,
+    private readonly inviteClient: InviteGrpcClient,
     @Inject("CAMPAIGN_PACKAGE") private campaignClient: ClientGrpc,
     @Inject("TELEGRAM_PACKAGE") private telegramClient: ClientGrpc,
     @Inject("GOOGLE_CLIENT_ID") private readonly googleClientId: string,
@@ -353,6 +357,86 @@ export class AuthCoreService implements OnModuleInit {
         message: `Registration failed: ${(e as any).message}`,
       });
     }
+  }
+
+  /**
+   * Invite-flow registration via email. Validates the invite (fail-fast,
+   * light-leak), creates a usernameless active profile, then consumes the
+   * invite in org-service (which atomically increments usedCount and creates
+   * the Campaign/Team memberships). If consume fails the freshly-created
+   * profile is compensated (deleted) so a failed attempt leaves no orphan.
+   */
+  async completeInviteRegistration(dto: CompleteInviteRegistrationDto) {
+    const { token, email, password } = dto;
+
+    const validation = await this.inviteClient.validate(token);
+    if (!validation?.isActive) {
+      throw new RpcException({
+        code: status.FAILED_PRECONDITION,
+        message: "Invite is inactive",
+      });
+    }
+
+    const existing = await this.repo.findByEmail(email);
+    if (existing) {
+      throw new RpcException({
+        code: status.ALREADY_EXISTS,
+        message: "Email exists",
+      });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+    const user = await this.repo.createUserNoUsername({ email, passwordHash });
+
+    try {
+      await this.inviteClient.consume(token, user.id);
+    } catch (e) {
+      // Compensate: the invite was never consumed, so the profile must not linger.
+      try {
+        await this.repo.deleteUser(user.id);
+      } catch (rollbackErr) {
+        this.logger.error(
+          "Failed to rollback invite user profile",
+          rollbackErr,
+        );
+      }
+      throw e instanceof RpcException
+        ? e
+        : new RpcException({
+            code: status.FAILED_PRECONDITION,
+            message: "Invite is inactive",
+          });
+    }
+
+    const fullUser = await this.repo.findById(user.id);
+    return this.issueTokens(
+      this.mapUserToPayload(fullUser, fullUser?.teamUser),
+    );
+  }
+
+  /**
+   * Invite-flow registration via OAuth (Google / Telegram). The user already
+   * exists (resolved by the OAuth provider); consume is idempotent in
+   * org-service, so a retried call returns the existing membership without
+   * double-incrementing usedCount.
+   */
+  async consumeInvite(dto: ConsumeInviteDto) {
+    const { token, userId } = dto;
+
+    const user = await this.repo.findById(userId);
+    if (!user) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: "User not found",
+      });
+    }
+
+    await this.inviteClient.consume(token, userId);
+
+    const fullUser = await this.repo.findById(userId);
+    return this.issueTokens(
+      this.mapUserToPayload(fullUser, fullUser?.teamUser),
+    );
   }
 
   async singOut(id?: string, accessToken?: string) {

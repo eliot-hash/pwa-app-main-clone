@@ -58,6 +58,8 @@ message InitSessionRequest {
   string token   = 1;
   string mode    = 2;
   string user_id = 3;
+  // Invite-flow: token survives the bot round-trip so the panel can consume it after confirm.
+  optional string invite_token = 4;
 }
 
 message InitSessionResponse {
