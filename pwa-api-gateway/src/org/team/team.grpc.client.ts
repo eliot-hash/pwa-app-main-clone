@@ -7,7 +7,6 @@ import {
   UpdateTeamDto,
   AddMemberDto,
   RemoveMemberDto,
-  AssignLeadDto,
   PaginationQueryDto,
 } from "../../../../pwa-shared/src";
 import { TeamFilterQueryDto } from "../../../../pwa-shared/src/types/org/team/dto/filter-query.dto";
@@ -23,7 +22,6 @@ interface ITeamGrpcService {
   Delete(data: { id: string }, md?: Metadata): Observable<any>;
   AddMemberToTeam(data: AddMemberDto, md?: Metadata): Observable<any>;
   RemoveMember(data: RemoveMemberDto, md?: Metadata): Observable<any>;
-  AssignTeamLead(data: AssignLeadDto, md?: Metadata): Observable<any>;
 }
 
 @Injectable()
@@ -70,9 +68,5 @@ export class TeamGrpcClient implements OnModuleInit {
 
   async removeMember(data: RemoveMemberDto, metadata?: Metadata) {
     return lastValueFrom(this.svc.RemoveMember(data, metadata));
-  }
-
-  async assignTeamLead(data: AssignLeadDto, metadata?: Metadata) {
-    return lastValueFrom(this.svc.AssignTeamLead(data, metadata));
   }
 }

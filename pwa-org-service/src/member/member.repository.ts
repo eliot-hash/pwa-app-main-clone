@@ -184,10 +184,30 @@ export class MemberRepository {
     });
   }
 
-  async findLedTeam(userId: string) {
-    return this.prisma.team.findFirst({
-      where: { teamLead: { userProfileId: userId } },
-      select: { id: true, name: true },
+  async findMemberCampaignId(userId: string): Promise<string | null> {
+    const campaignUser = await this.prisma.campaignUser.findFirst({
+      where: { userProfileId: userId },
+      select: { campaignId: true },
     });
+    if (campaignUser) return campaignUser.campaignId;
+
+    const teamUser = await this.prisma.teamUser.findFirst({
+      where: { userProfileId: userId },
+      select: { team: { select: { campaignId: true } } },
+    });
+    return teamUser?.team?.campaignId ?? null;
+  }
+
+  async updateMemberRole(userId: string, roleId: number, campaignId: string) {
+    return this.prisma.$transaction([
+      this.prisma.campaignUser.updateMany({
+        where: { userProfileId: userId, campaignId },
+        data: { roleId },
+      }),
+      this.prisma.teamUser.updateMany({
+        where: { userProfileId: userId, team: { campaignId } },
+        data: { roleId },
+      }),
+    ]);
   }
 }

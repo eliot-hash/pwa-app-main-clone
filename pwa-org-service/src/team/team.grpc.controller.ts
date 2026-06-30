@@ -3,7 +3,6 @@ import { GrpcMethod, Payload } from "@nestjs/microservices";
 import { TeamService } from "./team.service";
 import {
   AddMemberDto,
-  AssignLeadDto,
   CreateTeamDto,
   PaginationQueryDto,
   RemoveMemberDto,
@@ -19,7 +18,6 @@ import { ScopeInterceptor } from "../../../pwa-shared/src/common/interceptors/sc
 import { AllowedScopes } from "../../../pwa-shared/src/common/decorators/check-scope.decorator";
 import { GrpcPagination } from "../../../pwa-shared/src/common/decorators/pagination.decorator";
 import { GrpcFilters } from "../../../pwa-shared/src/common/decorators/filters.decorator";
-import { IsLeadBelongsToCampaignInterceptor } from "../common/interceptors/is-lead-belongs-to-campaign.interceptor";
 import { IsCampaignExists } from "../common/pipes/is-campaign-exists.pipe";
 import { IsTeamExists } from "../common/pipes/is-team-exists.pipe";
 import { IsUserProfileExists } from "../common/pipes/is-user-profile-exists.pipe";
@@ -29,12 +27,12 @@ import { IsUserProfileExists } from "../common/pipes/is-user-profile-exists.pipe
 export class TeamGrpcController {
   constructor(private readonly service: TeamService) {}
 
-  @UseInterceptors(ScopeInterceptor, IsLeadBelongsToCampaignInterceptor)
+  @UseInterceptors(ScopeInterceptor)
   @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN)
   @GrpcMethod("TeamService", "Create")
   @Audit({ action: "team.create", entityType: "Team" })
   async create(
-    @Payload(IsCampaignExists, IsUserProfileExists) data: CreateTeamDto,
+    @Payload(IsCampaignExists) data: CreateTeamDto,
     @GrpcUser() user: UserPayload,
   ) {
     return this.service.create(data, user);
@@ -87,20 +85,5 @@ export class TeamGrpcController {
     @GrpcUser() user: UserPayload,
   ) {
     return this.service.removeMember(data, user);
-  }
-
-  @UseInterceptors(ScopeInterceptor)
-  @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN)
-  @GrpcMethod("TeamService", "AssignTeamLead")
-  @Audit({ action: "team.assign_lead", entityType: "Team" })
-  async assignTeamLead(
-    @Payload(IsTeamExists, IsUserProfileExists) data: AssignLeadDto,
-    @GrpcUser() user: UserPayload,
-  ) {
-    const newLeadId = await this.service.assignTeamLead(data, user);
-    return this.service.update(
-      { id: data.teamId, name: undefined as any, leadId: data.userId },
-      user,
-    );
   }
 }

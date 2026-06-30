@@ -25,6 +25,10 @@ interface IMemberGrpcService {
     data: { id: string; email?: string; password?: string; username?: string },
     md?: Metadata,
   ): Observable<any>;
+  UpdateMemberRole(
+    data: { userId: string; roleId: number },
+    md?: Metadata,
+  ): Observable<any>;
   DeleteUser(data: { userId: string }, md?: Metadata): Observable<any>;
 }
 
@@ -76,6 +80,16 @@ export class MemberGrpcClient implements OnModuleInit {
   ) {
     return lastValueFrom(
       this.svc.UpdateUser({ id, email, password, username }, metadata),
+    );
+  }
+
+  async updateMemberRole(
+    userId: string,
+    roleId: number,
+    metadata?: Metadata,
+  ) {
+    return lastValueFrom(
+      this.svc.UpdateMemberRole({ userId, roleId }, metadata),
     );
   }
 

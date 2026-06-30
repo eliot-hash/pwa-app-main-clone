@@ -345,14 +345,6 @@ export class RoleRepository {
     });
   }
 
-  async isTeamLead(userId: string, teamId: string): Promise<boolean> {
-    const team = await this.prisma.team.findUnique({
-      where: { id: teamId },
-      select: { teamLead: { select: { userProfileId: true } } },
-    });
-    return team?.teamLead?.userProfileId === userId;
-  }
-
   async isCampaignOwner(userId: string, campaignId: string): Promise<boolean> {
     const membership = await this.prisma.campaignUser.findFirst({
       where: {

@@ -16,6 +16,7 @@ async function bootstrap() {
           "org.team",
           "org.member",
           "org.role",
+          "org.invite",
           "org.common",
         ],
         protoPath: [
@@ -23,6 +24,7 @@ async function bootstrap() {
           join(PROTO_DIR, "org/team.proto"),
           join(PROTO_DIR, "org/member.proto"),
           join(PROTO_DIR, "org/role.proto"),
+          join(PROTO_DIR, "org/invite.proto"),
           join(PROTO_DIR, "org/common.proto"),
         ],
         url: process.env.PWA_ORG_SERVICE_GRPC_URL || "0.0.0.0:50056",

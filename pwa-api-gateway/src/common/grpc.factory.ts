@@ -84,6 +84,7 @@ export const orgClient: ClientProviderOptions = {
       'org.team',
       'org.member',
       'org.role',
+      'org.invite',
       'org.common',
     ],
     protoPath: [
@@ -91,6 +92,7 @@ export const orgClient: ClientProviderOptions = {
       join(PROTOS_DIR, 'org/team.proto'),
       join(PROTOS_DIR, 'org/member.proto'),
       join(PROTOS_DIR, 'org/role.proto'),
+      join(PROTOS_DIR, 'org/invite.proto'),
       join(PROTOS_DIR, 'org/common.proto'),
     ],
     url: process.env.PWA_ORG_SERVICE_GRPC_URL || '0.0.0.0:50056',

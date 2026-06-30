@@ -21,6 +21,8 @@ import { CampaignService } from "../campaign/campaign.service";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 import { MemberRepository } from "./member.repository";
 import { SignUpOrgDto } from "../../../pwa-shared/src/types/auth/dto/sing-up-org.dto";
+import { UpdateMemberRoleDto } from "../../../pwa-shared/src";
+import { RefreshStore } from "../../../pwa-shared/src/modules/auth/common/refresh.store";
 
 interface AuthServiceGrpc {
   OrgSignUp(
@@ -44,6 +46,7 @@ export class MemberService implements OnModuleInit {
     private readonly roleService: RoleService,
     private readonly teamService: TeamService,
     private readonly campaignService: CampaignService,
+    private readonly refreshStore: RefreshStore,
     @Inject("AUTH_PACKAGE") private authClient: ClientGrpc,
   ) {}
 
@@ -134,7 +137,7 @@ export class MemberService implements OnModuleInit {
     });
 
     try {
-      const member = await this.teamService.addMemberToTeam(
+      await this.teamService.addMemberToTeam(
         {
           ...dto,
           userId: authUser.id,
@@ -142,14 +145,6 @@ export class MemberService implements OnModuleInit {
           teamId: dto.teamId!,
         },
         user,
-      );
-      await this.teamService.assignTeamLead(
-        {
-          userId: authUser.id,
-          teamId: dto.teamId!,
-        },
-        user,
-        true,
       );
       return this.formatResponse({
         id: authUser.id,
@@ -265,13 +260,6 @@ export class MemberService implements OnModuleInit {
       );
     }
 
-    const ledTeam = await this.memberRepo.findLedTeam(userId);
-    if (ledTeam) {
-      throw new BadRequestException(
-        `Cannot delete user: they are the team lead of "${ledTeam.name}". Reassign team lead first.`,
-      );
-    }
-
     await this.memberRepo.deleteUser(userId);
     return {};
   }
@@ -295,6 +283,47 @@ export class MemberService implements OnModuleInit {
       username: result.username || user.username,
       scope: user.scope,
       role: "updated",
+    });
+  }
+
+  async updateMemberRole(dto: UpdateMemberRoleDto, user: UserPayload) {
+    const targetPriority = await this.memberRepo.getRolePriorityById(
+      dto.roleId,
+    );
+
+    if (user.scope !== ScopeType.SYSTEM) {
+      const actorPriority = await this.memberRepo.getActorCampaignRolePriority(
+        user.id,
+        user.contextId!,
+      );
+      if (targetPriority < actorPriority) {
+        throw new ForbiddenException(
+          "Cannot assign a role with higher privilege than your own",
+        );
+      }
+    }
+
+    const campaignId =
+      user.scope === ScopeType.SYSTEM
+        ? await this.memberRepo.findMemberCampaignId(dto.userId)
+        : user.contextId;
+
+    if (!campaignId) {
+      throw new BadRequestException("Member does not belong to any campaign");
+    }
+
+    await this.memberRepo.updateMemberRole(dto.userId, dto.roleId, campaignId);
+
+    // Force logout: drop the member's refresh token so the stale-scope/role JWT
+    // cannot be refreshed.
+    await this.refreshStore.revoke(dto.userId);
+
+    return this.formatResponse({
+      id: dto.userId,
+      user_id: dto.userId,
+      roleId: dto.roleId,
+      role: dto.roleId,
+      scope: user.scope,
     });
   }
 

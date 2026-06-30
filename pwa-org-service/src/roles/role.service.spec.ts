@@ -80,7 +80,6 @@ describe("RoleService", () => {
       upsertAccessProfile: jest.fn(),
       countActiveUsers: jest.fn(),
       delete: jest.fn(),
-      isTeamLead: jest.fn(),
       isCampaignOwner: jest.fn(),
     } as unknown as jest.Mocked<RoleRepository>;
 

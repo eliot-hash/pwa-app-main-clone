@@ -12,6 +12,7 @@ service MemberService {
     rpc CreateTeamLead (CreateTeamMemberRequest) returns (MemberResponse);
     rpc CreateTeamMember (CreateTeamMemberRequest) returns (MemberResponse);
     rpc UpdateUser (UpdateUserRequest) returns (MemberResponse);
+    rpc UpdateMemberRole (UpdateMemberRoleRequest) returns (MemberResponse);
     rpc DeleteUser (DeleteUserRequest) returns (google.protobuf.Empty);
 }
 
@@ -69,4 +70,9 @@ message UpdateUserRequest {
     optional string email = 2;
     optional string password = 3;
     optional string username = 4;
+}
+
+message UpdateMemberRoleRequest {
+    string user_id = 1;
+    int32 role_id = 2;
 }

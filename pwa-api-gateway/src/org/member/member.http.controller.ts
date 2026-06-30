@@ -83,6 +83,22 @@ export class MemberHttpController {
     );
   }
 
+  @Patch(":userId/role")
+  @ApiOperation({
+    summary: "Change a member's role (forces the member to log out)",
+  })
+  async updateMemberRole(
+    @Param("userId") userId: string,
+    @Body() dto: { roleId: number },
+    @Req() req: any,
+  ) {
+    return this.client.updateMemberRole(
+      userId,
+      dto.roleId,
+      buildGrpcMetadata(req),
+    );
+  }
+
   @Delete(":userId")
   @ApiOperation({ summary: "Delete a user and all related data" })
   async deleteUser(@Param("userId") userId: string, @Req() req: any) {

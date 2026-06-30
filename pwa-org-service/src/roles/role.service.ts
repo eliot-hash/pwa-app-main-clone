@@ -73,10 +73,11 @@ export class RoleService implements OnModuleInit {
   ) {
     if (user && user.scope !== ScopeType.SYSTEM) {
       if (userScope === ScopeType.TEAM && contextId) {
-        const isLead = await this.repo.isTeamLead(user.id, contextId);
-        if (!isLead) {
+        const usersAccess =
+          user.access?.usersAccess ?? ResourceAccessLevel.None;
+        if (usersAccess === ResourceAccessLevel.None) {
           throw new ForbiddenException(
-            "Only the team lead can create roles for this team",
+            "Insufficient access to manage roles for this team",
           );
         }
       } else if (userScope === ScopeType.CAMPAIGN && contextId) {

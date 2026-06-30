@@ -13,6 +13,7 @@ import { IsTeamExists } from "../common/pipes/is-team-exists.pipe";
 import { IsRoleExists } from "../common/pipes/is-role-exists.pipe";
 import { IsRoleBelongsToCampaignInterceptor } from "../common/interceptors/is-role-belongs-to-campaign.interceptor";
 import { IsUserProfileExists } from "../common/pipes/is-user-profile-exists.pipe";
+import { RefreshStore } from "../../../pwa-shared/src/modules/auth/common/refresh.store";
 
 const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
 
@@ -46,6 +47,7 @@ const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
   providers: [
     MemberService,
     MemberRepository,
+    RefreshStore,
     IsCampaignExists,
     IsTeamExists,
     IsRoleExists,

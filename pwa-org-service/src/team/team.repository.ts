@@ -14,7 +14,6 @@ export class TeamRepository {
     return this.prisma.team.findUnique({
       where: { id },
       include: {
-        teamLead: { include: { profile: true, role: true } },
         members: { include: { profile: true, role: true } },
       },
     });
@@ -30,7 +29,6 @@ export class TeamRepository {
         take,
         skip,
         include: {
-          teamLead: { include: { profile: true, role: true } },
           members: { include: { profile: true, role: true } },
         },
         orderBy: { createdAt: "desc" },
@@ -120,14 +118,6 @@ export class TeamRepository {
     });
   }
 
-  async hasLead(teamId: string): Promise<boolean> {
-    const team = await this.prisma.team.findUnique({
-      where: { id: teamId },
-      select: { teamLeadId: true },
-    });
-    return !!team?.teamLeadId;
-  }
-
   async removeMember(userId: string) {
     return this.prisma.$transaction(async (tx) => {
       const teamMember = await tx.teamUser.findFirst({
@@ -174,12 +164,6 @@ export class TeamRepository {
         ...(excludeId ? { id: { not: excludeId } } : {}),
       },
       select: { id: true },
-    });
-  }
-
-  async findCampaignMember(campaignId: string, userId: string) {
-    return this.prisma.campaignUser.findFirst({
-      where: { campaignId, userProfileId: userId },
     });
   }
 }

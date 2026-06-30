@@ -17,6 +17,7 @@ import {
   ScopeType,
   CreateTeamMemberDto,
   CreateCampaignMemberDto,
+  UpdateMemberRoleDto,
 } from "../../../pwa-shared/src";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 import { GrpcUser } from "../../../pwa-shared/src/modules/auth/decorators/grpc-user.decorator";
@@ -89,6 +90,20 @@ export class MemberGrpcController {
     @GrpcUser() user: UserPayload,
   ) {
     return this.service.updateUser(dto, user);
+  }
+
+  @GrpcMethod("MemberService", "UpdateMemberRole")
+  @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN)
+  @RequireAccess(ResourceType.USERS, ResourceAccessLevel.Team)
+  @Audit({
+    action: "member.update_member_role",
+    entityType: "User",
+  })
+  async updateMemberRole(
+    @Payload(IsUserProfileExists, IsRoleExists) dto: UpdateMemberRoleDto,
+    @GrpcUser() user: UserPayload,
+  ) {
+    return this.service.updateMemberRole(dto, user);
   }
 
   @GrpcMethod("MemberService", "FindAll")

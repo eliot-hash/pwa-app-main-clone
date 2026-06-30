@@ -35,6 +35,8 @@ import { RoleGrpcClient } from './org/roles/role.grpc.client'
 import { RoleHttpController } from './org/roles/role.http.controller'
 import { TeamHttpController } from './org/team/team.http.controller'
 import { TeamGrpcClient } from './org/team/team.grpc.client'
+import { InviteHttpController } from './org/invite/invite.http.controller'
+import { InviteGrpcClient } from './org/invite/invite.grpc.client'
 import { DomainHttpController } from './domain-manager/domain-manager.http.controller'
 import { DomainGrpcClient } from './domain-manager/domain-manager.grpc.client'
 import { TelegramHttpController } from './telegram/telegram.http.controller'
@@ -71,6 +73,7 @@ import { BillingWebhookController } from './billing/billing.webhook.controller'
     CampaignHttpController,
     RoleHttpController,
     TeamHttpController,
+    InviteHttpController,
     DomainHttpController,
     CloakHttpController,
     TelegramHttpController,
@@ -91,6 +94,7 @@ import { BillingWebhookController } from './billing/billing.webhook.controller'
     MemberGrpcClient,
     RoleGrpcClient,
     TeamGrpcClient,
+    InviteGrpcClient,
     DomainGrpcClient,
     CloakGrpcClient,
     TelegramGrpcClient,

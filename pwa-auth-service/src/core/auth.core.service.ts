@@ -315,7 +315,7 @@ export class AuthCoreService implements OnModuleInit {
       const tempPayload: UserPayload = {
         id: profile.id,
         email,
-        username: profile.username,
+        username,
         scope: ScopeType.CAMPAIGN,
         access: this.fullOrganizationAccess(),
       };
@@ -691,7 +691,7 @@ export class AuthCoreService implements OnModuleInit {
           const tempPayload: UserPayload = {
             id: profile.id,
             email,
-            username: profile.username,
+            username,
             scope: ScopeType.CAMPAIGN,
             access: this.fullOrganizationAccess(),
           };
