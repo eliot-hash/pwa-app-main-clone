@@ -15,18 +15,12 @@ import { RequireAccess } from "../../../pwa-shared/src/common/decorators/access.
 import {
   PaginationQueryDto,
   ScopeType,
-  CreateTeamMemberDto,
-  CreateCampaignMemberDto,
   UpdateMemberRoleDto,
 } from "../../../pwa-shared/src";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 import { GrpcUser } from "../../../pwa-shared/src/modules/auth/decorators/grpc-user.decorator";
 import { GrpcPagination } from "../../../pwa-shared/src/common/decorators/pagination.decorator";
 import { GrpcFilters } from "../../../pwa-shared/src/common/decorators/filters.decorator";
-import { MemberScopeInterceptor } from "../common/interceptors/member-scope.interceptor";
-import { IsRoleBelongsToCampaignInterceptor } from "../common/interceptors/is-role-belongs-to-campaign.interceptor";
-import { IsCampaignExists } from "../common/pipes/is-campaign-exists.pipe";
-import { IsTeamExists } from "../common/pipes/is-team-exists.pipe";
 import { IsRoleExists } from "../common/pipes/is-role-exists.pipe";
 import { IsUserProfileExists } from "../common/pipes/is-user-profile-exists.pipe";
 
@@ -38,42 +32,6 @@ export class MemberGrpcController {
   @GrpcMethod("MemberService", "GetMyProfile")
   async getMyProfile(@Payload() data: any, @GrpcUser() user: UserPayload) {
     return this.service.getMyProfile(user);
-  }
-
-  @GrpcMethod("MemberService", "CreateCampaignMember")
-  @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN)
-  @RequireAccess(ResourceType.USERS, ResourceAccessLevel.Team)
-  @UseInterceptors(MemberScopeInterceptor, IsRoleBelongsToCampaignInterceptor)
-  @Audit({ action: "member.create_campaign_member", entityType: "User" })
-  async createCampaignMember(
-    @Payload(IsCampaignExists, IsRoleExists) dto: CreateCampaignMemberDto,
-    @GrpcUser() user: UserPayload,
-  ) {
-    return this.service.createCampaignMember(dto, user);
-  }
-
-  @GrpcMethod("MemberService", "CreateTeamLead")
-  @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN)
-  @RequireAccess(ResourceType.USERS, ResourceAccessLevel.Team)
-  @UseInterceptors(MemberScopeInterceptor)
-  @Audit({ action: "member.create_team_lead", entityType: "User" })
-  async createTeamLead(
-    @Payload(IsCampaignExists, IsTeamExists) dto: CreateTeamMemberDto,
-    @GrpcUser() user: UserPayload,
-  ) {
-    return this.service.createTeamLead(dto, user);
-  }
-
-  @GrpcMethod("MemberService", "CreateTeamMember")
-  @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN, ScopeType.TEAM)
-  @RequireAccess(ResourceType.USERS, ResourceAccessLevel.Team)
-  @UseInterceptors(MemberScopeInterceptor)
-  @Audit({ action: "member.create_team_member", entityType: "User" })
-  async createTeamMember(
-    @Payload(IsCampaignExists, IsTeamExists) dto: CreateTeamMemberDto,
-    @GrpcUser() user: UserPayload,
-  ) {
-    return this.service.createTeamMember(dto, user);
   }
 
   @GrpcMethod("MemberService", "UpdateUser")

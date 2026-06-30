@@ -14,7 +14,6 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { JwtAuthGuard } from "../../common/jwt-auth.guard";
 import { TeamGrpcClient } from "./team.grpc.client";
 import {
-  AddMemberDto,
   CreateTeamDto,
   PaginationQueryDto,
   RemoveMemberDto,
@@ -66,12 +65,6 @@ export class TeamHttpController {
   @ApiOperation({ summary: "Delete team" })
   async delete(@Param("id") id: string, @Req() req: any) {
     return this.client.delete(id, buildGrpcMetadata(req));
-  }
-
-  @Post("members")
-  @ApiOperation({ summary: "Add a member to the team" })
-  async addMember(@Body() dto: AddMemberDto, @Req() req: any) {
-    return this.client.addMember(dto, buildGrpcMetadata(req));
   }
 
   @Post("members/remove")

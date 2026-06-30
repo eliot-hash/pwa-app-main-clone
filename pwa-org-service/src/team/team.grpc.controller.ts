@@ -2,7 +2,6 @@ import { Controller, UseInterceptors } from "@nestjs/common";
 import { GrpcMethod, Payload } from "@nestjs/microservices";
 import { TeamService } from "./team.service";
 import {
-  AddMemberDto,
   CreateTeamDto,
   PaginationQueryDto,
   RemoveMemberDto,
@@ -67,15 +66,6 @@ export class TeamGrpcController {
     @GrpcUser() user: UserPayload,
   ) {
     return this.service.findAll(pagination, filters, user);
-  }
-
-  @GrpcMethod("TeamService", "AddMemberToTeam")
-  @Audit({ action: "team.add_member", entityType: "Team" })
-  async addMember(
-    @Payload(IsTeamExists, IsUserProfileExists) data: AddMemberDto,
-    @GrpcUser() user: UserPayload,
-  ) {
-    return this.service.addMemberToTeam(data, user);
   }
 
   @GrpcMethod("TeamService", "RemoveMember")

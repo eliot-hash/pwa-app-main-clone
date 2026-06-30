@@ -111,7 +111,7 @@ export class InviteService {
     const invite = await this.repo.findByToken(token);
     if (!invite) {
       throw new RpcException({
-        code: status.FAILED_PRECONDITION,
+        code: status.INVALID_ARGUMENT,
         message: "Invite inactive or exhausted",
       });
     }

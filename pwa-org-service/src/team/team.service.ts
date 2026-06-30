@@ -2,10 +2,8 @@ import { BadRequestException, Injectable } from "@nestjs/common";
 import { RpcException } from "@nestjs/microservices";
 import { status } from "@grpc/grpc-js";
 import { TeamRepository } from "./team.repository";
-import { RoleService } from "../roles/role.service";
 import { Prisma } from "../../../pwa-prisma/src";
 import {
-  AddMemberDto,
   CreateTeamDto,
   PaginationQueryDto,
   RemoveMemberDto,
@@ -13,15 +11,11 @@ import {
   TeamFilterQueryDto,
   UpdateTeamDto,
 } from "../../../pwa-shared/src";
-import { RolePriority } from "../../../pwa-shared/src/types/org/roles/enums/role.enums";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 
 @Injectable()
 export class TeamService {
-  constructor(
-    private readonly repo: TeamRepository,
-    private readonly roleService: RoleService,
-  ) {}
+  constructor(private readonly repo: TeamRepository) {}
 
   async create(dto: CreateTeamDto, user: UserPayload) {
     const duplicate = await this.repo.findByNameInCampaign(
@@ -162,58 +156,6 @@ export class TeamService {
     return {
       teams: items.map((t) => this.mapToResponse(t)),
       total,
-    };
-  }
-
-  async addMemberToTeam(dto: AddMemberDto, user: UserPayload) {
-    const team = await this.repo.findById(dto.teamId);
-    if (!team) throw new BadRequestException("Team not found");
-
-    if (
-      user.scope === ScopeType.CAMPAIGN &&
-      user.contextId !== team.campaignId
-    ) {
-      throw new RpcException({
-        code: 5,
-        message: "Access to this team is denied",
-      });
-    }
-    if (user.scope === ScopeType.TEAM && user.contextId !== team.id) {
-      throw new RpcException({
-        code: 5,
-        message: "Access to this team is denied",
-      });
-    }
-
-    const existing = await this.repo.findMember(dto.teamId, dto.userId);
-    if (existing) throw new BadRequestException("User already in a team");
-
-    let roleId = dto.roleId;
-    if (!roleId) {
-      const role = await this.roleService.findByPriorityAndContext(
-        RolePriority.MEMBER,
-        ScopeType.CAMPAIGN,
-        team.campaignId,
-      );
-      if (!role)
-        throw new BadRequestException("Default Media Buyer role not found");
-      roleId = role.id;
-    }
-
-    const member = await this.repo.addMember(
-      {
-        teamId: dto.teamId,
-        userProfileId: dto.userId,
-        roleId: roleId,
-      },
-      user.scope,
-    );
-
-    return {
-      id: member.userProfileId,
-      scope: user.scope,
-      email: user.email,
-      username: user.username,
     };
   }
 

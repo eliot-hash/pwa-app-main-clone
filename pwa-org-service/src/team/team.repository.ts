@@ -80,38 +80,6 @@ export class TeamRepository {
     });
   }
 
-  async addMember(
-    data: Prisma.TeamUserUncheckedCreateInput,
-    scope: ScopeType,
-  ): Promise<any> {
-    return this.prisma.$transaction(async (tx) => {
-      const userId = data.userProfileId;
-
-      if (scope === ScopeType.CAMPAIGN) {
-        await tx.campaignUser.deleteMany({
-          where: { userProfileId: userId },
-        });
-      }
-
-      const result = await tx.teamUser.upsert({
-        where: { userProfileId: userId },
-        update: {
-          roleId: data.roleId,
-          teamId: data.teamId,
-        },
-        create: data,
-        include: { profile: true, role: true },
-      });
-
-      await tx.userProfile.update({
-        where: { id: userId },
-        data: { scope: ScopeType.TEAM },
-      });
-
-      return result;
-    });
-  }
-
   async findMember(teamId: string, userId: string) {
     return this.prisma.teamUser.findUnique({
       where: { userProfileId: userId },

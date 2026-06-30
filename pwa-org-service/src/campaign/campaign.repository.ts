@@ -100,20 +100,6 @@ export class CampaignRepository {
     });
   }
 
-  async addMember(userId: string, campaignId: string, roleId: number) {
-    return this.prisma.campaignUser.create({
-      data: {
-        userProfileId: userId,
-        campaignId: campaignId,
-        roleId: roleId,
-      },
-      include: {
-        role: true,
-        profile: true,
-      },
-    });
-  }
-
   async upsertMember(userId: string, campaignId: string, roleId: number) {
     return this.prisma.campaignUser.upsert({
       where: { userProfileId: userId },

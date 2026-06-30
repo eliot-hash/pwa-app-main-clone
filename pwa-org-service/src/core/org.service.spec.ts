@@ -11,6 +11,7 @@ import { CampaignRepository } from "../campaign/campaign.repository";
 import { RoleRepository } from "../roles/role.repository";
 import { TeamRepository } from "../team/team.repository";
 import { MemberRepository } from "../member/member.repository";
+import { RefreshStore } from "../../../pwa-shared/src/modules/auth/common/refresh.store";
 
 import { join } from "path";
 import { ClientsModule, Transport } from "@nestjs/microservices";
@@ -67,6 +68,7 @@ describe("Org System Integration Test (Campaign, Role, Team, Member)", () => {
         RoleRepository,
         TeamRepository,
         MemberRepository,
+        RefreshStore,
       ],
     }).compile();
 
@@ -189,12 +191,16 @@ describe("Org System Integration Test (Campaign, Role, Team, Member)", () => {
   });
 
   describe("Member Flow (Campaign)", () => {
-    it("should add an EXISTING user to the campaign via CampaignService", async () => {
-      const result = await campaignService.addMember(
-        memberId,
-        campaignId,
-        parseInt(customRoleId),
-      );
+    it("should add an EXISTING user to the campaign (membership fixture)", async () => {
+      // Members now join via invite consume; here we seed the membership directly
+      // so the downstream role/scope assertions have something to act on.
+      const result = await prisma.campaignUser.create({
+        data: {
+          userProfileId: memberId,
+          campaignId,
+          roleId: parseInt(customRoleId),
+        },
+      });
 
       expect(result).toBeDefined();
       expect(result.userProfileId).toBe(memberId);
@@ -277,14 +283,12 @@ describe("Org System Integration Test (Campaign, Role, Team, Member)", () => {
         where: { teamId: teamId, name: "Team Lead" },
       });
 
-      await teamService.addMemberToTeam(
-        {
-          teamId: teamId,
-          userId: memberId,
-          roleId: teamRole!.id,
-        },
-        { scope: ScopeType.TEAM, contextId: teamId } as UserPayload,
-      );
+      // Membership fixture (production onboarding is invite-driven).
+      await prisma.teamUser.upsert({
+        where: { userProfileId: memberId },
+        create: { userProfileId: memberId, teamId, roleId: teamRole!.id },
+        update: { teamId, roleId: teamRole!.id },
+      });
 
       const teamUser = await prisma.teamUser.findUnique({
         where: { userProfileId: memberId },
@@ -340,57 +344,4 @@ describe("Org System Integration Test (Campaign, Role, Team, Member)", () => {
     });
   });
 
-  describe("Member Creation Rollback", () => {
-    let rollbackCampaignId: string;
-
-    beforeAll(async () => {
-      const owner = await prisma.userProfile.upsert({
-        where: { username: "rollback_owner" },
-        create: {
-          username: "rollback_owner",
-          email: "rollback_owner@test.com",
-          scope: ScopeType.SYSTEM,
-          passwordHash: "hash",
-        },
-        update: {},
-      });
-      const camp = await campaignService.create(
-        { name: "Rollback Test Campaign", description: "rollback" },
-        owner.id,
-      );
-      rollbackCampaignId = camp.id;
-    });
-
-    it("should call DeleteUser when org addMember fails, and really delete the user from DB", async () => {
-      const spy = jest
-        .spyOn(campaignService, "addMember")
-        .mockRejectedValueOnce(new Error("DB error: simulated failure"));
-
-      const ownerRole = await prisma.role.findFirst({
-        where: { campaignId: rollbackCampaignId },
-        orderBy: { priority: "asc" },
-      });
-
-      await expect(
-        memberService.createCampaignMember(
-          {
-            email: "rb_real@test.com",
-            username: "rb_real",
-            password: "Pass1234",
-            scope: ScopeType.SYSTEM,
-            roleId: String(ownerRole!.id),
-            campaignId: rollbackCampaignId,
-          },
-          { id: "system", scope: ScopeType.SYSTEM } as UserPayload,
-        ),
-      ).rejects.toThrow("DB error: simulated failure");
-      await new Promise((r) => setTimeout(r, 500));
-      const dbUser = await prisma.userProfile.findFirst({
-        where: { email: "rb_real@test.com" },
-      });
-      expect(dbUser).toBeNull();
-
-      spy.mockRestore();
-    });
-  });
 });

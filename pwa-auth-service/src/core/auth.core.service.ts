@@ -372,7 +372,7 @@ export class AuthCoreService implements OnModuleInit {
     const validation = await this.inviteClient.validate(token);
     if (!validation?.isActive) {
       throw new RpcException({
-        code: status.FAILED_PRECONDITION,
+        code: status.INVALID_ARGUMENT,
         message: "Invite is inactive",
       });
     }
@@ -403,7 +403,7 @@ export class AuthCoreService implements OnModuleInit {
       throw e instanceof RpcException
         ? e
         : new RpcException({
-            code: status.FAILED_PRECONDITION,
+            code: status.INVALID_ARGUMENT,
             message: "Invite is inactive",
           });
     }

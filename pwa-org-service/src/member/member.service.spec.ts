@@ -1,9 +1,6 @@
 import { ForbiddenException } from "@nestjs/common";
 import { MemberService } from "./member.service";
 import { MemberRepository } from "./member.repository";
-import { RoleService } from "../roles/role.service";
-import { TeamService } from "../team/team.service";
-import { CampaignService } from "../campaign/campaign.service";
 import { RefreshStore } from "../../../pwa-shared/src/modules/auth/common/refresh.store";
 import { ScopeType } from "../../../pwa-shared/src";
 import { RolePriority } from "../../../pwa-shared/src/types/org/roles/enums/role.enums";
@@ -36,14 +33,7 @@ describe("MemberService.updateMemberRole", () => {
       revoke: jest.fn(),
     } as unknown as jest.Mocked<RefreshStore>;
 
-    service = new MemberService(
-      memberRepo,
-      {} as RoleService,
-      {} as TeamService,
-      {} as CampaignService,
-      refreshStore,
-      {} as any,
-    );
+    service = new MemberService(memberRepo, refreshStore, {} as any);
   });
 
   it("updates both memberships and force-logs-out the member", async () => {

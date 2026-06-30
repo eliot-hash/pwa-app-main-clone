@@ -5,7 +5,6 @@ import { Metadata } from "@grpc/grpc-js";
 import {
   CreateTeamDto,
   UpdateTeamDto,
-  AddMemberDto,
   RemoveMemberDto,
   PaginationQueryDto,
 } from "../../../../pwa-shared/src";
@@ -20,7 +19,6 @@ interface ITeamGrpcService {
   ): Observable<any>;
   Update(data: UpdateTeamDto, md?: Metadata): Observable<any>;
   Delete(data: { id: string }, md?: Metadata): Observable<any>;
-  AddMemberToTeam(data: AddMemberDto, md?: Metadata): Observable<any>;
   RemoveMember(data: RemoveMemberDto, md?: Metadata): Observable<any>;
 }
 
@@ -60,10 +58,6 @@ export class TeamGrpcClient implements OnModuleInit {
 
   async delete(id: string, metadata?: Metadata) {
     return lastValueFrom(this.svc.Delete({ id }, metadata));
-  }
-
-  async addMember(data: AddMemberDto, metadata?: Metadata) {
-    return lastValueFrom(this.svc.AddMemberToTeam(data, metadata));
   }
 
   async removeMember(data: RemoveMemberDto, metadata?: Metadata) {

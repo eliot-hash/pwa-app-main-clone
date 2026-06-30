@@ -32,7 +32,9 @@ export class InviteGrpcClient implements OnModuleInit {
   }
 
   async validate(token: string, metadata?: Metadata) {
-    return lastValueFrom(this.svc.Validate({ token }, metadata));
+    return lastValueFrom(
+      this.svc.Validate({ token }, metadata ?? new Metadata()),
+    );
   }
 
   async revoke(id: string, metadata?: Metadata) {

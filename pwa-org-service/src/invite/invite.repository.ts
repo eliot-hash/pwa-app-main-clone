@@ -110,7 +110,7 @@ export class InviteRepository {
 
       if (rows.length === 0) {
         throw new RpcException({
-          code: status.FAILED_PRECONDITION,
+          code: status.INVALID_ARGUMENT,
           message: "Invite inactive or exhausted",
         });
       }
