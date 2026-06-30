@@ -9,7 +9,6 @@ import {
   IsEnum,
   IsNumber,
 } from "class-validator";
-import { PwaAppStatus } from "../enum/pwa-status.enum";
 import { Type } from "class-transformer";
 
 export type EventType = "reg" | "dep" | "redep" | "sub";
@@ -89,9 +88,6 @@ export class CreateAppDto {
   cloakId?: string;
 
   ownerId!: string;
-
-  @IsOptional()
-  status!: PwaAppStatus;
 
   @ApiProperty({ required: false })
   @IsOptional()

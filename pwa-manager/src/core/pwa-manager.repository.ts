@@ -114,7 +114,7 @@ export class PwaManagerRepository {
       const pwaApp = await tx.pwaApp.create({
         data: {
           name: data.name,
-          status: (data.status || PwaAppStatus.DRAFT) as any,
+          status: PwaAppStatus.DRAFT as any,
           mainLocale: data.lang,
           domainId: data.domainId,
           destinationUrl: data.destinationUrl,
@@ -351,9 +351,8 @@ export class PwaManagerRepository {
         where: { id },
         data: {
           ...(defined(data.name) && { name: data.name }),
-          ...(defined(data.status)
-            ? { status: data.status as any }
-            : { status: PwaAppStatus.PUBLISHED }),
+          // status is server-managed (saga: draft → published on domain bind);
+          // never accept it from the client update payload.
           ...(defined(data.lang) && { mainLocale: data.lang }),
           ...(defined(data.destinationUrl) && {
             destinationUrl: data.destinationUrl,

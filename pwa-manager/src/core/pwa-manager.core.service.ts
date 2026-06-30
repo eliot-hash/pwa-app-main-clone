@@ -46,7 +46,6 @@ export class PwaManagerCoreService {
       {
         ...data,
         ownerId: user.id,
-        status: "draft" as any,
         vapidPublicKey: vapidKeys.publicKey,
         vapidPrivateKey: vapidKeys.privateKey,
         vapidSubject: `mailto:admin@flexpwa.com`,
