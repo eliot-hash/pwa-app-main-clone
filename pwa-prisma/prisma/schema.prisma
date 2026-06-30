@@ -9,7 +9,7 @@ datasource db {
 
 model UserProfile {
   id             String        @id @default(uuid())
-  username       String        @unique
+  username       String?       @unique
   passwordHash   String?       @map("password_hash")
   email          String?
   status         Status        @default(inactive)
@@ -20,6 +20,7 @@ model UserProfile {
   auditLogs      AuditLog[]
   campaignUser   CampaignUser?
   campaignsOwned Campaign[]    @relation("LegalCampaignOwner")
+  invitesCreated Invite[]      @relation("InviteCreator")
   cloaksOwned    Cloak[]       @relation("CloakOwner")
   domainsOwned   Domain[]      @relation("DomainOwner")
   errorLogs      ErrorLog[]
@@ -47,6 +48,7 @@ model Role {
   accessProfileId String?            @map("access_profile_id")
   createdAt       DateTime           @default(now()) @map("created_at")
   campaignUsers   CampaignUser[]
+  invites         Invite[]
   accessProfile   RoleAccessProfile? @relation(fields: [accessProfileId], references: [id])
   campaign        Campaign?          @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   team            Team?              @relation(fields: [teamId], references: [id], onDelete: Cascade)
@@ -112,7 +114,6 @@ model TeamUser {
   role           Role        @relation(fields: [roleId], references: [id])
   team           Team        @relation(fields: [teamId], references: [id], onDelete: Cascade)
   profile        UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
-  TeamLeaderOf   Team[]      @relation("TeamLeader")
 
   @@map("team_users")
 }
@@ -132,6 +133,7 @@ model Campaign {
   createdAt                 DateTime                   @default(now()) @map("created_at")
   legalOwnerId              String?                    @map("legal_owner_id")
   alerts                    Alert[]
+  invites                   Invite[]
   members                   CampaignUser[]
   owner                     UserProfile?               @relation("LegalCampaignOwner", fields: [legalOwnerId], references: [id])
   cloaks                    Cloak[]
@@ -156,18 +158,17 @@ model Team {
   id                 String             @id @default(uuid())
   name               String
   campaignId         String             @map("campaign_id")
-  teamLeadId         String?            @map("team_lead_id")
   sharePwaWithinTeam Boolean            @default(false) @map("share_pwa_within_team")
   createdAt          DateTime           @default(now()) @map("created_at")
   cloaks             Cloak[]
   eventLogs          EventLog[]
+  invites            Invite[]
   pixelTokens        PixelToken[]
   pwaApps            PwaApp[]
   pwaSessions        PwaSession[]
   roles              Role[]
   members            TeamUser[]
   campaign           Campaign           @relation(fields: [campaignId], references: [id])
-  teamLead           TeamUser?          @relation("TeamLeader", fields: [teamLeadId], references: [id])
   domains            Domain[]
   teamBalance        TeamBalance?
   balanceOperations  BalanceOperation[]
@@ -175,6 +176,26 @@ model Team {
 
   @@unique([name, campaignId])
   @@map("teams")
+}
+
+model Invite {
+  id          String      @id @default(cuid())
+  token       String      @unique
+  campaignId  String      @map("campaign_id")
+  teamId      String      @map("team_id")
+  roleId      Int         @map("role_id")
+  maxUses     Int         @default(1) @map("max_uses")
+  usedCount   Int         @default(0) @map("used_count")
+  revoked     Boolean     @default(false)
+  createdById String      @map("created_by_id")
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+  campaign    Campaign    @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  team        Team        @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  role        Role        @relation(fields: [roleId], references: [id])
+  createdBy   UserProfile @relation("InviteCreator", fields: [createdById], references: [id])
+
+  @@map("invites")
 }
 
 model Domain {
