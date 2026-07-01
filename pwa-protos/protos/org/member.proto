@@ -22,6 +22,7 @@ message MemberResponse {
     optional string campaign_id = 6;
     string username = 7;
     optional int32 role_id = 8;
+    optional string team_name = 9;
 }
 
 
