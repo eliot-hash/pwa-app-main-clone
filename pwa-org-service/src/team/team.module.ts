@@ -3,6 +3,7 @@ import { TeamGrpcController } from "./team.grpc.controller";
 import { TeamService } from "./team.service";
 import { TeamRepository } from "./team.repository";
 import { PrismaModule } from "../../../pwa-prisma/src";
+import { RoleModule } from "../roles/role.module";
 import { CampaignModule } from "../campaign/campaign.module";
 import { IsCampaignExists } from "../common/pipes/is-campaign-exists.pipe";
 import { IsTeamExists } from "../common/pipes/is-team-exists.pipe";
@@ -14,6 +15,7 @@ const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
 @Module({
   imports: [
     PrismaModule,
+    RoleModule,
     CampaignModule,
     ClientsModule.register([
       {

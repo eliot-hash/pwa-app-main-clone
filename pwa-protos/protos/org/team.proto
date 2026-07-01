@@ -12,6 +12,9 @@ service TeamService {
     rpc Update (UpdateTeamRequest) returns (TeamResponse);
     rpc Delete (org.common.ById) returns (org.common.Empty);
     rpc FindAll (ListTeamsRequest) returns (TeamListResponse);
+    // Only accepts users who currently have no team (guarded server-side) —
+    // not a cross-team transfer.
+    rpc AddMemberToTeam (AddTeamMemberRequest) returns (org.member.MemberResponse);
     rpc RemoveMember (RemoveTeamMemberRequest) returns (org.common.Empty);
 }
 
@@ -47,6 +50,12 @@ message UpdateTeamRequest {
 message TeamListResponse {
     repeated TeamResponse teams = 1;
     int32 total = 2;
+}
+
+message AddTeamMemberRequest {
+    string team_id = 1;
+    string user_id = 2;
+    optional int32 role_id = 3;
 }
 
 message RemoveTeamMemberRequest {

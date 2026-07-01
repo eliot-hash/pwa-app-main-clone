@@ -86,6 +86,43 @@ export class TeamRepository {
     });
   }
 
+  /**
+   * Adds a member to a team. Caller (team.service) must guard that the user
+   * currently has no team — this only clears a lingering CAMPAIGN-scope
+   * membership, it does not transfer between teams.
+   */
+  async addMember(
+    data: Prisma.TeamUserUncheckedCreateInput,
+    scope: ScopeType,
+  ): Promise<any> {
+    return this.prisma.$transaction(async (tx) => {
+      const userId = data.userProfileId;
+
+      if (scope === ScopeType.CAMPAIGN) {
+        await tx.campaignUser.deleteMany({
+          where: { userProfileId: userId },
+        });
+      }
+
+      const result = await tx.teamUser.upsert({
+        where: { userProfileId: userId },
+        update: {
+          roleId: data.roleId,
+          teamId: data.teamId,
+        },
+        create: data,
+        include: { profile: true, role: true },
+      });
+
+      await tx.userProfile.update({
+        where: { id: userId },
+        data: { scope: ScopeType.TEAM },
+      });
+
+      return result;
+    });
+  }
+
   async removeMember(userId: string) {
     return this.prisma.$transaction(async (tx) => {
       const teamMember = await tx.teamUser.findFirst({

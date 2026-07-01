@@ -51,6 +51,7 @@ export * from "./types/pagination-query.dto";
 
 export * from "./types/org/team/dto/create-team.dto";
 export * from "./types/org/team/dto/update-team.dto";
+export * from "./types/org/team/dto/add-member.dto";
 export * from "./types/org/team/dto/remove-member.dto";
 export * from "./types/org/team/dto/filter-query.dto";
 
