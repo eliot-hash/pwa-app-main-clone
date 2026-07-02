@@ -74,11 +74,34 @@ type PwaData struct {
 	InstallCountLabel string        `json:"installCountLabel"`
 	AgeLimit          int           `json:"ageLimit"`
 	AgeLimitLabel     string        `json:"ageLimitLabel"`
+	Geos              []string         `json:"geos,omitempty"`
+	PixelID           string           `json:"pixelId,omitempty"`
 	Comments          []PwaCommentItem `json:"comments"`
-	Terms             []LabelItem   `json:"terms"`
-	Tags              []LabelItem   `json:"tags"`
-	Events            []string      `json:"events"`
-	Cloak             *PwaCloak     `json:"cloak,omitempty"`
+	Terms             []LabelItem      `json:"terms"`
+	Tags              []LabelItem      `json:"tags"`
+	Events            []string         `json:"events"`
+	EventsProfile     *PwaEventsProfile `json:"eventsProfile,omitempty"`
+	Details           *PwaDetails      `json:"details,omitempty"`
+	Cloak             *PwaCloak        `json:"cloak,omitempty"`
+}
+
+// PwaDetails are the install/manifest details (pwa_details).
+type PwaDetails struct {
+	PublicName  string          `json:"publicName,omitempty"`
+	IconURL     string          `json:"iconUrl,omitempty"`
+	LogoURL     string          `json:"logoUrl,omitempty"`
+	ThemeColor  string          `json:"themeColor,omitempty"`
+	Screenshots json.RawMessage `json:"screenshots,omitempty"`
+}
+
+// PwaEventsProfile are the per-PWA event toggles (pwa_events_profile).
+type PwaEventsProfile struct {
+	ViewContent bool `json:"viewContent"`
+	FirstOpen   bool `json:"firstOpen"`
+	Reg         bool `json:"reg"`
+	Sub         bool `json:"sub"`
+	Dep         bool `json:"dep"`
+	Redep       bool `json:"redep"`
 }
 
 type PwaCommentItem struct {
@@ -133,12 +156,12 @@ func lookupPwaDataByHostname(ctx context.Context, db *sql.DB, hostname string) (
 		"COALESCE(p.app_size,0), COALESCE(p.app_size_label,''), " +
 		"COALESCE(p.install_count,0), COALESCE(p.install_count_label,''), " +
 		"COALESCE(p.age_limit,0), COALESCE(p.age_limit_label,''), " +
-		"COALESCE(p.vapid_public_key,''), p.cloak_id " +
+		"COALESCE(p.vapid_public_key,''), array_to_json(p.geos), COALESCE(p.pixel_token_id,''), p.cloak_id " +
 		"FROM pwa_apps p JOIN domains d ON d.pwa_app_id = p.id " +
 		"WHERE d.hostname = $1 AND p.is_deleted = false"
 
 	var d PwaData
-	var galleryJSON []byte
+	var galleryJSON, geosJSON []byte
 	var cloakID sql.NullString
 	err := db.QueryRowContext(ctx, q, hostname).Scan(
 		&d.PwaAppID, &d.DomainID, &d.Status, &d.Lang,
@@ -149,7 +172,7 @@ func lookupPwaDataByHostname(ctx context.Context, db *sql.DB, hostname string) (
 		&d.AppSize, &d.AppSizeLabel,
 		&d.InstallCount, &d.InstallCountLabel,
 		&d.AgeLimit, &d.AgeLimitLabel,
-		&d.VapidPublicKey, &cloakID,
+		&d.VapidPublicKey, &geosJSON, &d.PixelID, &cloakID,
 	)
 	if err == sql.ErrNoRows {
 		return PwaData{}, false, nil
@@ -159,6 +182,9 @@ func lookupPwaDataByHostname(ctx context.Context, db *sql.DB, hostname string) (
 	}
 	if len(galleryJSON) > 0 {
 		_ = json.Unmarshal(galleryJSON, &d.GalleryURLs)
+	}
+	if len(geosJSON) > 0 {
+		_ = json.Unmarshal(geosJSON, &d.Geos)
 	}
 
 	// Comments, terms, tags, events default to non-nil slices so the JSON has
@@ -180,6 +206,12 @@ func lookupPwaDataByHostname(ctx context.Context, db *sql.DB, hostname string) (
 	if err := loadEvents(ctx, db, d.PwaAppID, &d); err != nil {
 		return PwaData{}, false, err
 	}
+	if err := loadEventsProfile(ctx, db, d.PwaAppID, &d); err != nil {
+		return PwaData{}, false, err
+	}
+	if err := loadDetails(ctx, db, d.PwaAppID, &d); err != nil {
+		return PwaData{}, false, err
+	}
 	if cloakID.Valid && cloakID.String != "" {
 		if err := loadCloak(ctx, db, cloakID.String, &d); err != nil {
 			return PwaData{}, false, err
@@ -187,6 +219,41 @@ func lookupPwaDataByHostname(ctx context.Context, db *sql.DB, hostname string) (
 	}
 
 	return d, true, nil
+}
+
+func loadEventsProfile(ctx context.Context, db *sql.DB, pwaAppID string, d *PwaData) error {
+	var ep PwaEventsProfile
+	err := db.QueryRowContext(ctx,
+		"SELECT view_content, first_open, reg, sub, dep, redep FROM pwa_events_profile WHERE pwa_app_id = $1", pwaAppID).
+		Scan(&ep.ViewContent, &ep.FirstOpen, &ep.Reg, &ep.Sub, &ep.Dep, &ep.Redep)
+	if err == sql.ErrNoRows {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	d.EventsProfile = &ep
+	return nil
+}
+
+func loadDetails(ctx context.Context, db *sql.DB, pwaAppID string, d *PwaData) error {
+	var det PwaDetails
+	var screenshots []byte
+	err := db.QueryRowContext(ctx,
+		"SELECT COALESCE(public_name,''), COALESCE(icon_url,''), COALESCE(logo_url,''), COALESCE(theme_color,''), screenshots "+
+			"FROM pwa_details WHERE pwa_app_id = $1", pwaAppID).
+		Scan(&det.PublicName, &det.IconURL, &det.LogoURL, &det.ThemeColor, &screenshots)
+	if err == sql.ErrNoRows {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if len(screenshots) > 0 {
+		det.Screenshots = json.RawMessage(screenshots)
+	}
+	d.Details = &det
+	return nil
 }
 
 func loadComments(ctx context.Context, db *sql.DB, pwaAppID string, d *PwaData) error {
