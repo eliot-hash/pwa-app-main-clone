@@ -16,7 +16,11 @@ service AuthService {
   rpc RestorePassword       (RestorePasswordRequest)        returns (AuthResponse);
   rpc ConfirmEmail          (ConfirmEmailRequest)           returns (AuthResponse);
   rpc TelegramAuth          (TelegramAuthRequest)           returns (AuthResponse);
+  rpc GoogleAuth            (GoogleAuthRequest)             returns (AuthResponse);
   rpc LinkEmail             (LinkEmailRequest)              returns (AuthResponse);
+  rpc LinkGoogle            (LinkGoogleRequest)             returns (AuthResponse);
+  rpc UnlinkGoogle          (google.protobuf.Empty)         returns (AuthResponse);
+  rpc SetPassword           (SetPasswordRequest)            returns (AuthResponse);
   rpc ValidateToken         (ValidateTokenRequest)          returns (User);
   rpc UpdateCreds           (UpdateCredsRequest)            returns (UpdateCredsResponse);
   rpc DeleteUser            (DeleteUserRequest)             returns (google.protobuf.Empty);
@@ -32,6 +36,7 @@ message User {
   shared.AccessProfile access = 6;
   string tg_id        = 7;
   bool   has_password = 8;
+  string google_id    = 9;
 }
 
 message ValidateTokenRequest {
@@ -41,7 +46,7 @@ message ValidateTokenRequest {
 message SignUpRequest {
   string email    = 1;
   string password = 2;
-  string username = 3;
+  // field 3 (username) reserved — auto-generated server-side, do not reuse
   string scope    = 4;
 }
 
@@ -94,8 +99,21 @@ message TelegramAuthRequest {
   string hash       = 7;
 }
 
+message GoogleAuthRequest {
+  string id_token = 1;
+}
+
+message LinkGoogleRequest {
+  string id_token = 1;
+}
+
 message LinkEmailRequest {
   string email = 1;
+}
+
+message SetPasswordRequest {
+  optional string current_password = 1;
+  string          new_password     = 2;
 }
 
 message UpdateCredsRequest {

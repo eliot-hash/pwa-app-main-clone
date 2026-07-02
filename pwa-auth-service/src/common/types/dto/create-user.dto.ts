@@ -4,6 +4,6 @@ export class CreateUserDto {
   username: string;
   scope: ScopeType;
   email?: string;
-  passwordHash: string;
+  passwordHash?: string;
   tgId?: bigint;
 }

@@ -10,8 +10,4 @@ export class SignUpDto {
   @IsString()
   @MinLength(6, { message: "Password must be at least 6 characters long" })
   password!: string;
-
-  @ApiProperty({ example: "John" })
-  @IsString()
-  username!: string;
 }
