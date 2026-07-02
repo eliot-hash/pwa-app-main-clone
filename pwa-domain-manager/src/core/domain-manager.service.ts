@@ -20,7 +20,7 @@ import {
   UserPayload,
 } from "../../../pwa-shared/src";
 import { buildScopeFilter } from "../../../pwa-shared/src/common/access/build-scope-filter";
-import { Prisma } from "../../../pwa-prisma/src";
+import { Prisma, Domain } from "../../../pwa-prisma/src";
 import { NamecheapService } from "./namecheap.service";
 import { CloudflareService } from "./cloudflare.service";
 import { BillingGrpcClient } from "./billing.grpc.client";
@@ -58,14 +58,35 @@ export class DomainManagerService {
     // 1. Get actual price from Namecheap (source of truth)
     const check = await this.namecheapService.checkDomain(dto.hostname);
 
-    // 2. Create domain record (inactive) before reservation
-    const domain = await this.repository.create({
-      hostname: dto.hostname,
-      status: Status.inactive,
-      ownerId,
-      autoRenew: dto.autoRenew ?? false,
-      ...(dto.teamId ? { teamId: dto.teamId } : {}),
-    });
+    // 2. Create (or reuse a leftover) inactive domain record before reservation.
+    //    A prior failed purchase can leave an inactive, unbound row; reuse it so
+    //    a retry doesn't hit the hostname unique constraint. A bound or
+    //    active/staging row means the domain is genuinely taken.
+    const existing = await this.repository.findOneByHostname(dto.hostname);
+    let domain: Domain;
+    if (existing) {
+      const taken =
+        existing.pwaAppId != null ||
+        existing.status === Status.active ||
+        existing.status === Status.staging;
+      if (taken) {
+        throw new ConflictException(`Domain ${dto.hostname} already exists`);
+      }
+      domain = await this.repository.update(existing.id, {
+        status: Status.inactive,
+        autoRenew: dto.autoRenew ?? false,
+        owner: { connect: { id: ownerId } },
+        ...(dto.teamId ? { team: { connect: { id: dto.teamId } } } : {}),
+      });
+    } else {
+      domain = await this.repository.create({
+        hostname: dto.hostname,
+        status: Status.inactive,
+        ownerId,
+        autoRenew: dto.autoRenew ?? false,
+        ...(dto.teamId ? { teamId: dto.teamId } : {}),
+      });
+    }
 
     // 3. Reserve funds based on scope:
     //    campaignId present → campaign balance (CAMPAIGN scope)
