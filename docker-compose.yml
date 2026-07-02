@@ -226,6 +226,7 @@ services:
       - PUSH_SERVICE_GRPC_URL=push-service:50054
       - ANALYTICS_SERVICE_GRPC_URL=analytics-service:50059
       - BILLING_SERVICE_GRPC_URL=billing-service:50061
+      - ASSETS_SERVICE_GRPC_URL=pwa-assets:50062
       - AUTH_JWKS_URL=http://auth-service:4040/.well-known/jwks.json
       - AUTH_AUDIENCE=api
     labels:
@@ -246,8 +247,32 @@ services:
         limits:
           cpus: "0.25"
           memory: "0.6g"
-    volumes:
-      - ./pwa-api-gateway/uploads:/app/uploads
+
+  pwa-assets:
+    build:
+      context: .
+      dockerfile: pwa-assets/Dockerfile
+    container_name: pwa-assets
+    env_file:
+      - ./.env
+    environment:
+      - ASSETS_SERVICE_GRPC_URL=0.0.0.0:50062
+      - B2_KEY_ID=${B2_KEY_ID:-}
+      - B2_APPLICATION_KEY=${B2_APPLICATION_KEY:-}
+      - B2_BUCKET=${B2_BUCKET:-}
+      - B2_ENDPOINT=${B2_ENDPOINT:-}
+      - B2_REGION=${B2_REGION:-}
+      - ASSETS_CDN_BASE_URL=${ASSETS_CDN_BASE_URL:-}
+    expose:
+      - "50062"
+    restart: unless-stopped
+    networks:
+      - pwa-network
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: "0.4g"
 
   pwa-manager:
     build:

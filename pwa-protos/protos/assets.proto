@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package assets.v1;
+
+// Internal asset storage service. Receives raw file bytes, stores them in
+// Backblaze B2 (re-encoding images to webp) and returns a Cloudflare-CDN URL.
+service AssetsService {
+  rpc Upload(UploadRequest) returns (UploadResponse);
+  rpc Remove(RemoveRequest) returns (RemoveResponse);
+}
+
+message UploadRequest {
+  bytes file = 1;
+  string filename = 2;
+}
+
+message UploadResponse {
+  string url = 1;
+  string key = 2;
+}
+
+message RemoveRequest {
+  string key = 1;
+}
+
+message RemoveResponse {
+  bool ok = 1;
+}

@@ -9,7 +9,6 @@ import { ValidationPipe } from "@nestjs/common";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import multipart from "@fastify/multipart";
 import { GrpcErrorInterceptor } from "./common/interceptors/grpc-error.interceptor";
-import { join } from "path";
 
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -29,11 +28,6 @@ async function bootstrap() {
       fileSize: 10 * 1024 * 1024,
     },
   });
-  app.useStaticAssets({
-    root: join(process.cwd(), "uploads"),
-    prefix: "/uploads/",
-  });
-
   app.setGlobalPrefix("api");
   const config = new DocumentBuilder()
     .setTitle("PWA Gateway API")

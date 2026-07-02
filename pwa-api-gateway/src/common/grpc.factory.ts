@@ -212,3 +212,24 @@ export const billingClient: ClientProviderOptions = {
     },
   },
 }
+
+export const assetsClient: ClientProviderOptions = {
+  name: 'ASSETS_GRPC',
+  transport: Transport.GRPC,
+  options: {
+    package: 'assets.v1',
+    protoPath: join(PROTOS_DIR, 'assets.proto'),
+    url: process.env.ASSETS_SERVICE_GRPC_URL || 'localhost:50062',
+    // Image uploads ride the gRPC `bytes` field — raise the 4MB default.
+    maxSendMessageLength: 16 * 1024 * 1024,
+    maxReceiveMessageLength: 16 * 1024 * 1024,
+    loader: {
+      includeDirs: [PROTOS_DIR],
+      keepCase: false,
+      longs: String,
+      enums: String,
+      defaults: true,
+      oneofs: true,
+    },
+  },
+}

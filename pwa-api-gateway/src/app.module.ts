@@ -15,6 +15,7 @@ import {
   pushClient,
   analyticsClient,
   billingClient,
+  assetsClient,
 } from './common/grpc.factory'
 import { CloakHttpController } from './cloak/cloak.http.controller'
 import { CloakGrpcClient } from './cloak/cloak.grpc.client'
@@ -45,6 +46,7 @@ import { AnalyticsHttpController } from './analytics/analytics.http.controller'
 import { BillingGrpcClient } from './billing/billing.grpc.client'
 import { BillingHttpController } from './billing/billing.http.controller'
 import { BillingWebhookController } from './billing/billing.webhook.controller'
+import { AssetsGrpcClient } from './assets/assets.grpc.client'
 
 @Module({
   imports: [
@@ -60,6 +62,7 @@ import { BillingWebhookController } from './billing/billing.webhook.controller'
       pushClient,
       analyticsClient,
       billingClient,
+      assetsClient,
     ]),
   ],
   controllers: [
@@ -96,6 +99,7 @@ import { BillingWebhookController } from './billing/billing.webhook.controller'
     TelegramGrpcClient,
     AnalyticsGrpcClient,
     BillingGrpcClient,
+    AssetsGrpcClient,
   ],
 })
 export class AppModule implements NestModule {

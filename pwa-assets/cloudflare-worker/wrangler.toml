@@ -1,0 +1,9 @@
+name = "pwa-cdn"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+account_id = "c7d45d510a2ba268ecb1b36c2ce82133"
+
+# Binds the Worker to the CDN subdomain (auto-creates the DNS record).
+routes = [
+  { pattern = "cdn.flexpwabeta.space", custom_domain = true }
+]

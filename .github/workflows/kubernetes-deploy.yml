@@ -39,6 +39,8 @@ jobs:
                       dockerfile: pwa-domain-manager/Dockerfile
                     - name: pwa-router
                       dockerfile: pwa-router/Dockerfile
+                    - name: pwa-assets
+                      dockerfile: pwa-assets/Dockerfile
                     - name: prisma-migrator
                       dockerfile: pwa-prisma/Dockerfile
 

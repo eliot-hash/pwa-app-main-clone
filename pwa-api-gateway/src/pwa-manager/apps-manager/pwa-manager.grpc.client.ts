@@ -2,10 +2,6 @@ import { Inject, Injectable, Logger, OnModuleInit } from "@nestjs/common";
 import { ClientGrpc } from "@nestjs/microservices";
 import { Metadata } from "@grpc/grpc-js";
 import { lastValueFrom, Observable } from "rxjs";
-import { mkdirSync, existsSync } from "fs";
-import { writeFile } from "fs/promises";
-import { join, extname } from "path";
-import * as sharp from "sharp";
 import {
   CreateAppDto,
   UpdateAppDto,
@@ -13,6 +9,7 @@ import {
   PwaAppFiltersQueryDto,
 } from "../../../../pwa-shared/src";
 import { AnalyticsGrpcClient } from "../../analytics/analytics.grpc.client";
+import { AssetsGrpcClient } from "../../assets/assets.grpc.client";
 
 interface PwaAppsManagerService {
   CreateApp(data: CreateAppDto, md?: Metadata): Observable<any>;
@@ -32,17 +29,13 @@ interface PwaAppsManagerService {
 @Injectable()
 export class PwaManagerGrpcClient implements OnModuleInit {
   private svc!: PwaAppsManagerService;
-  private readonly uploadDir = join(process.cwd(), "uploads");
   private readonly logger = new Logger(PwaManagerGrpcClient.name);
 
   constructor(
     @Inject("APPS_MANAGER_GRPC") private client: ClientGrpc,
     private readonly analyticsClient: AnalyticsGrpcClient,
-  ) {
-    if (!existsSync(this.uploadDir)) {
-      mkdirSync(this.uploadDir, { recursive: true });
-    }
-  }
+    private readonly assetsClient: AssetsGrpcClient,
+  ) {}
 
   onModuleInit() {
     this.svc = this.client.getService<PwaAppsManagerService>(
@@ -54,8 +47,6 @@ export class PwaManagerGrpcClient implements OnModuleInit {
     const parts = req.parts();
     const dto: any = {};
     const galleryUrls: string[] = [];
-    const protocol = req.protocol || "http";
-    const host = req.headers.host;
     const fileParts: { fieldname: string; filename: string; buffer: Buffer }[] =
       [];
 
@@ -89,22 +80,15 @@ export class PwaManagerGrpcClient implements OnModuleInit {
       `parseMultipart done: dto.domainId="${dto.domainId}", keys=[${Object.keys(dto).join(",")}]`,
     );
 
-    // Pass 2: process files with sharp/writeFile — after the stream is fully consumed.
+    // Pass 2: upload to pwa-assets (B2 + Cloudflare CDN) — after the stream is
+    // fully consumed. pwa-assets does the webp processing and returns a CDN URL.
     for (const { fieldname, filename, buffer } of fileParts) {
-      const fileExt = extname(filename).toLowerCase();
-      const isImage = [".jpg", ".jpeg", ".png", ".webp"].includes(fileExt);
-      const fileName = `${Date.now()}-${Math.round(Math.random() * 1e9)}${isImage ? ".webp" : fileExt}`;
-      const filePath = join(this.uploadDir, fileName);
       try {
-        const fileBuffer = isImage
-          ? await sharp(buffer).webp({ quality: 80 }).toBuffer()
-          : buffer;
-        await writeFile(filePath, fileBuffer);
-        const url = `${protocol}://${host}/uploads/${fileName}`;
+        const url = await this.assetsClient.upload(buffer, filename);
         if (fieldname === "icon") dto.iconUrl = url;
         else if (fieldname === "gallery") galleryUrls.push(url);
       } catch (e: any) {
-        this.logger.warn(`Skipping invalid file "${fieldname}": ${e.message}`);
+        this.logger.warn(`Skipping file "${fieldname}": ${e.message}`);
       }
     }
 
