@@ -192,18 +192,6 @@ jobs:
             -e "ssh -o StrictHostKeyChecking=no" \
             ./ \
             $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/
-      
-      - name: Debug deploy
-        run: |
-          ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "
-            whoami
-            pwd
-            ls -ld /home/$DEPLOY_USER
-            ls -ld /home/$DEPLOY_USER/pwa-app
-            touch /home/$DEPLOY_USER/pwa-app/test_ci
-            echo ok >/home/$DEPLOY_USER/pwa-app/test_ci
-            ls -l /home/$DEPLOY_USER/pwa-app/test_ci
-          "
 
       - name: Upload .env
         env:
@@ -249,7 +237,9 @@ jobs:
 
           GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
           EOL
-          scp -o StrictHostKeyChecking=no .env $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/.env
+          cat .env | ssh -o StrictHostKeyChecking=no \
+          $DEPLOY_USER@$DEPLOY_HOST \
+          "cat > /home/$DEPLOY_USER/pwa-app/.env"
 
 
   deploy:
