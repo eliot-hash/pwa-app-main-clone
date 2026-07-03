@@ -209,6 +209,10 @@ export class TelegramAuthService {
       userId: session.userId ?? "",
     };
 
+    if (session.inviteToken) {
+      result.inviteToken = session.inviteToken;
+    }
+
     if (session.tgData) {
       result.tgId = session.tgData.id;
       result.firstName = session.tgData.firstName ?? "";

@@ -4,6 +4,7 @@ import {
   Controller,
   Delete,
   HttpCode,
+  Logger,
   MessageEvent,
   Post,
   Query,
@@ -23,6 +24,8 @@ import { JwtAuthGuard } from "../common/jwt-auth.guard";
 @Controller()
 @ApiTags("Telegram")
 export class TelegramHttpController {
+  private readonly logger = new Logger(TelegramHttpController.name);
+
   constructor(
     private readonly telegramClient: TelegramGrpcClient,
     private readonly authClient: AuthGrpcClient,
@@ -100,6 +103,18 @@ export class TelegramHttpController {
               });
             } else {
               result = await this.authClient.telegramAuth(tgDto);
+              if (session.inviteToken && result?.user?.id) {
+                try {
+                  await this.authClient.consumeInvite({
+                    token: session.inviteToken,
+                    userId: result.user.id,
+                  });
+                } catch (e: any) {
+                  this.logger.warn(
+                    `consumeInvite failed: ${e?.details ?? e?.message}`,
+                  );
+                }
+              }
             }
 
             return { data: { type: "confirmed", ...result } } as MessageEvent;

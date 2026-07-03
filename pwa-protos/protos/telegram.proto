@@ -81,6 +81,7 @@ message GetSessionStatusResponse {
   optional string photo_url  = 8;
   optional int64  auth_date  = 9;
   optional string hash       = 10;
+  optional string invite_token = 11;
 }
 
 message HandleWebhookRequest {
