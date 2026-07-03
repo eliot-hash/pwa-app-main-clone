@@ -394,58 +394,57 @@ export class PwaManagerRepository {
 
       const galleryUrls = this.resolveGalleryUrls(data);
 
-      await tx.pwaApp.update({
-        where: { id },
-        data: {
-          ...(defined(data.name) && { name: data.name }),
-          // status is server-managed (saga: draft → published on domain bind);
-          // never accept it from the client update payload.
-          ...(defined(data.lang) && { mainLocale: data.lang }),
-          ...(defined(data.destinationUrl) && {
-            destinationUrl: data.destinationUrl,
-          }),
-          ...(defined(data.productUrl) && { productUrl: data.productUrl }),
-          ...(defined(data.author) && { author: data.author }),
-          ...(defined(data.rating) && { rating: data.rating }),
-          ...(defined(data.adsText) && { adsText: data.adsText }),
-          ...(defined(data.category) && { category: data.category }),
-          ...(defined(data.categorySubtitle) && {
-            categorySubtitle: data.categorySubtitle,
-          }),
-          ...(defined(data.installCount) && {
-            installCount: data.installCount,
-          }),
-          ...(defined(data.installCountLabel) && {
-            installCountLabel: data.installCountLabel,
-          }),
-          ...(defined(data.reviewsCount) && {
-            reviewsCount: data.reviewsCount,
-          }),
-          ...(defined(data.reviewsCountLabel) && {
-            reviewsCountLabel: data.reviewsCountLabel,
-          }),
-          ...(defined(data.appSize) && { appSize: data.appSize }),
-          ...(defined(data.appSizeLabel) && {
-            appSizeLabel: data.appSizeLabel,
-          }),
-          ...(defined(data.ageLimit) && { ageLimit: data.ageLimit }),
-          ...(defined(data.ageLimitLabel) && {
-            ageLimitLabel: data.ageLimitLabel,
-          }),
-          ...(defined(data.iconUrl) && { iconUrl: data.iconUrl }),
-          ...(defined(galleryUrls) && { galleryUrls }),
-          ...(defined(data.geos) && { geos: data.geos }),
-          ...(data.cloakId !== undefined && { cloakId: data.cloakId || null }),
-          ...(data.pushScenarioId !== undefined && {
-            pushConfigId: data.pushScenarioId || null,
-          }),
-          ...(data.domainId && { domainId: data.domainId }),
+      const updateData: Prisma.PwaAppUncheckedUpdateInput = {
+        ...(defined(data.name) && { name: data.name }),
+        // status is server-managed (saga: draft → published on domain bind);
+        // never accept it from the client update payload.
+        ...(defined(data.lang) && { mainLocale: data.lang }),
+        ...(defined(data.destinationUrl) && {
+          destinationUrl: data.destinationUrl,
+        }),
+        ...(defined(data.productUrl) && { productUrl: data.productUrl }),
+        ...(defined(data.author) && { author: data.author }),
+        ...(defined(data.rating) && { rating: String(data.rating) }),
+        ...(defined(data.adsText) && { adsText: data.adsText }),
+        ...(defined(data.category) && { category: data.category }),
+        ...(defined(data.categorySubtitle) && {
+          categorySubtitle: data.categorySubtitle,
+        }),
+        ...(defined(data.installCount) && {
+          installCount: data.installCount,
+        }),
+        ...(defined(data.installCountLabel) && {
+          installCountLabel: data.installCountLabel,
+        }),
+        ...(defined(data.reviewsCount) && {
+          reviewsCount: data.reviewsCount,
+        }),
+        ...(defined(data.reviewsCountLabel) && {
+          reviewsCountLabel: data.reviewsCountLabel,
+        }),
+        ...(defined(data.appSize) && { appSize: data.appSize }),
+        ...(defined(data.appSizeLabel) && {
+          appSizeLabel: data.appSizeLabel,
+        }),
+        ...(defined(data.ageLimit) && { ageLimit: data.ageLimit }),
+        ...(defined(data.ageLimitLabel) && {
+          ageLimitLabel: data.ageLimitLabel,
+        }),
+        ...(defined(data.iconUrl) && { iconUrl: data.iconUrl }),
+        ...(defined(galleryUrls) && { galleryUrls }),
+        ...(defined(data.geos) && { geos: data.geos }),
+        ...(data.cloakId !== undefined && { cloakId: data.cloakId || null }),
+        ...(data.pushScenarioId !== undefined && {
+          pushConfigId: data.pushScenarioId || null,
+        }),
+        ...(data.domainId && { domainId: data.domainId }),
 
-          ...(defined(data.name) && {
-            details: { update: { publicName: data.name } },
-          }),
-        },
-      });
+        ...(defined(data.name) && {
+          details: { update: { publicName: data.name } },
+        }),
+      };
+
+      await tx.pwaApp.update({ where: { id }, data: updateData });
 
       if (data.description || data.name) {
         await tx.pwaContent.updateMany({

@@ -1,5 +1,7 @@
 FROM node:22-alpine AS base
 WORKDIR /workspace
+# Resilient registry retries (fetch-retries/timeouts) — avoids ECONNRESET flakes.
+COPY .npmrc /root/.npmrc
 RUN apk add --no-cache python3 make g++ libc6-compat
 
 
@@ -46,6 +48,7 @@ WORKDIR /workspace/pwa-push-service
 ENV NODE_ENV=production
 
 
+COPY .npmrc /root/.npmrc
 COPY ./pwa-push-service/package*.json ./
 RUN npm install --omit=dev --legacy-peer-deps
 

@@ -197,6 +197,11 @@ export class CreateAppDto {
   @IsString()
   name?: string;
 
+  @ApiProperty({ required: false, description: "Legacy: description (use translations)" })
+  @IsOptional()
+  @IsString()
+  description?: string;
+
   @ApiProperty({ required: false, type: [CommentDto], description: "Legacy: comments (use translations)" })
   @IsOptional()
   @IsArray()
