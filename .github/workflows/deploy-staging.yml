@@ -214,11 +214,17 @@ jobs:
           NOWPAYMENTS_IPN_CALLBACK_URL: ${{ secrets.NOWPAYMENTS_IPN_CALLBACK_URL }}
           
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+
+          B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
+          B2_APPLICATION_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+          B2_BUCKET: ${{ secrets.B2_BUCKET }}
+          ASSETS_KEY_PREFIX: ${{ secrets.ASSETS_KEY_PREFIX }}
+          B2_ENDPOINT: ${{ secrets.B2_ENDPOINT }}
+          B2_REGION: ${{ secrets.B2_REGION }}
+          ASSETS_CDN_BASE_URL: ${{ secrets.ASSETS_CDN_BASE_URL }}
         run: |
           ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "mkdir -p ~/pwa-app"
-          
-          # 1. Generate using an explicit standard filename on the runner
-          cat > deploy.env <<EOL
+          cat > .env <<EOL
           POSTGRES_DB=${POSTGRES_DB}
           POSTGRES_USER=${POSTGRES_USER}
           POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
@@ -238,12 +244,16 @@ jobs:
           NOWPAYMENTS_IPN_CALLBACK_URL=${NOWPAYMENTS_IPN_CALLBACK_URL}
 
           GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+
+          B2_KEY_ID=${B2_KEY_ID}
+          B2_APPLICATION_KEY=${B2_APPLICATION_KEY}
+          B2_BUCKET=${B2_BUCKET}
+          ASSETS_KEY_PREFIX=${ASSETS_KEY_PREFIX}
+          B2_ENDPOINT=${B2_ENDPOINT}
+          B2_REGION=${B2_REGION}
+          ASSETS_CDN_BASE_URL=${ASSETS_CDN_BASE_URL}
           EOL
-          
-          scp -o StrictHostKeyChecking=no deploy.env $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/deploy.env
-
-          ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "mv /home/$DEPLOY_USER/pwa-app/deploy.env /home/$DEPLOY_USER/pwa-app/.env"
-
+          scp -o StrictHostKeyChecking=no .env $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/.env
 
 
   deploy:
