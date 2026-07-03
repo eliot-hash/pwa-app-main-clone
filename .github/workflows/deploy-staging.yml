@@ -216,7 +216,9 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
         run: |
           ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "mkdir -p ~/pwa-app"
-          cat > .env <<EOL
+          
+          # 1. Generate using an explicit standard filename on the runner
+          cat > deploy.env <<EOL
           POSTGRES_DB=${POSTGRES_DB}
           POSTGRES_USER=${POSTGRES_USER}
           POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
@@ -237,7 +239,11 @@ jobs:
 
           GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
           EOL
-          scp -o StrictHostKeyChecking=no .env $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/.env
+          
+          scp -o StrictHostKeyChecking=no deploy.env $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/deploy.env
+
+          ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "mv /home/$DEPLOY_USER/pwa-app/deploy.env /home/$DEPLOY_USER/pwa-app/.env"
+
 
 
   deploy:
