@@ -27,25 +27,37 @@ message PwaComment {
     string text = 2;
     int32 rating = 3;
     string date = 4;
+    int32 order = 5;
+}
+
+// One localized content variant (name/description/author/adsText/comments +
+// its own icon + gallery). Exactly one should be is_default.
+message TranslationContent {
+    string language = 1;
+    bool is_default = 2;
+    string name = 3;
+    string description = 4;
+    string author = 5;
+    string ads_text = 6;
+    string icon_url = 7;
+    repeated string gallery_urls = 8;
+    repeated PwaComment comments = 9;
 }
 
 // --- Requests ---
 
 message CreateAppRequest {
-    string name = 1;
     string domain_id = 2;
     string campaign_id = 3;
     string owner_id = 4;
     string status = 5;
     string lang = 6;
-    string description = 7;
 
+    repeated TranslationContent translations = 1;
     repeated PwaTag tags = 8;
     repeated PwaTerm terms = 9;
-    repeated PwaComment comments = 10;
     repeated string events = 11;
 
-    string ads_text = 12;
     string category = 13;
     string category_subtitle = 14;
     int32 reviews_count = 15;
@@ -56,14 +68,16 @@ message CreateAppRequest {
     string install_count_label = 20;
     int32 age_limit = 21;
     string age_limit_label = 22;
-    string author = 23;
     string rating = 24;
-    string icon_url = 25;
-    repeated string gallery_urls = 26;
     string destination_url = 27;
     string product_url = 28;
     optional string cloak_id = 29;
     repeated string geos = 30;
+
+    optional string push_scenario_id = 31;
+    int32 comment_generation_n = 32;
+    double comment_generation_rating = 33;
+    string comment_generation_prompt = 34;
 }
 
 message FindOneRequest {

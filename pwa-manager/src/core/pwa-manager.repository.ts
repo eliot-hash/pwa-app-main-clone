@@ -18,7 +18,7 @@ import { buildScopeFilter } from "../../../pwa-shared/src/common/access/build-sc
 
 const appInclude = {
   details: true,
-  contents: true,
+  contents: { include: { comments: { orderBy: { order: "asc" } } } },
   tags: true,
   terms: true,
   comments: true,
@@ -110,19 +110,44 @@ export class PwaManagerRepository {
       campaignUserId = campaignUser.id;
     }
 
+    // Per-locale content. Fall back to legacy single-locale fields if a caller
+    // still sends name/description/comments at the top level.
+    const translations: any[] = [...(data.translations ?? [])];
+    if (!translations.length && data.name) {
+      translations.push({
+        language: data.lang || "en",
+        isDefault: true,
+        name: data.name,
+        description: data.description,
+        author: data.author,
+        adsText: data.adsText,
+        iconUrl: data.iconUrl,
+        galleryUrls: this.resolveGalleryUrls(data),
+        comments: data.comments,
+      });
+    }
+    const defaultT =
+      translations.find((t) => t.isDefault) ?? translations[0] ?? null;
+    const mainLocale = data.lang || defaultT?.language || "en";
+    const appName = defaultT?.name || data.name || "Untitled";
+
     return this.prisma.$transaction(async (tx) => {
       const pwaApp = await tx.pwaApp.create({
         data: {
-          name: data.name,
+          name: appName,
           status: PwaAppStatus.DRAFT as any,
-          mainLocale: data.lang,
+          mainLocale,
           domainId: data.domainId,
           destinationUrl: data.destinationUrl,
           productUrl: data.productUrl,
-          author: data.author,
-          rating: data.rating,
 
-          adsText: data.adsText,
+          // App-level mirror of the default locale (fallback for consumers).
+          author: defaultT?.author ?? data.author,
+          rating: data.rating != null ? String(data.rating) : null,
+          adsText: defaultT?.adsText ?? data.adsText,
+          iconUrl: defaultT?.iconUrl ?? data.iconUrl,
+          galleryUrls: defaultT?.galleryUrls ?? this.resolveGalleryUrls(data) ?? [],
+
           category: data.category,
           categorySubtitle: data.categorySubtitle,
 
@@ -138,13 +163,13 @@ export class PwaManagerRepository {
           ageLimit: data.ageLimit,
           ageLimitLabel: data.ageLimitLabel,
 
-          iconUrl: data.iconUrl,
-          galleryUrls: this.resolveGalleryUrls(data) || [],
-
           ownerId: data.ownerId,
           campaignId: campaignId,
           cloakId: data.cloakId || null,
-          pushConfigId: data.pushConfigId || null,
+          pushConfigId: data.pushScenarioId || (data as any).pushConfigId || null,
+          commentGenerationN: data.commentGenerationN ?? null,
+          commentGenerationRating: data.commentGenerationRating ?? null,
+          commentGenerationPrompt: data.commentGenerationPrompt ?? null,
           ...(teamId ? { teamId } : {}),
 
           ...(campaignUserId
@@ -158,28 +183,49 @@ export class PwaManagerRepository {
           vapidPrivateKey: (data as any).vapidPrivateKey || null,
           vapidSubject: (data as any).vapidSubject || null,
 
-          details: { create: { publicName: data.name } },
-          contents: {
-            create: {
-              locale: data.lang,
-              title: data.name,
-              description: data.description,
-            },
+          details: {
+            create: { publicName: appName, iconUrl: defaultT?.iconUrl ?? data.iconUrl },
           },
-          tags: { create: data.tags.map((t) => ({ text: t.text })) },
-          terms: { create: data.terms.map((t) => ({ text: t.text })) },
-          comments: {
-            create: data.comments.map((c) => ({
-              author: c.author,
-              text: c.text,
-              rating: c.rating,
-              date: c.date,
+          contents: {
+            create: translations.map((t) => ({
+              locale: t.language,
+              title: t.name,
+              description: t.description,
+              author: t.author,
+              adsText: t.adsText,
+              iconUrl: t.iconUrl,
+              galleryUrls: t.galleryUrls ?? [],
+              isDefault: !!t.isDefault,
             })),
           },
+          tags: { create: (data.tags ?? []).map((t) => ({ text: t.text })) },
+          terms: { create: (data.terms ?? []).map((t) => ({ text: t.text })) },
           eventsProfile: { create: eventsConfig },
         },
-        include: appInclude,
+        include: { contents: true },
       });
+
+      // Per-locale comments: linked to both the app and their content row.
+      // (Can't be nested under content since PwaComment.pwaAppId is required.)
+      const contentByLocale = new Map(
+        pwaApp.contents.map((c) => [c.locale, c]),
+      );
+      for (const t of translations) {
+        const content = contentByLocale.get(t.language);
+        const comments: any[] = t.comments ?? [];
+        if (!content || !comments.length) continue;
+        await tx.pwaComment.createMany({
+          data: comments.map((c, i) => ({
+            pwaAppId: pwaApp.id,
+            contentId: content.id,
+            author: c.author,
+            text: c.text,
+            rating: c.rating ?? null,
+            date: c.date ?? null,
+            order: c.order ?? i,
+          })),
+        });
+      }
 
       // Write the Kafka intent atomically with the pwaApp record.
       // The OutboxPollerWorker will pick this up and publish to Kafka.
@@ -390,8 +436,8 @@ export class PwaManagerRepository {
           ...(defined(galleryUrls) && { galleryUrls }),
           ...(defined(data.geos) && { geos: data.geos }),
           ...(data.cloakId !== undefined && { cloakId: data.cloakId || null }),
-          ...(data.pushConfigId !== undefined && {
-            pushConfigId: data.pushConfigId || null,
+          ...(data.pushScenarioId !== undefined && {
+            pushConfigId: data.pushScenarioId || null,
           }),
           ...(data.domainId && { domainId: data.domainId }),
 
@@ -527,13 +573,17 @@ export class PwaManagerRepository {
   }
 
   private mapEventsToProfile(events: string[] = []) {
+    // Accept both camelCase ("firstOpen") and hyphenated ("first-open") tokens.
+    const norm = new Set(
+      (events ?? []).map((e) => e.toLowerCase().replace(/[-_]/g, "")),
+    );
     return {
-      viewContent: events.includes("viewContent"),
-      firstOpen: events.includes("firstOpen"),
-      reg: events.includes("reg"),
-      sub: events.includes("sub"),
-      dep: events.includes("dep"),
-      redep: events.includes("redep"),
+      viewContent: norm.has("viewcontent"),
+      firstOpen: norm.has("firstopen"),
+      reg: norm.has("reg"),
+      sub: norm.has("sub"),
+      dep: norm.has("dep"),
+      redep: norm.has("redep"),
     };
   }
 }

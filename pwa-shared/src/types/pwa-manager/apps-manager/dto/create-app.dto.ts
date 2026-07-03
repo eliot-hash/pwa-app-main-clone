@@ -8,6 +8,7 @@ import {
   ValidateNested,
   IsEnum,
   IsNumber,
+  IsBoolean,
 } from "class-validator";
 import { Type } from "class-transformer";
 
@@ -61,21 +62,90 @@ export class CommentDto {
 
   @ApiProperty({ example: 5, description: "Rating" })
   @IsOptional()
+  @Type(() => Number)
   @IsNumber()
   rating!: number;
 
-  @ApiProperty({ example: "2022-01-01", description: "Date" })
+  @ApiProperty({ required: false, example: 0, description: "Display order" })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  order?: number;
+
+  @ApiProperty({ required: false, example: "2022-01-01", description: "Date" })
   @IsOptional()
   @IsString()
-  date!: string;
+  date?: string;
+}
+
+/**
+ * One localized content variant of the PWA. Its `icon`/`gallery` images arrive
+ * as multipart files under `translations[N][icon]` / `translations[N][gallery]`;
+ * the gateway uploads them and fills `iconUrl` / `galleryUrls` before this DTO
+ * reaches the manager. Exactly one translation should be `isDefault` — that
+ * locale becomes the PWA's `mainLocale`.
+ */
+export class TranslationContentDto {
+  @ApiProperty({ example: "en", description: "BCP-47 primary subtag" })
+  @IsString()
+  @IsNotEmpty()
+  language!: string;
+
+  @ApiProperty({ required: false, default: false })
+  @IsOptional()
+  @IsBoolean()
+  isDefault?: boolean;
+
+  @ApiProperty({ example: "My App" })
+  @IsString()
+  @IsNotEmpty()
+  name!: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  author?: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  adsText?: string;
+
+  @ApiProperty({ type: [CommentDto], required: false })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CommentDto)
+  comments?: CommentDto[];
+
+  // Filled by the gateway after uploading the multipart image files.
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  iconUrl?: string;
+
+  @ApiProperty({ required: false, type: [String] })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  galleryUrls?: string[];
 }
 
 export class CreateAppDto {
-  @ApiProperty()
-  @IsNotEmpty()
-  @IsString()
-  @MinLength(3)
-  name!: string;
+  @ApiProperty({
+    type: [TranslationContentDto],
+    description:
+      "Localized content variants. Each carries its own name/description/author/adsText/comments and (via multipart) icon + gallery. Exactly one should be isDefault.",
+  })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => TranslationContentDto)
+  translations!: TranslationContentDto[];
 
   @ApiProperty()
   @IsString()
@@ -87,31 +157,52 @@ export class CreateAppDto {
   @IsString()
   cloakId?: string;
 
-  @ApiProperty({ required: false, description: "Push scenario set this PWA uses" })
+  @ApiProperty({
+    required: false,
+    description: "Push scenario set this PWA uses (maps to pushConfigId)",
+  })
   @IsOptional()
   @IsString()
-  pushConfigId?: string;
+  pushScenarioId?: string;
 
   ownerId!: string;
 
-  @ApiProperty({ required: false })
+  // ── Comment generation config (stored; generation not run here) ──────────────
+  @ApiProperty({ required: false, description: "Number of comments to generate" })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  commentGenerationN?: number;
+
+  @ApiProperty({ required: false, description: "Target rating for generated comments" })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  commentGenerationRating?: number;
+
+  @ApiProperty({ required: false, description: "Prompt for comment generation" })
   @IsOptional()
   @IsString()
-  description?: string;
+  commentGenerationPrompt?: string;
 
-  @ApiProperty({
-    type: [CommentDto],
-    description: "Array of comments (author + text)",
-  })
+  // Optional explicit main locale; defaults to the isDefault translation.
+  @ApiProperty({ required: false, example: "en" })
+  @IsOptional()
+  @IsString()
+  lang?: string;
+
+  // ── Legacy single-locale fields (optional; superseded by translations[]) ─────
+  @ApiProperty({ required: false, description: "Legacy: app name (use translations)" })
+  @IsOptional()
+  @IsString()
+  name?: string;
+
+  @ApiProperty({ required: false, type: [CommentDto], description: "Legacy: comments (use translations)" })
+  @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => CommentDto)
-  comments!: CommentDto[];
-
-  @ApiProperty({ example: "en" })
-  @IsString()
-  @IsNotEmpty()
-  lang!: string;
+  comments?: CommentDto[];
 
   @ApiProperty({ type: [TermDto], description: "Array of legal texts" })
   @IsArray()
@@ -152,10 +243,11 @@ export class CreateAppDto {
   @IsString()
   author?: string;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ required: false, example: 4.7, description: "Star rating (number or string)" })
   @IsOptional()
-  @IsString()
-  rating?: string;
+  @Type(() => Number)
+  @IsNumber()
+  rating?: number;
 
   @ApiProperty({ required: false })
   @IsOptional()

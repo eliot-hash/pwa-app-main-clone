@@ -50,39 +50,39 @@ func getPwaConfigJSON(ctx context.Context, rdb *redis.Client, db *sql.DB, ttl ti
 // equivalent of the old static pwa-data.json the frontend consumes
 // (pwa_vite PwaAppData).
 type PwaData struct {
-	VapidPublicKey    string        `json:"vapidPublicKey"`
-	PwaAppID          string        `json:"pwaAppId"`
-	DomainID          string        `json:"domainId"`
-	Status            string        `json:"status"`
-	Lang              string        `json:"lang"`
-	DestinationURL    string        `json:"destinationUrl"`
-	ProductURL        string        `json:"productUrl"`
-	Name              string        `json:"name"`
-	Description       string        `json:"description"`
-	Author            string        `json:"author"`
-	IconURL           string        `json:"iconUrl,omitempty"`
-	GalleryURLs       []string      `json:"galleryUrls,omitempty"`
-	Rating            string        `json:"rating"`
-	AdsText           string        `json:"adsText"`
-	Category          string        `json:"category"`
-	CategorySubtitle  string        `json:"categorySubtitle"`
-	ReviewsCount      int           `json:"reviewsCount"`
-	ReviewsCountLabel string        `json:"reviewsCountLabel"`
-	AppSize           float64       `json:"appSize"`
-	AppSizeLabel      string        `json:"appSizeLabel"`
-	InstallCount      int           `json:"installCount"`
-	InstallCountLabel string        `json:"installCountLabel"`
-	AgeLimit          int           `json:"ageLimit"`
-	AgeLimitLabel     string        `json:"ageLimitLabel"`
-	Geos              []string         `json:"geos,omitempty"`
-	PixelID           string           `json:"pixelId,omitempty"`
-	Comments          []PwaCommentItem `json:"comments"`
-	Terms             []LabelItem      `json:"terms"`
-	Tags              []LabelItem      `json:"tags"`
-	Events            []string         `json:"events"`
+	VapidPublicKey    string            `json:"vapidPublicKey"`
+	PwaAppID          string            `json:"pwaAppId"`
+	DomainID          string            `json:"domainId"`
+	Status            string            `json:"status"`
+	Lang              string            `json:"lang"`
+	DestinationURL    string            `json:"destinationUrl"`
+	ProductURL        string            `json:"productUrl"`
+	Name              string            `json:"name"`
+	Description       string            `json:"description"`
+	Author            string            `json:"author"`
+	IconURL           string            `json:"iconUrl,omitempty"`
+	GalleryURLs       []string          `json:"galleryUrls,omitempty"`
+	Rating            string            `json:"rating"`
+	AdsText           string            `json:"adsText"`
+	Category          string            `json:"category"`
+	CategorySubtitle  string            `json:"categorySubtitle"`
+	ReviewsCount      int               `json:"reviewsCount"`
+	ReviewsCountLabel string            `json:"reviewsCountLabel"`
+	AppSize           float64           `json:"appSize"`
+	AppSizeLabel      string            `json:"appSizeLabel"`
+	InstallCount      int               `json:"installCount"`
+	InstallCountLabel string            `json:"installCountLabel"`
+	AgeLimit          int               `json:"ageLimit"`
+	AgeLimitLabel     string            `json:"ageLimitLabel"`
+	Geos              []string          `json:"geos,omitempty"`
+	PixelID           string            `json:"pixelId,omitempty"`
+	Comments          []PwaCommentItem  `json:"comments"`
+	Terms             []LabelItem       `json:"terms"`
+	Tags              []LabelItem       `json:"tags"`
+	Events            []string          `json:"events"`
 	EventsProfile     *PwaEventsProfile `json:"eventsProfile,omitempty"`
-	Details           *PwaDetails      `json:"details,omitempty"`
-	Cloak             *PwaCloak        `json:"cloak,omitempty"`
+	Details           *PwaDetails       `json:"details,omitempty"`
+	Cloak             *PwaCloak         `json:"cloak,omitempty"`
 }
 
 // PwaDetails are the install/manifest details (pwa_details).
@@ -116,9 +116,9 @@ type LabelItem struct {
 }
 
 type PwaCloak struct {
-	ID       string             `json:"id"`
-	Name     string             `json:"name"`
-	Segments []PwaCloakSegment  `json:"segments"`
+	ID       string            `json:"id"`
+	Name     string            `json:"name"`
+	Segments []PwaCloakSegment `json:"segments"`
 }
 
 type PwaCloakSegment struct {
@@ -145,24 +145,30 @@ func lookupPwaDataByHostname(ctx context.Context, db *sql.DB, hostname string) (
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
+	// Content is per-locale: pick the row matching the PWA's main_locale, else the
+	// default, else any. Name/description/author/adsText/icon/gallery come from
+	// that locale, falling back to the app-level mirror.
 	const q = "SELECT p.id, d.id, p.status::text, COALESCE(p.main_locale,''), " +
-		"COALESCE(p.destination_url,''), COALESCE(p.product_url,''), p.name, " +
-		"COALESCE(" +
-		"(SELECT c.description FROM pwa_contents c WHERE c.pwa_app_id = p.id AND c.locale = p.main_locale LIMIT 1), " +
-		"(SELECT c.description FROM pwa_contents c WHERE c.pwa_app_id = p.id LIMIT 1), '') AS description, " +
-		"COALESCE(p.author,''), COALESCE(p.icon_url,''), array_to_json(p.gallery_urls), " +
-		"COALESCE(p.rating,''), COALESCE(p.ads_text,''), COALESCE(p.category,''), COALESCE(p.category_subtitle,''), " +
+		"COALESCE(p.destination_url,''), COALESCE(p.product_url,''), COALESCE(NULLIF(c.title,''), p.name), " +
+		"COALESCE(c.description,'') AS description, " +
+		"COALESCE(NULLIF(c.author,''), p.author, ''), " +
+		"COALESCE(NULLIF(c.icon_url,''), p.icon_url, ''), " +
+		"CASE WHEN array_length(c.gallery_urls, 1) > 0 THEN array_to_json(c.gallery_urls) ELSE array_to_json(p.gallery_urls) END, " +
+		"COALESCE(p.rating,''), COALESCE(NULLIF(c.ads_text,''), p.ads_text, ''), COALESCE(p.category,''), COALESCE(p.category_subtitle,''), " +
 		"COALESCE(p.reviews_count,0), COALESCE(p.reviews_count_label,''), " +
 		"COALESCE(p.app_size,0), COALESCE(p.app_size_label,''), " +
 		"COALESCE(p.install_count,0), COALESCE(p.install_count_label,''), " +
 		"COALESCE(p.age_limit,0), COALESCE(p.age_limit_label,''), " +
-		"COALESCE(p.vapid_public_key,''), array_to_json(p.geos), COALESCE(p.pixel_token_id,''), p.cloak_id " +
+		"COALESCE(p.vapid_public_key,''), array_to_json(p.geos), COALESCE(p.pixel_token_id,''), p.cloak_id, c.id " +
 		"FROM pwa_apps p JOIN domains d ON d.pwa_app_id = p.id " +
+		"LEFT JOIN LATERAL (SELECT ct.* FROM pwa_contents ct WHERE ct.pwa_app_id = p.id " +
+		"ORDER BY (ct.locale = p.main_locale) DESC, ct.is_default DESC LIMIT 1) c ON true " +
 		"WHERE d.hostname = $1 AND p.is_deleted = false"
 
 	var d PwaData
 	var galleryJSON, geosJSON []byte
 	var cloakID sql.NullString
+	var contentID sql.NullString
 	err := db.QueryRowContext(ctx, q, hostname).Scan(
 		&d.PwaAppID, &d.DomainID, &d.Status, &d.Lang,
 		&d.DestinationURL, &d.ProductURL, &d.Name, &d.Description,
@@ -172,7 +178,7 @@ func lookupPwaDataByHostname(ctx context.Context, db *sql.DB, hostname string) (
 		&d.AppSize, &d.AppSizeLabel,
 		&d.InstallCount, &d.InstallCountLabel,
 		&d.AgeLimit, &d.AgeLimitLabel,
-		&d.VapidPublicKey, &geosJSON, &d.PixelID, &cloakID,
+		&d.VapidPublicKey, &geosJSON, &d.PixelID, &cloakID, &contentID,
 	)
 	if err == sql.ErrNoRows {
 		return PwaData{}, false, nil
@@ -194,7 +200,7 @@ func lookupPwaDataByHostname(ctx context.Context, db *sql.DB, hostname string) (
 	d.Tags = []LabelItem{}
 	d.Events = []string{}
 
-	if err := loadComments(ctx, db, d.PwaAppID, &d); err != nil {
+	if err := loadComments(ctx, db, d.PwaAppID, contentID.String, &d); err != nil {
 		return PwaData{}, false, err
 	}
 	if err := loadLabels(ctx, db, "pwa_terms", d.PwaAppID, &d.Terms); err != nil {
@@ -256,9 +262,16 @@ func loadDetails(ctx context.Context, db *sql.DB, pwaAppID string, d *PwaData) e
 	return nil
 }
 
-func loadComments(ctx context.Context, db *sql.DB, pwaAppID string, d *PwaData) error {
-	rows, err := db.QueryContext(ctx,
-		"SELECT author, text, COALESCE(rating,0), COALESCE(date,'') FROM pwa_comments WHERE pwa_app_id = $1", pwaAppID)
+func loadComments(ctx context.Context, db *sql.DB, pwaAppID, contentID string, d *PwaData) error {
+	// Prefer the locale's comments (linked via content_id); fall back to all of
+	// the app's comments when the content row has none / is absent.
+	query := "SELECT author, text, COALESCE(rating,0), COALESCE(date,'') FROM pwa_comments WHERE pwa_app_id = $1 ORDER BY \"order\" ASC NULLS LAST"
+	arg := pwaAppID
+	if contentID != "" {
+		query = "SELECT author, text, COALESCE(rating,0), COALESCE(date,'') FROM pwa_comments WHERE content_id = $1 ORDER BY \"order\" ASC NULLS LAST"
+		arg = contentID
+	}
+	rows, err := db.QueryContext(ctx, query, arg)
 	if err != nil {
 		return err
 	}

@@ -82,17 +82,34 @@ export class PwaManagerGrpcClient implements OnModuleInit {
 
     // Pass 2: upload to pwa-assets (B2 + Cloudflare CDN) — after the stream is
     // fully consumed. pwa-assets does the webp processing and returns a CDN URL.
+    // Files are named translations[N][icon] / translations[N][gallery]; the old
+    // top-level icon/gallery names are still accepted as a fallback.
+    const translationFiles: Record<
+      number,
+      { iconUrl?: string; galleryUrls: string[] }
+    > = {};
+    const idxRe = /^translations\[(\d+)\]\[(icon|gallery)\]$/;
+
     for (const { fieldname, filename, buffer } of fileParts) {
       try {
         const url = await this.assetsClient.upload(buffer, filename);
-        if (fieldname === "icon") dto.iconUrl = url;
-        else if (fieldname === "gallery") galleryUrls.push(url);
+        const m = idxRe.exec(fieldname);
+        if (m) {
+          const i = Number(m[1]);
+          (translationFiles[i] ??= { galleryUrls: [] });
+          if (m[2] === "icon") translationFiles[i].iconUrl = url;
+          else translationFiles[i].galleryUrls.push(url);
+        } else if (fieldname === "icon") {
+          dto.iconUrl = url;
+        } else if (fieldname === "gallery") {
+          galleryUrls.push(url);
+        }
       } catch (e: any) {
         this.logger.warn(`Skipping file "${fieldname}": ${e.message}`);
       }
     }
 
-    return { dto, galleryUrls };
+    return { dto, galleryUrls, translationFiles };
   }
 
   /**
@@ -120,14 +137,24 @@ export class PwaManagerGrpcClient implements OnModuleInit {
       .map(({ url }) => url);
   }
 
-  formatDto(dto: any, galleryUrls: string[]): any {
+  formatDto(
+    dto: any,
+    galleryUrls: string[],
+    translationFiles: Record<
+      number,
+      { iconUrl?: string; galleryUrls: string[] }
+    > = {},
+  ): any {
     const numericFields = [
       "reviewsCount",
       "appSize",
       "installCount",
       "ageLimit",
+      "rating",
+      "commentGenerationN",
+      "commentGenerationRating",
     ];
-    const jsonFields = ["comments", "terms", "tags"];
+    const jsonFields = ["comments", "terms", "tags", "translations"];
 
     if (galleryUrls.length > 0) {
       dto.galleryUrls = this.orderGalleryUrls(galleryUrls, dto.galleryOrder);
@@ -136,7 +163,7 @@ export class PwaManagerGrpcClient implements OnModuleInit {
     delete dto.galleryOrder;
 
     for (const field of numericFields) {
-      if (dto[field] !== undefined) {
+      if (dto[field] !== undefined && dto[field] !== "") {
         dto[field] = Number(dto[field]) || 0;
       }
     }
@@ -152,15 +179,35 @@ export class PwaManagerGrpcClient implements OnModuleInit {
       }
     }
 
-    // Coerce comment rating to number (multipart sends strings)
+    const coerceComments = (comments: any) =>
+      Array.isArray(comments)
+        ? comments.map((c: any) => ({
+            ...c,
+            rating:
+              c.rating !== undefined && c.rating !== null && c.rating !== ""
+                ? Number(c.rating)
+                : undefined,
+          }))
+        : comments;
+
+    // Merge uploaded per-locale images into each translation + coerce comments.
+    if (Array.isArray(dto.translations)) {
+      dto.translations = dto.translations.map((t: any, i: number) => {
+        const files = translationFiles[i];
+        return {
+          ...t,
+          iconUrl: files?.iconUrl ?? t.iconUrl,
+          galleryUrls: files?.galleryUrls?.length
+            ? files.galleryUrls
+            : t.galleryUrls,
+          comments: coerceComments(t.comments),
+        };
+      });
+    }
+
+    // Legacy top-level comments (kept for backward compatibility).
     if (Array.isArray(dto.comments)) {
-      dto.comments = dto.comments.map((c: any) => ({
-        ...c,
-        rating:
-          c.rating !== undefined && c.rating !== null && c.rating !== ""
-            ? Number(c.rating)
-            : undefined,
-      }));
+      dto.comments = coerceComments(dto.comments);
     }
 
     if (typeof dto.events === "string") {
@@ -205,7 +252,12 @@ export class PwaManagerGrpcClient implements OnModuleInit {
   }
 
   async createApp(dto: CreateAppDto, metadata?: Metadata) {
-    return await lastValueFrom(this.svc.CreateApp(dto, metadata));
+    // proto `rating` is a string; the payload may send a number (e.g. 4.7).
+    const payload: any = { ...dto };
+    if (payload.rating !== undefined && payload.rating !== null) {
+      payload.rating = String(payload.rating);
+    }
+    return await lastValueFrom(this.svc.CreateApp(payload, metadata));
   }
 
   async findOne(id: string, metadata?: Metadata) {
