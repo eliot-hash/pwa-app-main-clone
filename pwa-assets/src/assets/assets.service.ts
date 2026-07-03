@@ -62,9 +62,20 @@ export class AssetsService {
     let key: string;
 
     if (isImage) {
-      body = await sharp(buffer).webp({ quality: 80 }).toBuffer();
-      contentType = "image/webp";
-      key = `${KEY_PREFIX}/${randomUUID()}.webp`;
+      try {
+        body = await sharp(buffer).webp({ quality: 80 }).toBuffer();
+        contentType = "image/webp";
+        key = `${KEY_PREFIX}/${randomUUID()}.webp`;
+      } catch (e: any) {
+        // Never let a broken/incompatible sharp block the upload — store the
+        // original bytes so the asset still lands in the bucket.
+        this.logger.error(
+          `sharp webp conversion failed, storing original: ${e?.message ?? e}`,
+        );
+        body = buffer;
+        contentType = mimeFromExt(ext);
+        key = `${KEY_PREFIX}/${randomUUID()}${ext}`;
+      }
     } else {
       key = `${KEY_PREFIX}/${randomUUID()}${ext}`;
     }
