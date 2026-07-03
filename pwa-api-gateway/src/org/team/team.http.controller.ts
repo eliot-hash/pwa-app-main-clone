@@ -15,7 +15,6 @@ import { JwtAuthGuard } from "../../common/jwt-auth.guard";
 import { TeamGrpcClient } from "./team.grpc.client";
 import {
   AddMemberDto,
-  AssignLeadDto,
   CreateTeamDto,
   PaginationQueryDto,
   RemoveMemberDto,
@@ -70,7 +69,7 @@ export class TeamHttpController {
   }
 
   @Post("members")
-  @ApiOperation({ summary: "Add a member to the team" })
+  @ApiOperation({ summary: "Add an existing (teamless) member to the team" })
   async addMember(@Body() dto: AddMemberDto, @Req() req: any) {
     return this.client.addMember(dto, buildGrpcMetadata(req));
   }
@@ -79,11 +78,5 @@ export class TeamHttpController {
   @ApiOperation({ summary: "Remove a member from the team" })
   async removeMember(@Body() dto: RemoveMemberDto, @Req() req: any) {
     return this.client.removeMember(dto, buildGrpcMetadata(req));
-  }
-
-  @Post("lead")
-  @ApiOperation({ summary: "Assign or change Team Lead" })
-  async assignTeamLead(@Body() dto: AssignLeadDto, @Req() req: any) {
-    return this.client.assignTeamLead(dto, buildGrpcMetadata(req));
   }
 }

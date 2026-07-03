@@ -1,0 +1,75 @@
+syntax = "proto3";
+
+package org.invite;
+
+service InviteService {
+    rpc Create   (CreateInviteRequest)   returns (InviteResponse);
+    rpc FindAll  (ListInvitesRequest)    returns (InviteListResponse);
+    rpc Validate (ValidateInviteRequest) returns (ValidateInviteResponse);
+    rpc Consume  (ConsumeInviteRequest)  returns (ConsumeInviteResponse);
+    rpc Revoke   (RevokeInviteRequest)   returns (InviteResponse);
+}
+
+message RoleSummary {
+    int32 id = 1;
+    string name = 2;
+}
+
+message TeamSummary {
+    string id = 1;
+    string name = 2;
+}
+
+message InviteResponse {
+    string id = 1;
+    string token = 2;
+    string invite_url = 3;
+    string campaign_id = 4;
+    string team_id = 5;
+    int32 role_id = 6;
+    int32 max_uses = 7;
+    int32 used_count = 8;
+    bool revoked = 9;
+    string created_at = 10;
+    optional RoleSummary role = 11;
+    optional TeamSummary team = 12;
+}
+
+message CreateInviteRequest {
+    int32 role_id = 1;
+    string team_id = 2;
+    optional int32 max_uses = 3;
+}
+
+message ListInvitesRequest {}
+
+message InviteListResponse {
+    repeated InviteResponse invites = 1;
+    int32 total = 2;
+}
+
+message ValidateInviteRequest {
+    string token = 1;
+}
+
+// Light response — never leaks why an invite is inactive.
+message ValidateInviteResponse {
+    bool is_active = 1;
+    optional RoleSummary role = 2;
+    optional TeamSummary team = 3;
+}
+
+message ConsumeInviteRequest {
+    string token = 1;
+    string user_id = 2;
+}
+
+message ConsumeInviteResponse {
+    string team_id = 1;
+    string campaign_id = 2;
+    int32 role_id = 3;
+}
+
+message RevokeInviteRequest {
+    string id = 1;
+}

@@ -73,10 +73,11 @@ export class RoleService implements OnModuleInit {
   ) {
     if (user && user.scope !== ScopeType.SYSTEM) {
       if (userScope === ScopeType.TEAM && contextId) {
-        const isLead = await this.repo.isTeamLead(user.id, contextId);
-        if (!isLead) {
+        const usersAccess =
+          user.access?.usersAccess ?? ResourceAccessLevel.None;
+        if (usersAccess === ResourceAccessLevel.None) {
           throw new ForbiddenException(
-            "Only the team lead can create roles for this team",
+            "Insufficient access to manage roles for this team",
           );
         }
       } else if (userScope === ScopeType.CAMPAIGN && contextId) {
@@ -259,6 +260,32 @@ export class RoleService implements OnModuleInit {
       targetContextId = targetRole.campaignId!;
     if (targetRole.scope === ScopeType.TEAM)
       targetContextId = targetRole.teamId!;
+
+    if (targetRole.scope === ScopeType.CAMPAIGN) {
+      const existingCampaignId = await this.repo.findUserCampaignId(dto.userId);
+      if (existingCampaignId && existingCampaignId !== targetContextId) {
+        throw new ForbiddenException(
+          "Cannot assign role: user already belongs to a different campaign",
+        );
+      }
+    } else if (targetRole.scope === ScopeType.TEAM) {
+      const existingTeamId = await this.repo.findUserTeamId(dto.userId);
+      if (existingTeamId && existingTeamId !== targetContextId) {
+        throw new ForbiddenException(
+          "Cannot assign role: user already belongs to a different team",
+        );
+      }
+
+      const existingCampaignId = await this.repo.findUserCampaignId(dto.userId);
+      const teamCampaignId = await this.repo.findTeamCampaignId(
+        targetContextId!,
+      );
+      if (existingCampaignId && existingCampaignId !== teamCampaignId) {
+        throw new ForbiddenException(
+          "Cannot assign role: user already belongs to a different campaign",
+        );
+      }
+    }
 
     await this.repo.assignUserToContext(
       dto.userId,

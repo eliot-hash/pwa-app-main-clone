@@ -11,12 +11,13 @@ export interface TelegramSessionTgData {
 export interface TelegramSession {
   mode: SessionMode;
   userId?: string;
-  status: 'pending' | 'started' | 'confirmed';
+  status: "pending" | "started" | "confirmed";
   chatId?: number;
   tgData?: TelegramSessionTgData;
+  inviteToken?: string;
 }
 
 export enum SessionMode {
-  AUTH = 'auth',
-  LINK = 'link'
+  AUTH = "auth",
+  LINK = "link",
 }

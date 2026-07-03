@@ -7,7 +7,6 @@ import { RoleModule } from "../roles/role.module";
 import { CampaignModule } from "../campaign/campaign.module";
 import { IsCampaignExists } from "../common/pipes/is-campaign-exists.pipe";
 import { IsTeamExists } from "../common/pipes/is-team-exists.pipe";
-import { IsLeadBelongsToCampaignInterceptor } from "../common/interceptors/is-lead-belongs-to-campaign.interceptor";
 import { IsUserProfileExists } from "../common/pipes/is-user-profile-exists.pipe";
 import { ClientsModule, Transport } from "@nestjs/microservices";
 import { join } from "path";
@@ -44,7 +43,6 @@ const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
     TeamRepository,
     IsCampaignExists,
     IsTeamExists,
-    IsLeadBelongsToCampaignInterceptor,
     IsUserProfileExists,
   ],
   exports: [TeamService, TeamRepository],

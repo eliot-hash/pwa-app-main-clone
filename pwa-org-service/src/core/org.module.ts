@@ -5,6 +5,7 @@ import { CampaignModule } from "../campaign/campaign.module";
 import { RoleModule } from "../roles/role.module";
 import { TeamModule } from "../team/team.module";
 import { MemberModule } from "../member/member.module";
+import { InviteModule } from "../invite/invite.module";
 import { AuditInterceptor, AuditLogKafkaModule } from "../../../pwa-shared/src";
 
 @Module({
@@ -15,6 +16,7 @@ import { AuditInterceptor, AuditLogKafkaModule } from "../../../pwa-shared/src";
     RoleModule,
     TeamModule,
     MemberModule,
+    InviteModule,
   ],
   providers: [{ provide: APP_INTERCEPTOR, useClass: AuditInterceptor }],
 })

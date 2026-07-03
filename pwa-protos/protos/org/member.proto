@@ -8,10 +8,8 @@ import "shared.proto";
 service MemberService {
     rpc GetMyProfile (google.protobuf.Empty) returns (MemberResponse);
     rpc FindAll (ListMembersRequest) returns (MemberListResponse);
-    rpc CreateCampaignMember (CreateCampaignMemberRequest) returns (MemberResponse);
-    rpc CreateTeamLead (CreateTeamMemberRequest) returns (MemberResponse);
-    rpc CreateTeamMember (CreateTeamMemberRequest) returns (MemberResponse);
     rpc UpdateUser (UpdateUserRequest) returns (MemberResponse);
+    rpc UpdateMemberRole (UpdateMemberRoleRequest) returns (MemberResponse);
     rpc DeleteUser (DeleteUserRequest) returns (google.protobuf.Empty);
 }
 
@@ -24,6 +22,7 @@ message MemberResponse {
     optional string campaign_id = 6;
     string username = 7;
     optional int32 role_id = 8;
+    optional string team_name = 9;
 }
 
 
@@ -44,22 +43,6 @@ message MemberListResponse {
     int32 total = 2;
 }
 
-message CreateCampaignMemberRequest {
-    string email = 1;
-    string password = 2;
-    string username = 3;
-    string campaign_id = 6;
-    optional int32 role_id = 7;
-}
-
-message CreateTeamMemberRequest {
-    string email = 1;
-    string password = 2;
-    string username = 3;
-    string team_id = 5;
-    string campaign_id = 6;
-}
-
 message DeleteUserRequest {
     string user_id = 1;
 }
@@ -69,4 +52,9 @@ message UpdateUserRequest {
     optional string email = 2;
     optional string password = 3;
     optional string username = 4;
+}
+
+message UpdateMemberRoleRequest {
+    string user_id = 1;
+    int32 role_id = 2;
 }

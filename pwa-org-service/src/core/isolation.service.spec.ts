@@ -17,6 +17,7 @@ import { CampaignRepository } from "../campaign/campaign.repository";
 import { RoleRepository } from "../roles/role.repository";
 import { TeamRepository } from "../team/team.repository";
 import { MemberRepository } from "../member/member.repository";
+import { RefreshStore } from "../../../pwa-shared/src/modules/auth/common/refresh.store";
 
 describe("Multi-Tenant Isolation Security Tests", () => {
   jest.setTimeout(30000);
@@ -26,6 +27,15 @@ describe("Multi-Tenant Isolation Security Tests", () => {
   let roleService: RoleService;
   let teamService: TeamService;
   let memberService: MemberService;
+
+  // Members are onboarded via invite consume in production; tests seed the
+  // membership rows directly (teamUser is unique per userProfile).
+  const seedTeamMember = (teamId: string, userId: string, roleId: number) =>
+    prisma.teamUser.upsert({
+      where: { userProfileId: userId },
+      create: { userProfileId: userId, teamId, roleId },
+      update: { teamId, roleId },
+    });
 
   let campaignAId: string;
   let campaignBId: string;
@@ -111,6 +121,7 @@ describe("Multi-Tenant Isolation Security Tests", () => {
         RoleRepository,
         TeamRepository,
         MemberRepository,
+        RefreshStore,
       ],
     }).compile();
 
@@ -289,41 +300,6 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       );
 
       expect(team.name).toBe("Leadless Team");
-      expect(team.leadId).toBeNull();
-    });
-
-    it("should assign a lead to an existing team", async () => {
-      const team = await teamService.create(
-        {
-          name: "Future Lead Team",
-          campaignId: campaignAId,
-        },
-        { scope: ScopeType.SYSTEM } as UserPayload,
-      );
-
-      await campaignService.addMember(userA2.id, campaignAId, roleA1Id);
-
-      await teamService.addMemberToTeam(
-        {
-          teamId: team.id,
-          userId: userA2.id,
-          roleId: roleA1Id,
-        },
-        { scope: ScopeType.SYSTEM } as UserPayload,
-      );
-
-      const updated = await teamService.assignTeamLead(
-        {
-          teamId: team.id,
-          userId: userA2.id,
-        },
-        { scope: ScopeType.SYSTEM } as UserPayload,
-      );
-
-      const teamMember = await prisma.teamUser.findFirst({
-        where: { teamId: team.id, userProfileId: userA2.id },
-      });
-      expect(updated).toBe(teamMember!.id);
     });
 
     it("should create roles in different scopes (Campaign vs Team)", async () => {
@@ -416,39 +392,6 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       expect(member?.roleId).toBe(ownerRole?.id);
     });
 
-    it("should assign a lead to a team in a fresh campaign", async () => {
-      const newUser = await prisma.userProfile.create({
-        data: {
-          username: "leaduser",
-          email: "lead@test.com",
-          scope: ScopeType.SYSTEM,
-          passwordHash: "hash",
-        },
-      });
-      const freshCamp = await campaignService.create(
-        { name: "Fresh Camp" },
-        newUser.id,
-      );
-
-      const team = await teamService.create(
-        { name: "Fresh Team", campaignId: freshCamp.id },
-        { scope: ScopeType.SYSTEM } as UserPayload,
-      );
-      const memberRole = await prisma.role.findFirst({
-        where: { campaignId: freshCamp.id, priority: RolePriority.MEMBER },
-      });
-
-      await teamService.addMemberToTeam(
-        { teamId: team.id, userId: newUser.id, roleId: memberRole!.id },
-        { scope: ScopeType.SYSTEM } as UserPayload,
-      );
-
-      const updated = await teamService.assignTeamLead(
-        { teamId: team.id, userId: newUser.id },
-        { scope: ScopeType.SYSTEM } as UserPayload,
-      );
-      expect(updated).toBeDefined();
-    });
   });
 
   describe("Granular Team Isolation", () => {
@@ -522,10 +465,7 @@ describe("Multi-Tenant Isolation Security Tests", () => {
         teamBId,
       );
 
-      await teamService.addMemberToTeam(
-        { teamId: teamAId, userId: userTeamA.id, roleId: teamRoleAId },
-        { scope: ScopeType.SYSTEM } as UserPayload,
-      );
+      await seedTeamMember(teamAId, userTeamA.id, teamRoleAId);
 
       teamAUser = {
         ...userTeamA,
@@ -553,10 +493,7 @@ describe("Multi-Tenant Isolation Security Tests", () => {
           passwordHash: "hash",
         },
       });
-      await teamService.addMemberToTeam(
-        { teamId: teamAId, userId: userA3.id, roleId: teamRoleAId },
-        { scope: ScopeType.SYSTEM } as UserPayload,
-      );
+      await seedTeamMember(teamAId, userA3.id, teamRoleAId);
       const userB2 = await prisma.userProfile.create({
         data: {
           username: "userb2",
@@ -565,10 +502,7 @@ describe("Multi-Tenant Isolation Security Tests", () => {
           passwordHash: "hash",
         },
       });
-      await teamService.addMemberToTeam(
-        { teamId: teamBId, userId: userB2.id, roleId: teamRoleAId },
-        { scope: ScopeType.SYSTEM } as UserPayload,
-      );
+      await seedTeamMember(teamBId, userB2.id, teamRoleAId);
 
       const { members } = await memberService.findAll({}, {}, teamAUser);
       const emails = members.map((m: any) => m.email);
@@ -633,18 +567,7 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       await prisma.teamUser.deleteMany({
         where: { userProfileId: leadProfile.id },
       });
-      await teamService.addMemberToTeam(
-        {
-          teamId: teamForLeadTest.id,
-          userId: leadProfile.id,
-          roleId: leadRole!.id,
-        },
-        { scope: ScopeType.SYSTEM } as UserPayload,
-      );
-      await teamService.assignTeamLead(
-        { teamId: teamForLeadTest.id, userId: leadProfile.id },
-        { scope: ScopeType.SYSTEM } as UserPayload,
-      );
+      await seedTeamMember(teamForLeadTest.id, leadProfile.id, leadRole!.id);
 
       await campaignService.upsertMember(
         memberProfile.id,
@@ -654,14 +577,7 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       await prisma.teamUser.deleteMany({
         where: { userProfileId: memberProfile.id },
       });
-      await teamService.addMemberToTeam(
-        {
-          teamId: teamForLeadTest.id,
-          userId: memberProfile.id,
-          roleId: memberRole!.id,
-        },
-        { scope: ScopeType.SYSTEM } as UserPayload,
-      );
+      await seedTeamMember(teamForLeadTest.id, memberProfile.id, memberRole!.id);
 
       teamLeadUser = {
         id: leadProfile.id,
@@ -692,14 +608,6 @@ describe("Multi-Tenant Isolation Security Tests", () => {
           sharingAccess: 1,
         },
       } as any;
-    });
-
-    it("team lead should be set on the team after assignTeamLead", async () => {
-      const team = await prisma.team.findUnique({
-        where: { id: teamForLeadTest.id },
-        include: { teamLead: true },
-      });
-      expect(team?.teamLead?.userProfileId).toBe(leadProfile.id);
     });
 
     it("team lead user has teamUser record pointing to the team", async () => {
@@ -839,16 +747,19 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       await prisma.teamUser.deleteMany({
         where: { userProfileId: dupUser.id },
       });
-      await teamService.addMemberToTeam(
-        { teamId: team!.id, userId: dupUser.id, roleId: role!.id },
-        { scope: ScopeType.SYSTEM } as UserPayload,
-      );
+      await prisma.teamUser.create({
+        data: { userProfileId: dupUser.id, teamId: team!.id, roleId: role!.id },
+      });
+      // teamUser.userProfileId is unique — a second membership violates it.
       await expect(
-        teamService.addMemberToTeam(
-          { teamId: team!.id, userId: dupUser.id, roleId: role!.id },
-          { scope: ScopeType.SYSTEM } as UserPayload,
-        ),
-      ).rejects.toThrow("User already in a team");
+        prisma.teamUser.create({
+          data: {
+            userProfileId: dupUser.id,
+            teamId: team!.id,
+            roleId: role!.id,
+          },
+        }),
+      ).rejects.toThrow();
     });
 
     it("cannot add the same user to a campaign twice", async () => {
@@ -871,11 +782,19 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       await prisma.campaignUser.deleteMany({
         where: { userProfileId: dupUser.id },
       });
-      await campaignService.addMember(dupUser.id, campaignAId, role!.id);
+      await prisma.campaignUser.create({
+        data: { userProfileId: dupUser.id, campaignId: campaignAId, roleId: role!.id },
+      });
 
       // Second add — should throw (unique constraint)
       await expect(
-        campaignService.addMember(dupUser.id, campaignAId, role!.id),
+        prisma.campaignUser.create({
+          data: {
+            userProfileId: dupUser.id,
+            campaignId: campaignAId,
+            roleId: role!.id,
+          },
+        }),
       ).rejects.toThrow();
     });
   });
@@ -1059,37 +978,25 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       } as any;
     });
 
-    it("MEMBER cannot assign OWNER role to a new campaign member", async () => {
+    it("MEMBER cannot assign a higher-privilege (OWNER) role", async () => {
       await expect(
-        memberService.createCampaignMember(
-          {
-            email: "newguy@test.com",
-            username: "newguy",
-            password: "Password1",
-            scope: ScopeType.CAMPAIGN,
-            roleId: String(ownerRoleId),
-            campaignId: campaignAId,
-          },
+        memberService.updateMemberRole(
+          { userId: memberScopeUser.id, roleId: ownerRoleId },
           memberScopeUser,
         ),
       ).rejects.toThrow(ForbiddenException);
     });
 
-    it("MEMBER can assign same-level MEMBER role (privilege check passes)", async () => {
+    it("MEMBER can assign a same-level (MEMBER) role (privilege check passes)", async () => {
       try {
-        const res = await memberService.createCampaignMember(
-          {
-            email: "samelvl@test.com",
-            username: "samelvl",
-            password: "Password1",
-            scope: ScopeType.CAMPAIGN,
-            roleId: String(memberRoleId),
-            campaignId: campaignAId,
-          },
+        const res = await memberService.updateMemberRole(
+          { userId: memberScopeUser.id, roleId: memberRoleId },
           memberScopeUser,
         );
         expect(res).toBeDefined();
       } catch (e) {
+        // The privilege guard must not be the cause of failure (refresh-store /
+        // Redis side effects are out of scope for this assertion).
         expect(e).not.toBeInstanceOf(ForbiddenException);
       }
     });

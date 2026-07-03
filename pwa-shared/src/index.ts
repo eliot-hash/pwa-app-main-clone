@@ -7,6 +7,7 @@ export * from "./types/auth/dto/restore-password.dto";
 export * from "./types/auth/dto/google-auth.dto";
 export * from "./types/auth/dto/link-google.dto";
 export * from "./types/auth/dto/set-password.dto";
+export * from "./types/auth/dto/complete-invite-registration.dto";
 export * from "./modules/auth/interceptors/grpc-auth.interceptor";
 export * from "./modules/auth/grpc-auth.module";
 export * from "./modules/auth/decorators/grpc-user.decorator";
@@ -51,16 +52,16 @@ export * from "./types/pagination-query.dto";
 export * from "./types/org/team/dto/create-team.dto";
 export * from "./types/org/team/dto/update-team.dto";
 export * from "./types/org/team/dto/add-member.dto";
-export * from "./types/org/team/dto/assign-lead.dto";
-export * from "./types/org/team/dto/add-member.dto";
 export * from "./types/org/team/dto/remove-member.dto";
 export * from "./types/org/team/dto/filter-query.dto";
 
-export * from "./types/org/member/dto/create-member.dto";
-export * from "./types/org/member/dto/update-member.dto";
+export * from "./types/org/member/dto/update-member-role.dto";
 export * from "./types/org/member/dto/get-member.dto";
 export * from "./types/org/member/dto/filter-query.dto";
-export * from "./types/org/member/dto/create-team-member.dto";
+
+export * from "./types/org/invite/create-invite.dto";
+export * from "./types/org/invite/consume-invite.dto";
+export * from "./types/org/invite/invite-response.dto";
 
 export * from "./types/org/roles/enums/scope.enum";
 export * from "./types/org/roles/enums/resource-access-level.enum";

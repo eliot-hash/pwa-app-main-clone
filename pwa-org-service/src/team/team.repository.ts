@@ -14,7 +14,6 @@ export class TeamRepository {
     return this.prisma.team.findUnique({
       where: { id },
       include: {
-        teamLead: { include: { profile: true, role: true } },
         members: { include: { profile: true, role: true } },
       },
     });
@@ -30,7 +29,6 @@ export class TeamRepository {
         take,
         skip,
         include: {
-          teamLead: { include: { profile: true, role: true } },
           members: { include: { profile: true, role: true } },
         },
         orderBy: { createdAt: "desc" },
@@ -82,6 +80,17 @@ export class TeamRepository {
     });
   }
 
+  async findMember(teamId: string, userId: string) {
+    return this.prisma.teamUser.findUnique({
+      where: { userProfileId: userId },
+    });
+  }
+
+  /**
+   * Adds a member to a team. Caller (team.service) must guard that the user
+   * currently has no team — this only clears a lingering CAMPAIGN-scope
+   * membership, it does not transfer between teams.
+   */
   async addMember(
     data: Prisma.TeamUserUncheckedCreateInput,
     scope: ScopeType,
@@ -112,20 +121,6 @@ export class TeamRepository {
 
       return result;
     });
-  }
-
-  async findMember(teamId: string, userId: string) {
-    return this.prisma.teamUser.findUnique({
-      where: { userProfileId: userId },
-    });
-  }
-
-  async hasLead(teamId: string): Promise<boolean> {
-    const team = await this.prisma.team.findUnique({
-      where: { id: teamId },
-      select: { teamLeadId: true },
-    });
-    return !!team?.teamLeadId;
   }
 
   async removeMember(userId: string) {
@@ -174,12 +169,6 @@ export class TeamRepository {
         ...(excludeId ? { id: { not: excludeId } } : {}),
       },
       select: { id: true },
-    });
-  }
-
-  async findCampaignMember(campaignId: string, userId: string) {
-    return this.prisma.campaignUser.findFirst({
-      where: { campaignId, userProfileId: userId },
     });
   }
 }

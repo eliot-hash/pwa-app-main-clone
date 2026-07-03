@@ -1,11 +1,5 @@
-import {
-  IsString,
-  IsUUID,
-  IsOptional,
-  Length,
-  IsNotEmpty,
-} from "class-validator";
-import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { IsString, Length, IsNotEmpty } from "class-validator";
+import { ApiProperty } from "@nestjs/swagger";
 
 export class CreateTeamDto {
   @ApiProperty({
@@ -25,12 +19,4 @@ export class CreateTeamDto {
   @IsString()
   @IsNotEmpty()
   campaignId!: string;
-
-  @ApiPropertyOptional({
-    description:
-      "UUID of the user to be assigned as lead (optional on creation)",
-    example: "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11",
-  })
-  @IsOptional()
-  leadId?: string;
 }

@@ -1,5 +1,5 @@
-import { IsInt, IsUUID } from "class-validator";
-import { ApiProperty } from "@nestjs/swagger";
+import { IsInt, IsOptional, IsUUID } from "class-validator";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
 export class AddMemberDto {
   @ApiProperty({
@@ -10,11 +10,17 @@ export class AddMemberDto {
   teamId!: string;
 
   @ApiProperty({
-    description: "UUID of the user to add",
+    description: "UUID of the user to add — must currently have no team",
     example: "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11",
   })
-  @IsUUID("4", { message: "Invalid Team ID" })
+  @IsUUID("4", { message: "Invalid User ID" })
   userId!: string;
 
-  roleId!: number;
+  @ApiPropertyOptional({
+    description: "Role to assign in the team (defaults to Media Buyer)",
+    example: 42,
+  })
+  @IsOptional()
+  @IsInt()
+  roleId?: number;
 }

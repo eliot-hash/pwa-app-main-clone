@@ -18,6 +18,8 @@ import {
   RestorePasswordDto,
   ConfirmEmailDto,
   RequestRestorePasswordDto,
+  CompleteInviteRegistrationDto,
+  ConsumeInviteDto,
 } from "../../../pwa-shared/src";
 import { JwtAuthGuard } from "../common/jwt-auth.guard";
 import { ApiTags } from "@nestjs/swagger";
@@ -82,6 +84,25 @@ export class AuthHttpController {
   @HttpCode(200)
   async telegramAuth(@Body() dto: any, @Req() req: Request) {
     return this.client.telegramAuth(dto);
+  }
+
+  @Post("invite/complete")
+  @HttpCode(200)
+  async completeInvite(
+    @Body() dto: CompleteInviteRegistrationDto,
+    @Req() req: Request,
+  ) {
+    return this.client.completeInvite(dto, buildGrpcMetadata(req));
+  }
+
+  @Post("invite/consume")
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  async consumeInvite(@Body() dto: ConsumeInviteDto, @Req() req: any) {
+    return this.client.consumeInvite(
+      { token: dto.token, userId: req.user.id },
+      buildGrpcMetadata(req),
+    );
   }
 
   @Post("google")
