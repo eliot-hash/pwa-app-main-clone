@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { RpcException } from "@nestjs/microservices";
 import { status } from "@grpc/grpc-js";
 import * as crypto from "crypto";
@@ -12,6 +12,8 @@ import { authMessages } from "../bot/telegram-bot-ui";
 
 @Injectable()
 export class TelegramAuthService {
+  private readonly logger = new Logger(TelegramAuthService.name);
+
   constructor(
     private readonly repo: TelegramRepository,
     private readonly sessionService: TelegramSessionService,
@@ -271,7 +273,7 @@ export class TelegramAuthService {
         try {
           await this.botApi.sendConfirmButton(chatId, token, session.mode);
         } catch (e) {
-          console.error("[TelegramBot] sendConfirmButton failed:", e?.message);
+          this.logger.error("sendConfirmButton failed", e);
         }
       }
       return { ok: true };
@@ -294,10 +296,7 @@ export class TelegramAuthService {
           if (chatId)
             await this.botApi.sendMessage(chatId, authMessages.authSuccessText);
         } catch (e) {
-          console.error(
-            "[TelegramBot] answerCallbackQuery failed:",
-            e?.message,
-          );
+          this.logger.error("answerCallbackQuery failed", e);
         }
       } else if (data.startsWith("cancel:")) {
         const token = data.slice("cancel:".length);
@@ -313,10 +312,7 @@ export class TelegramAuthService {
               authMessages.cancelSuccessText,
             );
         } catch (e) {
-          console.error(
-            "[TelegramBot] answerCallbackQuery failed:",
-            e?.message,
-          );
+          this.logger.error("answerCallbackQuery failed", e);
         }
       }
     }
@@ -333,6 +329,12 @@ export class TelegramAuthService {
     authDate: number;
   }): string {
     const botToken = process.env.TELEGRAM_BOT_TOKEN;
+    if (!botToken) {
+      throw new RpcException({
+        code: status.INTERNAL,
+        message: "TELEGRAM_BOT_TOKEN is not configured",
+      });
+    }
     const checkData: Record<string, string> = {
       auth_date: String(data.authDate),
       id: String(data.id),
