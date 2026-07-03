@@ -99,11 +99,6 @@ export class InviteService {
     };
   }
 
-  /**
-   * Consume an invite for a user. Idempotent for OAuth re-tries: if the user is
-   * already a member of the invite's campaign, returns the membership info
-   * without incrementing usedCount.
-   */
   async consume(
     token: string,
     userId: string,
@@ -116,16 +111,20 @@ export class InviteService {
       });
     }
 
-    const existing = await this.repo.findCampaignUser(
-      userId,
-      invite.campaignId,
-    );
-    if (existing) {
-      return {
-        teamId: invite.teamId,
-        campaignId: invite.campaignId,
-        roleId: invite.roleId,
-      };
+    const existingTeamUser = await this.repo.findTeamUser(userId);
+    if (existingTeamUser) {
+      if (existingTeamUser.teamId === invite.teamId) {
+        return {
+          teamId: invite.teamId,
+          campaignId: invite.campaignId,
+          roleId: invite.roleId,
+        };
+      }
+
+      throw new RpcException({
+        code: status.INVALID_ARGUMENT,
+        message: "Invite inactive or exhausted",
+      });
     }
 
     return this.repo.consumeAtomic(invite.id, userId);

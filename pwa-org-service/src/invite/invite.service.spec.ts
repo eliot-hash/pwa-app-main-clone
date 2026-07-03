@@ -45,7 +45,7 @@ describe("InviteService", () => {
       findByToken: jest.fn(),
       findTeam: jest.fn(),
       findRole: jest.fn(),
-      findCampaignUser: jest.fn(),
+      findTeamUser: jest.fn(),
       getCampaignRolePriority: jest.fn(),
       revoke: jest.fn(),
       consumeAtomic: jest.fn(),
@@ -150,9 +150,9 @@ describe("InviteService", () => {
   });
 
   describe("consume", () => {
-    it("is idempotent: existing campaign member returns without incrementing", async () => {
+    it("is idempotent: existing membership in THIS invite's team returns without incrementing", async () => {
       repo.findByToken.mockResolvedValue(makeInvite() as any);
-      repo.findCampaignUser.mockResolvedValue({ id: "cu-1" } as any);
+      repo.findTeamUser.mockResolvedValue({ teamId: TEAM_ID } as any);
 
       const res = await service.consume("tok", "user-1");
 
@@ -164,9 +164,19 @@ describe("InviteService", () => {
       expect(repo.consumeAtomic).not.toHaveBeenCalled();
     });
 
-    it("calls consumeAtomic for a new member", async () => {
+    it("rejects (generic) when the user already belongs to a DIFFERENT team", async () => {
       repo.findByToken.mockResolvedValue(makeInvite() as any);
-      repo.findCampaignUser.mockResolvedValue(null as any);
+      repo.findTeamUser.mockResolvedValue({ teamId: "some-other-team" } as any);
+
+      await expect(service.consume("tok", "user-1")).rejects.toMatchObject({
+        error: { code: status.INVALID_ARGUMENT },
+      });
+      expect(repo.consumeAtomic).not.toHaveBeenCalled();
+    });
+
+    it("calls consumeAtomic for a new (teamless) member", async () => {
+      repo.findByToken.mockResolvedValue(makeInvite() as any);
+      repo.findTeamUser.mockResolvedValue(null as any);
       repo.consumeAtomic.mockResolvedValue({
         teamId: TEAM_ID,
         campaignId: CAMPAIGN_ID,
@@ -182,7 +192,7 @@ describe("InviteService", () => {
     it("throws for an unknown token", async () => {
       repo.findByToken.mockResolvedValue(null as any);
       await expect(service.consume("nope", "user-1")).rejects.toMatchObject({
-        error: { code: status.FAILED_PRECONDITION },
+        error: { code: status.INVALID_ARGUMENT },
       });
     });
   });

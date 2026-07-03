@@ -97,8 +97,12 @@ export class AuthHttpController {
 
   @Post("invite/consume")
   @HttpCode(200)
-  async consumeInvite(@Body() dto: ConsumeInviteDto, @Req() req: Request) {
-    return this.client.consumeInvite(dto, buildGrpcMetadata(req));
+  @UseGuards(JwtAuthGuard)
+  async consumeInvite(@Body() dto: ConsumeInviteDto, @Req() req: any) {
+    return this.client.consumeInvite(
+      { token: dto.token, userId: req.user.id },
+      buildGrpcMetadata(req),
+    );
   }
 
   @Post("google")

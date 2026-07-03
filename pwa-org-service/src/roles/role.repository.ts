@@ -275,6 +275,36 @@ export class RoleRepository {
     });
   }
 
+  async findUserCampaignId(userId: string): Promise<string | null> {
+    const cu = await this.prisma.campaignUser.findUnique({
+      where: { userProfileId: userId },
+      select: { campaignId: true },
+    });
+    if (cu) return cu.campaignId;
+
+    const tu = await this.prisma.teamUser.findUnique({
+      where: { userProfileId: userId },
+      select: { team: { select: { campaignId: true } } },
+    });
+    return tu?.team?.campaignId ?? null;
+  }
+
+  async findUserTeamId(userId: string): Promise<string | null> {
+    const tu = await this.prisma.teamUser.findUnique({
+      where: { userProfileId: userId },
+      select: { teamId: true },
+    });
+    return tu?.teamId ?? null;
+  }
+
+  async findTeamCampaignId(teamId: string): Promise<string | null> {
+    const team = await this.prisma.team.findUnique({
+      where: { id: teamId },
+      select: { campaignId: true },
+    });
+    return team?.campaignId ?? null;
+  }
+
   async assignUserToContext(
     userProfileId: string,
     roleId: number,

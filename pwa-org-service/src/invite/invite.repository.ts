@@ -60,6 +60,13 @@ export class InviteRepository {
     });
   }
 
+  async findTeamUser(userId: string) {
+    return this.prisma.teamUser.findUnique({
+      where: { userProfileId: userId },
+      select: { teamId: true },
+    });
+  }
+
   /** Actor's campaign role priority (lower = more privilege). */
   async getCampaignRolePriority(
     userId: string,
@@ -117,11 +124,7 @@ export class InviteRepository {
 
       const { campaignId, teamId, roleId } = rows[0];
 
-      await tx.campaignUser.upsert({
-        where: { userProfileId: userId },
-        create: { userProfileId: userId, campaignId, roleId },
-        update: { campaignId, roleId },
-      });
+      await tx.campaignUser.deleteMany({ where: { userProfileId: userId } });
 
       await tx.teamUser.upsert({
         where: { userProfileId: userId },

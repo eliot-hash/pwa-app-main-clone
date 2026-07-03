@@ -1,4 +1,4 @@
-import { ForbiddenException } from "@nestjs/common";
+import { BadRequestException, ForbiddenException } from "@nestjs/common";
 import { MemberService } from "./member.service";
 import { MemberRepository } from "./member.repository";
 import { RefreshStore } from "../../../pwa-shared/src/modules/auth/common/refresh.store";
@@ -26,7 +26,9 @@ describe("MemberService.updateMemberRole", () => {
       getRolePriorityById: jest.fn(),
       getActorCampaignRolePriority: jest.fn(),
       findMemberCampaignId: jest.fn(),
-      updateMemberRole: jest.fn(),
+      updateMemberRole: jest
+        .fn()
+        .mockResolvedValue([{ count: 1 }, { count: 0 }]),
     } as unknown as jest.Mocked<MemberRepository>;
 
     refreshStore = {
@@ -68,6 +70,20 @@ describe("MemberService.updateMemberRole", () => {
     ).rejects.toBeInstanceOf(ForbiddenException);
 
     expect(memberRepo.updateMemberRole).not.toHaveBeenCalled();
+    expect(refreshStore.revoke).not.toHaveBeenCalled();
+  });
+
+  it("rejects and does NOT force-logout when the target isn't in the actor's campaign", async () => {
+    memberRepo.getRolePriorityById.mockResolvedValue(RolePriority.MEMBER);
+    memberRepo.getActorCampaignRolePriority.mockResolvedValue(
+      RolePriority.OWNER,
+    );
+    memberRepo.updateMemberRole.mockResolvedValue([{ count: 0 }, { count: 0 }]);
+
+    await expect(
+      service.updateMemberRole({ userId: "stranger-1", roleId: 50 }, ownerUser),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
     expect(refreshStore.revoke).not.toHaveBeenCalled();
   });
 

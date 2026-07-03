@@ -173,7 +173,15 @@ export class MemberService implements OnModuleInit {
       throw new BadRequestException("Member does not belong to any campaign");
     }
 
-    await this.memberRepo.updateMemberRole(dto.userId, dto.roleId, campaignId);
+    const [campaignUpdate, teamUpdate] = await this.memberRepo.updateMemberRole(
+      dto.userId,
+      dto.roleId,
+      campaignId,
+    );
+
+    if (campaignUpdate.count === 0 && teamUpdate.count === 0) {
+      throw new BadRequestException("Member does not belong to this campaign");
+    }
 
     // Force logout: drop the member's refresh token so the stale-scope/role JWT
     // cannot be refreshed.
