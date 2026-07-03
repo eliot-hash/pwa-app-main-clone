@@ -7,6 +7,7 @@ import { Queue } from 'bullmq';
 import { QUEUE_SCENARIO_DISPATCH, QUEUE_PUSH_DELIVERY, DAILY_PUSH_LIMIT } from '../constants';
 import { DispatchJobPayload, ScenarioDeliveryPayload } from '../../../../pwa-shared/src';
 import { ScenarioRepository } from '../scenario.repository';
+import { pickTranslation } from '../i18n';
 
 @Processor(QUEUE_SCENARIO_DISPATCH)
 @Injectable()
@@ -24,56 +25,45 @@ export class DispatchWorker extends WorkerHost {
   async process(job: Job<DispatchJobPayload>) {
     const { subscriber, scheduledForUtc, dayOfWeek, timeLocal } = job.data;
 
-    // Check daily limit
+    // Daily cap
     const count = await this.repo.getDailyLogCount(subscriber.subscriberId, new Date(scheduledForUtc));
     if (count >= DAILY_PUSH_LIMIT) return;
 
-    // Load all active scenario sets ordered by priority desc
-    const sets = await this.repo.getActiveSetsForScheduler();
+    // Resolve the PWA's daily-scheduled push config (no more geo/global scoping).
+    const set = await this.repo.getPwaScenarioSet(subscriber.pwaAppId, 'daily');
+    if (!set) return;
 
-    // Find the highest-priority set that applies to this subscriber
-    const matchedSet = this.resolveSet(sets, subscriber.pwaAppId, subscriber.geo);
-    if (!matchedSet) return;
-
-    // Find a slot matching day
-    const slot = matchedSet.slots.find(
-      (s: any) => s.dayOfWeek === dayOfWeek && s.isActive,
-    );
+    const slot = set.slots.find((s: any) => s.dayOfWeek === dayOfWeek);
     if (!slot || !slot.rules.length) return;
 
-    // Determine user condition
     const condition = this.resolveCondition(subscriber);
     if (!condition) return;
 
-    // Find rule matching condition AND timeLocal
     const rule = slot.rules.find(
-      (r: any) => r.conditionType === condition && r.timeLocal === timeLocal && r.isActive,
+      (r: any) => r.conditionType === condition && r.timeLocal === timeLocal,
     );
     if (!rule) return;
 
-    // Get translation
-    const lang = subscriber.lang || 'en';
-    const translation = await this.repo.getTranslation(rule.id, lang);
-    const title = translation?.translatedTitle || rule.titleTemplate;
-    const body = translation?.translatedBody || rule.bodyTemplate;
+    // Backend picks the localization: subscriber language, else the default.
+    const translation = pickTranslation(rule.translations, subscriber.lang);
+    if (!translation) return;
+    const lang = translation.language;
 
-    // Interpolate {pwa_name}
     const pwaApp = await this.prisma.pwaApp.findUnique({
       where: { id: subscriber.pwaAppId },
       select: { name: true, destinationUrl: true, productUrl: true },
     });
-    const resolvedTitle = title.replace(/{pwa_name}/g, pwaApp?.name || '');
-    const resolvedBody = body.replace(/{pwa_name}/g, pwaApp?.name || '');
+    const resolvedTitle = translation.titleTemplate.replace(/{pwa_name}/g, pwaApp?.name || '');
+    const resolvedBody = translation.bodyTemplate.replace(/{pwa_name}/g, pwaApp?.name || '');
 
     // Deeplink: no reg → destinationUrl, else → productUrl
     const deeplink = !subscriber.hasRegistration
       ? (pwaApp?.destinationUrl || '')
       : (pwaApp?.productUrl || '');
 
-    // Create send log
     const log = await this.repo.createSendLog({
       subscriberId: subscriber.subscriberId,
-      scenarioSetId: matchedSet.id,
+      scenarioSetId: set.id,
       slotId: slot.id,
       ruleId: rule.id,
       pwaAppId: subscriber.pwaAppId,
@@ -89,7 +79,7 @@ export class DispatchWorker extends WorkerHost {
       endpoint: subscriber.endpoint,
       p256dh: subscriber.p256dh,
       authKey: subscriber.authKey,
-      scenarioSetId: matchedSet.id,
+      scenarioSetId: set.id,
       slotId: slot.id,
       ruleId: rule.id,
       conditionType: condition,
@@ -106,15 +96,6 @@ export class DispatchWorker extends WorkerHost {
       removeOnComplete: 500,
       removeOnFail: 100,
     });
-  }
-
-  private resolveSet(sets: any[], pwaAppId: string, geo?: string | null) {
-    // Priority: pwa > geo > global
-    const pwaSet = sets.find((s) => s.scopeType === 'pwa' && s.scopeValue === pwaAppId);
-    if (pwaSet) return pwaSet;
-    const geoSet = sets.find((s) => s.scopeType === 'geo' && s.scopeValue === geo);
-    if (geoSet) return geoSet;
-    return sets.find((s) => s.scopeType === 'global') || null;
   }
 
   private resolveCondition(sub: DispatchJobPayload['subscriber']): string | null {

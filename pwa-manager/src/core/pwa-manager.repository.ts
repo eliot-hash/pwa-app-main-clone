@@ -144,6 +144,7 @@ export class PwaManagerRepository {
           ownerId: data.ownerId,
           campaignId: campaignId,
           cloakId: data.cloakId || null,
+          pushConfigId: data.pushConfigId || null,
           ...(teamId ? { teamId } : {}),
 
           ...(campaignUserId
@@ -389,6 +390,9 @@ export class PwaManagerRepository {
           ...(defined(galleryUrls) && { galleryUrls }),
           ...(defined(data.geos) && { geos: data.geos }),
           ...(data.cloakId !== undefined && { cloakId: data.cloakId || null }),
+          ...(data.pushConfigId !== undefined && {
+            pushConfigId: data.pushConfigId || null,
+          }),
           ...(data.domainId && { domainId: data.domainId }),
 
           ...(defined(data.name) && {

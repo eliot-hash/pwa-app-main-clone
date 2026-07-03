@@ -26,6 +26,7 @@ import {
   TrackPushEventDto,
   CreateScenarioSetDto,
   UpsertScenarioDto,
+  AssignPushConfigDto,
   ResourceType,
   ResourceAccessLevel,
 } from "../../../pwa-shared/src";
@@ -41,6 +42,7 @@ interface PushServiceClient {
   CreateScenario(data: any, md?: any): Observable<any>;
   UpsertScenario(data: any, md?: any): Observable<any>;
   DeleteScenario(data: any): Observable<any>;
+  AssignPushConfig(data: any): Observable<any>;
 }
 
 @ApiTags("Push")
@@ -152,5 +154,22 @@ export class PushController implements OnModuleInit {
   @ApiBearerAuth()
   deleteScenario(@Param("id") id: string) {
     return lastValueFrom(this.svc.DeleteScenario({ id }));
+  }
+
+  @Put("apps/:pwaAppId/config")
+  @UseGuards(JwtAuthGuard, PushAccessGuard)
+  @RequireAccess(ResourceType.PUSHES, ResourceAccessLevel.Own)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: "Select which push scenario a PWA uses (null clears it)" })
+  assignPushConfig(
+    @Param("pwaAppId") pwaAppId: string,
+    @Body() body: { pushConfigId?: string | null },
+  ) {
+    return lastValueFrom(
+      this.svc.AssignPushConfig({
+        pwaAppId,
+        pushConfigId: body?.pushConfigId ?? "",
+      }),
+    );
   }
 }

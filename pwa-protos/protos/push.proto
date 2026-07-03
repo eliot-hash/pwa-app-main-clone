@@ -20,6 +20,9 @@ service PushService {
   rpc CreateScenario(CreateScenarioRequest) returns (ScenarioResponse) {}
   rpc UpsertScenario(UpsertScenarioRequest) returns (ScenarioResponse) {}
   rpc DeleteScenario(DeleteScenarioRequest) returns (BoolResponse) {}
+
+  // Bind a PWA to a push scenario set (or clear it)
+  rpc AssignPushConfig(AssignPushConfigRequest) returns (BoolResponse) {}
 }
 
 // ─── Common ──────────────────────────────────────────────────────────────────
@@ -85,14 +88,20 @@ message TestBroadcastResponse {
 
 // ─── Scenario ────────────────────────────────────────────────────────────────
 
+message PushTranslationProto {
+  string id            = 1;
+  string language      = 2;
+  string titleTemplate = 3;
+  string bodyTemplate  = 4;
+  bool   isDefault     = 5;
+}
+
 message ScenarioRuleProto {
-  string id             = 1;
-  string conditionType  = 2;
-  string timeLocal      = 3;
-  string titleTemplate  = 4;
-  string bodyTemplate   = 5;
-  string baseLanguage   = 6;
-  bool   isActive       = 7;
+  string id            = 1;
+  string conditionType = 2;
+  string timeLocal     = 3;
+  bool   isActive      = 4;
+  repeated PushTranslationProto translations = 5;
 }
 
 message ScenarioSlotProto {
@@ -102,23 +111,31 @@ message ScenarioSlotProto {
   repeated ScenarioRuleProto rules = 4;
 }
 
+message ScenarioTriggerProto {
+  string id            = 1;
+  string conditionType = 2;
+  int32  delayMinutes  = 3;
+  bool   isActive      = 4;
+  repeated PushTranslationProto translations = 5;
+}
+
 message CreateScenarioRequest {
-  string name       = 1;
-  string scopeType  = 2;
-  string scopeValue = 3;
-  bool   isActive   = 4;
-  string userId     = 5;
-  repeated ScenarioSlotProto slots = 6;
+  string name         = 1;
+  string scheduleType = 2;
+  bool   isActive     = 3;
+  string userId       = 4;
+  repeated ScenarioSlotProto    slots    = 5;
+  repeated ScenarioTriggerProto triggers = 6;
 }
 
 message UpsertScenarioRequest {
-  string id         = 1;
-  string name       = 2;
-  string scopeType  = 3;
-  string scopeValue = 4;
-  bool   isActive   = 5;
-  string userId     = 6;
-  repeated ScenarioSlotProto slots = 7;
+  string id           = 1;
+  string name         = 2;
+  string scheduleType = 3;
+  bool   isActive     = 4;
+  string userId       = 5;
+  repeated ScenarioSlotProto    slots    = 6;
+  repeated ScenarioTriggerProto triggers = 7;
 }
 
 message GetScenarioRequest {
@@ -129,16 +146,20 @@ message DeleteScenarioRequest {
   string id = 1;
 }
 
+message AssignPushConfigRequest {
+  string pwaAppId     = 1;
+  string pushConfigId = 2; // empty string clears the binding
+}
+
 message ScenarioResponse {
-  string id         = 1;
-  string name       = 2;
-  string scopeType  = 3;
-  string scopeValue = 4;
-  bool   isActive   = 5;
-  int32  priority   = 6;
-  string createdAt  = 7;
-  string updatedAt  = 8;
-  repeated ScenarioSlotProto slots = 9;
+  string id           = 1;
+  string name         = 2;
+  string scheduleType = 3;
+  bool   isActive     = 4;
+  string createdAt    = 5;
+  string updatedAt    = 6;
+  repeated ScenarioSlotProto    slots    = 7;
+  repeated ScenarioTriggerProto triggers = 8;
 }
 
 message GetScenariosResponse {

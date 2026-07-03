@@ -1,12 +1,29 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Prisma } from '@prisma/client';
 import {
   CreateScenarioSetDto,
   UpdateScenarioSetDto,
   UpsertScenarioDto,
-  GetPushAnalyticsDto,
-  PushScenarioScopeType,
+  CreateScenarioSlotDto,
+  CreateScenarioTriggerDto,
+  PushTranslationDto,
 } from '../../../pwa-shared/src';
+
+const SET_INCLUDE = {
+  slots: {
+    include: {
+      rules: {
+        include: { translations: true },
+        orderBy: { timeLocal: 'asc' as const },
+      },
+    },
+    orderBy: { dayOfWeek: 'asc' as const },
+  },
+  triggers: {
+    include: { translations: true },
+    orderBy: { delayMinutes: 'asc' as const },
+  },
+} satisfies Prisma.PushScenarioSetInclude;
 
 @Injectable()
 export class ScenarioRepository {
@@ -14,96 +31,46 @@ export class ScenarioRepository {
 
   async getAllSets() {
     const sets = await this.prisma.pushScenarioSet.findMany({
-      include: {
-        slots: {
-          include: {
-            rules: {
-              orderBy: { timeLocal: 'asc' },
-            },
-          },
-          orderBy: { dayOfWeek: 'asc' },
-        },
-      },
-      orderBy: { priority: 'desc' },
+      include: SET_INCLUDE,
+      orderBy: { createdAt: 'desc' },
     });
-    return sets.map(s => this.mapDates(s));
+    return sets.map((s) => this.mapDates(s));
   }
 
   async getSetById(id: string) {
     const set = await this.prisma.pushScenarioSet.findUnique({
       where: { id },
-      include: {
-        slots: {
-          include: {
-            rules: {
-              orderBy: { timeLocal: 'asc' },
-            },
-          },
-          orderBy: { dayOfWeek: 'asc' },
-        },
-      },
+      include: SET_INCLUDE,
     });
-    if (!set) {
-      throw new Error(`Scenario with ID ${id} not found`);
-    }
+    if (!set) throw new Error(`Scenario with ID ${id} not found`);
     return this.mapDates(set);
   }
 
   async createSet(dto: CreateScenarioSetDto, createdBy: string) {
-    const priority = this.scopePriority(dto.scopeType);
     const set = await this.prisma.pushScenarioSet.create({
       data: {
         name: dto.name,
-        scopeType: dto.scopeType,
-        scopeValue: dto.scopeValue ?? null,
-        priority,
+        scheduleType: (dto.scheduleType ?? 'daily') as any,
         isActive: dto.isActive ?? true,
         createdBy,
-        slots: dto.slots?.length
-          ? {
-              create: dto.slots.map((slot) => ({
-                dayOfWeek: slot.dayOfWeek,
-                isActive: slot.isActive ?? true,
-                rules: {
-                  create: (slot.rules ?? []).map((r) => ({
-                    conditionType: r.conditionType as any,
-                    timeLocal: r.timeLocal,
-                    titleTemplate: r.titleTemplate,
-                    bodyTemplate: r.bodyTemplate,
-                    baseLanguage: r.baseLanguage ?? 'en',
-                    isActive: r.isActive ?? true,
-                  })),
-                },
-              })),
-            }
-          : undefined,
+        slots: this.buildSlots(dto.slots),
+        triggers: this.buildTriggers(dto.triggers),
       },
-      include: {
-        slots: {
-          include: { rules: { orderBy: { timeLocal: 'asc' } } },
-          orderBy: { dayOfWeek: 'asc' },
-        },
-      },
+      include: SET_INCLUDE,
     });
     return this.mapDates(set);
   }
 
   async updateSet(id: string, dto: UpdateScenarioSetDto, updatedBy: string) {
-    const data: any = { ...dto, updatedBy };
-    if (dto.scopeType) data.priority = this.scopePriority(dto.scopeType);
     const set = await this.prisma.pushScenarioSet.update({
       where: { id },
-      data,
-      include: {
-        slots: {
-          include: {
-            rules: {
-              orderBy: { timeLocal: 'asc' },
-            },
-          },
-          orderBy: { dayOfWeek: 'asc' },
-        },
+      data: {
+        ...(dto.name !== undefined ? { name: dto.name } : {}),
+        ...(dto.scheduleType !== undefined ? { scheduleType: dto.scheduleType as any } : {}),
+        ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
+        updatedBy,
       },
+      include: SET_INCLUDE,
     });
     return this.mapDates(set);
   }
@@ -112,107 +79,70 @@ export class ScenarioRepository {
     return this.prisma.pushScenarioSet.delete({ where: { id } });
   }
 
-  async upsertFullScenario(
-    id: string,
-    dto: UpsertScenarioDto,
-    updatedBy: string,
-  ): Promise<{ scenario: any; newRuleIds: string[] }> {
-    const newRuleIds: string[] = [];
+  /** Full replace: metadata + all slots/rules/translations + all triggers/translations. */
+  async upsertFullScenario(id: string, dto: UpsertScenarioDto, updatedBy: string) {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.pushScenarioSet.update({
+        where: { id },
+        data: {
+          ...(dto.name !== undefined ? { name: dto.name } : {}),
+          ...(dto.scheduleType !== undefined ? { scheduleType: dto.scheduleType as any } : {}),
+          ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
+          updatedBy,
+        },
+      });
 
-    const scenario = await this.prisma.$transaction(async (tx) => {
-      // 1. Update scenario metadata
-      const data: any = { updatedBy };
-      if (dto.name !== undefined) data.name = dto.name;
-      if (dto.scopeType !== undefined) {
-        data.scopeType = dto.scopeType;
-        data.priority = this.scopePriority(dto.scopeType);
-      }
-      if (dto.scopeValue !== undefined) data.scopeValue = dto.scopeValue;
-      if (dto.isActive !== undefined) data.isActive = dto.isActive;
-
-      await tx.pushScenarioSet.update({ where: { id }, data });
-
-      // 2. Delete all existing slots (cascade removes rules too)
+      // Cascades remove rules + translations.
       await tx.pushScenarioSlot.deleteMany({ where: { scenarioSetId: id } });
+      await tx.pushScenarioTrigger.deleteMany({ where: { scenarioSetId: id } });
 
-      // 3. Recreate slots + rules
       for (const slot of dto.slots ?? []) {
-        const created = await tx.pushScenarioSlot.create({
-          data: {
-            scenarioSetId: id,
-            dayOfWeek: Number(slot.dayOfWeek),
-            isActive: slot.isActive ?? true,
-            rules: {
-              create: (slot.rules ?? []).map((r) => ({
-                conditionType: r.conditionType as any,
-                timeLocal: r.timeLocal,
-                titleTemplate: r.titleTemplate,
-                bodyTemplate: r.bodyTemplate,
-                baseLanguage: r.baseLanguage ?? 'en',
-                isActive: r.isActive ?? true,
-              })),
-            },
-          },
-          include: { rules: true },
+        await tx.pushScenarioSlot.create({
+          data: { scenarioSetId: id, ...this.slotData(slot) },
         });
-        newRuleIds.push(...created.rules.map((r) => r.id));
+      }
+      for (const trigger of dto.triggers ?? []) {
+        await tx.pushScenarioTrigger.create({
+          data: { scenarioSetId: id, ...this.triggerData(trigger) },
+        });
       }
 
-      // 4. Return full updated scenario
       const full = await tx.pushScenarioSet.findUnique({
         where: { id },
-        include: {
-          slots: {
-            include: {
-              rules: {
-                orderBy: { timeLocal: 'asc' },
-              },
-            },
-            orderBy: { dayOfWeek: 'asc' },
-          },
-        },
+        include: SET_INCLUDE,
       });
       return this.mapDates(full!);
     });
-
-    return { scenario, newRuleIds };
   }
 
-  private mapDates(data: any) {
-    return {
-      ...data,
-      createdAt: data.createdAt?.toISOString(),
-      updatedAt: data.updatedAt?.toISOString(),
-    };
+  /** Point a PWA at a push scenario set (or clear it with null). */
+  async assignPushConfig(pwaAppId: string, pushConfigId: string | null) {
+    await this.prisma.pwaApp.update({
+      where: { id: pwaAppId },
+      data: { pushConfigId },
+    });
+    return { success: true };
   }
 
-  async getActiveSetsForScheduler() {
-    return this.prisma.pushScenarioSet.findMany({
-      where: { isActive: true },
-      include: {
-        slots: {
-          where: { isActive: true },
+  /** The active scenario set bound to a PWA, filtered to one schedule type. */
+  async getPwaScenarioSet(pwaAppId: string, scheduleType: 'daily' | 'event') {
+    const app = await this.prisma.pwaApp.findUnique({
+      where: { id: pwaAppId },
+      select: {
+        pushConfig: {
           include: {
-            rules: { where: { isActive: true } },
+            slots: {
+              where: { isActive: true },
+              include: { rules: { where: { isActive: true }, include: { translations: true } } },
+            },
+            triggers: { where: { isActive: true }, include: { translations: true } },
           },
         },
       },
-      orderBy: { priority: 'desc' },
     });
-  }
-
-  async getTranslation(ruleId: string, lang: string) {
-    return this.prisma.pushTranslationCache.findUnique({
-      where: { ruleId_languageCode: { ruleId, languageCode: lang } },
-    });
-  }
-
-  async upsertTranslation(ruleId: string, lang: string, title: string, body: string) {
-    return this.prisma.pushTranslationCache.upsert({
-      where: { ruleId_languageCode: { ruleId, languageCode: lang } },
-      create: { ruleId, languageCode: lang, translatedTitle: title, translatedBody: body, status: 'done' },
-      update: { translatedTitle: title, translatedBody: body, status: 'done' },
-    });
+    const set = app?.pushConfig;
+    if (!set || !set.isActive || set.scheduleType !== scheduleType) return null;
+    return set;
   }
 
   async createSendLog(data: {
@@ -222,6 +152,7 @@ export class ScenarioRepository {
     scenarioSetId?: string;
     slotId?: string;
     ruleId?: string;
+    triggerId?: string;
     geo?: string;
     language?: string;
     conditionType?: string;
@@ -248,9 +179,59 @@ export class ScenarioRepository {
     });
   }
 
-  private scopePriority(scope: PushScenarioScopeType): number {
-    if (scope === 'pwa') return 30;
-    if (scope === 'geo') return 20;
-    return 10;
+  // ── builders ────────────────────────────────────────────────────────────────
+
+  private buildSlots(slots?: CreateScenarioSlotDto[]) {
+    if (!slots?.length) return undefined;
+    return { create: slots.map((s) => this.slotData(s)) };
+  }
+
+  private slotData(slot: CreateScenarioSlotDto) {
+    return {
+      dayOfWeek: Number(slot.dayOfWeek),
+      isActive: slot.isActive ?? true,
+      rules: {
+        create: (slot.rules ?? []).map((r) => ({
+          conditionType: r.conditionType as any,
+          timeLocal: r.timeLocal,
+          isActive: r.isActive ?? true,
+          translations: { create: this.translationData(r.translations) },
+        })),
+      },
+    };
+  }
+
+  private buildTriggers(triggers?: CreateScenarioTriggerDto[]) {
+    if (!triggers?.length) return undefined;
+    return { create: triggers.map((t) => this.triggerData(t)) };
+  }
+
+  private triggerData(trigger: CreateScenarioTriggerDto) {
+    return {
+      conditionType: trigger.conditionType as any,
+      delayMinutes: Number(trigger.delayMinutes),
+      isActive: trigger.isActive ?? true,
+      translations: { create: this.translationData(trigger.translations) },
+    };
+  }
+
+  /** Guarantees exactly one default translation (first, if none flagged). */
+  private translationData(translations: PushTranslationDto[]) {
+    const list = translations ?? [];
+    const hasDefault = list.some((t) => t.isDefault);
+    return list.map((t, i) => ({
+      language: t.language.toLowerCase(),
+      titleTemplate: t.titleTemplate,
+      bodyTemplate: t.bodyTemplate,
+      isDefault: hasDefault ? !!t.isDefault : i === 0,
+    }));
+  }
+
+  private mapDates(data: any) {
+    return {
+      ...data,
+      createdAt: data.createdAt?.toISOString(),
+      updatedAt: data.updatedAt?.toISOString(),
+    };
   }
 }

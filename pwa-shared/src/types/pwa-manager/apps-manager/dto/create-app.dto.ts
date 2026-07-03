@@ -87,6 +87,11 @@ export class CreateAppDto {
   @IsString()
   cloakId?: string;
 
+  @ApiProperty({ required: false, description: "Push scenario set this PWA uses" })
+  @IsOptional()
+  @IsString()
+  pushConfigId?: string;
+
   ownerId!: string;
 
   @ApiProperty({ required: false })

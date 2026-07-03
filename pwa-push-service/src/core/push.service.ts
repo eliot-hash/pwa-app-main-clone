@@ -5,7 +5,7 @@ import { PrismaClient } from '@prisma/client';
 import * as geoip from 'geoip-country';
 import { WebPushService } from './web-push.service';
 import { ScenarioRepository } from './scenario.repository';
-import { QUEUE_PUSH_TRANSLATION } from './constants';
+import { QUEUE_PUSH_EVENT } from './constants';
 import {
   RegisterSubscriberDto,
   TestBroadcastDto,
@@ -13,7 +13,8 @@ import {
   UpdateSubscriberStateDto,
   CreateScenarioSetDto,
   UpsertScenarioDto,
-  GetPushAnalyticsDto,
+  AssignPushConfigDto,
+  PushEventJobPayload,
 } from '../../../pwa-shared/src';
 
 @Injectable()
@@ -24,7 +25,7 @@ export class PushService {
   constructor(
     private readonly webPushService: WebPushService,
     private readonly repo: ScenarioRepository,
-    @InjectQueue(QUEUE_PUSH_TRANSLATION) private readonly translationQueue: Queue,
+    @InjectQueue(QUEUE_PUSH_EVENT) private readonly eventQueue: Queue,
   ) {}
 
   async getPushConfig(pwaAppId: string) {
@@ -81,7 +82,34 @@ export class PushService {
       where: { pwaAppId: data.pwaAppId },
       data: update,
     });
+
+    await this.scheduleEventTriggers(data.pwaAppId);
     return { success: true };
+  }
+
+  /**
+   * For an event-scheduled PWA, enqueue each active trigger as a delayed job.
+   * The event worker re-evaluates each subscriber's condition at fire time, so
+   * only genuinely-matching subscribers get delivered. A stable jobId collapses
+   * repeated state updates into a single pending fire per (pwa, trigger).
+   */
+  private async scheduleEventTriggers(pwaAppId: string) {
+    const set = await this.repo.getPwaScenarioSet(pwaAppId, 'event');
+    if (!set) return;
+
+    for (const trigger of set.triggers) {
+      const payload: PushEventJobPayload = {
+        pwaAppId,
+        triggerId: trigger.id,
+        conditionType: trigger.conditionType,
+      };
+      await this.eventQueue.add('event-trigger', payload, {
+        delay: trigger.delayMinutes * 60_000,
+        jobId: `${pwaAppId}:${trigger.id}`,
+        removeOnComplete: 200,
+        removeOnFail: 100,
+      });
+    }
   }
 
   async trackPushEvent(data: TrackPushEventDto) {
@@ -141,26 +169,21 @@ export class PushService {
   }
 
   async createScenario(dto: CreateScenarioSetDto, userId: string) {
-    const scenario = await this.repo.createSet(dto, userId);
-    const ruleIds = (scenario.slots as any[]).flatMap((s: any) => s.rules.map((r: any) => r.id));
-    for (const ruleId of ruleIds) {
-      await this.translationQueue.add('translate-rule', { ruleId });
-    }
-    return scenario;
+    return this.repo.createSet(dto, userId);
   }
 
   async upsertScenario(id: string, dto: UpsertScenarioDto, userId: string) {
-    const { scenario, newRuleIds } = await this.repo.upsertFullScenario(id, dto, userId);
-
-    for (const ruleId of newRuleIds) {
-      await this.translationQueue.add('translate-rule', { ruleId });
-    }
-
-    this.logger.log(`Upserted scenario ${id}: ${newRuleIds.length} rules queued for translation`);
+    const scenario = await this.repo.upsertFullScenario(id, dto, userId);
+    this.logger.log(`Upserted scenario ${id}`);
     return scenario;
   }
 
   async deleteScenario(id: string) {
     return this.repo.deleteSet(id);
+  }
+
+  /** Select (or clear) the push scenario set a PWA uses. */
+  async assignPushConfig(dto: AssignPushConfigDto) {
+    return this.repo.assignPushConfig(dto.pwaAppId, dto.pushConfigId ?? null);
   }
 }

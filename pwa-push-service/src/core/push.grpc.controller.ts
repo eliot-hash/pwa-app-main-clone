@@ -9,6 +9,7 @@ import {
   TestBroadcastDto,
   CreateScenarioSetDto,
   UpsertScenarioDto,
+  AssignPushConfigDto,
   Audit,
 } from '../../../pwa-shared/src';
 
@@ -72,5 +73,15 @@ export class PushGrpcController {
   @Audit({ action: 'push-scenario.delete', entityType: 'PushScenario', entityIdFrom: 'arg' })
   deleteScenario(data: { id: string }) {
     return this.pushService.deleteScenario(data.id);
+  }
+
+  @GrpcMethod('PushService', 'AssignPushConfig')
+  @Audit({ action: 'push-scenario.assign', entityType: 'PwaApp', entityIdFrom: 'arg' })
+  assignPushConfig(data: AssignPushConfigDto) {
+    // Over gRPC an unset pushConfigId arrives as '' — treat that as "clear".
+    return this.pushService.assignPushConfig({
+      pwaAppId: data.pwaAppId,
+      pushConfigId: data.pushConfigId || null,
+    });
   }
 }

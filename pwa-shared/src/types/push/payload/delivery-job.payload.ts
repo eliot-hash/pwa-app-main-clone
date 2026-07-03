@@ -17,9 +17,10 @@ export interface ScenarioDeliveryPayload {
   endpoint: string;
   p256dh: string;
   authKey: string;
-  scenarioSetId: string;
-  slotId: string;
-  ruleId: string;
+  scenarioSetId?: string;
+  slotId?: string;
+  ruleId?: string;
+  triggerId?: string;
   conditionType: string;
   title: string;
   body: string;
@@ -28,6 +29,13 @@ export interface ScenarioDeliveryPayload {
   scheduledForUtc: string;
   deeplink?: string;
   sendLogId: string;
+}
+
+/** One fired event trigger; fanned out to matching subscribers after the delay. */
+export interface PushEventJobPayload {
+  pwaAppId: string;
+  triggerId: string;
+  conditionType: string;
 }
 
 export interface DispatchJobPayload {

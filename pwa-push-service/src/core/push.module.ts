@@ -8,11 +8,11 @@ import { ScenarioRepository } from './scenario.repository';
 import { SchedulerService } from './workers/scheduler.service';
 import { DispatchWorker } from './workers/dispatch.worker';
 import { DeliveryWorker } from './workers/delivery.worker';
-import { TranslationWorker } from './workers/translation.worker';
+import { EventWorker } from './workers/event.worker';
 import {
   QUEUE_SCENARIO_DISPATCH,
   QUEUE_PUSH_DELIVERY,
-  QUEUE_PUSH_TRANSLATION,
+  QUEUE_PUSH_EVENT,
 } from './constants';
 
 @Module({
@@ -21,7 +21,7 @@ import {
     BullModule.registerQueue(
       { name: QUEUE_SCENARIO_DISPATCH },
       { name: QUEUE_PUSH_DELIVERY },
-      { name: QUEUE_PUSH_TRANSLATION },
+      { name: QUEUE_PUSH_EVENT },
     ),
   ],
   controllers: [PushGrpcController],
@@ -32,7 +32,7 @@ import {
     SchedulerService,
     DispatchWorker,
     DeliveryWorker,
-    TranslationWorker,
+    EventWorker,
   ],
 })
 export class PushModule {}

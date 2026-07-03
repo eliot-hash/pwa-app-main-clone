@@ -8,7 +8,6 @@ import {
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { ClientGrpc } from "@nestjs/microservices";
-import { Observable, lastValueFrom } from "rxjs";
 import {
   ACCESS_KEY,
   AccessRequirement,
@@ -18,37 +17,26 @@ import {
   RESOURCE_ACCESS_WEIGHT,
   ScopeType,
   UserPayload,
-  PushScenarioScopeType,
 } from "../../../pwa-shared/src";
-
-interface PushScenarioReader {
-  GetScenario(data: { id: string }): Observable<{ scopeType?: string } | null>;
-}
 
 /**
  * Enforces pushes access on the gateway push scenario endpoints.
  *
- * - Level: the user's `pushesAccess` must meet the level declared via
- *   `@RequireAccess`. SYSTEM is unrestricted; CAMPAIGN always holds Organization.
- * - Global write: creating/editing/deleting a "global" scenario additionally
- *   requires Organization. "Global" comes from the incoming payload
- *   (`scopeType`) or from the scenario already stored under `:id`. Reads
- *   (GET) never escalate — only the declared level is required.
- *
- * Endpoints without `@RequireAccess` (the public subscribe/track/config routes)
- * are left untouched.
+ * Push scenarios are no longer geo/global-scoped — every set is just a config a
+ * PWA can select — so the only check is that the user's `pushesAccess` meets the
+ * level declared via `@RequireAccess`. SYSTEM is unrestricted; CAMPAIGN always
+ * holds Organization. Endpoints without `@RequireAccess` (public subscribe/track/
+ * config routes) are left untouched.
  */
 @Injectable()
 export class PushAccessGuard implements CanActivate, OnModuleInit {
-  private svc!: PushScenarioReader;
-
   constructor(
     private readonly reflector: Reflector,
     @Inject("PUSH_SERVICE") private readonly client: ClientGrpc,
   ) {}
 
   onModuleInit() {
-    this.svc = this.client.getService<PushScenarioReader>("PushService");
+    // No gRPC lookups needed anymore; kept for module wiring compatibility.
   }
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
@@ -75,23 +63,6 @@ export class PushAccessGuard implements CanActivate, OnModuleInit {
       user.scope === ScopeType.CAMPAIGN ||
       level === ResourceAccessLevel.Organization;
 
-    // "global → Organization" applies only to writes (create/update/delete).
-    // Reads keep the declared level (Own) even for a global scenario.
-    const isWrite = req.method !== "GET";
-    const isGlobal =
-      isWrite &&
-      (req.body?.scopeType === PushScenarioScopeType.GLOBAL ||
-        (await this.isExistingGlobal(req.params?.id)));
-
-    if (isGlobal) {
-      if (!hasOrganization) {
-        throw new ForbiddenException(
-          `Access denied. Global push scenarios require pushes >= ${ResourceAccessLevel.Organization}. You have: ${level}`,
-        );
-      }
-      return true;
-    }
-
     if (
       !hasOrganization &&
       RESOURCE_ACCESS_WEIGHT[level] <
@@ -103,19 +74,5 @@ export class PushAccessGuard implements CanActivate, OnModuleInit {
     }
 
     return true;
-  }
-
-  private async isExistingGlobal(id?: string): Promise<boolean> {
-    if (!id) {
-      return false;
-    }
-    try {
-      const existing = await lastValueFrom(this.svc.GetScenario({ id }));
-      return existing?.scopeType === PushScenarioScopeType.GLOBAL;
-    } catch {
-      // Scenario does not exist yet (e.g. upsert creating a new set): there is
-      // no existing global config to protect.
-      return false;
-    }
   }
 }

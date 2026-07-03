@@ -4,7 +4,7 @@ import { PrismaClient, ScopeType as PrismaScopeType } from '@pwa/prisma';
 import { PushService } from './push.service';
 import { ScenarioRepository } from './scenario.repository';
 import { WebPushService } from './web-push.service';
-import { QUEUE_PUSH_TRANSLATION } from './constants';
+import { QUEUE_PUSH_EVENT } from './constants';
 
 // ─── Mocks ────────────────────────────────────────────────────────────────────
 
@@ -12,7 +12,7 @@ const mockWebPush = {
   sendNotifications: jest.fn().mockResolvedValue({ successCount: 1, failureCount: 0, deadEndpoints: [] }),
 };
 
-const mockTranslationQueue = {
+const mockEventQueue = {
   add: jest.fn().mockResolvedValue({ id: 'mock-job' }),
 };
 
@@ -35,6 +35,13 @@ const makeSub = (n: number) => ({
   timezone: 'Europe/Kyiv',
 });
 
+const tr = (language: string, isDefault = false) => ({
+  language,
+  titleTemplate: `Title ${language} {pwa_name}`,
+  bodyTemplate: `Body ${language}`,
+  isDefault,
+});
+
 // ─── Suite ────────────────────────────────────────────────────────────────────
 
 describe('PushService — integration', () => {
@@ -48,6 +55,7 @@ describe('PushService — integration', () => {
     // Seed: role, user, campaign, campaignUser, domain, pwaApp
     await prisma.pixelToken.deleteMany({ where: { campaignId: SPEC_CAMPAIGN_ID } }).catch(() => {});
     await prisma.pushSubscriber.deleteMany({ where: { pwaAppId: SPEC_PWA_ID } }).catch(() => {});
+    await prisma.pwaApp.updateMany({ where: { id: SPEC_PWA_ID }, data: { pushConfigId: null } }).catch(() => {});
     await prisma.pushScenarioSet.deleteMany({ where: { createdBy: SPEC_USER_ID } }).catch(() => {});
     await prisma.pwaApp.deleteMany({ where: { id: SPEC_PWA_ID } }).catch(() => {});
     await prisma.domain.deleteMany({ where: { id: SPEC_DOMAIN_ID } }).catch(() => {});
@@ -100,7 +108,7 @@ describe('PushService — integration', () => {
         PushService,
         ScenarioRepository,
         { provide: WebPushService, useValue: mockWebPush },
-        { provide: getQueueToken(QUEUE_PUSH_TRANSLATION), useValue: mockTranslationQueue },
+        { provide: getQueueToken(QUEUE_PUSH_EVENT), useValue: mockEventQueue },
       ],
     }).compile();
 
@@ -110,6 +118,7 @@ describe('PushService — integration', () => {
   afterAll(async () => {
     await prisma.pushSendLog.deleteMany({ where: { pwaAppId: SPEC_PWA_ID } }).catch(() => {});
     await prisma.pushSubscriber.deleteMany({ where: { pwaAppId: SPEC_PWA_ID } }).catch(() => {});
+    await prisma.pwaApp.updateMany({ where: { id: SPEC_PWA_ID }, data: { pushConfigId: null } }).catch(() => {});
     await prisma.pushScenarioSet.deleteMany({ where: { createdBy: SPEC_USER_ID } }).catch(() => {});
     await prisma.pwaApp.deleteMany({ where: { id: SPEC_PWA_ID } }).catch(() => {});
     await prisma.domain.deleteMany({ where: { id: SPEC_DOMAIN_ID } }).catch(() => {});
@@ -179,16 +188,14 @@ describe('PushService — integration', () => {
     });
   });
 
-  // ─── createScenario ────────────────────────────────────────────────────────
+  // ─── createScenario (daily) ──────────────────────────────────────────────────
 
   describe('createScenario', () => {
-    let scenarioId: string;
-
-    it('creates a global scenario with slots and rules', async () => {
+    it('creates a daily scenario with slots, rules and per-push translations', async () => {
       const result = await service.createScenario(
         {
-          name: 'Global Spec Scenario',
-          scopeType: 'global',
+          name: 'Daily Spec Scenario',
+          scheduleType: 'daily',
           isActive: true,
           slots: [
             {
@@ -198,18 +205,14 @@ describe('PushService — integration', () => {
                 {
                   conditionType: 'install_no_reg',
                   timeLocal: '09:00',
-                  titleTemplate: 'Register now! {pwa_name}',
-                  bodyTemplate: 'Complete registration to unlock rewards',
-                  baseLanguage: 'en',
                   isActive: true,
+                  translations: [tr('en', true), tr('es')],
                 },
                 {
                   conditionType: 'reg_no_dep',
                   timeLocal: '09:00',
-                  titleTemplate: 'Make your first deposit',
-                  bodyTemplate: 'Get bonus on first deposit',
-                  baseLanguage: 'en',
                   isActive: true,
+                  translations: [tr('en', true)],
                 },
               ],
             },
@@ -219,85 +222,141 @@ describe('PushService — integration', () => {
       );
 
       expect(result.id).toBeDefined();
-      expect(result.name).toBe('Global Spec Scenario');
-      expect(result.scopeType).toBe('global');
-      expect(result.priority).toBe(10);
+      expect(result.name).toBe('Daily Spec Scenario');
+      expect(result.scheduleType).toBe('daily');
       expect(result.slots).toHaveLength(1);
       expect(result.slots[0].rules).toHaveLength(2);
-
-      scenarioId = result.id;
+      const firstRule = result.slots[0].rules[0];
+      expect(firstRule.translations).toHaveLength(2);
+      expect(firstRule.translations.some((t: any) => t.isDefault)).toBe(true);
     });
 
-    it('queues translation jobs for all new rules', () => {
-      expect(mockTranslationQueue.add).toHaveBeenCalledTimes(2);
-      expect(mockTranslationQueue.add).toHaveBeenCalledWith('translate-rule', expect.any(Object));
-    });
-
-    it('creates a pwa-scoped scenario with higher priority', async () => {
+    it('defaults the first translation when none is flagged', async () => {
       const result = await service.createScenario(
         {
-          name: 'PWA Spec Scenario',
-          scopeType: 'pwa',
-          scopeValue: SPEC_PWA_ID,
+          name: 'Daily Default Spec',
+          scheduleType: 'daily',
           isActive: true,
-          slots: [],
+          slots: [
+            {
+              dayOfWeek: 2,
+              isActive: true,
+              rules: [
+                {
+                  conditionType: 'install_no_reg',
+                  timeLocal: '10:00',
+                  isActive: true,
+                  translations: [tr('en'), tr('es')],
+                },
+              ],
+            },
+          ],
         } as any,
         SPEC_USER_ID,
       );
-      expect(result.scopeType).toBe('pwa');
-      expect(result.scopeValue).toBe(SPEC_PWA_ID);
-      expect(result.priority).toBe(30);
-    });
 
-    it('creates a geo-scoped scenario', async () => {
-      const result = await service.createScenario(
-        {
-          name: 'GEO Spec Scenario',
-          scopeType: 'geo',
-          scopeValue: 'BR',
-          isActive: true,
-          slots: [],
-        } as any,
-        SPEC_USER_ID,
-      );
-      expect(result.scopeType).toBe('geo');
-      expect(result.scopeValue).toBe('BR');
-      expect(result.priority).toBe(20);
+      const rule = result.slots[0].rules[0];
+      const defaults = rule.translations.filter((t: any) => t.isDefault);
+      expect(defaults).toHaveLength(1);
+      expect(defaults[0].language).toBe('en');
     });
   });
 
-  // ─── getScenarios ──────────────────────────────────────────────────────────
+  // ─── createScenario (event) ──────────────────────────────────────────────────
+
+  describe('createScenario — event', () => {
+    it('creates an event scenario with triggers and translations', async () => {
+      const result = await service.createScenario(
+        {
+          name: 'Event Spec Scenario',
+          scheduleType: 'event',
+          isActive: true,
+          triggers: [
+            {
+              conditionType: 'install_no_reg',
+              delayMinutes: 5,
+              isActive: true,
+              translations: [tr('en', true), tr('pt')],
+            },
+          ],
+        } as any,
+        SPEC_USER_ID,
+      );
+
+      expect(result.scheduleType).toBe('event');
+      expect(result.triggers).toHaveLength(1);
+      expect(result.triggers[0].delayMinutes).toBe(5);
+      expect(result.triggers[0].translations).toHaveLength(2);
+    });
+  });
+
+  // ─── assignPushConfig + event scheduling ──────────────────────────────────────
+
+  describe('assignPushConfig', () => {
+    it('binds an event scenario to the PWA and schedules triggers on state change', async () => {
+      const eventSet = await service.createScenario(
+        {
+          name: 'Assignable Event Scenario',
+          scheduleType: 'event',
+          isActive: true,
+          triggers: [
+            {
+              conditionType: 'reg_no_dep',
+              delayMinutes: 10,
+              isActive: true,
+              translations: [tr('en', true)],
+            },
+          ],
+        } as any,
+        SPEC_USER_ID,
+      );
+
+      await service.assignPushConfig({ pwaAppId: SPEC_PWA_ID, pushConfigId: eventSet.id });
+
+      const app = await prisma.pwaApp.findUnique({ where: { id: SPEC_PWA_ID } });
+      expect(app?.pushConfigId).toBe(eventSet.id);
+
+      jest.clearAllMocks();
+      await service.updateSubscriberState({ pwaAppId: SPEC_PWA_ID, hasRegistration: true } as any);
+
+      expect(mockEventQueue.add).toHaveBeenCalledTimes(1);
+      const [, payload, opts] = mockEventQueue.add.mock.calls[0];
+      expect(payload.conditionType).toBe('reg_no_dep');
+      expect(opts.delay).toBe(10 * 60_000);
+    });
+
+    it('clears the binding with null', async () => {
+      await service.assignPushConfig({ pwaAppId: SPEC_PWA_ID, pushConfigId: null });
+      const app = await prisma.pwaApp.findUnique({ where: { id: SPEC_PWA_ID } });
+      expect(app?.pushConfigId).toBeNull();
+    });
+  });
+
+  // ─── getScenarios / getScenario ───────────────────────────────────────────────
 
   describe('getScenarios', () => {
-    it('returns all scenarios ordered by priority descending', async () => {
+    it('returns all scenarios', async () => {
       const result = await service.getScenarios();
       expect(Array.isArray(result)).toBe(true);
       expect(result.length).toBeGreaterThanOrEqual(3);
-
-      const priorities = result.map((s: any) => s.priority);
-      for (let i = 1; i < priorities.length; i++) {
-        expect(priorities[i - 1]).toBeGreaterThanOrEqual(priorities[i]);
-      }
     });
   });
 
-  // ─── getScenario ───────────────────────────────────────────────────────────
-
   describe('getScenario', () => {
-    let globalScenarioId: string;
+    let dailyId: string;
 
     beforeAll(async () => {
       const all = await service.getScenarios();
-      const global = all.find((s: any) => s.name === 'Global Spec Scenario');
-      globalScenarioId = global.id;
+      dailyId = all.find((s: any) => s.name === 'Daily Spec Scenario').id;
     });
 
-    it('returns a single scenario with slots and rules', async () => {
-      const result = await service.getScenario(globalScenarioId);
-      expect(result.id).toBe(globalScenarioId);
+    it('returns a single scenario with slots, rules and translations', async () => {
+      const result = await service.getScenario(dailyId);
+      expect(result.id).toBe(dailyId);
       expect(result.slots).toHaveLength(1);
       expect(result.slots[0].rules).toHaveLength(2);
       expect(result.slots[0].rules[0].conditionType).toBe('install_no_reg');
+      expect(result.slots[0].rules[0].translations.length).toBeGreaterThanOrEqual(1);
     });
 
     it('throws when scenario does not exist', async () => {
@@ -314,17 +373,15 @@ describe('PushService — integration', () => {
 
     beforeAll(async () => {
       const all = await service.getScenarios();
-      const global = all.find((s: any) => s.name === 'Global Spec Scenario');
-      upsertTargetId = global.id;
+      upsertTargetId = all.find((s: any) => s.name === 'Daily Spec Scenario').id;
     });
 
     it('replaces all slots and rules', async () => {
-      jest.clearAllMocks();
-
       const result = await service.upsertScenario(
         upsertTargetId,
         {
-          name: 'Global Spec Scenario Updated',
+          name: 'Daily Spec Scenario Updated',
+          scheduleType: 'daily',
           isActive: true,
           slots: [
             {
@@ -334,10 +391,8 @@ describe('PushService — integration', () => {
                 {
                   conditionType: 'dep_exists',
                   timeLocal: '19:00',
-                  titleTemplate: 'Welcome back!',
-                  bodyTemplate: 'Check out today\'s offers',
-                  baseLanguage: 'en',
                   isActive: true,
+                  translations: [tr('en', true)],
                 },
               ],
             },
@@ -348,10 +403,8 @@ describe('PushService — integration', () => {
                 {
                   conditionType: 'install_no_reg',
                   timeLocal: '12:00',
-                  titleTemplate: 'Register on {pwa_name}',
-                  bodyTemplate: 'Join thousands of winners',
-                  baseLanguage: 'en',
                   isActive: true,
+                  translations: [tr('en', true)],
                 },
               ],
             },
@@ -360,13 +413,9 @@ describe('PushService — integration', () => {
         SPEC_USER_ID,
       );
 
-      expect(result.name).toBe('Global Spec Scenario Updated');
+      expect(result.name).toBe('Daily Spec Scenario Updated');
       expect(result.slots).toHaveLength(2);
       expect(result.slots.map((s: any) => s.dayOfWeek).sort()).toEqual([3, 5]);
-    });
-
-    it('queues translations for new rules only', () => {
-      expect(mockTranslationQueue.add).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -377,7 +426,7 @@ describe('PushService — integration', () => {
       const toDelete = await service.createScenario(
         {
           name: 'Scenario To Delete',
-          scopeType: 'global',
+          scheduleType: 'daily',
           isActive: false,
           slots: [
             {
@@ -387,10 +436,8 @@ describe('PushService — integration', () => {
                 {
                   conditionType: 'install_no_reg',
                   timeLocal: '08:00',
-                  titleTemplate: 'Goodbye',
-                  bodyTemplate: 'Will be deleted',
-                  baseLanguage: 'en',
                   isActive: true,
+                  translations: [tr('en', true)],
                 },
               ],
             },
@@ -406,86 +453,6 @@ describe('PushService — integration', () => {
 
       const slots = await prisma.pushScenarioSlot.findMany({ where: { scenarioSetId: toDelete.id } });
       expect(slots).toHaveLength(0);
-    });
-  });
-
-  // ─── Full flow: PWA + push scenario + subscriber ───────────────────────────
-
-  describe('Full flow — PWA config → scenario → subscriber', () => {
-    it('registers subscriber, creates pwa scenario, verifies config roundtrip', async () => {
-      // 1. Get VAPID config (simulates PWA frontend calling before subscription)
-      const config = await service.getPushConfig(SPEC_PWA_ID);
-      expect(config.vapidPublicKey).toBeTruthy();
-
-      // 2. Frontend registers push subscription
-      const sub = makeSub(99);
-      await service.registerSubscriber(SPEC_PWA_ID, sub as any);
-
-      // 3. Create a pwa-scoped scenario (buyer creates it in UI)
-      const scenario = await service.createScenario(
-        {
-          name: 'Flow Test Scenario',
-          scopeType: 'pwa',
-          scopeValue: SPEC_PWA_ID,
-          isActive: true,
-          slots: [
-            {
-              dayOfWeek: 0,
-              isActive: true,
-              rules: [
-                {
-                  conditionType: 'install_no_reg',
-                  timeLocal: '10:00',
-                  titleTemplate: 'Install → Reg push for {pwa_name}',
-                  bodyTemplate: 'Register now!',
-                  baseLanguage: 'en',
-                  isActive: true,
-                },
-                {
-                  conditionType: 'reg_no_dep',
-                  timeLocal: '10:00',
-                  titleTemplate: 'Reg → Dep push',
-                  bodyTemplate: 'Make your deposit!',
-                  baseLanguage: 'en',
-                  isActive: true,
-                },
-                {
-                  conditionType: 'dep_exists',
-                  timeLocal: '10:00',
-                  titleTemplate: 'Welcome back depositor!',
-                  bodyTemplate: 'Check today\'s offers',
-                  baseLanguage: 'en',
-                  isActive: true,
-                },
-              ],
-            },
-          ],
-        } as any,
-        SPEC_USER_ID,
-      );
-
-      expect(scenario.scopeType).toBe('pwa');
-      expect(scenario.scopeValue).toBe(SPEC_PWA_ID);
-      expect(scenario.priority).toBe(30); // pwa has highest priority
-
-      // 4. Verify all 3 condition rules exist for the sunday slot
-      const fetched = await service.getScenario(scenario.id);
-      expect(fetched.slots[0].rules).toHaveLength(3);
-      const conditions = fetched.slots[0].rules.map((r: any) => r.conditionType).sort();
-      expect(conditions).toEqual(['dep_exists', 'install_no_reg', 'reg_no_dep']);
-
-      // 5. Simulate user completing registration
-      await service.updateSubscriberState({ pwaAppId: SPEC_PWA_ID, hasRegistration: true } as any);
-
-      // 6. Verify subscriber state updated
-      const subscriber = await prisma.pushSubscriber.findFirst({
-        where: { endpoint: sub.endpoint },
-      });
-      expect(subscriber?.hasRegistration).toBe(true);
-
-      // cleanup
-      await service.deleteScenario(scenario.id);
-      await prisma.pushSubscriber.delete({ where: { endpoint: sub.endpoint } });
     });
   });
 });

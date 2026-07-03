@@ -1,16 +1,19 @@
 import { ForbiddenException } from "@nestjs/common";
-import { of } from "rxjs";
 import { PushAccessGuard } from "./push-access.guard";
 import { ResourceType } from "../../../pwa-shared/src/types/org/roles/enums/resource.enum";
 import { ResourceAccessLevel } from "../../../pwa-shared/src/types/org/roles/enums/resource-access-level.enum";
 import { ScopeType } from "../../../pwa-shared/src/types/org/roles/enums/scope.enum";
-import { PushScenarioScopeType } from "../../../pwa-shared/src/types/push/dto/scenario.dto";
 
 type AccessReq = { resource: ResourceType; minLevel: ResourceAccessLevel };
 
 const ownReq: AccessReq = {
   resource: ResourceType.PUSHES,
   minLevel: ResourceAccessLevel.Own,
+};
+
+const orgReq: AccessReq = {
+  resource: ResourceType.PUSHES,
+  minLevel: ResourceAccessLevel.Organization,
 };
 
 const makeCtx = (
@@ -39,20 +42,7 @@ const user = (scope: ScopeType, pushesAccess: ResourceAccessLevel) => ({
   access: { pushesAccess },
 });
 
-// Builds a guard whose GetScenario returns the given existing scope (or throws).
-const makeGuard = (reflector: any, existingScopeType?: string) => {
-  const guard = new PushAccessGuard(reflector, {} as any);
-  (guard as any).svc = {
-    GetScenario: jest
-      .fn()
-      .mockReturnValue(
-        existingScopeType === undefined
-          ? of(null)
-          : of({ scopeType: existingScopeType }),
-      ),
-  };
-  return guard;
-};
+const makeGuard = (reflector: any) => new PushAccessGuard(reflector, {} as any);
 
 describe("PushAccessGuard", () => {
   it("allows endpoints without @RequireAccess (public routes)", async () => {
@@ -67,8 +57,8 @@ describe("PushAccessGuard", () => {
   it("allows SYSTEM scope unconditionally", async () => {
     const { reflector, ctx } = makeCtx(
       user(ScopeType.SYSTEM, ResourceAccessLevel.None),
-      { method: "POST", body: { scopeType: PushScenarioScopeType.GLOBAL } },
-      ownReq,
+      { method: "POST", body: {} },
+      orgReq,
     );
     await expect(makeGuard(reflector).canActivate(ctx)).resolves.toBe(true);
   });
@@ -86,10 +76,7 @@ describe("PushAccessGuard", () => {
       { method: "GET", params: { id: "s-1" } },
       ownReq,
     );
-    // Even if the stored scenario is global, reads never escalate.
-    await expect(
-      makeGuard(reflector, PushScenarioScopeType.GLOBAL).canActivate(ctx),
-    ).resolves.toBe(true);
+    await expect(makeGuard(reflector).canActivate(ctx)).resolves.toBe(true);
   });
 
   it("rejects a read below the required level (None < Own)", async () => {
@@ -103,74 +90,41 @@ describe("PushAccessGuard", () => {
     );
   });
 
-  it("allows Own-level write of a non-global scenario", async () => {
+  it("allows Own-level write of a scenario (no scope escalation anymore)", async () => {
     const { reflector, ctx } = makeCtx(
       user(ScopeType.TEAM, ResourceAccessLevel.Own),
-      { method: "POST", body: { scopeType: PushScenarioScopeType.GEO } },
+      { method: "POST", body: {} },
       ownReq,
     );
     await expect(makeGuard(reflector).canActivate(ctx)).resolves.toBe(true);
   });
 
-  it("rejects Own-level write of a global scenario (needs Organization)", async () => {
+  it("rejects an Own-level user when Organization is required", async () => {
     const { reflector, ctx } = makeCtx(
       user(ScopeType.TEAM, ResourceAccessLevel.Own),
-      { method: "POST", body: { scopeType: PushScenarioScopeType.GLOBAL } },
-      ownReq,
+      { method: "POST", body: {} },
+      orgReq,
     );
     await expect(makeGuard(reflector).canActivate(ctx)).rejects.toBeInstanceOf(
       ForbiddenException,
     );
   });
 
-  it("allows Organization-level write of a global scenario", async () => {
+  it("allows an Organization-level user when Organization is required", async () => {
     const { reflector, ctx } = makeCtx(
       user(ScopeType.TEAM, ResourceAccessLevel.Organization),
-      { method: "POST", body: { scopeType: PushScenarioScopeType.GLOBAL } },
-      ownReq,
+      { method: "POST", body: {} },
+      orgReq,
     );
     await expect(makeGuard(reflector).canActivate(ctx)).resolves.toBe(true);
   });
 
-  it("allows CAMPAIGN scope to write a global scenario", async () => {
+  it("allows CAMPAIGN scope (always holds Organization)", async () => {
     const { reflector, ctx } = makeCtx(
       user(ScopeType.CAMPAIGN, ResourceAccessLevel.None),
-      { method: "POST", body: { scopeType: PushScenarioScopeType.GLOBAL } },
-      ownReq,
+      { method: "POST", body: {} },
+      orgReq,
     );
     await expect(makeGuard(reflector).canActivate(ctx)).resolves.toBe(true);
-  });
-
-  it("rejects Own-level edit of an already-global scenario (by :id)", async () => {
-    const { reflector, ctx } = makeCtx(
-      user(ScopeType.TEAM, ResourceAccessLevel.Own),
-      { method: "PUT", params: { id: "s-1" }, body: {} },
-      ownReq,
-    );
-    await expect(
-      makeGuard(reflector, PushScenarioScopeType.GLOBAL).canActivate(ctx),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-  });
-
-  it("allows Organization-level edit of an already-global scenario", async () => {
-    const { reflector, ctx } = makeCtx(
-      user(ScopeType.TEAM, ResourceAccessLevel.Organization),
-      { method: "PUT", params: { id: "s-1" }, body: {} },
-      ownReq,
-    );
-    await expect(
-      makeGuard(reflector, PushScenarioScopeType.GLOBAL).canActivate(ctx),
-    ).resolves.toBe(true);
-  });
-
-  it("allows Own-level delete of a non-global scenario", async () => {
-    const { reflector, ctx } = makeCtx(
-      user(ScopeType.TEAM, ResourceAccessLevel.Own),
-      { method: "DELETE", params: { id: "s-1" } },
-      ownReq,
-    );
-    await expect(
-      makeGuard(reflector, PushScenarioScopeType.GEO).canActivate(ctx),
-    ).resolves.toBe(true);
   });
 });
