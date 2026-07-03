@@ -237,7 +237,7 @@ jobs:
 
           GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
           EOL
-          scp -o StrictHostKeyChecking=no .env $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/test.env
+          scp -o StrictHostKeyChecking=no test.env $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/test.env
 
 
   deploy:
