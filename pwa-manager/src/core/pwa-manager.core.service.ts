@@ -167,62 +167,61 @@ export class PwaManagerCoreService {
     return { success: true, id };
   }
 
+  // Booleans → the same hyphenated event tokens the client sends (round-trip).
   private mapProfileToEvents(profile: any): string[] {
     if (!profile) return [];
-    const events: string[] = [];
-    for (const [key, value] of Object.entries(profile)) {
-      if (value === true) {
-        events.push(key);
-      }
-    }
-    return events;
+    const tokens: Record<string, string> = {
+      viewContent: "view-content",
+      firstOpen: "first-open",
+      reg: "reg",
+      sub: "sub",
+      dep: "dep",
+      redep: "redep",
+    };
+    return Object.entries(tokens)
+      .filter(([key]) => profile[key] === true)
+      .map(([, token]) => token);
+  }
+
+  // Per-locale content variants — mirrors the create payload's translations[].
+  private mapContentsToTranslations(app: any) {
+    return (app.contents ?? [])
+      .map((c: any) => ({
+        language: c.locale || "",
+        isDefault: !!c.isDefault,
+        name: c.title || "",
+        description: c.description || "",
+        author: c.author || "",
+        adsText: c.adsText || "",
+        iconUrl: c.iconUrl || "",
+        galleryUrls: c.galleryUrls || [],
+        comments: (c.comments ?? []).map((m: any) => ({
+          author: m.author,
+          text: m.text,
+          rating: Number(m.rating) || 0,
+          order: m.order ?? 0,
+        })),
+      }))
+      .sort((a: any, b: any) => Number(b.isDefault) - Number(a.isDefault));
   }
 
   public mapToConfig(app: any) {
-    const content =
-      app.contents?.find((c: any) => c.locale === app.mainLocale) ||
-      app.contents?.[0];
     return {
-      pwaAppId: app.id || "",
-      name: app.name,
-      description: content?.description || "",
-      lang: app.mainLocale || "en",
-      tags: app.tags?.map((t: any) => ({ text: t.text })) || [],
-      terms: app.terms?.map((t: any) => ({ text: t.text })) || [],
-      comments:
-        app.comments?.map((c: any) => ({
-          author: c.author,
-          text: c.text,
-          rating: Number(c.rating) || 0,
-          date: c.date || "",
-        })) || [],
-      events: this.mapProfileToEvents(app.eventsProfile),
+      translations: this.mapContentsToTranslations(app),
+      domainId: app.domains?.[0]?.id || app.domainId || "",
+      pushScenarioId: app.pushConfigId || null,
       destinationUrl: app.destinationUrl || "",
       productUrl: app.productUrl || "",
-      author: app.author || "",
-      rating: app.rating || "",
-      vapidPublicKey: app.vapidPublicKey || "",
-      adsText: app.adsText || "",
-      category: app.category || "",
-      categorySubtitle: app.categorySubtitle || "",
-      reviewsCount: Number(app.reviewsCount) || 0,
-      reviewsCountLabel: app.reviewsCountLabel || "",
-      appSize: Number(app.appSize) || 0,
-      appSizeLabel: app.appSizeLabel || "",
-      installCount: Number(app.installCount) || 0,
-      installCountLabel: app.installCountLabel || "",
-      ageLimit: Number(app.ageLimit) || 0,
-      ageLimitLabel: app.ageLimitLabel || "",
-      iconUrl: app.iconUrl || "",
-      galleryUrls: app.galleryUrls || [],
-      // Persisted gallery order: galleryUrls is stored already sorted in the
-      // order the user requested, so the array index is the order. Expose it
-      // explicitly so the frontend can render and re-edit the gallery in order.
-      gallery: (app.galleryUrls || []).map((url: string, index: number) => ({
-        url,
-        order: index,
-      })),
       geos: app.geos || [],
+      rating: Number(app.rating) || 0,
+      reviewsCount: Number(app.reviewsCount) || 0,
+      installCount: Number(app.installCount) || 0,
+      commentGenerationN: app.commentGenerationN ?? null,
+      commentGenerationRating: app.commentGenerationRating ?? null,
+      commentGenerationPrompt: app.commentGenerationPrompt ?? "",
+      terms: app.terms?.map((t: any) => ({ text: t.text })) || [],
+      tags: app.tags?.map((t: any) => ({ text: t.text })) || [],
+      events: this.mapProfileToEvents(app.eventsProfile),
       cloak: app.selectedCloak
         ? this.mapCloakToConfig(app.selectedCloak)
         : null,
@@ -295,7 +294,7 @@ export class PwaManagerCoreService {
         app.creatorTeam?.profile?.username ||
         "",
       cloakId: app.cloakId,
-      pushConfigId: app.pushConfigId || null,
+      pushScenarioId: app.pushConfigId || null,
       geos: app.geos || [],
     };
   }

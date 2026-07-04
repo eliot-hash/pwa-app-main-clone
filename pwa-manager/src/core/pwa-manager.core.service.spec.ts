@@ -118,7 +118,9 @@ describe('PwaManagerCoreService — integration', () => {
       expect(result.name).toBe('Spec PWA App');
       expect(result.status).toBeDefined();
       expect(result.config).toBeDefined();
-      expect(result.config.vapidPublicKey).toBeTruthy();
+      expect(Array.isArray(result.config.translations)).toBe(true);
+      expect(result.config.translations[0].name).toBe('Spec PWA App');
+      expect(result.config.translations[0].isDefault).toBe(true);
       expect(result.config.tags).toEqual([{ text: 'sport' }]);
       expect(result.config.geos).toEqual(['UA', 'US']);
 
@@ -160,7 +162,7 @@ describe('PwaManagerCoreService — integration', () => {
     it('returns the app by id with full config', async () => {
       const result = await service.findOne(createdAppId);
       expect(result.id).toBe(createdAppId);
-      expect(result.config.name).toBe('Spec PWA App');
+      expect(result.config.translations[0].name).toBe('Spec PWA App');
     });
 
     it('throws NotFoundException for unknown id', async () => {
