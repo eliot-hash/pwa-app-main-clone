@@ -209,22 +209,19 @@ export class PwaManagerCoreService {
     return {
       translations: this.mapContentsToTranslations(app),
       domainId: app.domains?.[0]?.id || app.domainId || "",
-      pushScenarioId: app.pushConfigId || null,
+      pushScenarioId: app.pushConfigId || undefined,
       destinationUrl: app.destinationUrl || "",
       productUrl: app.productUrl || "",
       geos: app.geos || [],
       rating: Number(app.rating) || 0,
       reviewsCount: Number(app.reviewsCount) || 0,
       installCount: Number(app.installCount) || 0,
-      commentGenerationN: app.commentGenerationN ?? null,
-      commentGenerationRating: app.commentGenerationRating ?? null,
+      commentGenerationN: app.commentGenerationN ?? undefined,
+      commentGenerationRating: app.commentGenerationRating ?? undefined,
       commentGenerationPrompt: app.commentGenerationPrompt ?? "",
       terms: app.terms?.map((t: any) => ({ text: t.text })) || [],
       tags: app.tags?.map((t: any) => ({ text: t.text })) || [],
       events: this.mapProfileToEvents(app.eventsProfile),
-      cloak: app.selectedCloak
-        ? this.mapCloakToConfig(app.selectedCloak)
-        : null,
     };
   }
 

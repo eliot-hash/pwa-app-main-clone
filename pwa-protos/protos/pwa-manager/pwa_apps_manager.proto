@@ -143,31 +143,21 @@ message DeleteAppRequest {
 // --- Responses ---
 
 message PwaConfig {
-    string name = 1;
-    string description = 2;
-    string lang = 3;
-    repeated PwaTag tags = 4;
-    repeated PwaTerm terms = 5;
-    repeated PwaComment comments = 6;
-    repeated string events = 7;
-    string destination_url = 8;
-    string product_url = 9;
-    string author = 10;
-    string rating = 11;
-    string ads_text = 12;
-    string category = 13;
-    string category_subtitle = 14;
-    int32 reviews_count = 15;
-    string reviews_count_label = 16;
-    int32 app_size = 17;
-    string app_size_label = 18;
-    int32 install_count = 19;
-    string install_count_label = 20;
-    int32 age_limit = 21;
-    string age_limit_label = 22;
-    string icon_url = 23;
-    repeated string gallery_urls = 24;
-    repeated string geos = 25;
+    repeated TranslationContent translations = 1;
+    string domain_id = 2;
+    optional string push_scenario_id = 3;
+    string destination_url = 4;
+    string product_url = 5;
+    repeated string geos = 6;
+    double rating = 7;
+    int32 reviews_count = 8;
+    int32 install_count = 9;
+    optional int32 comment_generation_n = 10;
+    optional double comment_generation_rating = 11;
+    string comment_generation_prompt = 12;
+    repeated PwaTerm terms = 13;
+    repeated PwaTag tags = 14;
+    repeated string events = 15;
 }
 
 message PwaAppResponse {
