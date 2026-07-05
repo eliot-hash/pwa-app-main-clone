@@ -109,6 +109,12 @@ export class PwaManagerGrpcClient implements OnModuleInit {
       }
     }
 
+    // Diagnostic: what did the per-locale uploads actually resolve to? An empty
+    // map here (with files present) means the assets round-trip failed above.
+    this.logger.log(
+      `parseMultipart uploads: fileParts=${fileParts.length}, translationFiles=${JSON.stringify(translationFiles)}, topLevelGallery=${galleryUrls.length}`,
+    );
+
     return { dto, galleryUrls, translationFiles };
   }
 
@@ -257,6 +263,16 @@ export class PwaManagerGrpcClient implements OnModuleInit {
     if (payload.rating !== undefined && payload.rating !== null) {
       payload.rating = String(payload.rating);
     }
+    // Diagnostic: confirm per-locale image URLs are attached before the gRPC send.
+    this.logger.log(
+      `CreateApp → translations icons=${JSON.stringify(
+        (payload.translations || []).map((t: any) => ({
+          lang: t.language,
+          icon: t.iconUrl || "",
+          gallery: (t.galleryUrls || []).length,
+        })),
+      )}`,
+    );
     return await lastValueFrom(this.svc.CreateApp(payload, metadata));
   }
 
