@@ -253,6 +253,13 @@ jobs:
           B2_REGION=${B2_REGION}
           ASSETS_CDN_BASE_URL=${ASSETS_CDN_BASE_URL}
           EOL
+          # Safety-net: the B2/CDN secrets have shipped without a scheme and with
+          # the wrong .site host, which breaks the AWS SDK ("Invalid URL") and
+          # serves assets from a domain with no CDN worker (521). Force https and
+          # the .space CDN. Scoped to these two keys so other flexpwabeta.site
+          # URLs (panel, callbacks) are untouched. TODO: fix the secrets, then drop.
+          sed -i -E 's#^B2_ENDPOINT=(https?://)?#B2_ENDPOINT=https://#' .env
+          sed -i -E 's#^ASSETS_CDN_BASE_URL=.*#ASSETS_CDN_BASE_URL=https://cdn.flexpwabeta.space#' .env
           scp -o StrictHostKeyChecking=no .env $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/.env
 
 
