@@ -159,6 +159,7 @@ export class AuthCoreService implements OnModuleInit {
         username: user.username,
         scope: user.scope,
         contextId: user.contextId,
+        campaignId: user.campaignId,
         access: user.access,
       })
         .setProtectedHeader({ alg: "RS256", kid: this.kid, typ: "JWT" })
