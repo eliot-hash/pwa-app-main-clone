@@ -42,14 +42,10 @@ export class AssetsService {
   private readonly logger = new Logger(AssetsService.name);
   private readonly s3: S3Client;
   private readonly bucket = process.env.B2_BUCKET || "";
-  // Prefer the prod CDN base when set (presence-wins): prod's .env carries
-  // ASSETS_CDN_BASE_URL_PROD (e.g. https://cdn.pwaservice.space) and it takes
-  // precedence; staging leaves it unset and falls back to ASSETS_CDN_BASE_URL
-  // (https://cdn.flexpwabeta.space). No NODE_ENV flag needed.
+  // Per-environment via the same var: prod secret = https://cdn.pwaservice.space,
+  // staging secret = https://cdn.flexpwabeta.space.
   private readonly cdnBase = (
-    withScheme(
-      process.env.ASSETS_CDN_BASE_URL_PROD || process.env.ASSETS_CDN_BASE_URL,
-    ) || ""
+    withScheme(process.env.ASSETS_CDN_BASE_URL) || ""
   ).replace(/\/+$/, "");
 
   constructor() {
