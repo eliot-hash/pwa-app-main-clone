@@ -272,9 +272,9 @@ export class DomainManagerService {
       where.status = {
         in: [Status.active, Status.staging, Status.inactive],
       };
-      // Show only free domains (pwaAppId = null) unless explicitly scoped to a specific app.
-      // A domain with pwaAppId set is occupied regardless of status.
-      where.pwaAppId = filters?.pwaAppId ?? null;
+      // General listing shows everything the user has scope access to,
+      // occupied or not; only an explicit pwaAppId narrows it down.
+      if (filters?.pwaAppId) where.pwaAppId = filters.pwaAppId;
     }
 
     // SYSTEM sees every domain; everyone else is restricted to the domains
