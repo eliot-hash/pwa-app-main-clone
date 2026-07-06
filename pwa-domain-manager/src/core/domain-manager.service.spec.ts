@@ -41,8 +41,12 @@ describe("DomainManagerService.purchaseDomain", () => {
           useValue: {
             create: jest.fn(),
             findOneByHostname: jest.fn(),
+            findOne: jest.fn(),
             update: jest.fn(),
             findAll: jest.fn(),
+            findOneScoped: jest.fn(),
+            findCampaignMemberIds: jest.fn().mockResolvedValue([]),
+            findTeamMemberIds: jest.fn().mockResolvedValue([]),
           },
         },
         {
@@ -420,7 +424,7 @@ describe("DomainManagerService.purchaseDomain", () => {
       expect(captureWhere().AND).toEqual([{ ownerId: "user-1" }]);
     });
 
-    it("Team level matches the user's team OR owned domains", async () => {
+    it("Team level matches the user's team OR owned domains (no teammates resolved)", async () => {
       const user = makeUser(ScopeType.TEAM, ResourceAccessLevel.Team, {
         contextId: "team-1",
       });
@@ -428,11 +432,33 @@ describe("DomainManagerService.purchaseDomain", () => {
       await service.findAll({} as any, {} as any, user);
 
       expect(captureWhere().AND).toEqual([
-        { OR: [{ teamId: "team-1" }, { ownerId: "user-1" }] },
+        { OR: [{ teamId: "team-1" }, { ownerId: { in: ["user-1"] } }] },
       ]);
     });
 
-    it("Organization level matches the campaign's teams plus the user's own unclaimed domains", async () => {
+    it("Team level also matches domains owned by any teammate, not just the requester", async () => {
+      // Domain.teamId is almost never populated in practice (domains are
+      // linked via ownerId), so without this a teammate's domain would be
+      // invisible to the rest of the team.
+      const user = makeUser(ScopeType.TEAM, ResourceAccessLevel.Team, {
+        contextId: "team-1",
+      });
+      repo.findTeamMemberIds.mockResolvedValue(["user-1", "teammate-2"]);
+
+      await service.findAll({} as any, {} as any, user);
+
+      expect(repo.findTeamMemberIds).toHaveBeenCalledWith("team-1");
+      expect(captureWhere().AND).toEqual([
+        {
+          OR: [
+            { teamId: "team-1" },
+            { ownerId: { in: ["user-1", "teammate-2"] } },
+          ],
+        },
+      ]);
+    });
+
+    it("Organization level matches the campaign's teams plus campaign members' unclaimed domains", async () => {
       const user = makeUser(ScopeType.TEAM, ResourceAccessLevel.Organization, {
         contextId: "camp-1",
       });
@@ -443,7 +469,29 @@ describe("DomainManagerService.purchaseDomain", () => {
         {
           OR: [
             { team: { campaignId: "camp-1" } },
-            { teamId: null, ownerId: "user-1" },
+            { teamId: null, ownerId: { in: ["user-1"] } },
+          ],
+        },
+      ]);
+    });
+
+    it("Organization level also matches domains owned by any campaign member, not just the requester", async () => {
+      // Domain has no campaignId column and teamId is almost never
+      // populated, so without this a campaign-mate's domain would be
+      // invisible to the rest of the campaign.
+      const user = makeUser(ScopeType.TEAM, ResourceAccessLevel.Organization, {
+        contextId: "camp-1",
+      });
+      repo.findCampaignMemberIds.mockResolvedValue(["user-1", "mate-2"]);
+
+      await service.findAll({} as any, {} as any, user);
+
+      expect(repo.findCampaignMemberIds).toHaveBeenCalledWith("camp-1");
+      expect(captureWhere().AND).toEqual([
+        {
+          OR: [
+            { team: { campaignId: "camp-1" } },
+            { teamId: null, ownerId: { in: ["user-1", "mate-2"] } },
           ],
         },
       ]);
@@ -460,11 +508,12 @@ describe("DomainManagerService.purchaseDomain", () => {
 
       await service.findAll({} as any, {} as any, user);
 
+      expect(repo.findCampaignMemberIds).toHaveBeenCalledWith("camp-1");
       expect(captureWhere().AND).toEqual([
         {
           OR: [
             { team: { campaignId: "camp-1" } },
-            { teamId: null, ownerId: "user-1" },
+            { teamId: null, ownerId: { in: ["user-1"] } },
           ],
         },
       ]);
@@ -512,6 +561,40 @@ describe("DomainManagerService.purchaseDomain", () => {
       await service.findAll({} as any, { pwaAppId: "app-1" } as any, user);
 
       expect(captureWhere().pwaAppId).toBe("app-1");
+    });
+  });
+
+  describe("findOne scope enforcement", () => {
+    it("SYSTEM scope fetches the domain unscoped", async () => {
+      const user = makeUser(ScopeType.SYSTEM, ResourceAccessLevel.None);
+      repo.findOne.mockResolvedValue({ id: "dom-1" } as any);
+
+      const result = await service.findOne("dom-1", user);
+
+      expect(repo.findOne).toHaveBeenCalledWith("dom-1");
+      expect(repo.findOneScoped).not.toHaveBeenCalled();
+      expect(result).toEqual({ id: "dom-1" });
+    });
+
+    it("non-SYSTEM scope fetches through the scope filter", async () => {
+      const user = makeUser(ScopeType.TEAM, ResourceAccessLevel.Own);
+      repo.findOneScoped.mockResolvedValue({ id: "dom-1" } as any);
+
+      const result = await service.findOne("dom-1", user);
+
+      expect(repo.findOneScoped).toHaveBeenCalledWith("dom-1", {
+        ownerId: "user-1",
+      });
+      expect(result).toEqual({ id: "dom-1" });
+    });
+
+    it("throws NotFoundException when the domain is outside the requester's scope", async () => {
+      const user = makeUser(ScopeType.TEAM, ResourceAccessLevel.Own);
+      repo.findOneScoped.mockResolvedValue(null);
+
+      await expect(service.findOne("dom-1", user)).rejects.toThrow(
+        `Domain dom-1 not found`,
+      );
     });
   });
 });

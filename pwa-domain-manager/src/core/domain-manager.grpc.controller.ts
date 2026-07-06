@@ -56,8 +56,11 @@ export class DomainManagerGrpcController {
   }
 
   @GrpcMethod("DomainService", "FindOne")
-  async findOne(@Payload() data: { id: string }) {
-    return this.service.findOne(data.id);
+  async findOne(
+    @Payload() data: { id: string },
+    @GrpcUser() user: UserPayload,
+  ) {
+    return this.service.findOne(data.id, user);
   }
 
   @AllowedScopes(ScopeType.SYSTEM)

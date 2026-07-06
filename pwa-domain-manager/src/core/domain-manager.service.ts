@@ -280,7 +280,7 @@ export class DomainManagerService {
     // SYSTEM sees every domain; everyone else is restricted to the domains
     // their access level allows.
     if (user.scope !== ScopeType.SYSTEM) {
-      where.AND = [this.buildDomainScopeFilter(user)];
+      where.AND = [await this.buildDomainScopeFilter(user)];
     }
 
     const take = pagination.limit ?? 10;
@@ -289,31 +289,59 @@ export class DomainManagerService {
     return this.repository.findAll({ where, skip, take });
   }
 
-  private buildDomainScopeFilter(user: UserPayload): Prisma.DomainWhereInput {
+  private async buildDomainScopeFilter(
+    user: UserPayload,
+  ): Promise<Prisma.DomainWhereInput> {
     const level = user.access?.domainsAccess ?? ResourceAccessLevel.None;
 
-    // Domain has no campaignId column, so the Organization level is scoped
-    // through the team relation. Unclaimed domains (no team) have no campaign
-    // linkage either, so they're only included when owned by the requesting
-    // user — otherwise every campaign-scope user would see every unclaimed
-    // domain in the system, regardless of owner or campaign.
+    // Domain has no campaignId/teamId that's reliably populated (most domains
+    // are only linked via ownerId), so Organization/Team access must also
+    // match domains owned by *any* other member of the same campaign/team —
+    // not just the requesting user — or teammates' domains stay invisible.
     if (level === ResourceAccessLevel.Organization) {
       const campaignId = user.campaignId ?? user.contextId;
+      const memberIds = campaignId
+        ? await this.repository.findCampaignMemberIds(campaignId)
+        : [];
       return {
-        OR: [{ team: { campaignId } }, { teamId: null, ownerId: user.id }],
+        OR: [
+          { team: { campaignId } },
+          {
+            teamId: null,
+            ownerId: { in: memberIds.length ? memberIds : [user.id] },
+          },
+        ],
       };
     }
 
-    // Own → ownerId; Team → team OR owner (a user moved between teams keeps
-    // access to domains they created elsewhere); None → PERMISSION_DENIED.
+    if (level === ResourceAccessLevel.Team) {
+      const teamId = user.contextId;
+      const memberIds = teamId
+        ? await this.repository.findTeamMemberIds(teamId)
+        : [];
+      return {
+        OR: [
+          { teamId },
+          { ownerId: { in: memberIds.length ? memberIds : [user.id] } },
+        ],
+      };
+    }
+
+    // Own → ownerId; None → PERMISSION_DENIED.
     return buildScopeFilter(
       user,
       ResourceType.DOMAINS,
     ) as Prisma.DomainWhereInput;
   }
 
-  async findOne(id: string) {
-    const domain = await this.repository.findOne(id);
+  async findOne(id: string, user: UserPayload) {
+    const domain =
+      user.scope === ScopeType.SYSTEM
+        ? await this.repository.findOne(id)
+        : await this.repository.findOneScoped(
+            id,
+            await this.buildDomainScopeFilter(user),
+          );
     if (!domain) throw new NotFoundException(`Domain ${id} not found`);
     return domain;
   }

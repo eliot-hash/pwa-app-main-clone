@@ -42,6 +42,32 @@ export class DomainManagerRepository {
     });
   }
 
+  async findOneScoped(
+    id: string,
+    scopeFilter: Prisma.DomainWhereInput,
+  ): Promise<Domain | null> {
+    return this.prisma.domain.findFirst({
+      where: { id, AND: [scopeFilter] },
+      include: { pwaApp: true },
+    });
+  }
+
+  async findCampaignMemberIds(campaignId: string): Promise<string[]> {
+    const members = await this.prisma.campaignUser.findMany({
+      where: { campaignId },
+      select: { userProfileId: true },
+    });
+    return members.map((m) => m.userProfileId);
+  }
+
+  async findTeamMemberIds(teamId: string): Promise<string[]> {
+    const members = await this.prisma.teamUser.findMany({
+      where: { teamId },
+      select: { userProfileId: true },
+    });
+    return members.map((m) => m.userProfileId);
+  }
+
   async update(id: string, data: Prisma.DomainUpdateInput): Promise<Domain> {
     return this.prisma.domain.update({
       where: { id },
