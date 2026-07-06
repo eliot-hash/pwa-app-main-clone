@@ -39,20 +39,22 @@ describe('NamecheapService — unit (mocked fetch)', () => {
 
     afterEach(() => jest.restoreAllMocks());
 
-    it('purchaseDomain: calls namecheap.domains.create and setCustomNameservers', async () => {
+    it('purchaseDomain: calls namecheap.domains.create', async () => {
         const executeCommand = jest
             .spyOn(service as any, 'executeCommand')
             .mockResolvedValue({});
 
         await service.purchaseDomain('test-unit.com');
 
+        // setCustomNameservers is a separate call orchestrated by the caller
+        // (domain-manager.service.ts), not invoked from within purchaseDomain.
         expect(executeCommand).toHaveBeenCalledWith(
             'namecheap.domains.create',
             expect.objectContaining({ DomainName: 'test-unit.com' }),
         );
-        expect(executeCommand).toHaveBeenCalledWith(
+        expect(executeCommand).not.toHaveBeenCalledWith(
             'namecheap.domains.dns.setCustom',
-            expect.objectContaining({ SLD: 'test-unit', TLD: 'com' }),
+            expect.anything(),
         );
     });
 
