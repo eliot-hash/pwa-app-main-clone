@@ -501,9 +501,13 @@ export class PwaManagerRepository {
       await tx.pwaEventsConfig.deleteMany({ where: { pwaAppId: id } });
       await tx.pwaVersion.deleteMany({ where: { pwaAppId: id } });
 
+      // Unbind the domain but KEEP its owner (and team): the domain stays a
+      // free, reusable domain owned by the same user. Nulling ownerId here
+      // orphaned it — it then vanished from the owner's domain list, which
+      // scopes unclaimed (teamless) domains by ownerId.
       await tx.domain.updateMany({
         where: { pwaAppId: id },
-        data: { pwaAppId: null, ownerId: null, status: "active" as any },
+        data: { pwaAppId: null, status: "active" as any },
       });
 
       await tx.pwaSession.updateMany({
