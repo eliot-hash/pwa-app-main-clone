@@ -58,12 +58,10 @@ export class DomainManagerService {
     // 1. Get actual price from Namecheap (source of truth)
     const check = await this.namecheapService.checkDomain(dto.hostname);
 
-    // 2. Create (or reuse a leftover) inactive domain record before reservation.
-    //    A prior failed purchase can leave an inactive, unbound row; reuse it so
-    //    a retry doesn't hit the hostname unique constraint. A bound or
-    //    active/staging row means the domain is genuinely taken.
+    // 2. Check upfront whether the hostname is genuinely taken. A prior failed
+    //    purchase can leave an inactive, unbound row; that one gets reused
+    //    below so a retry doesn't hit the hostname unique constraint.
     const existing = await this.repository.findOneByHostname(dto.hostname);
-    let domain: Domain;
     if (existing) {
       const taken =
         existing.pwaAppId != null ||
@@ -72,23 +70,11 @@ export class DomainManagerService {
       if (taken) {
         throw new ConflictException(`Domain ${dto.hostname} already exists`);
       }
-      domain = await this.repository.update(existing.id, {
-        status: Status.inactive,
-        autoRenew: dto.autoRenew ?? false,
-        owner: { connect: { id: ownerId } },
-        ...(dto.teamId ? { team: { connect: { id: dto.teamId } } } : {}),
-      });
-    } else {
-      domain = await this.repository.create({
-        hostname: dto.hostname,
-        status: Status.inactive,
-        ownerId,
-        autoRenew: dto.autoRenew ?? false,
-        ...(dto.teamId ? { teamId: dto.teamId } : {}),
-      });
     }
 
-    // 3. Reserve funds based on scope:
+    // 3. Reserve funds BEFORE touching the domain record, so a failed
+    //    reservation (e.g. insufficient balance) never creates/updates a
+    //    domain row. Keyed by hostname since the domain row may not exist yet.
     //    campaignId present → campaign balance (CAMPAIGN scope)
     //    teamId present     → team balance (TEAM scope)
     //    neither            → skip billing (SYSTEM scope)
@@ -99,23 +85,43 @@ export class DomainManagerService {
       reservation = await this.billingClient.reserveCampaignDomainFunds(
         dto.campaignId,
         String(check.price),
-        domain.id,
+        dto.hostname,
       );
       isCampaignReservation = true;
     } else if (dto.teamId) {
       reservation = await this.billingClient.reserveDomainFunds(
         dto.teamId,
         String(check.price),
-        domain.id,
+        dto.hostname,
       );
     }
 
+    // 4. Create (or reuse the leftover) inactive domain record now that funds
+    //    are secured.
+    let domain: Domain;
     try {
-      // 4. Cloudflare zone + DNS setup
+      if (existing) {
+        domain = await this.repository.update(existing.id, {
+          status: Status.inactive,
+          autoRenew: dto.autoRenew ?? false,
+          owner: { connect: { id: ownerId } },
+          ...(dto.teamId ? { team: { connect: { id: dto.teamId } } } : {}),
+        });
+      } else {
+        domain = await this.repository.create({
+          hostname: dto.hostname,
+          status: Status.inactive,
+          ownerId,
+          autoRenew: dto.autoRenew ?? false,
+          ...(dto.teamId ? { teamId: dto.teamId } : {}),
+        });
+      }
+
+      // 5. Cloudflare zone + DNS setup
       const zone = await this.cloudflareService.createZone(dto.hostname);
       const nameservers = zone.name_servers;
 
-      // 5. Purchase domain via Namecheap (original order: before DNS records)
+      // 6. Purchase domain via Namecheap (original order: before DNS records)
       await this.namecheapService.purchaseDomain(dto.hostname, nameservers);
 
       try {
@@ -156,7 +162,7 @@ export class DomainManagerService {
         content: originIp,
       });
 
-      // 6. Confirm billing charge (purchase succeeded)
+      // 7. Confirm billing charge (purchase succeeded)
       if (reservation) {
         if (isCampaignReservation) {
           await this.billingClient.confirmCampaignDomainCharge(
@@ -169,7 +175,7 @@ export class DomainManagerService {
         }
       }
 
-      // 7. Fetch the registrar expiry date so the local record reflects the
+      // 8. Fetch the registrar expiry date so the local record reflects the
       //    real domain lifetime (used for listings and auto-renewal).
       let expiresAt: Date | null = null;
       try {
@@ -181,7 +187,7 @@ export class DomainManagerService {
         );
       }
 
-      // 8. Update domain status to staging (+ expiry date if available)
+      // 9. Update domain status to staging (+ expiry date if available)
       const updated = await this.repository.findOneByHostname(dto.hostname);
       if (updated) {
         await this.repository.update(updated.id, {
@@ -287,11 +293,16 @@ export class DomainManagerService {
     const level = user.access?.domainsAccess ?? ResourceAccessLevel.None;
 
     // Domain has no campaignId column, so the Organization level is scoped
-    // through the team relation and additionally includes the unclaimed shared
-    // pool (domains with no team), which stays available to everyone.
+    // through the team relation. Unclaimed domains (no team) have no campaign
+    // linkage either, so they're only included when owned by the requesting
+    // user — otherwise every campaign-scope user would see every unclaimed
+    // domain in the system, regardless of owner or campaign.
     if (level === ResourceAccessLevel.Organization) {
       return {
-        OR: [{ team: { campaignId: user.contextId } }, { teamId: null }],
+        OR: [
+          { team: { campaignId: user.contextId } },
+          { teamId: null, ownerId: user.id },
+        ],
       };
     }
 

@@ -108,7 +108,7 @@ describe("DomainManagerService.purchaseDomain", () => {
 
     await service.purchaseDomain({ hostname: "test.com", teamId: "team-1" } as any, "owner-1");
 
-    expect(billing.reserveDomainFunds).toHaveBeenCalledWith("team-1", "10.99", "dom-1");
+    expect(billing.reserveDomainFunds).toHaveBeenCalledWith("team-1", "10.99", "test.com");
     expect(billing.confirmDomainCharge).toHaveBeenCalledWith("res-1");
     expect(billing.refundDomainCharge).not.toHaveBeenCalled();
   });
@@ -133,7 +133,9 @@ describe("DomainManagerService.purchaseDomain", () => {
     cloudflare.updateSslMode.mockResolvedValue(undefined as any);
     namecheap.purchaseDomain.mockResolvedValue(undefined as any);
     billing.confirmDomainCharge.mockResolvedValue({ id: "op-1", status: "completed" });
-    repo.findOneByHostname.mockResolvedValue({ id: "dom-1", hostname: "test.com" } as any);
+    repo.findOneByHostname
+      .mockResolvedValueOnce(null) // no existing row yet, so purchaseDomain must create one
+      .mockResolvedValue({ id: "dom-1", hostname: "test.com" } as any);
     repo.update.mockResolvedValue({ id: "dom-1", hostname: "test.com", status: "staging" } as any);
 
     await service.purchaseDomain({ hostname: "test.com", teamId: "team-1" } as any, "owner-1");
@@ -157,7 +159,9 @@ describe("DomainManagerService.purchaseDomain", () => {
     cloudflare.createDnsRecord.mockResolvedValue(undefined as any);
     cloudflare.updateSslMode.mockResolvedValue(undefined as any);
     namecheap.purchaseDomain.mockResolvedValue(undefined as any);
-    repo.findOneByHostname.mockResolvedValue({ id: "dom-1", hostname: "test.com" } as any);
+    repo.findOneByHostname
+      .mockResolvedValueOnce(null) // no existing row yet, so purchaseDomain must create one
+      .mockResolvedValue({ id: "dom-1", hostname: "test.com" } as any);
     repo.update.mockResolvedValue({ id: "dom-1", hostname: "test.com", status: "staging" } as any);
 
     await service.purchaseDomain({ hostname: "test.com" } as any, "owner-1");
@@ -242,7 +246,7 @@ describe("DomainManagerService.purchaseDomain", () => {
 
     await service.purchaseDomain({ hostname: "test.com", campaignId: "camp-1" } as any, "owner-1");
 
-    expect(billing.reserveCampaignDomainFunds).toHaveBeenCalledWith("camp-1", "10.99", "dom-1");
+    expect(billing.reserveCampaignDomainFunds).toHaveBeenCalledWith("camp-1", "10.99", "test.com");
     expect(billing.confirmCampaignDomainCharge).toHaveBeenCalledWith("camp-res-1");
     expect(billing.reserveDomainFunds).not.toHaveBeenCalled();
     expect(billing.refundCampaignDomainCharge).not.toHaveBeenCalled();
@@ -333,7 +337,7 @@ describe("DomainManagerService.purchaseDomain", () => {
       ]);
     });
 
-    it("Organization level matches the campaign's teams plus the unclaimed pool", async () => {
+    it("Organization level matches the campaign's teams plus the user's own unclaimed domains", async () => {
       const user = makeUser(ScopeType.TEAM, ResourceAccessLevel.Organization, {
         contextId: "camp-1",
       });
@@ -341,7 +345,12 @@ describe("DomainManagerService.purchaseDomain", () => {
       await service.findAll({} as any, {} as any, user);
 
       expect(captureWhere().AND).toEqual([
-        { OR: [{ team: { campaignId: "camp-1" } }, { teamId: null }] },
+        {
+          OR: [
+            { team: { campaignId: "camp-1" } },
+            { teamId: null, ownerId: "user-1" },
+          ],
+        },
       ]);
     });
 
