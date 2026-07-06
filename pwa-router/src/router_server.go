@@ -6,10 +6,38 @@ import (
 	"log"
 	"net/http"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/redis/go-redis/v9"
 )
+
+// requestedLocale resolves the caller's desired content locale: an explicit
+// ?lang= query wins, otherwise the primary subtag of the Accept-Language header
+// (e.g. "es-ES,es;q=0.9,en;q=0.8" → "es"). Empty means "no preference" — the DB
+// pick then falls back to the default translation assigned at creation.
+func requestedLocale(r *http.Request) string {
+	if l := r.URL.Query().Get("lang"); strings.TrimSpace(l) != "" {
+		return normalizeLocale(l)
+	}
+	al := r.Header.Get("Accept-Language")
+	if al == "" {
+		return ""
+	}
+	if i := strings.IndexAny(al, ",;"); i >= 0 {
+		al = al[:i]
+	}
+	return normalizeLocale(al)
+}
+
+// normalizeLocale lowercases and strips the region subtag: "pt-BR" → "pt".
+func normalizeLocale(l string) string {
+	l = strings.ToLower(strings.TrimSpace(l))
+	if i := strings.IndexAny(l, "-_"); i >= 0 {
+		l = l[:i]
+	}
+	return l
+}
 
 // hostnameRe matches a normal DNS hostname: dot-separated labels of
 // alphanumerics/hyphens (no leading/trailing hyphen), at least one dot.
@@ -47,7 +75,7 @@ func startRouterHTTPServer(addr string, rdb *redis.Client, ttl time.Duration, db
 			return
 		}
 
-		seo, ok, err := lookupSeoFieldsByHostname(r.Context(), db, host)
+		seo, ok, err := lookupSeoFieldsByHostname(r.Context(), db, host, requestedLocale(r))
 		if err != nil {
 			http.Error(w, `{"error":"lookup failed"}`, http.StatusInternalServerError)
 			return
@@ -70,7 +98,7 @@ func startRouterHTTPServer(addr string, rdb *redis.Client, ttl time.Duration, db
 			return
 		}
 
-		body, ok, err := getPwaConfigJSON(r.Context(), rdb, db, ttl, host)
+		body, ok, err := getPwaConfigJSON(r.Context(), rdb, db, ttl, host, requestedLocale(r))
 		if err != nil {
 			http.Error(w, `{"error":"lookup failed"}`, http.StatusInternalServerError)
 			return

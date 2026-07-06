@@ -22,20 +22,24 @@ type SeoFields struct {
 // given hostname (read-only against the shared DB). Not cached — /seo-fields is
 // far lower-frequency than /config routing. The description is locale-aware:
 // the content row matching the PWA's main locale, falling back to any.
-func lookupSeoFieldsByHostname(ctx context.Context, db *sql.DB, hostname string) (SeoFields, bool, error) {
+func lookupSeoFieldsByHostname(ctx context.Context, db *sql.DB, hostname, lang string) (SeoFields, bool, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	const q = "SELECT p.name, p.category_subtitle, p.icon_url, p.main_locale, p.rating, " +
-		"COALESCE(" +
-		"(SELECT c.description FROM pwa_contents c WHERE c.pwa_app_id = p.id AND c.locale = p.main_locale LIMIT 1), " +
-		"(SELECT c.description FROM pwa_contents c WHERE c.pwa_app_id = p.id LIMIT 1)" +
-		") AS description " +
-		"FROM pwa_apps p JOIN domains d ON d.pwa_app_id = p.id WHERE d.hostname = $1 AND p.is_deleted = false"
+	// Locale-aware: pick the pwa_contents row matching the requested lang, else
+	// the default (is_default), else main_locale. Title/description/icon come
+	// from that locale, falling back to the app-level values.
+	const q = "SELECT COALESCE(NULLIF(c.title,''), p.name), p.category_subtitle, " +
+		"COALESCE(NULLIF(c.icon_url,''), p.icon_url), COALESCE(c.locale, p.main_locale), p.rating, " +
+		"COALESCE(c.description,'') AS description " +
+		"FROM pwa_apps p JOIN domains d ON d.pwa_app_id = p.id " +
+		"LEFT JOIN LATERAL (SELECT ct.* FROM pwa_contents ct WHERE ct.pwa_app_id = p.id " +
+		"ORDER BY (ct.locale = $2) DESC, ct.is_default DESC, (ct.locale = p.main_locale) DESC LIMIT 1) c ON true " +
+		"WHERE d.hostname = $1 AND p.is_deleted = false"
 
 	var s SeoFields
 	var subtitle, iconURL, locale, rating, description sql.NullString
-	err := db.QueryRowContext(ctx, q, hostname).Scan(
+	err := db.QueryRowContext(ctx, q, hostname, lang).Scan(
 		&s.Title, &subtitle, &iconURL, &locale, &rating, &description,
 	)
 	if err == sql.ErrNoRows {

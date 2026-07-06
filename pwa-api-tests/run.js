@@ -123,17 +123,18 @@ const run = async () => {
   const created = JSON.parse(createBody);
   const pwaId = created.id;
   if (!pwaId) fail('create', `no id in response: ${JSON.stringify(created)}`);
-  log('create', `OK — pwaId=${pwaId}, status=${created.status}`);
+  log('create', `OK — pwaId=${pwaId}`);
 
-  // ── 3. Poll for status=published ─────────────────────────────────────────
-  log('poll', 'waiting for status=published (timeout 30s)');
+  // ── 3. Confirm the app is created & queryable ─────────────────────────────
+  // `status` is no longer part of the PWA response DTO; the domain-bind saga
+  // runs async, so we just verify the app persisted and is listable.
+  log('poll', 'confirming the app appears in the list (timeout 30s)');
   const TIMEOUT  = 30_000;
   const INTERVAL = 1_000;
   const deadline = Date.now() + TIMEOUT;
-  let lastStatus = created.status || 'unknown';
+  let found = false;
 
   while (Date.now() < deadline) {
-    if (lastStatus === 'published') break;
     await sleep(INTERVAL);
     const pollRes = await fetch(`${GATEWAY}/api/pwa-apps-manager/apps`, {
       headers: authHeaders,
@@ -141,10 +142,10 @@ const run = async () => {
     });
     if (pollRes.ok) {
       const data = await pollRes.json();
-      const item = (data.items || []).find(p => p.id === pwaId);
-      if (item) {
-        lastStatus = item.status;
-        log('poll', `status=${lastStatus}`);
+      if ((data.items || []).some(p => p.id === pwaId)) {
+        found = true;
+        log('poll', 'app is listable');
+        break;
       }
     } else {
       log('poll', `WARNING: poll returned HTTP ${pollRes.status}`);
@@ -162,11 +163,11 @@ const run = async () => {
   else log('cleanup', 'OK');
 
   // ── 5. Assert ─────────────────────────────────────────────────────────────
-  if (lastStatus !== 'published') {
-    fail('poll', `timeout — last known status was "${lastStatus}"`);
+  if (!found) {
+    fail('poll', 'timeout — created app never appeared in the list');
   }
 
-  log('poll', 'OK — status=published');
+  log('poll', 'OK — app created and queryable');
   console.log('\n✓ API flow test PASSED');
   process.exit(0);
 };

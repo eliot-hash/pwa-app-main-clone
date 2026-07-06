@@ -14,13 +14,19 @@ import (
 // pwa-manager deletes the same key on update/delete so the cache refreshes.
 const configCacheKeyPrefix = "router:config:"
 
-func configCacheKey(host string) string { return configCacheKeyPrefix + host }
+// configCacheKey namespaces per-host AND per-locale (different langs return
+// different content). pwa-manager invalidates with the "router:config:<host>:*"
+// pattern so every locale variant is dropped on update/delete.
+func configCacheKey(host, lang string) string {
+	return configCacheKeyPrefix + host + ":" + lang
+}
 
-// getPwaConfigJSON resolves a host's full PWA config as JSON: Redis first, and
-// on a miss the shared DB (source of truth), caching the result back into Redis
-// with the given TTL. Redis is the cache; the DB is only the fallback.
-func getPwaConfigJSON(ctx context.Context, rdb *redis.Client, db *sql.DB, ttl time.Duration, host string) ([]byte, bool, error) {
-	key := configCacheKey(host)
+// getPwaConfigJSON resolves a host's full PWA config as JSON for the requested
+// locale: Redis first, and on a miss the shared DB (source of truth), caching
+// the result back into Redis with the given TTL. Redis is the cache; the DB is
+// only the fallback.
+func getPwaConfigJSON(ctx context.Context, rdb *redis.Client, db *sql.DB, ttl time.Duration, host, lang string) ([]byte, bool, error) {
+	key := configCacheKey(host, lang)
 
 	if b, err := rdb.Get(ctx, key).Bytes(); err == nil {
 		return b, true, nil
@@ -28,7 +34,7 @@ func getPwaConfigJSON(ctx context.Context, rdb *redis.Client, db *sql.DB, ttl ti
 		log.Printf("[router] redis GET %s failed: %v (falling back to DB)", host, err)
 	}
 
-	data, ok, err := lookupPwaDataByHostname(ctx, db, host)
+	data, ok, err := lookupPwaDataByHostname(ctx, db, host, lang)
 	if err != nil {
 		return nil, false, err
 	}
@@ -141,7 +147,7 @@ var eventTypeToName = map[string]string{
 // DB (read-only): the pwa_apps row + its comments, terms, tags, events and
 // selected cloak. The description is locale-aware (content row matching the
 // PWA's main locale, falling back to any).
-func lookupPwaDataByHostname(ctx context.Context, db *sql.DB, hostname string) (PwaData, bool, error) {
+func lookupPwaDataByHostname(ctx context.Context, db *sql.DB, hostname, lang string) (PwaData, bool, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
@@ -162,14 +168,14 @@ func lookupPwaDataByHostname(ctx context.Context, db *sql.DB, hostname string) (
 		"COALESCE(p.vapid_public_key,''), array_to_json(p.geos), COALESCE(p.pixel_token_id,''), p.cloak_id, c.id " +
 		"FROM pwa_apps p JOIN domains d ON d.pwa_app_id = p.id " +
 		"LEFT JOIN LATERAL (SELECT ct.* FROM pwa_contents ct WHERE ct.pwa_app_id = p.id " +
-		"ORDER BY (ct.locale = p.main_locale) DESC, ct.is_default DESC LIMIT 1) c ON true " +
+		"ORDER BY (ct.locale = $2) DESC, ct.is_default DESC, (ct.locale = p.main_locale) DESC LIMIT 1) c ON true " +
 		"WHERE d.hostname = $1 AND p.is_deleted = false"
 
 	var d PwaData
 	var galleryJSON, geosJSON []byte
 	var cloakID sql.NullString
 	var contentID sql.NullString
-	err := db.QueryRowContext(ctx, q, hostname).Scan(
+	err := db.QueryRowContext(ctx, q, hostname, lang).Scan(
 		&d.PwaAppID, &d.DomainID, &d.Status, &d.Lang,
 		&d.DestinationURL, &d.ProductURL, &d.Name, &d.Description,
 		&d.Author, &d.IconURL, &galleryJSON,

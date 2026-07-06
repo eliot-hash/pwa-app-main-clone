@@ -30,9 +30,28 @@ export class RouterCacheInvalidator implements OnModuleDestroy {
 
   async invalidateHost(hostname?: string | null): Promise<void> {
     if (!hostname) return;
+    // Keys are per-locale ("router:config:<host>:<lang>"), so drop every locale
+    // variant for the host via a non-blocking SCAN.
+    const pattern = `${ROUTER_CONFIG_KEY_PREFIX}${hostname}:*`;
     try {
-      await this.redis.del(ROUTER_CONFIG_KEY_PREFIX + hostname);
-      this.logger.log(`Invalidated router config cache for host ${hostname}`);
+      const keys: string[] = [];
+      let cursor = "0";
+      do {
+        const [next, batch] = await this.redis.scan(
+          cursor,
+          "MATCH",
+          pattern,
+          "COUNT",
+          100,
+        );
+        cursor = next;
+        keys.push(...batch);
+      } while (cursor !== "0");
+
+      if (keys.length) await this.redis.del(...keys);
+      this.logger.log(
+        `Invalidated ${keys.length} router config cache key(s) for host ${hostname}`,
+      );
     } catch (err: any) {
       this.logger.warn(
         `Failed to invalidate router config cache for ${hostname}: ${err.message}`,
