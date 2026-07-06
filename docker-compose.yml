@@ -263,6 +263,7 @@ services:
       - B2_ENDPOINT=${B2_ENDPOINT:-}
       - B2_REGION=${B2_REGION:-}
       - ASSETS_CDN_BASE_URL=${ASSETS_CDN_BASE_URL:-}
+      - ASSETS_CDN_BASE_URL_PROD=${ASSETS_CDN_BASE_URL_PROD:-}
     expose:
       - "50062"
     restart: unless-stopped

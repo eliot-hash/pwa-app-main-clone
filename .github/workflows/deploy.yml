@@ -137,6 +137,15 @@ jobs:
           NOWPAYMENTS_IPN_CALLBACK_URL: ${{ secrets.NOWPAYMENTS_IPN_CALLBACK_URL }}
 
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+
+          B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
+          B2_APPLICATION_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+          B2_BUCKET: ${{ secrets.B2_BUCKET }}
+          ASSETS_KEY_PREFIX: ${{ secrets.ASSETS_KEY_PREFIX }}
+          B2_ENDPOINT: ${{ secrets.B2_ENDPOINT }}
+          B2_REGION: ${{ secrets.B2_REGION }}
+          ASSETS_CDN_BASE_URL: ${{ secrets.ASSETS_CDN_BASE_URL }}
+          ASSETS_CDN_BASE_URL_PROD: ${{ secrets.ASSETS_CDN_BASE_URL_PROD }}
         run: |
           echo "*********** Uploading .env file to remote server ***********"
           ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "mkdir -p ~/pwa-app"
@@ -164,6 +173,15 @@ jobs:
           NOWPAYMENTS_IPN_CALLBACK_URL=${NOWPAYMENTS_IPN_CALLBACK_URL}
 
           GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+
+          B2_KEY_ID=${B2_KEY_ID}
+          B2_APPLICATION_KEY=${B2_APPLICATION_KEY}
+          B2_BUCKET=${B2_BUCKET}
+          ASSETS_KEY_PREFIX=${ASSETS_KEY_PREFIX}
+          B2_ENDPOINT=${B2_ENDPOINT}
+          B2_REGION=${B2_REGION}
+          ASSETS_CDN_BASE_URL=${ASSETS_CDN_BASE_URL}
+          ASSETS_CDN_BASE_URL_PROD=${ASSETS_CDN_BASE_URL_PROD}
           EOL
 
           scp -o StrictHostKeyChecking=no .env $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/.env
