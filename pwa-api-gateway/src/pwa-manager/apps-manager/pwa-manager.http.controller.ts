@@ -92,6 +92,7 @@ export class PwaManagerHttpController {
       data.dto,
       data.galleryUrls,
       data.translationFiles,
+      data.translationUrls,
     );
 
     return this.client.createApp(finalDto, buildGrpcMetadata(req));
@@ -150,7 +151,12 @@ export class PwaManagerHttpController {
     }
 
     const data = await this.client.parseMultipart(req);
-    const finalDto = this.client.formatDto(data.dto, data.galleryUrls);
+    const finalDto = this.client.formatDto(
+      data.dto,
+      data.galleryUrls,
+      data.translationFiles,
+      data.translationUrls,
+    );
 
     return this.client.updateApp(id, finalDto, buildGrpcMetadata(req));
   }

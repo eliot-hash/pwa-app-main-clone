@@ -437,6 +437,15 @@ export class PwaManagerRepository {
         ...(data.pushScenarioId !== undefined && {
           pushConfigId: data.pushScenarioId || null,
         }),
+        ...(defined(data.commentGenerationN) && {
+          commentGenerationN: data.commentGenerationN,
+        }),
+        ...(defined(data.commentGenerationRating) && {
+          commentGenerationRating: data.commentGenerationRating,
+        }),
+        ...(defined(data.commentGenerationPrompt) && {
+          commentGenerationPrompt: data.commentGenerationPrompt,
+        }),
         ...(data.domainId && { domainId: data.domainId }),
 
         ...(defined(data.name) && {
@@ -445,13 +454,6 @@ export class PwaManagerRepository {
       };
 
       await tx.pwaApp.update({ where: { id }, data: updateData });
-
-      if (data.description || data.name) {
-        await tx.pwaContent.updateMany({
-          where: { pwaAppId: id, locale: data.lang },
-          data: { description: data.description, title: data.name },
-        });
-      }
 
       if (data.tags) {
         await tx.pwaTag.deleteMany({ where: { pwaAppId: id } });
@@ -465,16 +467,93 @@ export class PwaManagerRepository {
           data: data.terms.map((t) => ({ pwaAppId: id, text: t.text })),
         });
       }
-      if (data.comments) {
+
+      // Per-locale content + comments (translations[]). Falls back to the legacy
+      // single-locale fields when translations aren't provided. Only touched
+      // when the request actually carries content, so partial updates (e.g. just
+      // rating) leave the existing locales intact.
+      const translations: any[] = Array.isArray(data.translations)
+        ? data.translations
+        : [];
+      if (
+        !translations.length &&
+        (data.name || data.description || data.comments)
+      ) {
+        translations.push({
+          language: data.lang || undefined,
+          isDefault: true,
+          name: data.name,
+          description: data.description,
+          author: data.author,
+          adsText: data.adsText,
+          iconUrl: data.iconUrl,
+          galleryUrls: this.resolveGalleryUrls(data),
+          comments: data.comments,
+        });
+      }
+
+      if (translations.length) {
+        const defaultT =
+          translations.find((t) => t.isDefault) ?? translations[0];
+
+        // Replace all locale content (+ their comments) for the app.
         await tx.pwaComment.deleteMany({ where: { pwaAppId: id } });
-        await tx.pwaComment.createMany({
-          data: data.comments.map((c) => ({
-            pwaAppId: id,
-            author: c.author,
-            text: c.text,
-            rating: c.rating,
-            date: c.date,
-          })),
+        await tx.pwaContent.deleteMany({ where: { pwaAppId: id } });
+
+        for (const t of translations) {
+          const content = await tx.pwaContent.create({
+            data: {
+              pwaAppId: id,
+              locale: t.language,
+              title: t.name,
+              description: t.description,
+              author: t.author,
+              adsText: t.adsText,
+              iconUrl: t.iconUrl,
+              galleryUrls: t.galleryUrls ?? [],
+              isDefault: !!t.isDefault,
+            },
+          });
+          const comments: any[] = t.comments ?? [];
+          if (comments.length) {
+            await tx.pwaComment.createMany({
+              data: comments.map((c, i) => ({
+                pwaAppId: id,
+                contentId: content.id,
+                author: c.author,
+                text: c.text,
+                rating: c.rating ?? null,
+                date: c.date ?? null,
+                order: c.order ?? i,
+              })),
+            });
+          }
+        }
+
+        // Keep mainLocale + app-level mirror in sync with the default locale.
+        await tx.pwaApp.update({
+          where: { id },
+          data: {
+            ...(defaultT?.language ? { mainLocale: defaultT.language } : {}),
+            ...(defaultT?.name
+              ? {
+                  name: defaultT.name,
+                  details: { update: { publicName: defaultT.name } },
+                }
+              : {}),
+            ...(defaultT?.author !== undefined
+              ? { author: defaultT.author }
+              : {}),
+            ...(defaultT?.adsText !== undefined
+              ? { adsText: defaultT.adsText }
+              : {}),
+            ...(defaultT?.iconUrl !== undefined
+              ? { iconUrl: defaultT.iconUrl }
+              : {}),
+            ...(defaultT?.galleryUrls !== undefined
+              ? { galleryUrls: defaultT.galleryUrls }
+              : {}),
+          },
         });
       }
 

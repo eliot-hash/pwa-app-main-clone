@@ -49,6 +49,15 @@ export class PwaManagerGrpcClient implements OnModuleInit {
     const galleryUrls: string[] = [];
     const fileParts: { fieldname: string; filename: string; buffer: Buffer }[] =
       [];
+    // Existing per-locale image URLs re-sent as text (not re-uploaded), e.g. on
+    // update: translations[N][icon]=<url> / translations[N][gallery]=<url>. The
+    // gallery field can repeat, so collect it into an array instead of letting
+    // dto[...] overwrite. These merge with uploaded files in formatDto.
+    const translationUrls: Record<
+      number,
+      { iconUrl?: string; galleryUrls: string[] }
+    > = {};
+    const translationTextRe = /^translations\[(\d+)\]\[(icon|gallery)\]$/;
 
     // Pass 1: consume the entire multipart stream without any heavy async ops.
     // Sharp/writeFile inside the loop delays iterator advancement and causes
@@ -72,7 +81,18 @@ export class PwaManagerGrpcClient implements OnModuleInit {
           });
         }
       } else {
-        dto[part.fieldname] = part.value;
+        const tm = translationTextRe.exec(part.fieldname);
+        if (tm) {
+          const i = Number(tm[1]);
+          const val = part.value;
+          if (typeof val === "string" && val.trim()) {
+            (translationUrls[i] ??= { galleryUrls: [] });
+            if (tm[2] === "icon") translationUrls[i].iconUrl = val.trim();
+            else translationUrls[i].galleryUrls.push(val.trim());
+          }
+        } else {
+          dto[part.fieldname] = part.value;
+        }
       }
     }
 
@@ -115,7 +135,7 @@ export class PwaManagerGrpcClient implements OnModuleInit {
       `parseMultipart uploads: fileParts=${fileParts.length}, translationFiles=${JSON.stringify(translationFiles)}, topLevelGallery=${galleryUrls.length}`,
     );
 
-    return { dto, galleryUrls, translationFiles };
+    return { dto, galleryUrls, translationFiles, translationUrls };
   }
 
   /**
@@ -147,6 +167,10 @@ export class PwaManagerGrpcClient implements OnModuleInit {
     dto: any,
     galleryUrls: string[],
     translationFiles: Record<
+      number,
+      { iconUrl?: string; galleryUrls: string[] }
+    > = {},
+    translationUrls: Record<
       number,
       { iconUrl?: string; galleryUrls: string[] }
     > = {},
@@ -196,16 +220,22 @@ export class PwaManagerGrpcClient implements OnModuleInit {
           }))
         : comments;
 
-    // Merge uploaded per-locale images into each translation + coerce comments.
+    // Merge per-locale images into each translation + coerce comments. For each
+    // locale an icon/gallery may come as a freshly uploaded file, or as an
+    // existing URL re-sent as text (update flow). Uploaded file wins; otherwise
+    // fall back to the re-sent URL, then to whatever the JSON already carried.
     if (Array.isArray(dto.translations)) {
       dto.translations = dto.translations.map((t: any, i: number) => {
         const files = translationFiles[i];
+        const urls = translationUrls[i];
+        const gallery = [
+          ...(files?.galleryUrls ?? []),
+          ...(urls?.galleryUrls ?? []),
+        ];
         return {
           ...t,
-          iconUrl: files?.iconUrl ?? t.iconUrl,
-          galleryUrls: files?.galleryUrls?.length
-            ? files.galleryUrls
-            : t.galleryUrls,
+          iconUrl: files?.iconUrl ?? urls?.iconUrl ?? t.iconUrl,
+          galleryUrls: gallery.length ? gallery : t.galleryUrls,
           comments: coerceComments(t.comments),
         };
       });

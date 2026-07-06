@@ -133,6 +133,15 @@ message UpdateAppRequest {
     string product_url = 27;
     optional string cloak_id = 28;
     repeated string geos = 29;
+
+    // Per-locale content on update (mirrors CreateAppRequest). When present, the
+    // flat name/description/comments/icon_url/gallery_urls fields above are
+    // ignored — content is replaced from translations[].
+    repeated TranslationContent translations = 30;
+    optional string push_scenario_id = 31;
+    int32 comment_generation_n = 32;
+    double comment_generation_rating = 33;
+    string comment_generation_prompt = 34;
 }
 
 message DeleteAppRequest {
