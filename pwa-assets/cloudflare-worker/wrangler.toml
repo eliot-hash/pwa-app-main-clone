@@ -3,7 +3,10 @@ main = "src/index.js"
 compatibility_date = "2024-11-01"
 account_id = "c7d45d510a2ba268ecb1b36c2ce82133"
 
-# Binds the Worker to the CDN subdomain (auto-creates the DNS record).
+# Binds the Worker to the CDN subdomains (auto-creates the DNS record). One
+# worker fronts the same B2 bucket for every environment; add a route per CDN
+# host. Each host's zone must live on this Cloudflare account (account_id above).
 routes = [
-  { pattern = "cdn.flexpwabeta.space", custom_domain = true }
+  { pattern = "cdn.flexpwabeta.space", custom_domain = true }, # staging
+  { pattern = "cdn.pwaservice.space", custom_domain = true }   # prod
 ]
