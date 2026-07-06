@@ -13,7 +13,7 @@ import { AssetsGrpcClient } from "../../assets/assets.grpc.client";
 
 interface PwaAppsManagerService {
   CreateApp(data: CreateAppDto, md?: Metadata): Observable<any>;
-  FindOne(data: { app_id: string }, md?: Metadata): Observable<any>;
+  FindOne(data: { appId: string }, md?: Metadata): Observable<any>;
   FindAll(
     data: { pagination: PaginationQueryDto; filters?: PwaAppFiltersQueryDto },
     md?: Metadata,
@@ -277,7 +277,7 @@ export class PwaManagerGrpcClient implements OnModuleInit {
   }
 
   async findOne(id: string, metadata?: Metadata) {
-    return await lastValueFrom(this.svc.FindOne({ app_id: id }, metadata));
+    return await lastValueFrom(this.svc.FindOne({ appId: id }, metadata));
   }
 
   async findAll(
