@@ -742,6 +742,31 @@ services:
           cpus: "0.25"
           memory: "0.5g"
 
+  # Single catch-all cloak gateway in front of pwa-template. One auth_request →
+  # cloak-service /decide (bot/VPN + per-PWA geo); allowed → template, blocked →
+  # white page. priority=2 keeps it above the template's own catch-all (1) but
+  # below pwa-router's /config route (100).
+  cloak-gateway:
+    build:
+      context: ./pwa-cloak-gateway
+    container_name: cloak-gateway
+    restart: unless-stopped
+    depends_on:
+      - cloak-service
+    networks:
+      - pwa-network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.cloak-gateway.rule=HostRegexp(`^.+$`)"
+      - "traefik.http.routers.cloak-gateway.entrypoints=web"
+      - "traefik.http.routers.cloak-gateway.priority=2"
+      - "traefik.http.services.cloak-gateway.loadbalancer.server.port=80"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: "0.25g"
+
 volumes:
   postgres_data:
     driver: local

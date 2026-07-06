@@ -21,7 +21,19 @@
       "Bash(sshpass -e ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=15 root@187.77.242.120 \"docker exec pwa-template sh -c 'grep -rlo \\\\\"flexpwabeta.space/api/event\\\\\" .next/static 2>/dev/null | head -1 && echo FOUND || grep -rlo \\\\\"undefined/api/event\\\\\" .next/static 2>/dev/null | head -1 && echo STILL-UNDEFINED'\")",
       "Bash(sshpass -e ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=20 root@187.77.242.120 \"curl -s -H 'Host: dewd3e.site' http://localhost/ 2>/dev/null | grep -oiE 'cdn.flexpwabeta.space%2FpwaAsset|/_next/image|Quini Casino' | sort | uniq -c | head\")",
       "Bash(gofmt -w src/router_server.go src/router_pwadata.go src/router_pgcache.go)",
-      "Bash(gofmt -l src/*.go)"
+      "Bash(gofmt -l src/*.go)",
+      "Bash(sshpass -e scp -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=20 /private/tmp/claude-502/-Users-newuser-dev/f844a597-6ebb-4d05-9aa9-a14c6cb2cc01/scratchpad/patch_locale.py root@187.77.242.120:/tmp/patch_locale.py)",
+      "Bash(sshpass -e ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=20 root@187.77.242.120 \"python3 /tmp/patch_locale.py\")",
+      "Bash(sshpass -e ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=400 root@187.77.242.120 \"cd /home/pwa/pwa-template && docker compose build pwa-template 2>&1 | tail -4 && docker compose up -d --force-recreate 2>&1 | tail -2\")",
+      "Bash(sshpass -e ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=20 root@187.77.242.120 \"curl -s -o /dev/null -w 'HTTP %{http_code}\\\\n' -H 'Host: dewd3e.site' http://localhost/ 2>/dev/null; curl -s -H 'Host: dewd3e.site' -H 'Accept-Language: es-ES,es;q=0.9' http://localhost/ 2>/dev/null | grep -c 'cdn.flexpwabeta.space%2FpwaAsset'\")",
+      "Bash(sshpass -e ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=15 root@187.77.242.120 \"docker exec pwa-template sh -c \\\\\"grep -rlo 'lang=' .next/server 2>/dev/null | head -1 && echo HAS-LANG || echo NO-LANG\\\\\"\")",
+      "Bash(git --no-pager show 9877096 -- pwa-router/src/router_server.go pwa-router/src/router_pwadata.go pwa-router/src/router_pgcache.go pwa-manager/src/core/router-cache.invalidator.ts)",
+      "Bash(git --no-pager show 9877096 -- pwa-api-tests/run.js)",
+      "Bash(sed -n '/diff --git/,$p')",
+      "Bash(git --no-pager show cd5a484 -- pwa-assets/tsconfig.json pwa-assets/src/assets/assets.service.ts)",
+      "Bash(sshpass -e ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=15 root@187.77.242.120 \"cd /home/pwa/pwa-template && echo '== middleware present? =='; ls -la middleware.* src/middleware.* 2>/dev/null || echo 'no middleware file'; echo '== cloak/bakery/bot refs in source =='; grep -rIln -iE 'cloak|bakery|check-bot|vpn|validate|white|geo|segment' app modules lib 2>/dev/null | grep -viE 'node_modules' | head; echo '== does /config carry cloak? \\(router\\) =='; curl -s 'http://localhost:8089/config?host=dewd3e.site' 2>/dev/null | grep -oE '\\\\\"cloak\\\\\":[^}]*' | head -c 200\")",
+      "Bash(sshpass -e ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=15 root@187.77.242.120 \"cd /home/pwa/pwa-template && echo '== config type: has cloak? =='; grep -niE 'cloak|segment|geo' modules/bootstrap/types/config.ts 2>/dev/null; echo '== where destinationUrl / redirect used =='; grep -rIln -iE 'destinationUrl|productUrl|redirect|location.href|window.location' app modules 2>/dev/null | grep -v node_modules | head; echo '== cloak used anywhere in components/logic? =='; grep -rInE '\\\\\\\\.cloak|config.cloak|cloak\\\\\\\\b' app modules 2>/dev/null | grep -v node_modules | head\")",
+      "Bash(awk '/^model Domain /{f=1} f{print} f&&/^}/{f=0}' pwa-prisma/prisma/schema.prisma)"
     ]
   }
 }
