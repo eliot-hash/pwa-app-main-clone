@@ -271,7 +271,6 @@ export class PwaManagerCoreService {
       name: app.name,
       domain: hostname,
       domainId,
-      status: app.status,
       buildUrl: hostname
         ? `https://${hostname}?pixel_id=<your-pixel-id>&fbclid=<your-fb-clid>&utm_source=facebook&sub1=<your-sub>&offer_id=<your-offer-id>`
         : "",

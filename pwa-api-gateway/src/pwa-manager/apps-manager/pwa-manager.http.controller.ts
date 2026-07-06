@@ -9,18 +9,14 @@ import {
   Param,
   UseGuards,
   Query,
-  Sse,
-  MessageEvent,
 } from "@nestjs/common";
-import { Observable, interval, of } from "rxjs";
-import { concatMap, take, takeWhile } from "rxjs/operators";
+import { of } from "rxjs";
 import {
   ApiTags,
   ApiOperation,
   ApiConsumes,
   ApiBody,
   ApiBearerAuth,
-  ApiQuery,
 } from "@nestjs/swagger";
 import { PwaManagerGrpcClient } from "./pwa-manager.grpc.client";
 import { buildGrpcMetadata } from "../../common/jwt-to-metadata";
@@ -166,46 +162,6 @@ export class PwaManagerHttpController {
   @ApiOperation({ summary: "Retrieves PWA application details by ID." })
   async findOne(@Param("id") id: string, @Req() req: any) {
     return this.client.findOne(id, buildGrpcMetadata(req));
-  }
-
-  @Sse("apps/status")
-  @ApiOperation({ summary: "SSE stream for multiple PWA applications statuses" })
-  @ApiQuery({ name: "ids", required: true, description: "Comma-separated list of app IDs" })
-  statuses(@Query("ids") idsStr: string, @Req() req: any): Observable<MessageEvent> {
-    const metadata = buildGrpcMetadata(req);
-    const ids = idsStr ? idsStr.split(",").map(id => id.trim()).filter(id => id.length > 0) : [];
-
-    if (ids.length === 0) {
-      return of({ data: { type: "error", message: "No ids provided" } } as MessageEvent);
-    }
-
-    return interval(2000).pipe(
-      concatMap(async () => {
-        try {
-          const res = await this.client.getStatuses(ids, metadata);
-          return { data: { type: "update", apps: res.items || [] } } as MessageEvent;
-        } catch (err: any) {
-          const message = err?.details ?? err?.message ?? "Unknown error";
-          return { data: { type: "error", message } } as MessageEvent;
-        }
-      }),
-      takeWhile(
-        (event: any) => {
-          if (event.data.type === "error") return false;
-          const allFinal = event.data.apps.every((app: any) =>
-            [
-              PwaAppStatus.PUBLISHED,
-              PwaAppStatus.ARCHIVED,
-              PwaAppStatus.EXPIRED,
-              "error",
-            ].includes(app.status)
-          );
-          return !allFinal;
-        },
-        true,
-      ),
-      take(300),
-    );
   }
 
   @Get("apps")

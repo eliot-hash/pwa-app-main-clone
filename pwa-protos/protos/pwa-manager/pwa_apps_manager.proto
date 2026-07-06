@@ -164,7 +164,7 @@ message PwaAppResponse {
     string id = 1;
     string name = 2;
     string domain = 3;
-    string status = 4;
+    reserved 4; // was: status (removed from the front-facing DTO)
     string build_url = 5;
     optional PwaConfig config = 6;
     string campaign_id = 7;

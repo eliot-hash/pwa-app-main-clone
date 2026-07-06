@@ -116,7 +116,6 @@ describe('PwaManagerCoreService — integration', () => {
 
       expect(result.id).toBeDefined();
       expect(result.name).toBe('Spec PWA App');
-      expect(result.status).toBeDefined();
       expect(result.config).toBeDefined();
       expect(Array.isArray(result.config.translations)).toBe(true);
       expect(result.config.translations[0].name).toBe('Spec PWA App');

@@ -14,6 +14,14 @@ import sharp from "sharp";
 
 const IMAGE_EXTS = [".jpg", ".jpeg", ".png", ".webp", ".gif"];
 
+// B2/CDN hosts are sometimes configured without a scheme (e.g.
+// "s3.us-east-005.backblazeb2.com"); the AWS SDK does `new URL(endpoint)` and
+// throws "Invalid URL" on those. Default any bare host to https://.
+function withScheme(url?: string): string | undefined {
+  if (!url) return undefined;
+  return /^https?:\/\//i.test(url) ? url : `https://${url}`;
+}
+
 // Object key prefix — must match the B2 application key's allowed file prefix
 // (e.g. a key restricted to "pwaAsset").
 const KEY_PREFIX = (process.env.ASSETS_KEY_PREFIX || "pwaAsset").replace(
@@ -34,14 +42,13 @@ export class AssetsService {
   private readonly logger = new Logger(AssetsService.name);
   private readonly s3: S3Client;
   private readonly bucket = process.env.B2_BUCKET || "";
-  private readonly cdnBase = (process.env.ASSETS_CDN_BASE_URL || "").replace(
-    /\/+$/,
-    "",
-  );
+  private readonly cdnBase = (
+    withScheme(process.env.ASSETS_CDN_BASE_URL) || ""
+  ).replace(/\/+$/, "");
 
   constructor() {
     this.s3 = new S3Client({
-      endpoint: process.env.B2_ENDPOINT,
+      endpoint: withScheme(process.env.B2_ENDPOINT),
       region: process.env.B2_REGION || "us-west-004",
       credentials: {
         accessKeyId: process.env.B2_KEY_ID || "",
