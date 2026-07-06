@@ -15,14 +15,11 @@ service PushService {
   rpc TestBroadcast(TestBroadcastRequest) returns (TestBroadcastResponse) {}
 
   // Scenario CRUD
-  rpc GetScenarios(EmptyRequest) returns (GetScenariosResponse) {}
+  rpc GetScenarios(GetScenariosRequest) returns (GetScenariosResponse) {}
   rpc GetScenario(GetScenarioRequest) returns (ScenarioResponse) {}
   rpc CreateScenario(CreateScenarioRequest) returns (ScenarioResponse) {}
   rpc UpsertScenario(UpsertScenarioRequest) returns (ScenarioResponse) {}
   rpc DeleteScenario(DeleteScenarioRequest) returns (BoolResponse) {}
-
-  // Bind a PWA to a push scenario set (or clear it)
-  rpc AssignPushConfig(AssignPushConfigRequest) returns (BoolResponse) {}
 }
 
 // ─── Common ──────────────────────────────────────────────────────────────────
@@ -126,6 +123,11 @@ message CreateScenarioRequest {
   string userId       = 4;
   repeated ScenarioSlotProto    slots    = 5;
   repeated ScenarioTriggerProto triggers = 6;
+  string campaignId   = 7;
+}
+
+message GetScenariosRequest {
+  string campaignId = 1; // empty = no campaign filter (SYSTEM scope)
 }
 
 message UpsertScenarioRequest {
@@ -144,11 +146,6 @@ message GetScenarioRequest {
 
 message DeleteScenarioRequest {
   string id = 1;
-}
-
-message AssignPushConfigRequest {
-  string pwaAppId     = 1;
-  string pushConfigId = 2; // empty string clears the binding
 }
 
 message ScenarioResponse {

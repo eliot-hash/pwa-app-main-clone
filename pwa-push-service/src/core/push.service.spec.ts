@@ -290,10 +290,10 @@ describe('PushService — integration', () => {
     });
   });
 
-  // ─── assignPushConfig + event scheduling ──────────────────────────────────────
+  // ─── event scheduling ─────────────────────────────────────────────────────────
 
-  describe('assignPushConfig', () => {
-    it('binds an event scenario to the PWA and schedules triggers on state change', async () => {
+  describe('event scheduling', () => {
+    it('schedules triggers when a subscriber state change matches an event config', async () => {
       const eventSet = await service.createScenario(
         {
           name: 'Assignable Event Scenario',
@@ -311,10 +311,11 @@ describe('PushService — integration', () => {
         SPEC_USER_ID,
       );
 
-      await service.assignPushConfig({ pwaAppId: SPEC_PWA_ID, pushConfigId: eventSet.id });
-
-      const app = await prisma.pwaApp.findUnique({ where: { id: SPEC_PWA_ID } });
-      expect(app?.pushConfigId).toBe(eventSet.id);
+      // The PWA selects its push config via pwaApp.pushConfigId (set on create/update).
+      await prisma.pwaApp.update({
+        where: { id: SPEC_PWA_ID },
+        data: { pushConfigId: eventSet.id },
+      });
 
       jest.clearAllMocks();
       await service.updateSubscriberState({ pwaAppId: SPEC_PWA_ID, hasRegistration: true } as any);
@@ -323,12 +324,11 @@ describe('PushService — integration', () => {
       const [, payload, opts] = mockEventQueue.add.mock.calls[0];
       expect(payload.conditionType).toBe('reg_no_dep');
       expect(opts.delay).toBe(10 * 60_000);
-    });
 
-    it('clears the binding with null', async () => {
-      await service.assignPushConfig({ pwaAppId: SPEC_PWA_ID, pushConfigId: null });
-      const app = await prisma.pwaApp.findUnique({ where: { id: SPEC_PWA_ID } });
-      expect(app?.pushConfigId).toBeNull();
+      await prisma.pwaApp.update({
+        where: { id: SPEC_PWA_ID },
+        data: { pushConfigId: null },
+      });
     });
   });
 

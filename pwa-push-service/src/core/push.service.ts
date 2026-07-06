@@ -13,7 +13,6 @@ import {
   UpdateSubscriberStateDto,
   CreateScenarioSetDto,
   UpsertScenarioDto,
-  AssignPushConfigDto,
   PushEventJobPayload,
 } from '../../../pwa-shared/src';
 
@@ -160,16 +159,20 @@ export class PushService {
     return { successCount, failureCount };
   }
 
-  async getScenarios() {
-    return this.repo.getAllSets();
+  async getScenarios(campaignId?: string) {
+    return this.repo.getAllSets(campaignId);
   }
 
   async getScenario(id: string) {
     return this.repo.getSetById(id);
   }
 
-  async createScenario(dto: CreateScenarioSetDto, userId: string) {
-    return this.repo.createSet(dto, userId);
+  async createScenario(
+    dto: CreateScenarioSetDto,
+    userId: string,
+    campaignId: string | null = null,
+  ) {
+    return this.repo.createSet(dto, userId, campaignId);
   }
 
   async upsertScenario(id: string, dto: UpsertScenarioDto, userId: string) {
@@ -180,10 +183,5 @@ export class PushService {
 
   async deleteScenario(id: string) {
     return this.repo.deleteSet(id);
-  }
-
-  /** Select (or clear) the push scenario set a PWA uses. */
-  async assignPushConfig(dto: AssignPushConfigDto) {
-    return this.repo.assignPushConfig(dto.pwaAppId, dto.pushConfigId ?? null);
   }
 }

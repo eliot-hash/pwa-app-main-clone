@@ -29,8 +29,10 @@ const SET_INCLUDE = {
 export class ScenarioRepository {
   private prisma = new PrismaClient();
 
-  async getAllSets() {
+  /** Lists scenario sets; scoped to a campaign when campaignId is given. */
+  async getAllSets(campaignId?: string) {
     const sets = await this.prisma.pushScenarioSet.findMany({
+      where: campaignId ? { campaignId } : undefined,
       include: SET_INCLUDE,
       orderBy: { createdAt: 'desc' },
     });
@@ -46,12 +48,17 @@ export class ScenarioRepository {
     return this.mapDates(set);
   }
 
-  async createSet(dto: CreateScenarioSetDto, createdBy: string) {
+  async createSet(
+    dto: CreateScenarioSetDto,
+    createdBy: string,
+    campaignId: string | null,
+  ) {
     const set = await this.prisma.pushScenarioSet.create({
       data: {
         name: dto.name,
         scheduleType: (dto.scheduleType ?? 'daily') as any,
         isActive: dto.isActive ?? true,
+        campaignId: campaignId ?? null,
         createdBy,
         slots: this.buildSlots(dto.slots),
         triggers: this.buildTriggers(dto.triggers),
@@ -113,15 +120,6 @@ export class ScenarioRepository {
       });
       return this.mapDates(full!);
     });
-  }
-
-  /** Point a PWA at a push scenario set (or clear it with null). */
-  async assignPushConfig(pwaAppId: string, pushConfigId: string | null) {
-    await this.prisma.pwaApp.update({
-      where: { id: pwaAppId },
-      data: { pushConfigId },
-    });
-    return { success: true };
   }
 
   /** The active scenario set bound to a PWA, filtered to one schedule type. */

@@ -187,18 +187,6 @@ export class UpsertScenarioDto extends UpdateScenarioSetDto {
   triggers?: CreateScenarioTriggerDto[];
 }
 
-/** Assign (or clear) which push scenario set a PWA uses. */
-export class AssignPushConfigDto {
-  @ApiProperty({ description: 'PWA app id' })
-  @IsString()
-  pwaAppId!: string;
-
-  @ApiPropertyOptional({ nullable: true, description: 'Scenario set id, or null to unassign' })
-  @IsString()
-  @IsOptional()
-  pushConfigId?: string | null;
-}
-
 // ── Responses ────────────────────────────────────────────────────────────────────
 
 export class PushTranslationResponse {

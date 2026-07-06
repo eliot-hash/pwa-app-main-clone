@@ -134,6 +134,7 @@ model Campaign {
   legalOwnerId              String?                    @map("legal_owner_id")
   alerts                    Alert[]
   invites                   Invite[]
+  pushScenarios             PushScenarioSet[]
   members                   CampaignUser[]
   owner                     UserProfile?               @relation("LegalCampaignOwner", fields: [legalOwnerId], references: [id])
   cloaks                    Cloak[]
@@ -805,15 +806,18 @@ model PushScenarioSet {
   name         String
   scheduleType PushScheduleType @default(daily) @map("schedule_type")
   isActive     Boolean          @default(true) @map("is_active")
+  campaignId   String?          @map("campaign_id")
   createdBy    String           @map("created_by")
   updatedBy    String?          @map("updated_by")
   createdAt    DateTime         @default(now()) @map("created_at")
   updatedAt    DateTime         @updatedAt @map("updated_at")
 
+  campaign Campaign?             @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   slots    PushScenarioSlot[]
   triggers PushScenarioTrigger[]
   pwaApps  PwaApp[]              @relation("PwaPushConfig")
 
+  @@index([campaignId, isActive])
   @@index([scheduleType, isActive])
   @@map("push_scenario_sets")
 }

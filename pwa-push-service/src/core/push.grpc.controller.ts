@@ -9,7 +9,6 @@ import {
   TestBroadcastDto,
   CreateScenarioSetDto,
   UpsertScenarioDto,
-  AssignPushConfigDto,
   Audit,
 } from '../../../pwa-shared/src';
 
@@ -45,8 +44,8 @@ export class PushGrpcController {
   }
 
   @GrpcMethod('PushService', 'GetScenarios')
-  async getScenarios(_: any) {
-    const items = await this.pushService.getScenarios();
+  async getScenarios(data: { campaignId?: string }) {
+    const items = await this.pushService.getScenarios(data?.campaignId || undefined);
     return { items };
   }
 
@@ -57,9 +56,9 @@ export class PushGrpcController {
 
   @GrpcMethod('PushService', 'CreateScenario')
   @Audit({ action: 'push-scenario.create', entityType: 'PushScenario' })
-  createScenario(data: CreateScenarioSetDto & { userId: string }) {
-    const { userId, ...dto } = data;
-    return this.pushService.createScenario(dto, userId);
+  createScenario(data: CreateScenarioSetDto & { userId: string; campaignId?: string }) {
+    const { userId, campaignId, ...dto } = data;
+    return this.pushService.createScenario(dto, userId, campaignId || null);
   }
 
   @GrpcMethod('PushService', 'UpsertScenario')
@@ -73,15 +72,5 @@ export class PushGrpcController {
   @Audit({ action: 'push-scenario.delete', entityType: 'PushScenario', entityIdFrom: 'arg' })
   deleteScenario(data: { id: string }) {
     return this.pushService.deleteScenario(data.id);
-  }
-
-  @GrpcMethod('PushService', 'AssignPushConfig')
-  @Audit({ action: 'push-scenario.assign', entityType: 'PwaApp', entityIdFrom: 'arg' })
-  assignPushConfig(data: AssignPushConfigDto) {
-    // Over gRPC an unset pushConfigId arrives as '' — treat that as "clear".
-    return this.pushService.assignPushConfig({
-      pwaAppId: data.pwaAppId,
-      pushConfigId: data.pushConfigId || null,
-    });
   }
 }

@@ -26,9 +26,9 @@ import {
   TrackPushEventDto,
   CreateScenarioSetDto,
   UpsertScenarioDto,
-  AssignPushConfigDto,
   ResourceType,
   ResourceAccessLevel,
+  ScopeType,
 } from "../../../pwa-shared/src";
 
 interface PushServiceClient {
@@ -42,7 +42,6 @@ interface PushServiceClient {
   CreateScenario(data: any, md?: any): Observable<any>;
   UpsertScenario(data: any, md?: any): Observable<any>;
   DeleteScenario(data: any): Observable<any>;
-  AssignPushConfig(data: any): Observable<any>;
 }
 
 @ApiTags("Push")
@@ -99,9 +98,12 @@ export class PushController implements OnModuleInit {
   @UseGuards(JwtAuthGuard, PushAccessGuard)
   @RequireAccess(ResourceType.PUSHES, ResourceAccessLevel.Own)
   @ApiBearerAuth()
-  @ApiOperation({ summary: "List all push scenarios" })
-  getScenarios() {
-    return lastValueFrom(this.svc.GetScenarios({}));
+  @ApiOperation({ summary: "List push scenarios of the caller's campaign" })
+  getScenarios(@GrpcUser() user: UserPayload) {
+    // Campaign users see only their campaign's scenarios; SYSTEM sees all.
+    const campaignId =
+      user.scope === ScopeType.CAMPAIGN ? user.contextId ?? "" : "";
+    return lastValueFrom(this.svc.GetScenarios({ campaignId }));
   }
 
   @Get("scenarios/:id")
@@ -122,7 +124,11 @@ export class PushController implements OnModuleInit {
     @GrpcUser() user: UserPayload,
     @Req() req: any,
   ) {
-    const payload = JSON.parse(JSON.stringify({ ...dto, userId: user.id }));
+    const campaignId =
+      user.scope === ScopeType.CAMPAIGN ? user.contextId ?? "" : "";
+    const payload = JSON.parse(
+      JSON.stringify({ ...dto, userId: user.id, campaignId }),
+    );
     return lastValueFrom(
       this.svc.CreateScenario(payload, buildGrpcMetadata(req)),
     );
@@ -154,22 +160,5 @@ export class PushController implements OnModuleInit {
   @ApiBearerAuth()
   deleteScenario(@Param("id") id: string) {
     return lastValueFrom(this.svc.DeleteScenario({ id }));
-  }
-
-  @Put("apps/:pwaAppId/config")
-  @UseGuards(JwtAuthGuard, PushAccessGuard)
-  @RequireAccess(ResourceType.PUSHES, ResourceAccessLevel.Own)
-  @ApiBearerAuth()
-  @ApiOperation({ summary: "Select which push scenario a PWA uses (null clears it)" })
-  assignPushConfig(
-    @Param("pwaAppId") pwaAppId: string,
-    @Body() body: { pushConfigId?: string | null },
-  ) {
-    return lastValueFrom(
-      this.svc.AssignPushConfig({
-        pwaAppId,
-        pushConfigId: body?.pushConfigId ?? "",
-      }),
-    );
   }
 }
