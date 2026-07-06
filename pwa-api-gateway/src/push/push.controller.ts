@@ -72,8 +72,15 @@ export class PushController implements OnModuleInit {
       (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() ||
       req.ip ||
       "";
+    // Bind the subscriber's language from the device. The client should send
+    // navigator.language as body.lang; if it doesn't, fall back to the browser's
+    // Accept-Language header (same device-language source) so pushes still get
+    // localized. push-service normalizes pt-BR → pt when picking a translation.
+    const acceptLang = (req.headers["accept-language"] as string) || "";
+    const lang =
+      body.lang || acceptLang.split(",")[0]?.split(";")[0]?.trim() || undefined;
     return lastValueFrom(
-      this.svc.RegisterSubscriber({ ...body, pwaAppId, clientIp }),
+      this.svc.RegisterSubscriber({ ...body, pwaAppId, clientIp, lang }),
     );
   }
 
