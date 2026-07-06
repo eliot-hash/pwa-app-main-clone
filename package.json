@@ -20,8 +20,8 @@
     "pwa-assets"
   ],
   "scripts": {
-    "lint": "eslint \"{pwa-*,pwa_vite}/**/*.ts\"",
-    "lint:fix": "eslint \"{pwa-*,pwa_vite}/**/*.ts\" --fix"
+    "lint": "eslint \"pwa-*/**/*.ts\"",
+    "lint:fix": "eslint \"pwa-*/**/*.ts\" --fix"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",

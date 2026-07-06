@@ -742,22 +742,6 @@ services:
           cpus: "0.25"
           memory: "0.5g"
 
-  pwa-vite:
-    build:
-      context: ./pwa_vite
-      dockerfile: Dockerfile
-    container_name: pwa-vite
-    ports:
-      - "5173:80"
-    restart: unless-stopped
-    networks:
-      - pwa-network
-    deploy:
-      resources:
-        limits:
-          cpus: "0.25"
-          memory: "0.5g"
-
 volumes:
   postgres_data:
     driver: local

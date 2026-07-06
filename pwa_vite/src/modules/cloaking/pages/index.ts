@@ -1,1 +1,0 @@
-export { WhitePage } from "./WhitePage";
