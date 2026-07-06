@@ -1,4 +1,4 @@
-import { IsInt, IsNotEmpty, IsOptional, IsString, Min } from "class-validator";
+import { IsInt, IsNotEmpty, IsOptional, IsString, Max, Min } from "class-validator";
 import { Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
@@ -20,14 +20,16 @@ export class CreateInviteDto {
   teamId!: string;
 
   @ApiPropertyOptional({
-    description: "How many times the invite link can be used (default 1)",
+    description: "How many times the invite link can be used (default 1, max 10)",
     example: 1,
     minimum: 1,
+    maximum: 10,
     default: 1,
   })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1, { message: "maxUses must be >= 1" })
+  @Max(10, { message: "maxUses must be <= 10" })
   maxUses?: number;
 }

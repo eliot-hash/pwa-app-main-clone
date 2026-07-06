@@ -33,10 +33,10 @@ export class InviteService {
     await this.assertCampaignOwner(user, campaignId);
 
     const maxUses = dto.maxUses ?? 1;
-    if (maxUses < 1) {
+    if (maxUses < 1 || maxUses > 10) {
       throw new RpcException({
         code: status.INVALID_ARGUMENT,
-        message: "maxUses must be >= 1",
+        message: "maxUses must be between 1 and 10",
       });
     }
 

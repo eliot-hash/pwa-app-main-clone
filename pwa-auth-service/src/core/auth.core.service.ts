@@ -1081,6 +1081,11 @@ export class AuthCoreService implements OnModuleInit {
         contextUser?.teamId ||
         contextUser?.contextId ||
         undefined,
+      // Always the actual campaign id, unlike contextId (which is the team id
+      // for TEAM scope) — resource scope filters need the real campaign to
+      // resolve Organization-level access correctly for team members.
+      campaignId:
+        contextUser?.campaignId || contextUser?.team?.campaignId || undefined,
       tgId: profile.tgId ? String(profile.tgId) : null,
       googleId: profile.googleId ?? null,
       hasPassword: !!profile.passwordHash,

@@ -298,11 +298,9 @@ export class DomainManagerService {
     // user — otherwise every campaign-scope user would see every unclaimed
     // domain in the system, regardless of owner or campaign.
     if (level === ResourceAccessLevel.Organization) {
+      const campaignId = user.campaignId ?? user.contextId;
       return {
-        OR: [
-          { team: { campaignId: user.contextId } },
-          { teamId: null, ownerId: user.id },
-        ],
+        OR: [{ team: { campaignId } }, { teamId: null, ownerId: user.id }],
       };
     }
 

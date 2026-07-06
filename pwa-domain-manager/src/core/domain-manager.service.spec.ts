@@ -354,6 +354,27 @@ describe("DomainManagerService.purchaseDomain", () => {
       ]);
     });
 
+    it("Organization level for a TEAM-scope user resolves the campaign via campaignId, not the team's contextId", async () => {
+      // contextId is the team id for TEAM scope, not the campaign id — the
+      // filter must use the separately-resolved campaignId or it would
+      // compare Domain's campaignId to a team id and match nothing.
+      const user = makeUser(ScopeType.TEAM, ResourceAccessLevel.Organization, {
+        contextId: "team-1",
+        campaignId: "camp-1",
+      });
+
+      await service.findAll({} as any, {} as any, user);
+
+      expect(captureWhere().AND).toEqual([
+        {
+          OR: [
+            { team: { campaignId: "camp-1" } },
+            { teamId: null, ownerId: "user-1" },
+          ],
+        },
+      ]);
+    });
+
     it("None level throws PERMISSION_DENIED before querying", async () => {
       const user = makeUser(ScopeType.TEAM, ResourceAccessLevel.None);
 

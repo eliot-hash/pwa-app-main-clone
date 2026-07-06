@@ -118,6 +118,28 @@ describe("InviteService", () => {
         service.create({ roleId: ROLE_ID, teamId: TEAM_ID }, ownerUser),
       ).rejects.toMatchObject({ error: { code: status.NOT_FOUND } });
     });
+
+    it("accepts maxUses at the upper bound (10)", async () => {
+      const res = await service.create(
+        { roleId: ROLE_ID, teamId: TEAM_ID, maxUses: 10 },
+        ownerUser,
+      );
+
+      expect(res.maxUses).toBe(10);
+      expect(repo.create).toHaveBeenCalledWith(
+        expect.objectContaining({ maxUses: 10 }),
+      );
+    });
+
+    it("rejects maxUses above 10", async () => {
+      await expect(
+        service.create(
+          { roleId: ROLE_ID, teamId: TEAM_ID, maxUses: 11 },
+          ownerUser,
+        ),
+      ).rejects.toMatchObject({ error: { code: status.INVALID_ARGUMENT } });
+      expect(repo.create).not.toHaveBeenCalled();
+    });
   });
 
   describe("validate (light-leak guard)", () => {

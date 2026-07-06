@@ -47,7 +47,10 @@ export const buildScopeFilter = (
 
   switch (level) {
     case ResourceAccessLevel.Organization:
-      return { [campaignField]: user.contextId };
+      // contextId is the team id for TEAM scope, not the campaign id — use
+      // the resolved campaignId (falls back to contextId for CAMPAIGN scope,
+      // where they're the same value).
+      return { [campaignField]: user.campaignId ?? user.contextId };
 
     case ResourceAccessLevel.Team:
       return {

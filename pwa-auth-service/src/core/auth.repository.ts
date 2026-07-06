@@ -23,6 +23,7 @@ export class AuthRepository {
       teamUser: {
         include: {
           role: { include: { accessProfile: true } },
+          team: true,
         },
       },
     };
