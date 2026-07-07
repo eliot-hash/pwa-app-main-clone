@@ -1,54 +1,61 @@
 name: Deploy via Rsync & Docker Compose
 
-
-
 on:
   push:
     branches:
       - main
 
-
-
 concurrency:
   group: production-deploy
   cancel-in-progress: false
-
-
 
 env:
   DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
   DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
 
-
-
 jobs:
   test:
     runs-on: ubuntu-latest
+    environment: staging
+    permissions:
+      contents: read
+      packages: write
+
+    strategy:
+      fail-fast: true
+      matrix:
+        service:
+          - auth-tests
+          - event-handler-tests
+          - org-service-tests
+          - telegram-tests
+
     steps:
       - name: Free disk space
-        run: |
-          sudo rm -rf /usr/share/dotnet
-          sudo rm -rf /usr/local/lib/android
-          sudo rm -rf /opt/ghc
-          sudo rm -rf /opt/hostedtoolcache/CodeQL
-          df -h /
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          swap-storage: true
           
       - uses: actions/checkout@v4
-
-
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Cache Docker layers
-        uses: actions/cache@v4
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
         with:
-          path: /tmp/.buildx-cache
-          key: ${{ runner.os }}-buildx-${{ hashFiles('**/package-lock.json', '**/Dockerfile*') }}
-          restore-keys: |
-            ${{ runner.os }}-buildx-
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Integration tests
+      - name: Run ${{ matrix.service }}
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           # Cap concurrent image builds: each service Dockerfile runs a full
           # `npm ci`, so an unbounded --parallel fan-out (≈13 at once) saturates
@@ -58,71 +65,59 @@ jobs:
           docker compose -f docker-compose.ci.yml up -d postgres-test redis-test
           docker compose -f docker-compose.ci.yml up --abort-on-container-exit prisma-migrator-test
 
-          # Run all test suites in parallel, wait for all to finish
           docker compose -f docker-compose.ci.yml up \
             --no-color \
-            auth-tests event-handler-tests org-service-tests
-
-          # Check each exit code separately
-          FAILED=0
-          for svc in auth-tests event-handler-tests org-service-tests; do
-            CODE=$(docker compose -f docker-compose.ci.yml ps --all -q $svc | xargs docker inspect --format='{{.State.ExitCode}}' 2>/dev/null || echo "1")
-            echo "$svc exit code: $CODE"
-            [ "$CODE" != "0" ] && FAILED=1
-          done
-
-          docker compose -f docker-compose.ci.yml down -v
-          exit $FAILED
-
-
+            --abort-on-container-exit \
+            --exit-code-from ${{ matrix.service }} \
+            ${{ matrix.service }}
 
       - name: Cleanup
         if: always()
-        run: docker compose -f docker-compose.ci.yml down -v
+        run: |
+          docker compose -f docker-compose.ci.yml down -v --remove-orphans 2>/dev/null || true
+          docker image prune -a -f --filter "until=1h"
+          docker container prune -f
+          docker volume prune -f
 
 
 
-  deploy:
-    needs: test
+  prepare-deploy:
     runs-on: ubuntu-latest
-
-
+    environment: staging
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-
 
       - name: Set up SSH
         uses: webfactory/ssh-agent@v0.8.0
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
-
-
-      - name: Sync repository via rsync
+      - name: Sync code
         run: |
           rsync -avz --delete \
             --exclude='.git' \
             --exclude='.env' \
             --exclude='.claude' \
+            --exclude='**/node_modules/' \
+            --exclude='**/dist/' \
+            --exclude='**/build/' \
+            --exclude='**/coverage/' \
             --exclude='pwa-api-gateway/uploads' \
-            --exclude='pwa-domain-manager/.env' \
             -e "ssh -o StrictHostKeyChecking=no" \
             ./ \
             $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/
 
 
 
-      - name: Upload environment variables
+      - name: Upload .env
         env:
           POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
           POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           PGADMIN_DEFAULT_EMAIL: ${{ secrets.PGADMIN_DEFAULT_EMAIL }}
           PGADMIN_DEFAULT_PASSWORD: ${{ secrets.PGADMIN_DEFAULT_PASSWORD }}
-
           SFTP_HOST: ${{ secrets.SFTP_HOST }}
           SFTP_USER: ${{ secrets.SFTP_USER }}
           SFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
@@ -148,8 +143,6 @@ jobs:
         run: |
           echo "*********** Uploading .env file to remote server ***********"
           ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "mkdir -p ~/pwa-app"
-
-
 
           cat > .env <<EOL
           POSTGRES_DB=${POSTGRES_DB}
@@ -186,7 +179,18 @@ jobs:
 
 
 
-      - name: Deploy on remote server
+  deploy:
+    needs: [test, prepare-deploy]
+    runs-on: ubuntu-latest
+    environment: staging
+
+    steps:
+      - name: Set up SSH
+        uses: webfactory/ssh-agent@v0.8.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Deploy
         run: |
           ssh -o StrictHostKeyChecking=no \
               -o ServerAliveInterval=30 \
@@ -194,114 +198,63 @@ jobs:
               -o TCPKeepAlive=yes \
               $DEPLOY_USER@$DEPLOY_HOST << 'EOF'
             set -e
-              
-            # cleanup() {
-            #   echo "*********** Deleting .env file ***********"
-            #   rm -f ~/pwa-app/.env
-            # }
-            #   
-            # trap cleanup EXIT
-              
             cd ~/pwa-app
-              
-            echo "*********** Building Docker images ***********"
-            if ! docker compose build --no-cache; then
-              echo "Build FAILED - keeping existing containers running"
-              exit 1
-            fi
-              
-            echo "Build completed successfully"
-              
-            echo "*********** Stopping Docker Compose ***********"
-            docker compose down
-              
-            echo "*********** Starting Docker Compose ***********"
-            docker compose up -d --build --remove-orphans
-              
-            echo "*********** Checking migrations status ***********"
-              
+
+            echo "BUILD with cache & parallel"
+            DOCKER_BUILDKIT=1 docker compose build --parallel
+
+            echo "Deploy"
+            docker compose up -d --remove-orphans
+
+            echo "Check migrations (30s max)"
             for i in {1..30}; do
               STATUS=$(docker inspect pwa-app-prisma-migrator-1 --format='{{.State.Status}}' 2>/dev/null || echo "running")
-              
               if [ "$STATUS" = "exited" ]; then
                 EXIT_CODE=$(docker inspect pwa-app-prisma-migrator-1 --format='{{.State.ExitCode}}')
                 if [ "$EXIT_CODE" -eq 0 ]; then
-                  echo "Migrations completed successfully"
+                  echo "Migrations OK"
                   break
                 else
-                  echo "Migrations FAILED with exit code $EXIT_CODE"
+                  echo "Migrations FAILED: $EXIT_CODE"
                   docker compose logs prisma-migrator
                   exit 1
                 fi
               fi
-              
-              if [ $i -eq 30 ]; then
-                echo "Migrations timed out"
-                docker compose logs prisma-migrator
-                exit 1
-              fi
-              
-              echo "Waiting for migrations... ($i/30)"
-              sleep 2
+              [ $i -eq 30 ] && echo "Migrations timeout" && exit 1
+              sleep 1
             done
-              
-            echo "*********** Checking services status ***********"
+
+            echo "Checking services status..."
             MAX_TRIES=30
             COUNT=0
-            
+
             while [ $COUNT -lt $MAX_TRIES ]; do
               COUNT=$((COUNT+1))
-              echo "Checking services... ($COUNT/$MAX_TRIES)"
-              
-              # Get status of all containers
-              STATUS_OUTPUT=$(docker compose ps --format "table {{.Name}}\t{{.Status}}")
-              
-              # Check if there are any unhealthy containers
-              UNHEALTHY=$(echo "$STATUS_OUTPUT" | grep -i "unhealthy" || true)
-              
+              echo "Attempt $COUNT/$MAX_TRIES"
+
+              UNHEALTHY=$(docker compose ps --format "table {{.Name}}\t{{.Status}}" | grep -i "unhealthy" || true)
               if [ ! -z "$UNHEALTHY" ]; then
-                echo "Found unhealthy services:"
-                echo "$UNHEALTHY"
-                
-                if [ $COUNT -eq $MAX_TRIES ]; then
-                  echo "Services failed to become healthy"
-                  docker compose ps
-                  docker compose logs --tail=100
-                  exit 1
-                fi
-                
-                echo ""
+                echo "Unhealthy: $UNHEALTHY"
+                [ $COUNT -eq $MAX_TRIES ] && docker compose logs --tail=100 && exit 1
                 sleep 1
                 continue
               fi
-              
-              # Check that all containers are in Up status (except one-time containers)
-              NOT_UP=$(docker compose ps --format "{{.Name}} {{.Status}}" | grep -v "Up" | grep -v "Exited" | grep -v "NAME" | grep -v "prisma-migrator" || true)
-              
+
+              NOT_UP=$(docker compose ps --format "{{.Name}} {{.Status}}" \
+                | grep -v "Up" | grep -v "Exited" | grep -v "NAME" | grep -v "prisma-migrator" || true)
               if [ ! -z "$NOT_UP" ]; then
-                echo "Waiting for services to start:"
-                echo "$NOT_UP"
-                
-                if [ $COUNT -eq $MAX_TRIES ]; then
-                  echo "Services failed to start"
-                  docker compose ps
-                  docker compose logs --tail=100
-                  exit 1
-                fi
-                
-                echo ""
+                echo "Not ready: $NOT_UP"
+                [ $COUNT -eq $MAX_TRIES ] && docker compose logs --tail=100 && exit 1
                 sleep 5
                 continue
               fi
 
-              # All OK
-              echo "All services are running!"
-              echo ""
+              echo "All services running!"
               docker compose ps
               break
             done
-              
-            echo "*********** Cleaning up Docker resources ***********"
+
+            echo "Cleanup"
             docker image prune -f
             docker container prune -f
             docker builder prune -f
