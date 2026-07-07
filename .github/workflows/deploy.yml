@@ -16,7 +16,6 @@ env:
 jobs:
   test:
     runs-on: ubuntu-latest
-    environment: staging
     permissions:
       contents: read
       packages: write
@@ -83,7 +82,6 @@ jobs:
 
   prepare-deploy:
     runs-on: ubuntu-latest
-    environment: staging
 
     steps:
       - name: Checkout repository
@@ -182,7 +180,6 @@ jobs:
   deploy:
     needs: [test, prepare-deploy]
     runs-on: ubuntu-latest
-    environment: staging
 
     steps:
       - name: Set up SSH
