@@ -66,7 +66,7 @@ export class PwaManagerCoreService {
       domainId: domain?.id || data.domainId || "",
       domain: domain?.hostname || "",
       buildUrl: domain?.hostname
-        ? `https://${domain.hostname}?pixel_id=<your-pixel-id>&fbclid=<your-fb-clid>&utm_source=facebook&sub1=<your-sub>&offer_id=<your-offer-id>`
+        ? `https://${domain.hostname}?pixel_id=<your-pixel-id>&utm_source=facebook&sub1=<your-sub>&offer_id=<your-offer-id>`
         : "",
     };
   }
@@ -272,7 +272,7 @@ export class PwaManagerCoreService {
       domain: hostname,
       domainId,
       buildUrl: hostname
-        ? `https://${hostname}?pixel_id=<your-pixel-id>&fbclid=<your-fb-clid>&utm_source=facebook&sub1=<your-sub>&offer_id=<your-offer-id>`
+        ? `https://${hostname}?pixel_id=<your-pixel-id>&utm_source=facebook&sub1=<your-sub>&offer_id=<your-offer-id>`
         : "",
       config: this.mapToConfig(app),
       campaignId: app.campaign?.id || "",
