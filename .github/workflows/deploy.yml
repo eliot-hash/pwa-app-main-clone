@@ -124,6 +124,7 @@ jobs:
           TRAEFIC_CONF_PATH: ${{ secrets.TRAEFIC_CONF_PATH }}
           REMOTE_BASE_DIR: ${{ secrets.REMOTE_BASE_DIR }}
           DNS: ${{ secrets.DNS }}
+          ASSETS_CDN_BASE_URL: ${{ secrets.ASSETS_CDN_BASE_URL }}
         run: |
           echo "*********** Uploading .env file to remote server ***********"
           ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "mkdir -p ~/pwa-app"
@@ -142,6 +143,7 @@ jobs:
           TRAEFIC_CONF_PATH=${TRAEFIC_CONF_PATH}
           REMOTE_BASE_DIR=${REMOTE_BASE_DIR}
           DNS=${DNS}
+          ASSETS_CDN_BASE_URL=${ASSETS_CDN_BASE_URL}
           EOL
 
           scp -o StrictHostKeyChecking=no .env $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/.env
