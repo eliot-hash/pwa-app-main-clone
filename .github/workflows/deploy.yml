@@ -138,6 +138,11 @@ jobs:
           B2_ENDPOINT: ${{ secrets.B2_ENDPOINT }}
           B2_REGION: ${{ secrets.B2_REGION }}
           ASSETS_CDN_BASE_URL: ${{ secrets.ASSETS_CDN_BASE_URL }}
+
+          NAMECHEAP_API_USER: ${{ secrets.NAMECHEAP_API_USER }}
+          NAMECHEAP_API_KEY: ${{ secrets.NAMECHEAP_API_KEY }}
+          NAMECHEAP_CLIENT_IP: ${{ secrets.NAMECHEAP_CLIENT_IP }}
+          NAMECHEAP_ENV: ${{ secrets.NAMECHEAP_ENV }}
         run: |
           echo "*********** Uploading .env file to remote server ***********"
           ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "mkdir -p ~/pwa-app"
@@ -171,6 +176,11 @@ jobs:
           B2_ENDPOINT=${B2_ENDPOINT}
           B2_REGION=${B2_REGION}
           ASSETS_CDN_BASE_URL=${ASSETS_CDN_BASE_URL}
+
+          NAMECHEAP_API_USER=${NAMECHEAP_API_USER}
+          NAMECHEAP_API_KEY=${NAMECHEAP_API_KEY}
+          NAMECHEAP_CLIENT_IP=${NAMECHEAP_CLIENT_IP}
+          NAMECHEAP_ENV=${NAMECHEAP_ENV}
           EOL
 
           scp -o StrictHostKeyChecking=no .env $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/.env
