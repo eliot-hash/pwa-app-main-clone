@@ -1,5 +1,5 @@
 import { Status } from "@prisma/client";
-import { fbErrorToTokenStatus } from "./fb-token-status";
+import { fbErrorToTokenStatus, fbErrorMessage } from "./fb-token-status";
 
 describe("fbErrorToTokenStatus", () => {
   it("maps OAuth code 190 with expired subcode 463 to expired", () => {
@@ -29,5 +29,26 @@ describe("fbErrorToTokenStatus", () => {
     expect(fbErrorToTokenStatus(undefined)).toBeNull();
     expect(fbErrorToTokenStatus({})).toBeNull();
     expect(fbErrorToTokenStatus({ error: {} })).toBeNull();
+  });
+});
+
+describe("fbErrorMessage", () => {
+  it("combines message with code and subcode", () => {
+    expect(
+      fbErrorMessage({
+        error: { message: "Invalid OAuth access token", code: 190, error_subcode: 463 },
+      }),
+    ).toBe("Invalid OAuth access token (code 190, subcode 463)");
+  });
+
+  it("includes just the code when there is no subcode", () => {
+    expect(
+      fbErrorMessage({ error: { message: "Invalid OAuth access token", code: 190 } }),
+    ).toBe("Invalid OAuth access token (code 190)");
+  });
+
+  it("falls back to a generic label for malformed bodies", () => {
+    expect(fbErrorMessage(null)).toBe("Facebook rejected the event");
+    expect(fbErrorMessage({ error: {} })).toBe("Facebook API error");
   });
 });

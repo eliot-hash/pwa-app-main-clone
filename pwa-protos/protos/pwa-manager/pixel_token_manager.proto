@@ -26,6 +26,9 @@ message PixelToken {
     string created_at = 6;
     string updated_at = 7;
     optional string working_object_id = 8;
+    int32 consecutive_errors = 9;
+    optional string last_error = 10;
+    optional string last_error_at = 11;
 }
 
 message CreatePixelTokenRequest {

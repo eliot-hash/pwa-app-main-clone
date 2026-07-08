@@ -78,13 +78,36 @@ export class EventHandlerRepository {
     });
   }
 
-  // Conditional update — only writes when the status actually differs, so the
-  // per-event hot path never bumps the row (and its updatedAt/WAL) needlessly
-  // and concurrent events for the same token don't race into a redundant write.
-  async updateTokenStatus(id: string, status: Status) {
+  // A failing event: flip the health status and bump the consecutive-error
+  // counter atomically. Always writes (each failure is counted), so this only
+  // runs on the rare error path — never on healthy traffic.
+  async markTokenError(id: string, status: Status, message: string) {
+    return this.prisma.pixelToken.update({
+      where: { id },
+      data: {
+        status,
+        consecutiveErrors: { increment: 1 },
+        lastError: message,
+        lastErrorAt: new Date(),
+      },
+    });
+  }
+
+  // A successful event self-heals the token. Conditional (updateMany) so the
+  // per-event hot path is a no-op for already-healthy tokens — no redundant
+  // write, no race on concurrent events.
+  async markTokenHealthy(id: string) {
     return this.prisma.pixelToken.updateMany({
-      where: { id, status: { not: status } },
-      data: { status },
+      where: {
+        id,
+        OR: [{ status: { not: Status.active } }, { consecutiveErrors: { gt: 0 } }],
+      },
+      data: {
+        status: Status.active,
+        consecutiveErrors: 0,
+        lastError: null,
+        lastErrorAt: null,
+      },
     });
   }
 

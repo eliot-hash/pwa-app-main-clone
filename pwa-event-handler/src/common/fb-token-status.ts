@@ -9,6 +9,7 @@ const FB_EXPIRED_SUBCODES = new Set<number>([463, 460]);
 
 interface FbErrorBody {
   error?: {
+    message?: string;
     code?: number;
     error_subcode?: number;
   };
@@ -28,4 +29,21 @@ export const fbErrorToTokenStatus = (body: unknown): Status | null => {
   return err.error_subcode && FB_EXPIRED_SUBCODES.has(err.error_subcode)
     ? Status.expired
     : Status.error;
+};
+
+/**
+ * Extracts a concise, human-readable message from a Facebook CAPI error body
+ * for display in the token's last-error tooltip. Falls back to a generic label.
+ */
+export const fbErrorMessage = (body: unknown): string => {
+  const err = (body as FbErrorBody)?.error;
+  if (!err) return "Facebook rejected the event";
+
+  const parts = [err.message?.trim() || "Facebook API error"];
+  const codes = [
+    err.code != null ? `code ${err.code}` : null,
+    err.error_subcode != null ? `subcode ${err.error_subcode}` : null,
+  ].filter(Boolean);
+
+  return codes.length ? `${parts[0]} (${codes.join(", ")})` : parts[0];
 };

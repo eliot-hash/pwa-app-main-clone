@@ -2,7 +2,7 @@ import { Injectable, Logger, OnModuleInit, Inject } from "@nestjs/common";
 import axios, { AxiosError } from "axios";
 import { EventType, LogStatus, Status } from "@prisma/client";
 import { EventHandlerRepository } from "./event-handler.repository";
-import { fbErrorToTokenStatus } from "../common/fb-token-status";
+import { fbErrorToTokenStatus, fbErrorMessage } from "../common/fb-token-status";
 import { EventLogKafkaProducer } from "../kafka/event-log.kafka.producer";
 import { FbEventEnum } from "../../../pwa-shared/src/types/event-handler/common.types";
 import { FBPayload } from "../../../pwa-shared/src/types/event-handler/payload/capi.payload";
@@ -451,6 +451,7 @@ export class EventHandlerCoreService implements OnModuleInit {
 
     let logStatus: LogStatus = LogStatus.success;
     let tokenStatusTarget: Status | null = null;
+    let tokenErrorMessage: string | null = null;
     let responseData: any = null;
     let finalResult: string | FacebookApiError;
     let url = `${this.baseGraphUrl}/${this.graphVersion}/${encodeURIComponent(pixelId as number)}/events`;
@@ -507,6 +508,7 @@ export class EventHandlerCoreService implements OnModuleInit {
         // Only OAuth/token-level FB errors flip the token to error/expired;
         // transient network/payload errors leave the status untouched.
         tokenStatusTarget = fbErrorToTokenStatus(data);
+        if (tokenStatusTarget) tokenErrorMessage = fbErrorMessage(data);
         responseData = { error: `FB ${httpStatus}: ${JSON.stringify(data)}` };
         errorMessage = `Facebook API Error ${httpStatus}`;
       } else if (axios.isAxiosError(err)) {
@@ -568,17 +570,29 @@ export class EventHandlerCoreService implements OnModuleInit {
         this.eventsCounter.labels(eventType, "db_log_error").inc();
       }
 
-      // In-memory guard: the token is already loaded, so skip the DB round-trip
-      // entirely unless the health status actually changes on this event.
-      if (tokenStatusTarget && pixelToken.status !== tokenStatusTarget) {
-        try {
-          await this.repo.updateTokenStatus(pixelToken.id, tokenStatusTarget);
-        } catch (statusError) {
-          this.log.error({
-            tag: "token-status-update-error",
-            error: statusError,
-          });
+      // Token health bookkeeping. Success self-heals (conditional — a no-op for
+      // already-healthy tokens, so the hot path stays write-free); a token-level
+      // FB error flips the status and bumps the consecutive-error counter.
+      try {
+        if (tokenStatusTarget === Status.active) {
+          if (
+            pixelToken.status !== Status.active ||
+            pixelToken.consecutiveErrors > 0
+          ) {
+            await this.repo.markTokenHealthy(pixelToken.id);
+          }
+        } else if (tokenStatusTarget) {
+          await this.repo.markTokenError(
+            pixelToken.id,
+            tokenStatusTarget,
+            tokenErrorMessage ?? "Facebook rejected the event",
+          );
         }
+      } catch (statusError) {
+        this.log.error({
+          tag: "token-status-update-error",
+          error: statusError,
+        });
       }
     }
     if (finalResult instanceof FacebookApiError) {

@@ -224,6 +224,9 @@ model PixelToken {
   description String?
   ownerId     String?      @map("owner_id")
   status      Status       @default(active)
+  consecutiveErrors Int    @default(0) @map("consecutive_errors")
+  lastError   String?      @map("last_error")
+  lastErrorAt DateTime?    @map("last_error_at")
   createdAt   DateTime?    @default(now()) @map("created_at")
   updatedAt   DateTime?    @updatedAt @map("updated_at")
   campaignId  String?      @map("campaign_id")
