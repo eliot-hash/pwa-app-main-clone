@@ -12,11 +12,6 @@ service PixelTokenService {
     rpc Remove (RemovePixelTokenRequest) returns (RemovePixelTokenResponse);
 }
 
-enum PixelTokenStatus {
-    PIXEL_TOKEN_STATUS_ACTIVE = 0;
-    PIXEL_TOKEN_STATUS_INACTIVE = 1;
-}
-
 message PixelTokenFilterParams {
     string search = 1;
     string owner_id = 2;
@@ -27,7 +22,7 @@ message PixelToken {
     string token = 2;
     string description = 3;
     string owner_id = 4;
-    PixelTokenStatus status = 5;
+    string status = 5;
     string created_at = 6;
     string updated_at = 7;
     optional string working_object_id = 8;
@@ -38,7 +33,7 @@ message CreatePixelTokenRequest {
     string token = 2;
     string description = 3;
     string owner_id = 4;
-    PixelTokenStatus status = 5;
+    string status = 5;
 }
 
 message FindAllPixelTokensRequest {
@@ -60,7 +55,7 @@ message UpdatePixelTokenRequest {
     string token = 2;
     string description = 3;
     string owner_id = 4;
-    PixelTokenStatus status = 5;
+    string status = 5;
 }
 
 message RemovePixelTokenRequest {

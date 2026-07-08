@@ -2,11 +2,8 @@ import { Injectable } from "@nestjs/common";
 import { RpcException } from "@nestjs/microservices";
 import { status } from "@grpc/grpc-js";
 import { PrismaService } from "../../../pwa-prisma/src";
-import { EventType } from "@prisma/client";
-import {
-  MarkFirstOpenInput,
-  UpsertSessionInput,
-} from "../common/types/repository.types";
+import { EventType, Status } from "@prisma/client";
+import { UpsertSessionInput } from "../common/types/repository.types";
 
 @Injectable()
 export class EventHandlerRepository {
@@ -78,6 +75,16 @@ export class EventHandlerRepository {
   async findPixelTokenId(id: number | bigint | string) {
     return this.prisma.pixelToken.findUnique({
       where: { id: id.toString() },
+    });
+  }
+
+  // Conditional update — only writes when the status actually differs, so the
+  // per-event hot path never bumps the row (and its updatedAt/WAL) needlessly
+  // and concurrent events for the same token don't race into a redundant write.
+  async updateTokenStatus(id: string, status: Status) {
+    return this.prisma.pixelToken.updateMany({
+      where: { id, status: { not: status } },
+      data: { status },
     });
   }
 
