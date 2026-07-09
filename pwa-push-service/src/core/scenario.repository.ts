@@ -1,5 +1,5 @@
-import { Injectable } from '@nestjs/common';
-import { PrismaClient, Prisma } from '@prisma/client';
+import { Injectable } from "@nestjs/common";
+import { PrismaClient, Prisma } from "@prisma/client";
 import {
   CreateScenarioSetDto,
   UpdateScenarioSetDto,
@@ -7,21 +7,21 @@ import {
   CreateScenarioSlotDto,
   CreateScenarioTriggerDto,
   PushTranslationDto,
-} from '../../../pwa-shared/src';
+} from "../../../pwa-shared/src";
 
 const SET_INCLUDE = {
   slots: {
     include: {
       rules: {
         include: { translations: true },
-        orderBy: { timeLocal: 'asc' as const },
+        orderBy: { timeLocal: "asc" as const },
       },
     },
-    orderBy: { dayOfWeek: 'asc' as const },
+    orderBy: { dayOfWeek: "asc" as const },
   },
   triggers: {
     include: { translations: true },
-    orderBy: { delayMinutes: 'asc' as const },
+    orderBy: { delayMinutes: "asc" as const },
   },
 } satisfies Prisma.PushScenarioSetInclude;
 
@@ -34,9 +34,50 @@ export class ScenarioRepository {
     const sets = await this.prisma.pushScenarioSet.findMany({
       where: campaignId ? { campaignId } : undefined,
       include: SET_INCLUDE,
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: "desc" },
     });
     return sets.map((s) => this.mapDates(s));
+  }
+
+  /**
+   * Per-scenario delivery-funnel counts from push_send_logs. COUNT(col) counts
+   * non-null timestamps, so each metric = number of send logs that reached that
+   * funnel stage (sent → delivered → clicked, plus unsubscribed). Scoped to a
+   * campaign when campaignId is given; otherwise spans all scenarios (SYSTEM).
+   */
+  async getScenarioStats(campaignId?: string) {
+    const rows = await this.prisma.$queryRaw<
+      Array<{
+        scenarioId: string;
+        sent: bigint;
+        delivered: bigint;
+        clicked: bigint;
+        unsubscribed: bigint;
+      }>
+    >(Prisma.sql`
+      SELECT
+        l.scenario_set_id        AS "scenarioId",
+        COUNT(l.sent_at)         AS sent,
+        COUNT(l.delivered_at)    AS delivered,
+        COUNT(l.click_at)        AS clicked,
+        COUNT(l.unsubscribed_at) AS unsubscribed
+      FROM push_send_logs l
+      ${
+        campaignId
+          ? Prisma.sql`JOIN push_scenario_sets s ON s.id = l.scenario_set_id AND s.campaign_id = ${campaignId}`
+          : Prisma.empty
+      }
+      WHERE l.scenario_set_id IS NOT NULL
+      GROUP BY l.scenario_set_id
+    `);
+
+    return rows.map((r) => ({
+      scenarioId: r.scenarioId,
+      sent: Number(r.sent),
+      delivered: Number(r.delivered),
+      clicked: Number(r.clicked),
+      unsubscribed: Number(r.unsubscribed),
+    }));
   }
 
   async getSetById(id: string) {
@@ -56,7 +97,7 @@ export class ScenarioRepository {
     const set = await this.prisma.pushScenarioSet.create({
       data: {
         name: dto.name,
-        scheduleType: (dto.scheduleType ?? 'daily') as any,
+        scheduleType: (dto.scheduleType ?? "daily") as any,
         isActive: dto.isActive ?? true,
         campaignId: campaignId ?? null,
         createdBy,
@@ -73,7 +114,9 @@ export class ScenarioRepository {
       where: { id },
       data: {
         ...(dto.name !== undefined ? { name: dto.name } : {}),
-        ...(dto.scheduleType !== undefined ? { scheduleType: dto.scheduleType as any } : {}),
+        ...(dto.scheduleType !== undefined
+          ? { scheduleType: dto.scheduleType as any }
+          : {}),
         ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
         updatedBy,
       },
@@ -87,13 +130,19 @@ export class ScenarioRepository {
   }
 
   /** Full replace: metadata + all slots/rules/translations + all triggers/translations. */
-  async upsertFullScenario(id: string, dto: UpsertScenarioDto, updatedBy: string) {
+  async upsertFullScenario(
+    id: string,
+    dto: UpsertScenarioDto,
+    updatedBy: string,
+  ) {
     return this.prisma.$transaction(async (tx) => {
       await tx.pushScenarioSet.update({
         where: { id },
         data: {
           ...(dto.name !== undefined ? { name: dto.name } : {}),
-          ...(dto.scheduleType !== undefined ? { scheduleType: dto.scheduleType as any } : {}),
+          ...(dto.scheduleType !== undefined
+            ? { scheduleType: dto.scheduleType as any }
+            : {}),
           ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
           updatedBy,
         },
@@ -123,7 +172,7 @@ export class ScenarioRepository {
   }
 
   /** The active scenario set bound to a PWA, filtered to one schedule type. */
-  async getPwaScenarioSet(pwaAppId: string, scheduleType: 'daily' | 'event') {
+  async getPwaScenarioSet(pwaAppId: string, scheduleType: "daily" | "event") {
     const app = await this.prisma.pwaApp.findUnique({
       where: { id: pwaAppId },
       select: {
@@ -131,9 +180,17 @@ export class ScenarioRepository {
           include: {
             slots: {
               where: { isActive: true },
-              include: { rules: { where: { isActive: true }, include: { translations: true } } },
+              include: {
+                rules: {
+                  where: { isActive: true },
+                  include: { translations: true },
+                },
+              },
             },
-            triggers: { where: { isActive: true }, include: { translations: true } },
+            triggers: {
+              where: { isActive: true },
+              include: { translations: true },
+            },
           },
         },
       },
@@ -172,7 +229,7 @@ export class ScenarioRepository {
       where: {
         subscriberId,
         scheduledForUtc: { gte: dayStart, lte: dayEnd },
-        deliveryStatus: { in: ['queued', 'sent'] },
+        deliveryStatus: { in: ["queued", "sent"] },
       },
     });
   }

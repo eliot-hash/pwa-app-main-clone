@@ -16,6 +16,7 @@ service PushService {
 
   // Scenario CRUD
   rpc GetScenarios(GetScenariosRequest) returns (GetScenariosResponse) {}
+  rpc GetScenarioStats(GetScenarioStatsRequest) returns (GetScenarioStatsResponse) {}
   rpc GetScenario(GetScenarioRequest) returns (ScenarioResponse) {}
   rpc CreateScenario(CreateScenarioRequest) returns (ScenarioResponse) {}
   rpc UpsertScenario(UpsertScenarioRequest) returns (ScenarioResponse) {}
@@ -161,5 +162,23 @@ message ScenarioResponse {
 
 message GetScenariosResponse {
   repeated ScenarioResponse items = 1;
+}
+
+// ─── Scenario stats ──────────────────────────────────────────────────────────
+
+message GetScenarioStatsRequest {
+  string campaignId = 1; // empty = no campaign filter (SYSTEM scope)
+}
+
+message ScenarioStatsProto {
+  string scenarioId   = 1;
+  int32  sent         = 2;
+  int32  delivered    = 3;
+  int32  clicked      = 4;
+  int32  unsubscribed = 5;
+}
+
+message GetScenarioStatsResponse {
+  repeated ScenarioStatsProto items = 1;
 }
 

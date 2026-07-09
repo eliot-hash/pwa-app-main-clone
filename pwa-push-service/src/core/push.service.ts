@@ -188,6 +188,10 @@ export class PushService {
     return this.repo.getAllSets(campaignId);
   }
 
+  async getScenarioStats(campaignId?: string) {
+    return this.repo.getScenarioStats(campaignId);
+  }
+
   async getScenario(id: string) {
     return this.repo.getSetById(id);
   }

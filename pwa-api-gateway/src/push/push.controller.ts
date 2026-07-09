@@ -38,6 +38,7 @@ interface PushServiceClient {
   TrackPushEvent(data: any): Observable<any>;
   TestBroadcast(data: any): Observable<any>;
   GetScenarios(data: any): Observable<any>;
+  GetScenarioStats(data: any): Observable<any>;
   GetScenario(data: any): Observable<any>;
   CreateScenario(data: any, md?: any): Observable<any>;
   UpsertScenario(data: any, md?: any): Observable<any>;
@@ -109,8 +110,22 @@ export class PushController implements OnModuleInit {
   getScenarios(@GrpcUser() user: UserPayload) {
     // Campaign users see only their campaign's scenarios; SYSTEM sees all.
     const campaignId =
-      user.scope === ScopeType.CAMPAIGN ? user.contextId ?? "" : "";
+      user.scope === ScopeType.CAMPAIGN ? (user.contextId ?? "") : "";
     return lastValueFrom(this.svc.GetScenarios({ campaignId }));
+  }
+
+  // Declared before scenarios/:id so "stats" is not captured as an :id param.
+  @Get("scenarios/stats")
+  @UseGuards(JwtAuthGuard, PushAccessGuard)
+  @RequireAccess(ResourceType.PUSHES, ResourceAccessLevel.Own)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "Per-scenario delivery stats for the caller's campaign",
+  })
+  getScenarioStats(@GrpcUser() user: UserPayload) {
+    const campaignId =
+      user.scope === ScopeType.CAMPAIGN ? (user.contextId ?? "") : "";
+    return lastValueFrom(this.svc.GetScenarioStats({ campaignId }));
   }
 
   @Get("scenarios/:id")
@@ -132,7 +147,7 @@ export class PushController implements OnModuleInit {
     @Req() req: any,
   ) {
     const campaignId =
-      user.scope === ScopeType.CAMPAIGN ? user.contextId ?? "" : "";
+      user.scope === ScopeType.CAMPAIGN ? (user.contextId ?? "") : "";
     const payload = JSON.parse(
       JSON.stringify({ ...dto, userId: user.id, campaignId }),
     );
