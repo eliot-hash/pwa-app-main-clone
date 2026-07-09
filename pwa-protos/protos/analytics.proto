@@ -30,6 +30,12 @@ message PwaAnalytics {
   float  click_to_install      = 8;
   float  install_to_reg        = 9;
   float  reg_to_dep            = 10;
+  int32  view_content_errors          = 11;
+  int32  lead_errors                  = 12;
+  int32  complete_registration_errors = 13;
+  int32  dep_errors                   = 14;
+  int32  subscribe_errors             = 15;
+  int32  redep_errors                 = 16;
 }
 
 // --- Global Analytics ---

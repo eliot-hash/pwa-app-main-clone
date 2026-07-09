@@ -6,11 +6,7 @@ import { UserPayload } from "@pwa/shared";
 export class AnalyticsCoreService {
   constructor(private readonly repo: AnalyticsRepository) {}
 
-  private mapAnalytics(appId: string, stats: any[], totals: any[]) {
-    const totalEvents =
-      totals.find((t) => t.pwaAppId === appId)?._count?._all || 0;
-    const appStats = stats.filter((s) => s.pwaAppId === appId);
-
+  private tallyByType(rows: any[]) {
     const counts = {
       viewContent: 0,
       lead: 0,
@@ -19,7 +15,7 @@ export class AnalyticsCoreService {
       subscribe: 0,
     };
 
-    for (const stat of appStats) {
+    for (const stat of rows) {
       if (!stat.eventType) continue;
       switch (stat.eventType.toString()) {
         case "ViewContent":
@@ -40,6 +36,27 @@ export class AnalyticsCoreService {
       }
     }
 
+    return counts;
+  }
+
+  private mapAnalytics(
+    appId: string,
+    stats: any[],
+    totals: any[],
+    errorStats: any[],
+    depErrors: { pwaAppId: string; count: number }[],
+    redepErrors: { pwaAppId: string; count: number }[],
+  ) {
+    const totalEvents =
+      totals.find((t) => t.pwaAppId === appId)?._count?._all || 0;
+
+    const counts = this.tallyByType(stats.filter((s) => s.pwaAppId === appId));
+    // Failed FB CAPI sends only. Purchase errors are split into dep (first
+    // deposit) / redep (repeat) below; errors.purchase (combined) is unused.
+    const errors = this.tallyByType(
+      errorStats.filter((s) => s.pwaAppId === appId),
+    );
+
     const ratio = (a: number, b: number) =>
       b > 0 ? Math.round((a / b) * 10000) / 100 : 0;
 
@@ -50,6 +67,12 @@ export class AnalyticsCoreService {
       clickToInstall: ratio(counts.lead, counts.viewContent),
       installToReg: ratio(counts.completeRegistration, counts.lead),
       regToDep: ratio(counts.purchase, counts.completeRegistration),
+      viewContentErrors: errors.viewContent,
+      leadErrors: errors.lead,
+      completeRegistrationErrors: errors.completeRegistration,
+      subscribeErrors: errors.subscribe,
+      depErrors: depErrors.find((d) => d.pwaAppId === appId)?.count ?? 0,
+      redepErrors: redepErrors.find((d) => d.pwaAppId === appId)?.count ?? 0,
     };
   }
 
@@ -90,14 +113,19 @@ export class AnalyticsCoreService {
           }
         : undefined;
 
-    const { stats, totals } = await this.repo.getBatchAnalytics(
-      apps,
-      parsedRange,
-    );
+    const { stats, totals, errorStats, depErrors, redepErrors } =
+      await this.repo.getBatchAnalytics(apps, parsedRange);
 
     return {
       items: scopedAppIds.map((appId) =>
-        this.mapAnalytics(appId, stats, totals),
+        this.mapAnalytics(
+          appId,
+          stats,
+          totals,
+          errorStats,
+          depErrors,
+          redepErrors,
+        ),
       ),
     };
   }
