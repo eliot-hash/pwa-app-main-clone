@@ -73,7 +73,11 @@ export class WebPushService {
       );
     }
 
-    return { successCount, failureCount };
+    return {
+      successCount,
+      failureCount,
+      unsubscribedCount: deadEndpoints.length,
+    };
   }
 
   private async pruneDeadSubscriptions(endpoints: string[]) {

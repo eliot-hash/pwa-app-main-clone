@@ -170,7 +170,12 @@ export class PushService {
           });
           successCount++;
         } else {
-          await this.repo.updateSendLog(log.id, { deliveryStatus: "failed" });
+          await this.repo.updateSendLog(log.id, {
+            deliveryStatus: "failed",
+            ...(result.unsubscribedCount > 0
+              ? { unsubscribedAt: new Date() }
+              : {}),
+          });
           failureCount++;
         }
       }),

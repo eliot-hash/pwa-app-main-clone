@@ -911,6 +911,7 @@ model PushSendLog {
   deliveredAt     DateTime?          @map("delivered_at")
   openAt          DateTime?          @map("open_at")
   clickAt         DateTime?          @map("click_at")
+  unsubscribedAt  DateTime?          @map("unsubscribed_at")
   deliveryStatus  PushDeliveryStatus @default(queued) @map("delivery_status")
   conversionType  String?            @map("conversion_type")
   conversionAt    DateTime?          @map("conversion_at")

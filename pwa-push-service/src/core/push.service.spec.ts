@@ -9,7 +9,7 @@ import { QUEUE_PUSH_EVENT } from './constants';
 // ─── Mocks ────────────────────────────────────────────────────────────────────
 
 const mockWebPush = {
-  sendNotifications: jest.fn().mockResolvedValue({ successCount: 1, failureCount: 0, deadEndpoints: [] }),
+  sendNotifications: jest.fn().mockResolvedValue({ successCount: 1, failureCount: 0, unsubscribedCount: 0 }),
 };
 
 const mockEventQueue = {
