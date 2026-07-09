@@ -38,6 +38,8 @@ message PwaAnalytics {
   int32  redep_errors                 = 16;
   int32  dep                          = 17;
   int32  redep                        = 18;
+  string last_error                   = 19;
+  string last_error_at                = 20;
 }
 
 // --- Global Analytics ---

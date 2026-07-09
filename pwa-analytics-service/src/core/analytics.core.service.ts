@@ -48,13 +48,20 @@ export class AnalyticsCoreService {
     redep: { pwaAppId: string; count: number }[],
     depErrors: { pwaAppId: string; count: number }[],
     redepErrors: { pwaAppId: string; count: number }[],
+    lastErrors: {
+      pwaAppId: string;
+      lastError: string | null;
+      lastErrorAt: string | null;
+    }[],
   ) {
     const totalEvents =
       totals.find((t) => t.pwaAppId === appId)?._count?._all || 0;
 
+    const lastErrorRow = lastErrors.find((e) => e.pwaAppId === appId);
+
     const counts = this.tallyByType(stats.filter((s) => s.pwaAppId === appId));
-    // Failed FB CAPI sends only. Purchase errors are split into dep (first
-    // deposit) / redep (repeat) below; errors.purchase (combined) is unused.
+    // Failed FB CAPI sends for non-purchase types (errorStats excludes Purchase;
+    // purchase errors are split into dep/redep below). errors.purchase stays 0.
     const errors = this.tallyByType(
       errorStats.filter((s) => s.pwaAppId === appId),
     );
@@ -77,6 +84,8 @@ export class AnalyticsCoreService {
       subscribeErrors: errors.subscribe,
       depErrors: depErrors.find((d) => d.pwaAppId === appId)?.count ?? 0,
       redepErrors: redepErrors.find((d) => d.pwaAppId === appId)?.count ?? 0,
+      lastError: lastErrorRow?.lastError ?? "",
+      lastErrorAt: lastErrorRow?.lastErrorAt ?? "",
     };
   }
 
@@ -117,8 +126,16 @@ export class AnalyticsCoreService {
           }
         : undefined;
 
-    const { stats, totals, errorStats, dep, redep, depErrors, redepErrors } =
-      await this.repo.getBatchAnalytics(apps, parsedRange);
+    const {
+      stats,
+      totals,
+      errorStats,
+      dep,
+      redep,
+      depErrors,
+      redepErrors,
+      lastErrors,
+    } = await this.repo.getBatchAnalytics(apps, parsedRange);
 
     return {
       items: scopedAppIds.map((appId) =>
@@ -131,6 +148,7 @@ export class AnalyticsCoreService {
           redep,
           depErrors,
           redepErrors,
+          lastErrors,
         ),
       ),
     };

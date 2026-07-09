@@ -71,11 +71,17 @@ export class AnalyticsRepository {
         where: { pwaAppId: { in: appIds }, ...dateFilter },
         _count: { _all: true },
       }),
-      // Failed FB CAPI sends only — errors are a subset of the counts above.
-      // (Purchase here is combined; dep/redep are split by the queries below.)
+      // Failed FB CAPI sends for the non-purchase types (errors are a subset of
+      // the counts above). Purchase errors are split into dep/redep below, so
+      // Purchase is excluded here to avoid computing a combined value we discard.
       this.prisma.eventLog.groupBy({
         by: ["pwaAppId", "eventType"],
-        where: { pwaAppId: { in: appIds }, status: "error", ...dateFilter },
+        where: {
+          pwaAppId: { in: appIds },
+          status: "error",
+          eventType: { not: "Purchase" },
+          ...dateFilter,
+        },
         _count: { _all: true },
       }),
       // dep = failed Purchase that is its session's first deposit.
@@ -155,6 +161,7 @@ export class AnalyticsRepository {
                 domainId: { in: domainIds },
                 pwaAppId: null,
                 status: "error",
+                eventType: { not: "Purchase" },
                 ...dateFilter,
               },
               _count: { _all: true },
@@ -223,19 +230,44 @@ export class AnalyticsRepository {
       const key = `${s.pwaAppId}:${s.eventType}`;
       errorStatsMap.set(key, (errorStatsMap.get(key) ?? 0) + s._count._all);
     }
-    const errorStats = Array.from(errorStatsMap.entries()).map(([key, count]) => {
-      const sep = key.indexOf(":");
-      return {
-        pwaAppId: key.slice(0, sep),
-        eventType: key.slice(sep + 1) as any,
-        _count: { _all: count },
-      };
-    });
+    const errorStats = Array.from(errorStatsMap.entries()).map(
+      ([key, count]) => {
+        const sep = key.indexOf(":");
+        return {
+          pwaAppId: key.slice(0, sep),
+          eventType: key.slice(sep + 1) as any,
+          _count: { _all: count },
+        };
+      },
+    );
 
-    const toCountArray = (rows: { pwaAppId: string | null; _count: { _all: number } }[]) =>
+    const toCountArray = (
+      rows: { pwaAppId: string | null; _count: { _all: number } }[],
+    ) =>
       rows
         .filter((r) => r.pwaAppId)
         .map((r) => ({ pwaAppId: r.pwaAppId!, count: r._count._all }));
+
+    // Most recent FB error per app (any type) for the drill-down tooltip.
+    const lastErrorRows = await this.prisma.$queryRaw<
+      Array<{ pwaAppId: string; lastError: string | null; lastErrorAt: Date }>
+    >(Prisma.sql`
+      SELECT DISTINCT ON (pwa_app_id)
+        pwa_app_id    AS "pwaAppId",
+        response_data AS "lastError",
+        created_at    AS "lastErrorAt"
+      FROM event_logs
+      WHERE status = 'error'
+        AND pwa_app_id IN (${Prisma.join(appIds)})
+        ${dateRange?.from ? Prisma.sql`AND created_at >= ${dateRange.from}` : Prisma.empty}
+        ${dateRange?.to ? Prisma.sql`AND created_at <= ${dateRange.to}` : Prisma.empty}
+      ORDER BY pwa_app_id, created_at DESC
+    `);
+    const lastErrors = lastErrorRows.map((r) => ({
+      pwaAppId: r.pwaAppId,
+      lastError: r.lastError,
+      lastErrorAt: r.lastErrorAt ? r.lastErrorAt.toISOString() : null,
+    }));
 
     return {
       stats,
@@ -245,6 +277,7 @@ export class AnalyticsRepository {
       redep: toCountArray(redepByApp),
       depErrors: toCountArray(depErrorsByApp),
       redepErrors: toCountArray(redepErrorsByApp),
+      lastErrors,
     };
   }
 
