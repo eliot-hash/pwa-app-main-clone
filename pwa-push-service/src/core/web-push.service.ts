@@ -1,7 +1,11 @@
-import { Injectable, Logger } from '@nestjs/common';
-import * as webpush from 'web-push';
-import { PrismaClient } from '@prisma/client';
-import { WebPushSubscription, WebPushPayload, WebPushSendResult } from '../../../pwa-shared/src';
+import { Injectable, Logger } from "@nestjs/common";
+import * as webpush from "web-push";
+import { PrismaClient } from "@prisma/client";
+import {
+  WebPushSubscription,
+  WebPushPayload,
+  WebPushSendResult,
+} from "../../../pwa-shared/src";
 
 @Injectable()
 export class WebPushService {
@@ -15,7 +19,12 @@ export class WebPushService {
   ): Promise<WebPushSendResult> {
     const app = await this.prisma.pwaApp.findUnique({
       where: { id: pwaAppId },
-      select: { vapidPublicKey: true, vapidPrivateKey: true, vapidSubject: true, iconUrl: true },
+      select: {
+        vapidPublicKey: true,
+        vapidPrivateKey: true,
+        vapidSubject: true,
+        iconUrl: true,
+      },
     });
 
     if (!app?.vapidPublicKey || !app?.vapidPrivateKey) {
@@ -23,7 +32,7 @@ export class WebPushService {
     }
 
     const vapidDetails = {
-      subject: app.vapidSubject || 'mailto:push@app.com',
+      subject: app.vapidSubject || "mailto:push@app.com",
       publicKey: app.vapidPublicKey,
       privateKey: app.vapidPrivateKey,
     };
@@ -32,7 +41,7 @@ export class WebPushService {
       title: payload.title,
       body: payload.body,
       icon: payload.icon || app.iconUrl || undefined,
-      deeplink: payload.deeplink || '',
+      deeplink: payload.deeplink || "",
       sendLogId: payload.sendLogId,
     });
 
@@ -60,7 +69,7 @@ export class WebPushService {
 
     if (deadEndpoints.length > 0) {
       this.pruneDeadSubscriptions(deadEndpoints).catch((err) =>
-        this.logger.error('Failed to prune dead subscriptions', err),
+        this.logger.error("Failed to prune dead subscriptions", err),
       );
     }
 
@@ -70,7 +79,7 @@ export class WebPushService {
   private async pruneDeadSubscriptions(endpoints: string[]) {
     await this.prisma.pushSubscriber.updateMany({
       where: { endpoint: { in: endpoints } },
-      data: { isActive: false },
+      data: { isActive: false, unsubscribedAt: new Date() },
     });
     this.logger.log(`Pruned ${endpoints.length} dead push subscriptions`);
   }

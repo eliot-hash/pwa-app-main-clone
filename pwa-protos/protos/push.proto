@@ -56,7 +56,7 @@ message UpdateSubscriberStateRequest {
 
 message TrackPushEventRequest {
   string sendLogId  = 1;
-  string eventType  = 2; // opened, clicked, converted
+  string eventType  = 2; // delivered, opened, clicked, converted
 }
 
 // ─── VAPID config ────────────────────────────────────────────────────────────

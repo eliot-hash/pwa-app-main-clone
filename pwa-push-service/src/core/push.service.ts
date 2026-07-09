@@ -1,11 +1,11 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { InjectQueue } from '@nestjs/bullmq';
-import { Queue } from 'bullmq';
-import { PrismaClient } from '@prisma/client';
-import * as geoip from 'geoip-country';
-import { WebPushService } from './web-push.service';
-import { ScenarioRepository } from './scenario.repository';
-import { QUEUE_PUSH_EVENT } from './constants';
+import { Injectable, Logger } from "@nestjs/common";
+import { InjectQueue } from "@nestjs/bullmq";
+import { Queue } from "bullmq";
+import { PrismaClient } from "@prisma/client";
+import * as geoip from "geoip-country";
+import { WebPushService } from "./web-push.service";
+import { ScenarioRepository } from "./scenario.repository";
+import { QUEUE_PUSH_EVENT } from "./constants";
 import {
   RegisterSubscriberDto,
   TestBroadcastDto,
@@ -14,7 +14,7 @@ import {
   CreateScenarioSetDto,
   UpsertScenarioDto,
   PushEventJobPayload,
-} from '../../../pwa-shared/src';
+} from "../../../pwa-shared/src";
 
 @Injectable()
 export class PushService {
@@ -32,13 +32,16 @@ export class PushService {
       where: { id: pwaAppId },
       select: { vapidPublicKey: true },
     });
-    if (!app?.vapidPublicKey) throw new Error('VAPID not configured for this PWA');
+    if (!app?.vapidPublicKey)
+      throw new Error("VAPID not configured for this PWA");
     return { vapidPublicKey: app.vapidPublicKey };
   }
 
   async registerSubscriber(pwaAppId: string, data: RegisterSubscriberDto) {
     try {
-      const geo = data.geo || (data.clientIp ? (geoip.lookup(data.clientIp)?.country ?? null) : null);
+      const geo =
+        data.geo ||
+        (data.clientIp ? (geoip.lookup(data.clientIp)?.country ?? null) : null);
 
       await this.prisma.pushSubscriber.upsert({
         where: { endpoint: data.endpoint },
@@ -67,7 +70,7 @@ export class PushService {
       });
       return { success: true };
     } catch (e) {
-      this.logger.error('Failed to register subscriber:', e);
+      this.logger.error("Failed to register subscriber:", e);
       return { success: false };
     }
   }
@@ -75,7 +78,8 @@ export class PushService {
   async updateSubscriberState(data: UpdateSubscriberStateDto) {
     const update: any = { lastEventAt: new Date() };
     if (data.hasInstall !== undefined) update.hasInstall = data.hasInstall;
-    if (data.hasRegistration !== undefined) update.hasRegistration = data.hasRegistration;
+    if (data.hasRegistration !== undefined)
+      update.hasRegistration = data.hasRegistration;
     if (data.hasDeposit !== undefined) update.hasDeposit = data.hasDeposit;
     await this.prisma.pushSubscriber.updateMany({
       where: { pwaAppId: data.pwaAppId },
@@ -93,7 +97,7 @@ export class PushService {
    * repeated state updates into a single pending fire per (pwa, trigger).
    */
   private async scheduleEventTriggers(pwaAppId: string) {
-    const set = await this.repo.getPwaScenarioSet(pwaAppId, 'event');
+    const set = await this.repo.getPwaScenarioSet(pwaAppId, "event");
     if (!set) return;
 
     for (const trigger of set.triggers) {
@@ -102,7 +106,7 @@ export class PushService {
         triggerId: trigger.id,
         conditionType: trigger.conditionType,
       };
-      await this.eventQueue.add('event-trigger', payload, {
+      await this.eventQueue.add("event-trigger", payload, {
         delay: trigger.delayMinutes * 60_000,
         jobId: `${pwaAppId}:${trigger.id}`,
         removeOnComplete: 200,
@@ -113,11 +117,12 @@ export class PushService {
 
   async trackPushEvent(data: TrackPushEventDto) {
     const update: any = {};
-    if (data.eventType === 'opened') update.openAt = new Date();
-    if (data.eventType === 'clicked') update.clickAt = new Date();
-    if (data.eventType === 'converted') {
+    if (data.eventType === "delivered") update.deliveredAt = new Date();
+    if (data.eventType === "opened") update.openAt = new Date();
+    if (data.eventType === "clicked") update.clickAt = new Date();
+    if (data.eventType === "converted") {
       update.conversionAt = new Date();
-      update.conversionType = 'conversion';
+      update.conversionType = "conversion";
     }
     await this.repo.updateSendLog(data.sendLogId, update);
     return { success: true };
@@ -134,27 +139,42 @@ export class PushService {
     let successCount = 0;
     let failureCount = 0;
 
-    await Promise.all(subs.map(async (s) => {
-      const log = await this.repo.createSendLog({
-        subscriberId: s.id,
-        pwaAppId,
-        scheduledForUtc: now,
-      });
+    await Promise.all(
+      subs.map(async (s) => {
+        const log = await this.repo.createSendLog({
+          subscriberId: s.id,
+          pwaAppId,
+          scheduledForUtc: now,
+        });
 
-      const result = await this.webPushService.sendNotifications(
-        pwaAppId,
-        [{ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.authKey } }],
-        { title: data.title, body: data.body, deeplink: data.deeplink, sendLogId: log.id },
-      );
+        const result = await this.webPushService.sendNotifications(
+          pwaAppId,
+          [
+            {
+              endpoint: s.endpoint,
+              keys: { p256dh: s.p256dh, auth: s.authKey },
+            },
+          ],
+          {
+            title: data.title,
+            body: data.body,
+            deeplink: data.deeplink,
+            sendLogId: log.id,
+          },
+        );
 
-      if (result.successCount > 0) {
-        await this.repo.updateSendLog(log.id, { deliveryStatus: 'sent', sentAt: now });
-        successCount++;
-      } else {
-        await this.repo.updateSendLog(log.id, { deliveryStatus: 'failed' });
-        failureCount++;
-      }
-    }));
+        if (result.successCount > 0) {
+          await this.repo.updateSendLog(log.id, {
+            deliveryStatus: "sent",
+            sentAt: now,
+          });
+          successCount++;
+        } else {
+          await this.repo.updateSendLog(log.id, { deliveryStatus: "failed" });
+          failureCount++;
+        }
+      }),
+    );
 
     return { successCount, failureCount };
   }
