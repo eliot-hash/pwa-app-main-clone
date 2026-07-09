@@ -6,6 +6,7 @@ import {
   WebPushPayload,
   WebPushSendResult,
 } from "../../../pwa-shared/src";
+import { PUSH_TTL_SECONDS } from "./constants";
 
 @Injectable()
 export class WebPushService {
@@ -52,7 +53,10 @@ export class WebPushService {
     await Promise.all(
       subscriptions.map(async (sub) => {
         try {
-          await webpush.sendNotification(sub, payloadStr, { vapidDetails });
+          await webpush.sendNotification(sub, payloadStr, {
+            vapidDetails,
+            TTL: PUSH_TTL_SECONDS,
+          });
           successCount++;
         } catch (err: any) {
           failureCount++;
