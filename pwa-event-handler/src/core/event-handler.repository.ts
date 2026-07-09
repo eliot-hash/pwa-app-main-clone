@@ -2,11 +2,8 @@ import { Injectable } from "@nestjs/common";
 import { RpcException } from "@nestjs/microservices";
 import { status } from "@grpc/grpc-js";
 import { PrismaService } from "../../../pwa-prisma/src";
-import { EventType } from "@prisma/client";
-import {
-  MarkFirstOpenInput,
-  UpsertSessionInput,
-} from "../common/types/repository.types";
+import { EventType, Status } from "@prisma/client";
+import { UpsertSessionInput } from "../common/types/repository.types";
 
 @Injectable()
 export class EventHandlerRepository {
@@ -78,6 +75,39 @@ export class EventHandlerRepository {
   async findPixelTokenId(id: number | bigint | string) {
     return this.prisma.pixelToken.findUnique({
       where: { id: id.toString() },
+    });
+  }
+
+  // A failing event: flip the health status and bump the consecutive-error
+  // counter atomically. Always writes (each failure is counted), so this only
+  // runs on the rare error path — never on healthy traffic.
+  async markTokenError(id: string, status: Status, message: string) {
+    return this.prisma.pixelToken.update({
+      where: { id },
+      data: {
+        status,
+        consecutiveErrors: { increment: 1 },
+        lastError: message,
+        lastErrorAt: new Date(),
+      },
+    });
+  }
+
+  // A successful event self-heals the token. Conditional (updateMany) so the
+  // per-event hot path is a no-op for already-healthy tokens — no redundant
+  // write, no race on concurrent events.
+  async markTokenHealthy(id: string) {
+    return this.prisma.pixelToken.updateMany({
+      where: {
+        id,
+        OR: [{ status: { not: Status.active } }, { consecutiveErrors: { gt: 0 } }],
+      },
+      data: {
+        status: Status.active,
+        consecutiveErrors: 0,
+        lastError: null,
+        lastErrorAt: null,
+      },
     });
   }
 

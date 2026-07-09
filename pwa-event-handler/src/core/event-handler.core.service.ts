@@ -1,7 +1,8 @@
 import { Injectable, Logger, OnModuleInit, Inject } from "@nestjs/common";
 import axios, { AxiosError } from "axios";
-import { EventType, LogStatus } from "@prisma/client";
+import { EventType, LogStatus, Status } from "@prisma/client";
 import { EventHandlerRepository } from "./event-handler.repository";
+import { fbErrorToTokenStatus, fbErrorMessage } from "../common/fb-token-status";
 import { EventLogKafkaProducer } from "../kafka/event-log.kafka.producer";
 import { FbEventEnum } from "../../../pwa-shared/src/types/event-handler/common.types";
 import { FBPayload } from "../../../pwa-shared/src/types/event-handler/payload/capi.payload";
@@ -20,7 +21,12 @@ import { Counter, Histogram } from "prom-client";
 import { Observable } from "rxjs";
 
 interface PushServiceClient {
-  UpdateSubscriberState(data: { pwaAppId: string; hasInstall?: boolean; hasRegistration?: boolean; hasDeposit?: boolean }): Observable<any>;
+  UpdateSubscriberState(data: {
+    pwaAppId: string;
+    hasInstall?: boolean;
+    hasRegistration?: boolean;
+    hasDeposit?: boolean;
+  }): Observable<any>;
 }
 
 const eventMap = new Map<FbEventEnum, EventType>([
@@ -66,10 +72,23 @@ export class EventHandlerCoreService implements OnModuleInit {
     this.pushSvc = this.pushClient.getService<PushServiceClient>("PushService");
   }
 
-  private updatePushState(pwaAppId: string | null | undefined, state: { hasInstall?: boolean; hasRegistration?: boolean; hasDeposit?: boolean }) {
+  private updatePushState(
+    pwaAppId: string | null | undefined,
+    state: {
+      hasInstall?: boolean;
+      hasRegistration?: boolean;
+      hasDeposit?: boolean;
+    },
+  ) {
     if (!pwaAppId) return;
     this.pushSvc.UpdateSubscriberState({ pwaAppId, ...state }).subscribe({
-      error: (e) => this.log.error({ tag: "push:updateState:error", pwaAppId, state, error: e?.message }),
+      error: (e) =>
+        this.log.error({
+          tag: "push:updateState:error",
+          pwaAppId,
+          state,
+          error: e?.message,
+        }),
     });
   }
 
@@ -431,6 +450,8 @@ export class EventHandlerCoreService implements OnModuleInit {
       ?.client_user_agent as string | undefined;
 
     let logStatus: LogStatus = LogStatus.success;
+    let tokenStatusTarget: Status | null = null;
+    let tokenErrorMessage: string | null = null;
     let responseData: any = null;
     let finalResult: string | FacebookApiError;
     let url = `${this.baseGraphUrl}/${this.graphVersion}/${encodeURIComponent(pixelId as number)}/events`;
@@ -466,6 +487,9 @@ export class EventHandlerCoreService implements OnModuleInit {
 
         this.eventsCounter.labels(eventType, "success").inc();
         endTimer({ http_status: String(httpStatus) });
+
+        // FB accepted the token again — self-heal a previously error/expired token.
+        tokenStatusTarget = Status.active;
       }
     } catch (e) {
       logStatus = LogStatus.error;
@@ -481,6 +505,10 @@ export class EventHandlerCoreService implements OnModuleInit {
           status: httpStatus,
           body: data,
         });
+        // Only OAuth/token-level FB errors flip the token to error/expired;
+        // transient network/payload errors leave the status untouched.
+        tokenStatusTarget = fbErrorToTokenStatus(data);
+        if (tokenStatusTarget) tokenErrorMessage = fbErrorMessage(data);
         responseData = { error: `FB ${httpStatus}: ${JSON.stringify(data)}` };
         errorMessage = `Facebook API Error ${httpStatus}`;
       } else if (axios.isAxiosError(err)) {
@@ -540,6 +568,31 @@ export class EventHandlerCoreService implements OnModuleInit {
       } catch (logError) {
         this.log.error({ tag: "db-logging-error", error: logError });
         this.eventsCounter.labels(eventType, "db_log_error").inc();
+      }
+
+      // Token health bookkeeping. Success self-heals (conditional — a no-op for
+      // already-healthy tokens, so the hot path stays write-free); a token-level
+      // FB error flips the status and bumps the consecutive-error counter.
+      try {
+        if (tokenStatusTarget === Status.active) {
+          if (
+            pixelToken.status !== Status.active ||
+            pixelToken.consecutiveErrors > 0
+          ) {
+            await this.repo.markTokenHealthy(pixelToken.id);
+          }
+        } else if (tokenStatusTarget) {
+          await this.repo.markTokenError(
+            pixelToken.id,
+            tokenStatusTarget,
+            tokenErrorMessage ?? "Facebook rejected the event",
+          );
+        }
+      } catch (statusError) {
+        this.log.error({
+          tag: "token-status-update-error",
+          error: statusError,
+        });
       }
     }
     if (finalResult instanceof FacebookApiError) {
