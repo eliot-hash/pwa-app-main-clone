@@ -36,6 +36,8 @@ message PwaAnalytics {
   int32  dep_errors                   = 14;
   int32  subscribe_errors             = 15;
   int32  redep_errors                 = 16;
+  int32  dep                          = 17;
+  int32  redep                        = 18;
 }
 
 // --- Global Analytics ---

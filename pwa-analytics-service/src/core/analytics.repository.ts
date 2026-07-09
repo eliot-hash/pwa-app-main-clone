@@ -58,6 +58,8 @@ export class AnalyticsRepository {
       errorStatsByApp,
       depErrorsByApp,
       redepErrorsByApp,
+      depByApp,
+      redepByApp,
     ] = await Promise.all([
       this.prisma.eventLog.groupBy({
         by: ["pwaAppId", "eventType"],
@@ -95,6 +97,30 @@ export class AnalyticsRepository {
           pwaAppId: { in: appIds },
           eventType: "Purchase",
           status: "error",
+          sessionAsFirstDep: { is: null },
+          ...dateFilter,
+        },
+        _count: { _all: true },
+      }),
+      // dep (successful) = first deposit that reached FB.
+      this.prisma.eventLog.groupBy({
+        by: ["pwaAppId"],
+        where: {
+          pwaAppId: { in: appIds },
+          eventType: "Purchase",
+          status: "success",
+          sessionAsFirstDep: { isNot: null },
+          ...dateFilter,
+        },
+        _count: { _all: true },
+      }),
+      // redep (successful) = repeat deposit that reached FB.
+      this.prisma.eventLog.groupBy({
+        by: ["pwaAppId"],
+        where: {
+          pwaAppId: { in: appIds },
+          eventType: "Purchase",
+          status: "success",
           sessionAsFirstDep: { is: null },
           ...dateFilter,
         },
@@ -215,6 +241,8 @@ export class AnalyticsRepository {
       stats,
       totals,
       errorStats,
+      dep: toCountArray(depByApp),
+      redep: toCountArray(redepByApp),
       depErrors: toCountArray(depErrorsByApp),
       redepErrors: toCountArray(redepErrorsByApp),
     };

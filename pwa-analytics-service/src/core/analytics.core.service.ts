@@ -44,6 +44,8 @@ export class AnalyticsCoreService {
     stats: any[],
     totals: any[],
     errorStats: any[],
+    dep: { pwaAppId: string; count: number }[],
+    redep: { pwaAppId: string; count: number }[],
     depErrors: { pwaAppId: string; count: number }[],
     redepErrors: { pwaAppId: string; count: number }[],
   ) {
@@ -67,6 +69,8 @@ export class AnalyticsCoreService {
       clickToInstall: ratio(counts.lead, counts.viewContent),
       installToReg: ratio(counts.completeRegistration, counts.lead),
       regToDep: ratio(counts.purchase, counts.completeRegistration),
+      dep: dep.find((d) => d.pwaAppId === appId)?.count ?? 0,
+      redep: redep.find((d) => d.pwaAppId === appId)?.count ?? 0,
       viewContentErrors: errors.viewContent,
       leadErrors: errors.lead,
       completeRegistrationErrors: errors.completeRegistration,
@@ -113,7 +117,7 @@ export class AnalyticsCoreService {
           }
         : undefined;
 
-    const { stats, totals, errorStats, depErrors, redepErrors } =
+    const { stats, totals, errorStats, dep, redep, depErrors, redepErrors } =
       await this.repo.getBatchAnalytics(apps, parsedRange);
 
     return {
@@ -123,6 +127,8 @@ export class AnalyticsCoreService {
           stats,
           totals,
           errorStats,
+          dep,
+          redep,
           depErrors,
           redepErrors,
         ),
