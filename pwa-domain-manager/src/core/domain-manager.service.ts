@@ -231,14 +231,16 @@ export class DomainManagerService {
       throw new NotFoundException(`Domain ${domainId} not found`);
     }
 
-    // An occupied domain must not read as `active` (which means "free & DNS
-    // live"). Mark it `inactive` on bind; unbindDomain flips it back to active.
-    // The activation worker only touches `staging` domains, so it won't clobber
-    // this. The router serves purely by hostname (no status filter), so this is
+    // An occupied domain must not read as `active` ("free & DNS live"). Flip it
+    // to `inactive` on bind — UNLESS it's still `staging` (DNS not propagated
+    // yet): leave that untouched so the activation worker can finish. When DNS
+    // comes up the worker sets it `inactive` (occupied) instead of `active`,
+    // because a PWA is now bound. unbindDomain flips it back to active. The
+    // router serves purely by hostname (no status filter), so this is
     // display/listing-only and never affects serving.
     return this.repository.update(domainId, {
-      status: Status.inactive,
       pwaApp: { connect: { id: pwaAppId } },
+      ...(domain.status !== Status.staging && { status: Status.inactive }),
     });
   }
 

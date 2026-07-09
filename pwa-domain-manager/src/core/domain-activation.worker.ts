@@ -31,8 +31,16 @@ export class DomainActivationWorker {
         const isLive = await this.verifyDns(domain.hostname);
         
         if (isLive) {
-          this.logger.log(`✅ Domain ${domain.hostname} is now live! Activating...`);
-          await this.repository.update(domain.id, { status: Status.active as any });
+          // DNS is live. A domain that already has a PWA bound is occupied →
+          // mark it `inactive` (occupied); an unbound one is free & live →
+          // `active`. Keeps status consistent regardless of whether the PWA was
+          // bound before or after DNS propagation.
+          const bound = !!(domain as any).pwaAppId;
+          const status = bound ? Status.inactive : Status.active;
+          this.logger.log(
+            `✅ Domain ${domain.hostname} is now live → ${status}${bound ? " (occupied)" : ""}`,
+          );
+          await this.repository.update(domain.id, { status: status as any });
         } else {
           this.logger.debug(`⏳ Domain ${domain.hostname} is still propagating...`);
         }
