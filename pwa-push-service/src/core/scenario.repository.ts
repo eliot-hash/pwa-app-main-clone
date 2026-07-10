@@ -42,13 +42,16 @@ export class ScenarioRepository {
   /**
    * Per-scenario delivery-funnel counts from push_send_logs. COUNT(col) counts
    * non-null timestamps, so each metric = number of send logs that reached that
-   * funnel stage (sent → delivered → clicked, plus unsubscribed). Scoped to a
-   * campaign when campaignId is given; otherwise spans all scenarios (SYSTEM).
+   * funnel stage (sent → delivered → clicked, plus unsubscribed). `attempts`
+   * counts logs whose web-push call was actually made (delivery_status left the
+   * initial 'queued' state, i.e. sent + failed). Scoped to a campaign when
+   * campaignId is given; otherwise spans all scenarios (SYSTEM).
    */
   async getScenarioStats(campaignId?: string) {
     const rows = await this.prisma.$queryRaw<
       Array<{
         scenarioId: string;
+        attempts: bigint;
         sent: bigint;
         delivered: bigint;
         clicked: bigint;
@@ -57,6 +60,7 @@ export class ScenarioRepository {
     >(Prisma.sql`
       SELECT
         l.scenario_set_id        AS "scenarioId",
+        COUNT(*) FILTER (WHERE l.delivery_status <> 'queued') AS attempts,
         COUNT(l.sent_at)         AS sent,
         COUNT(l.delivered_at)    AS delivered,
         COUNT(l.click_at)        AS clicked,
@@ -73,6 +77,7 @@ export class ScenarioRepository {
 
     return rows.map((r) => ({
       scenarioId: r.scenarioId,
+      attempts: Number(r.attempts),
       sent: Number(r.sent),
       delivered: Number(r.delivered),
       clicked: Number(r.clicked),

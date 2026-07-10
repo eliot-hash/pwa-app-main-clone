@@ -176,6 +176,7 @@ message ScenarioStatsProto {
   int32  delivered    = 3;
   int32  clicked      = 4;
   int32  unsubscribed = 5;
+  int32  attempts     = 6;
 }
 
 message GetScenarioStatsResponse {
