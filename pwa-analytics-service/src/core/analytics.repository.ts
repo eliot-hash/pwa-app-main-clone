@@ -52,7 +52,15 @@ export class AnalyticsRepository {
           }
         : {};
 
-    const [statsByApp, totalsByApp] = await Promise.all([
+    const [
+      statsByApp,
+      totalsByApp,
+      errorStatsByApp,
+      depErrorsByApp,
+      redepErrorsByApp,
+      depByApp,
+      redepByApp,
+    ] = await Promise.all([
       this.prisma.eventLog.groupBy({
         by: ["pwaAppId", "eventType"],
         where: { pwaAppId: { in: appIds }, ...dateFilter },
@@ -63,9 +71,70 @@ export class AnalyticsRepository {
         where: { pwaAppId: { in: appIds }, ...dateFilter },
         _count: { _all: true },
       }),
+      // Failed FB CAPI sends for the non-purchase types (errors are a subset of
+      // the counts above). Purchase errors are split into dep/redep below, so
+      // Purchase is excluded here to avoid computing a combined value we discard.
+      this.prisma.eventLog.groupBy({
+        by: ["pwaAppId", "eventType"],
+        where: {
+          pwaAppId: { in: appIds },
+          status: "error",
+          eventType: { not: "Purchase" },
+          ...dateFilter,
+        },
+        _count: { _all: true },
+      }),
+      // dep = failed Purchase that is its session's first deposit.
+      this.prisma.eventLog.groupBy({
+        by: ["pwaAppId"],
+        where: {
+          pwaAppId: { in: appIds },
+          eventType: "Purchase",
+          status: "error",
+          sessionAsFirstDep: { isNot: null },
+          ...dateFilter,
+        },
+        _count: { _all: true },
+      }),
+      // redep = failed Purchase that is NOT a first deposit (repeat).
+      this.prisma.eventLog.groupBy({
+        by: ["pwaAppId"],
+        where: {
+          pwaAppId: { in: appIds },
+          eventType: "Purchase",
+          status: "error",
+          sessionAsFirstDep: { is: null },
+          ...dateFilter,
+        },
+        _count: { _all: true },
+      }),
+      // dep (successful) = first deposit that reached FB.
+      this.prisma.eventLog.groupBy({
+        by: ["pwaAppId"],
+        where: {
+          pwaAppId: { in: appIds },
+          eventType: "Purchase",
+          status: "success",
+          sessionAsFirstDep: { isNot: null },
+          ...dateFilter,
+        },
+        _count: { _all: true },
+      }),
+      // redep (successful) = repeat deposit that reached FB.
+      this.prisma.eventLog.groupBy({
+        by: ["pwaAppId"],
+        where: {
+          pwaAppId: { in: appIds },
+          eventType: "Purchase",
+          status: "success",
+          sessionAsFirstDep: { is: null },
+          ...dateFilter,
+        },
+        _count: { _all: true },
+      }),
     ]);
 
-    const [statsByDomain, totalsByDomain] =
+    const [statsByDomain, totalsByDomain, errorStatsByDomain] =
       domainIds.length > 0
         ? await Promise.all([
             this.prisma.eventLog.groupBy({
@@ -86,8 +155,19 @@ export class AnalyticsRepository {
               },
               _count: { _all: true },
             }),
+            this.prisma.eventLog.groupBy({
+              by: ["domainId", "eventType"],
+              where: {
+                domainId: { in: domainIds },
+                pwaAppId: null,
+                status: "error",
+                eventType: { not: "Purchase" },
+                ...dateFilter,
+              },
+              _count: { _all: true },
+            }),
           ])
-        : [[], []];
+        : [[], [], []];
 
     const mergedStatsByDomain = statsByDomain
       .filter((s) => s.domainId && domainToApp.has(s.domainId))
@@ -101,6 +181,14 @@ export class AnalyticsRepository {
       .filter((s) => s.domainId && domainToApp.has(s.domainId))
       .map((s) => ({
         pwaAppId: domainToApp.get(s.domainId!)!,
+        _count: s._count,
+      }));
+
+    const mergedErrorStatsByDomain = errorStatsByDomain
+      .filter((s) => s.domainId && domainToApp.has(s.domainId))
+      .map((s) => ({
+        pwaAppId: domainToApp.get(s.domainId!)!,
+        eventType: s.eventType as any,
         _count: s._count,
       }));
 
@@ -134,7 +222,63 @@ export class AnalyticsRepository {
       _count: { _all: count },
     }));
 
-    return { stats, totals };
+    const errorStatsMap = new Map<string, number>();
+    for (const s of [
+      ...errorStatsByApp.filter((s) => s.pwaAppId),
+      ...mergedErrorStatsByDomain,
+    ]) {
+      const key = `${s.pwaAppId}:${s.eventType}`;
+      errorStatsMap.set(key, (errorStatsMap.get(key) ?? 0) + s._count._all);
+    }
+    const errorStats = Array.from(errorStatsMap.entries()).map(
+      ([key, count]) => {
+        const sep = key.indexOf(":");
+        return {
+          pwaAppId: key.slice(0, sep),
+          eventType: key.slice(sep + 1) as any,
+          _count: { _all: count },
+        };
+      },
+    );
+
+    const toCountArray = (
+      rows: { pwaAppId: string | null; _count: { _all: number } }[],
+    ) =>
+      rows
+        .filter((r) => r.pwaAppId)
+        .map((r) => ({ pwaAppId: r.pwaAppId!, count: r._count._all }));
+
+    // Most recent FB error per app (any type) for the drill-down tooltip.
+    const lastErrorRows = await this.prisma.$queryRaw<
+      Array<{ pwaAppId: string; lastError: string | null; lastErrorAt: Date }>
+    >(Prisma.sql`
+      SELECT DISTINCT ON (pwa_app_id)
+        pwa_app_id    AS "pwaAppId",
+        response_data AS "lastError",
+        created_at    AS "lastErrorAt"
+      FROM event_logs
+      WHERE status = 'error'
+        AND pwa_app_id IN (${Prisma.join(appIds)})
+        ${dateRange?.from ? Prisma.sql`AND created_at >= ${dateRange.from}` : Prisma.empty}
+        ${dateRange?.to ? Prisma.sql`AND created_at <= ${dateRange.to}` : Prisma.empty}
+      ORDER BY pwa_app_id, created_at DESC
+    `);
+    const lastErrors = lastErrorRows.map((r) => ({
+      pwaAppId: r.pwaAppId,
+      lastError: r.lastError,
+      lastErrorAt: r.lastErrorAt ? r.lastErrorAt.toISOString() : null,
+    }));
+
+    return {
+      stats,
+      totals,
+      errorStats,
+      dep: toCountArray(depByApp),
+      redep: toCountArray(redepByApp),
+      depErrors: toCountArray(depErrorsByApp),
+      redepErrors: toCountArray(redepErrorsByApp),
+      lastErrors,
+    };
   }
 
   async getGlobalAnalytics(params: {

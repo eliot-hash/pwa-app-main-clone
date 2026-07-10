@@ -1,11 +1,17 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsNotEmpty, IsOptional, IsBoolean, IsIn } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import {
+  IsString,
+  IsNotEmpty,
+  IsOptional,
+  IsBoolean,
+  IsIn,
+} from "class-validator";
 
 export class TrackPushEventDto {
   @ApiProperty() @IsString() @IsNotEmpty() sendLogId!: string;
-  @ApiProperty({ enum: ['opened', 'clicked', 'converted'] })
-  @IsIn(['opened', 'clicked', 'converted'])
-  eventType!: 'opened' | 'clicked' | 'converted';
+  @ApiProperty({ enum: ["delivered", "opened", "clicked", "converted"] })
+  @IsIn(["delivered", "opened", "clicked", "converted"])
+  eventType!: "delivered" | "opened" | "clicked" | "converted";
 }
 
 export class UpdateSubscriberStateDto {

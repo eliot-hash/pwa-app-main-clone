@@ -1,9 +1,9 @@
-import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { Job } from 'bullmq';
-import { Injectable, Logger } from '@nestjs/common';
-import { WebPushService } from '../web-push.service';
-import { ScenarioRepository } from '../scenario.repository';
-import { QUEUE_PUSH_DELIVERY } from '../constants';
+import { Processor, WorkerHost } from "@nestjs/bullmq";
+import { Job } from "bullmq";
+import { Injectable, Logger } from "@nestjs/common";
+import { WebPushService } from "../web-push.service";
+import { ScenarioRepository } from "../scenario.repository";
+import { QUEUE_PUSH_DELIVERY } from "../constants";
 
 interface DeliveryJob {
   subscriberId: string;
@@ -30,7 +30,16 @@ export class DeliveryWorker extends WorkerHost {
   }
 
   async process(job: Job<DeliveryJob>) {
-    const { pwaAppId, endpoint, p256dh, authKey, title, body, deeplink, sendLogId } = job.data;
+    const {
+      pwaAppId,
+      endpoint,
+      p256dh,
+      authKey,
+      title,
+      body,
+      deeplink,
+      sendLogId,
+    } = job.data;
 
     try {
       const result = await this.webPushService.sendNotifications(
@@ -40,13 +49,21 @@ export class DeliveryWorker extends WorkerHost {
       );
 
       if (result.successCount > 0) {
-        await this.repo.updateSendLog(sendLogId, { deliveryStatus: 'sent', sentAt: new Date() });
+        await this.repo.updateSendLog(sendLogId, {
+          deliveryStatus: "sent",
+          sentAt: new Date(),
+        });
       } else {
-        await this.repo.updateSendLog(sendLogId, { deliveryStatus: 'failed' });
+        await this.repo.updateSendLog(sendLogId, {
+          deliveryStatus: "failed",
+          ...(result.unsubscribedCount > 0
+            ? { unsubscribedAt: new Date() }
+            : {}),
+        });
       }
     } catch (e) {
       this.logger.error(`Delivery failed for log ${sendLogId}:`, e);
-      await this.repo.updateSendLog(sendLogId, { deliveryStatus: 'failed' });
+      await this.repo.updateSendLog(sendLogId, { deliveryStatus: "failed" });
       throw e;
     }
   }
