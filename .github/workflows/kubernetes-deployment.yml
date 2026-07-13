@@ -13,7 +13,7 @@ env:
   ORG: ${{ github.repository_owner }}
   NAMESPACE: pwa
   REMOTE_DIR: /home/beton_user/kubernetes-app
-  APP_REMOTE_DIR: /home/${{ secrets.DEPLOY }}/pwa-app
+  APP_REMOTE_DIR: /home/pwa/pwa-app
 
 jobs:
   sync-secrets:
