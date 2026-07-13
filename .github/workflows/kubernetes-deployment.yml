@@ -10,7 +10,7 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  ORG: ${{ github.repository_owner }}
+  GHCR_OWNER: xthecutterbeton
   NAMESPACE: pwa
   REMOTE_DIR: /home/beton_user/kubernetes-app
   APP_REMOTE_DIR: /home/pwa/pwa-app
@@ -137,20 +137,28 @@ jobs:
           command_timeout: "90m"
           script: |
             set -e
-
             cd "${{ env.APP_REMOTE_DIR }}"
 
+            docker logout ghcr.io || true
             echo '${{ secrets.GHCR_TOKEN }}' | docker login ghcr.io -u '${{ secrets.GHCR_USERNAME }}' --password-stdin
+
+            echo "GHCR_USERNAME=${{ secrets.GHCR_USERNAME }}"
+            echo "GHCR_OWNER=${{ env.GHCR_OWNER }}"
+            echo "SERVICE=${{ github.event.inputs.service }}"
+            echo "SHA=${{ github.sha }}"
 
             build_and_push() {
               local name="$1"
               local dockerfile="$2"
               local context="$3"
+              local image="${{ env.REGISTRY }}/${{ env.GHCR_OWNER }}/$name"
 
-              docker build -f "$dockerfile" -t "ghcr.io/${{ github.repository_owner }}/$name:latest" "$context"
-              docker tag "ghcr.io/${{ github.repository_owner }}/$name:latest" "ghcr.io/${{ github.repository_owner }}/$name:${{ github.sha }}"
-              docker push "ghcr.io/${{ github.repository_owner }}/$name:latest"
-              docker push "ghcr.io/${{ github.repository_owner }}/$name:${{ github.sha }}"
+              echo "Building $image:latest from $dockerfile"
+
+              docker build -f "$dockerfile" -t "$image:latest" "$context"
+              docker tag "$image:latest" "$image:${{ github.sha }}"
+              docker push "$image:latest"
+              docker push "$image:${{ github.sha }}"
             }
 
             SERVICE="${{ github.event.inputs.service }}"
@@ -203,24 +211,25 @@ jobs:
             cd "${{ env.REMOTE_DIR }}"
 
             kubectl apply -f deployments/
-              kubectl rollout restart deployment/auth-service -n ${{ env.NAMESPACE }}
-              kubectl rollout restart deployment/event-handler -n ${{ env.NAMESPACE }}
-              kubectl rollout restart deployment/logger-service -n ${{ env.NAMESPACE }}
-              kubectl rollout restart deployment/api-gateway -n ${{ env.NAMESPACE }}
-              kubectl rollout restart deployment/pwa-manager -n ${{ env.NAMESPACE }}
-              kubectl rollout restart deployment/org-service -n ${{ env.NAMESPACE }}
-              kubectl rollout restart deployment/domain-manager -n ${{ env.NAMESPACE }}
-              kubectl rollout restart deployment/pwa-builder -n ${{ env.NAMESPACE }}
-              kubectl rollout restart deployment/pwa-cms -n ${{ env.NAMESPACE }}
-              kubectl rollout restart deployment/pwa-template -n ${{ env.NAMESPACE }}
 
-              kubectl rollout status deployment/auth-service -n ${{ env.NAMESPACE }} --timeout=180s
-              kubectl rollout status deployment/event-handler -n ${{ env.NAMESPACE }} --timeout=180s
-              kubectl rollout status deployment/logger-service -n ${{ env.NAMESPACE }} --timeout=180s
-              kubectl rollout status deployment/api-gateway -n ${{ env.NAMESPACE }} --timeout=180s
-              kubectl rollout status deployment/pwa-manager -n ${{ env.NAMESPACE }} --timeout=180s
-              kubectl rollout status deployment/org-service -n ${{ env.NAMESPACE }} --timeout=180s
-              kubectl rollout status deployment/domain-manager -n ${{ env.NAMESPACE }} --timeout=180s
-              kubectl rollout status deployment/pwa-builder -n ${{ env.NAMESPACE }} --timeout=180s
-              kubectl rollout status deployment/pwa-cms -n ${{ env.NAMESPACE }} --timeout=180s
-              kubectl rollout status deployment/pwa-template -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout restart deployment/auth-service -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/event-handler -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/logger-service -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/api-gateway -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/pwa-manager -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/org-service -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/domain-manager -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/pwa-builder -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/pwa-cms -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/pwa-template -n ${{ env.NAMESPACE }}
+
+            kubectl rollout status deployment/auth-service -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/event-handler -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/logger-service -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/api-gateway -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/pwa-manager -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/org-service -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/domain-manager -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/pwa-builder -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/pwa-cms -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/pwa-template -n ${{ env.NAMESPACE }} --timeout=180s
