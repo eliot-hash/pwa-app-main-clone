@@ -22,53 +22,50 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-    
+
       - name: Generate .env-app
         run: |
-            cat > .env-app <<EOF
-            POSTGRES_DB=${{ secrets.POSTGRES_DB }}
-            POSTGRES_USER=${{ secrets.POSTGRES_USER }}
-            POSTGRES_PASSWORD=${{ secrets.POSTGRES_PASSWORD }}
-            PGADMIN_DEFAULT_EMAIL=${{ secrets.PGADMIN_DEFAULT_EMAIL }}
-            PGADMIN_DEFAULT_PASSWORD=${{ secrets.PGADMIN_DEFAULT_PASSWORD }}
-            SFTP_HOST=${{ secrets.SFTP_HOST }}
-            SFTP_USER=${{ secrets.SFTP_USER }}
-            SFTP_PASSWORD=${{ secrets.SFTP_PASSWORD }}
-            REACT_APP_PATH=${{ secrets.REACT_APP_PATH }}
-            TRAEFIC_CONF_PATH=${{ secrets.TRAEFIC_CONF_PATH }}
-            REMOTE_BASE_DIR=${{ secrets.REMOTE_BASE_DIR }}
-            DNS=${{ secrets.DNS }}
-        
-            NOWPAYMENTS_BASE_URL=${{ secrets.NOWPAYMENTS_BASE_URL }}
-            NOWPAYMENTS_API_KEY=${{ secrets.NOWPAYMENTS_API_KEY }}
-            NOWPAYMENTS_IPN_SECRET=${{ secrets.NOWPAYMENTS_IPN_SECRET }}
-            NOWPAYMENTS_IPN_CALLBACK_URL=${{ secrets.NOWPAYMENTS_IPN_CALLBACK_URL }}
-        
-            GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }}
-        
-            B2_KEY_ID=${{ secrets.B2_KEY_ID }}
-            B2_APPLICATION_KEY=${{ secrets.B2_APPLICATION_KEY }}
-            B2_BUCKET=${{ secrets.B2_BUCKET }}
-            ASSETS_KEY_PREFIX=${{ secrets.ASSETS_KEY_PREFIX }}
-            B2_ENDPOINT=${{ secrets.B2_ENDPOINT }}
-            B2_REGION=${{ secrets.B2_REGION }}
-            EOF
+          cat > .env-app <<EOF
+          POSTGRES_DB=${{ secrets.POSTGRES_DB }}
+          POSTGRES_USER=${{ secrets.POSTGRES_USER }}
+          POSTGRES_PASSWORD=${{ secrets.POSTGRES_PASSWORD }}
+          PGADMIN_DEFAULT_EMAIL=${{ secrets.PGADMIN_DEFAULT_EMAIL }}
+          PGADMIN_DEFAULT_PASSWORD=${{ secrets.PGADMIN_DEFAULT_PASSWORD }}
+          SFTP_HOST=${{ secrets.SFTP_HOST }}
+          SFTP_USER=${{ secrets.SFTP_USER }}
+          SFTP_PASSWORD=${{ secrets.SFTP_PASSWORD }}
+          REACT_APP_PATH=${{ secrets.REACT_APP_PATH }}
+          TRAEFIC_CONF_PATH=${{ secrets.TRAEFIC_CONF_PATH }}
+          REMOTE_BASE_DIR=${{ secrets.REMOTE_BASE_DIR }}
+          DNS=${{ secrets.DNS }}
+          NOWPAYMENTS_BASE_URL=${{ secrets.NOWPAYMENTS_BASE_URL }}
+          NOWPAYMENTS_API_KEY=${{ secrets.NOWPAYMENTS_API_KEY }}
+          NOWPAYMENTS_IPN_SECRET=${{ secrets.NOWPAYMENTS_IPN_SECRET }}
+          NOWPAYMENTS_IPN_CALLBACK_URL=${{ secrets.NOWPAYMENTS_IPN_CALLBACK_URL }}
+          GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }}
+          B2_KEY_ID=${{ secrets.B2_KEY_ID }}
+          B2_APPLICATION_KEY=${{ secrets.B2_APPLICATION_KEY }}
+          B2_BUCKET=${{ secrets.B2_BUCKET }}
+          ASSETS_KEY_PREFIX=${{ secrets.ASSETS_KEY_PREFIX }}
+          B2_ENDPOINT=${{ secrets.B2_ENDPOINT }}
+          B2_REGION=${{ secrets.B2_REGION }}
+          EOF
 
-      - name: Copy .env-app to server
+      - name: Copy repo manifests and env to server
         uses: appleboy/scp-action@v1
         with:
           host: ${{ secrets.DEPLOY_HOST_KUBERNETES }}
-          username: ${{ secrets.DEPLOY_USER_KUBERNETES}}
+          username: ${{ secrets.DEPLOY_USER_KUBERNETES }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: "22"
-          source: ".env-app"
+          source: ".env-app,set-secrets.sh,update-secrets.sh,deployments/,infra/,ingress/,jobs/,namespaces/,rbac/,secret/,services/,statefulset/,storage/"
           target: "${{ env.REMOTE_DIR }}"
 
       - name: Sync secrets and apply infra on server
         uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.DEPLOY_HOST_KUBERNETES }}
-          username: ${{ secrets.DEPLOY_USER_KUBERNETES}}
+          username: ${{ secrets.DEPLOY_USER_KUBERNETES }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: "22"
           command_timeout: "20m"
@@ -77,7 +74,6 @@ jobs:
             cd "${{ env.REMOTE_DIR }}"
 
             chmod +x set-secrets.sh update-secrets.sh
-
             ./set-secrets.sh
             ./update-secrets.sh
 
@@ -89,17 +85,15 @@ jobs:
               --namespace=${{ env.NAMESPACE }} \
               --dry-run=client -o yaml | kubectl apply -f -
 
-            kubectl apply -f namespace.yml || true
-            kubectl apply -f pwa-secrets.yml
-            kubectl apply -f pwa-builder-rbac.yml
-            kubectl apply -f prisma-migrator-rbac.yml
-
-            kubectl apply -f redis.yml
-            kubectl apply -f postgres.yml
-
-            kubectl apply -f infra/kafka.yml
-            kubectl apply -f infra/kafka-setup-topics.yml
-            kubectl apply -f infra/kafka-reset-offsets.yml
+            kubectl apply -f namespaces/
+            kubectl apply -f secret/
+            kubectl apply -f rbac/
+            kubectl apply -f jobs/
+            kubectl apply -f infra/
+            kubectl apply -f services/
+            kubectl apply -f statefulset/
+            kubectl apply -f storage/
+            kubectl apply -f ingress/
 
             kubectl get secrets -n ${{ env.NAMESPACE }}
             kubectl get pods -n ${{ env.NAMESPACE }}
@@ -114,7 +108,7 @@ jobs:
         uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.DEPLOY_HOST_KUBERNETES }}
-          username: ${{ secrets.DEPLOY_USER_KUBERNETES}}
+          username: ${{ secrets.DEPLOY_USER_KUBERNETES }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: "22"
           command_timeout: "15m"
@@ -123,13 +117,14 @@ jobs:
             cd "${{ env.REMOTE_DIR }}"
 
             kubectl delete job prisma-migrator -n ${{ env.NAMESPACE }} --ignore-not-found=true
-            kubectl apply -f prisma-migrator-job.yml
+            kubectl apply -f jobs/prisma-migrator-job.yml
             kubectl wait --for=condition=complete job/prisma-migrator -n ${{ env.NAMESPACE }} --timeout=300s
             kubectl logs job/prisma-migrator -n ${{ env.NAMESPACE }}
 
   build-and-push:
     needs: run-migrations
     runs-on: ubuntu-latest
+    environment: staging
     permissions:
       contents: read
       packages: write
@@ -179,14 +174,13 @@ jobs:
           images: ${{ env.REGISTRY }}/${{ github.actor }}/${{ matrix.service.name }}
           tags: |
             type=raw,value=latest
-            type=ref,event=branch
             type=sha,prefix=,format=short
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
       - name: Build and push ${{ matrix.service.name }}
-        if: ${{ github.event_name == 'push' || github.event.inputs.service == 'all' || github.event.inputs.service == matrix.service.name }}
+        if: ${{ github.event.inputs.service == 'all' || github.event.inputs.service == matrix.service.name }}
         uses: docker/build-push-action@v5
         with:
           context: .
@@ -207,7 +201,7 @@ jobs:
         uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.DEPLOY_HOST_KUBERNETES }}
-          username: ${{ secrets.DEPLOY_USER_KUBERNETES}}
+          username: ${{ secrets.DEPLOY_USER_KUBERNETES }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: "22"
           command_timeout: "20m"
@@ -215,17 +209,7 @@ jobs:
             set -e
             cd "${{ env.REMOTE_DIR }}"
 
-            kubectl apply -f deployments/auth-service.yml
-            kubectl apply -f deployments/event-handler.yml
-            kubectl apply -f deployments/logger-service.yml
-            kubectl apply -f deployments/api-gateway.yml
-            kubectl apply -f deployments/pwa-manager.yml
-            kubectl apply -f deployments/org-service.yml
-            kubectl apply -f deployments/domain-manager.yml
-            kubectl apply -f deployments/pwa-builder.yml
-            kubectl apply -f deployments/pwa-cms.yml
-            kubectl apply -f deployments/pwa-template.yml
-
+            kubectl apply -f deployments/
             kubectl rollout restart deployment/auth-service -n ${{ env.NAMESPACE }}
             kubectl rollout restart deployment/event-handler -n ${{ env.NAMESPACE }}
             kubectl rollout restart deployment/logger-service -n ${{ env.NAMESPACE }}
@@ -247,5 +231,3 @@ jobs:
             kubectl rollout status deployment/pwa-builder -n ${{ env.NAMESPACE }} --timeout=180s
             kubectl rollout status deployment/pwa-cms -n ${{ env.NAMESPACE }} --timeout=180s
             kubectl rollout status deployment/pwa-template -n ${{ env.NAMESPACE }} --timeout=180s
-
-            kubectl get pods -n ${{ env.NAMESPACE }}
