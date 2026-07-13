@@ -7,24 +7,6 @@ on:
         description: "Service to build/deploy"
         required: false
         default: "all"
-  push:
-    branches: [staging]
-    paths:
-      - '.github/workflows/deploy.yml'
-      - '.env-app'
-      - 'set-secrets.sh'
-      - 'update-secrets.sh'
-      - 'pwa-auth-service/**'
-      - 'pwa-event-handler/**'
-      - 'pwa-logger/**'
-      - 'pwa-api-gateway/**'
-      - 'pwa-manager/**'
-      - 'pwa-org-service/**'
-      - 'pwa-domain-manager/**'
-      - 'pwa-builder/**'
-      - 'pwa-cms/**'
-      - 'pwa-template/**'
-      - 'pwa-prisma/**'
 
 env:
   REGISTRY: ghcr.io
