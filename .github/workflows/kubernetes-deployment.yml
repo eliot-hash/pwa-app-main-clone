@@ -125,7 +125,7 @@ jobs:
     needs: run-migrations
     runs-on: ubuntu-latest
     environment: staging
-
+    
     steps:
       - name: Build and push images on main server
         uses: appleboy/ssh-action@v1
@@ -153,8 +153,10 @@ jobs:
               local context="$3"
               local image="${{ env.REGISTRY }}/${{ env.GHCR_OWNER }}/$name"
 
-              echo "Building $image:latest from $dockerfile"
+              [ -f "$dockerfile" ] || { echo "Dockerfile not found: $dockerfile"; exit 1; }
+              [ -d "$context" ] || { echo "Build context not found: $context"; exit 1; }
 
+              echo "Building $image:latest from $dockerfile (context: $context)"
               docker build -f "$dockerfile" -t "$image:latest" "$context"
               docker tag "$image:latest" "$image:${{ github.sha }}"
               docker push "$image:latest"
@@ -171,9 +173,9 @@ jobs:
               build_and_push pwa-manager pwa-manager/Dockerfile .
               build_and_push org-service pwa-org-service/Dockerfile .
               build_and_push domain-manager pwa-domain-manager/Dockerfile .
-              build_and_push pwa-builder pwa-builder/Dockerfile .
-              build_and_push pwa-cms pwa-cms/Dockerfile .
-              build_and_push pwa-template pwa-template/Dockerfile .
+              build_and_push pwa-builder-mock pwa-builder-mock/Dockerfile .
+              build_and_push pwa-cms /home/pwa/pwa-cms/Dockerfile /home/pwa/pwa-cms
+              build_and_push pwa-template /home/pwa/pwa-template/Dockerfile /home/pwa/pwa-template
               build_and_push prisma-migrator pwa-prisma/Dockerfile .
             else
               case "$SERVICE" in
@@ -184,9 +186,9 @@ jobs:
                 pwa-manager) build_and_push pwa-manager pwa-manager/Dockerfile . ;;
                 org-service) build_and_push org-service pwa-org-service/Dockerfile . ;;
                 domain-manager) build_and_push domain-manager pwa-domain-manager/Dockerfile . ;;
-                pwa-builder) build_and_push pwa-builder pwa-builder/Dockerfile . ;;
-                pwa-cms) build_and_push pwa-cms pwa-cms/Dockerfile . ;;
-                pwa-template) build_and_push pwa-template pwa-template/Dockerfile . ;;
+                pwa-builder-mock) build_and_push pwa-builder-mock pwa-builder-mock/Dockerfile . ;;
+                pwa-cms) build_and_push pwa-cms /home/pwa/pwa-cms/Dockerfile /home/pwa/pwa-cms ;;
+                pwa-template) build_and_push pwa-template /home/pwa/pwa-template/Dockerfile /home/pwa/pwa-template ;;
                 prisma-migrator) build_and_push prisma-migrator pwa-prisma/Dockerfile . ;;
                 *) echo "Unknown service: $SERVICE"; exit 1 ;;
               esac
