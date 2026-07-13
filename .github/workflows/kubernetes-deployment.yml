@@ -140,10 +140,6 @@ jobs:
 
             cd "${{ env.APP_REMOTE_DIR }}"
 
-            git fetch --all
-            git checkout staging
-            git pull origin staging
-
             echo '${{ secrets.GHCR_TOKEN }}' | docker login ghcr.io -u '${{ secrets.GHCR_USERNAME }}' --password-stdin
 
             build_and_push() {
