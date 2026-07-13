@@ -17,6 +17,7 @@ env:
 jobs:
   sync-secrets:
     runs-on: ubuntu-latest
+    environment: staging
 
     steps:
       - name: Checkout
@@ -75,6 +76,7 @@ jobs:
   run-migrations:
     needs: sync-secrets
     runs-on: ubuntu-latest
+    environment: staging
 
     steps:
       - name: Run prisma migrator job
@@ -167,7 +169,8 @@ jobs:
   deploy:
     needs: build-and-push
     runs-on: ubuntu-latest
-
+    environment: staging
+    
     steps:
       - name: Deploy workloads on server
         uses: appleboy/ssh-action@v1
