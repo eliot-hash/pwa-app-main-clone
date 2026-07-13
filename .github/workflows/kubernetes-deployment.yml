@@ -131,7 +131,7 @@ jobs:
         uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY }}
+          username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: "22"
           command_timeout: "90m"
@@ -217,7 +217,7 @@ jobs:
               kubectl rollout restart deployment/pwa-builder -n ${{ env.NAMESPACE }}
               kubectl rollout restart deployment/pwa-cms -n ${{ env.NAMESPACE }}
               kubectl rollout restart deployment/pwa-template -n ${{ env.NAMESPACE }}
-          
+
               kubectl rollout status deployment/auth-service -n ${{ env.NAMESPACE }} --timeout=180s
               kubectl rollout status deployment/event-handler -n ${{ env.NAMESPACE }} --timeout=180s
               kubectl rollout status deployment/logger-service -n ${{ env.NAMESPACE }} --timeout=180s
