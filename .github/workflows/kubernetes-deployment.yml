@@ -22,6 +22,37 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+    
+      - name: Generate .env-app
+        run: |
+            cat > .env-app <<EOF
+            POSTGRES_DB=${{ secrets.POSTGRES_DB }}
+            POSTGRES_USER=${{ secrets.POSTGRES_USER }}
+            POSTGRES_PASSWORD=${{ secrets.POSTGRES_PASSWORD }}
+            PGADMIN_DEFAULT_EMAIL=${{ secrets.PGADMIN_DEFAULT_EMAIL }}
+            PGADMIN_DEFAULT_PASSWORD=${{ secrets.PGADMIN_DEFAULT_PASSWORD }}
+            SFTP_HOST=${{ secrets.SFTP_HOST }}
+            SFTP_USER=${{ secrets.SFTP_USER }}
+            SFTP_PASSWORD=${{ secrets.SFTP_PASSWORD }}
+            REACT_APP_PATH=${{ secrets.REACT_APP_PATH }}
+            TRAEFIC_CONF_PATH=${{ secrets.TRAEFIC_CONF_PATH }}
+            REMOTE_BASE_DIR=${{ secrets.REMOTE_BASE_DIR }}
+            DNS=${{ secrets.DNS }}
+        
+            NOWPAYMENTS_BASE_URL=${{ secrets.NOWPAYMENTS_BASE_URL }}
+            NOWPAYMENTS_API_KEY=${{ secrets.NOWPAYMENTS_API_KEY }}
+            NOWPAYMENTS_IPN_SECRET=${{ secrets.NOWPAYMENTS_IPN_SECRET }}
+            NOWPAYMENTS_IPN_CALLBACK_URL=${{ secrets.NOWPAYMENTS_IPN_CALLBACK_URL }}
+        
+            GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }}
+        
+            B2_KEY_ID=${{ secrets.B2_KEY_ID }}
+            B2_APPLICATION_KEY=${{ secrets.B2_APPLICATION_KEY }}
+            B2_BUCKET=${{ secrets.B2_BUCKET }}
+            ASSETS_KEY_PREFIX=${{ secrets.ASSETS_KEY_PREFIX }}
+            B2_ENDPOINT=${{ secrets.B2_ENDPOINT }}
+            B2_REGION=${{ secrets.B2_REGION }}
+            EOF
 
       - name: Copy .env-app to server
         uses: appleboy/scp-action@v1
@@ -170,7 +201,7 @@ jobs:
     needs: build-and-push
     runs-on: ubuntu-latest
     environment: staging
-    
+
     steps:
       - name: Deploy workloads on server
         uses: appleboy/ssh-action@v1
