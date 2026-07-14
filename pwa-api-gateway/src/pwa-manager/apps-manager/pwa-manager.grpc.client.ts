@@ -184,7 +184,8 @@ export class PwaManagerGrpcClient implements OnModuleInit {
       "commentGenerationN",
       "commentGenerationRating",
     ];
-    const jsonFields = ["comments", "terms", "tags", "translations"];
+    const jsonFields = ["comments", "tags", "translations"];
+    const booleanFields = ["verified"];
 
     if (galleryUrls.length > 0) {
       dto.galleryUrls = this.orderGalleryUrls(galleryUrls, dto.galleryOrder);
@@ -195,6 +196,12 @@ export class PwaManagerGrpcClient implements OnModuleInit {
     for (const field of numericFields) {
       if (dto[field] !== undefined && dto[field] !== "") {
         dto[field] = Number(dto[field]) || 0;
+      }
+    }
+
+    for (const field of booleanFields) {
+      if (dto[field] !== undefined && dto[field] !== "") {
+        dto[field] = dto[field] === true || dto[field] === "true";
       }
     }
 

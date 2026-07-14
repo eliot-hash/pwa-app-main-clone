@@ -162,6 +162,7 @@ export class PwaManagerRepository {
 
           ageLimit: data.ageLimit,
           ageLimitLabel: data.ageLimitLabel,
+          verified: data.verified ?? false,
 
           ownerId: data.ownerId,
           campaignId: campaignId,
@@ -430,6 +431,7 @@ export class PwaManagerRepository {
         ...(defined(data.ageLimitLabel) && {
           ageLimitLabel: data.ageLimitLabel,
         }),
+        ...(defined(data.verified) && { verified: data.verified }),
         ...(defined(data.iconUrl) && { iconUrl: data.iconUrl }),
         ...(defined(galleryUrls) && { galleryUrls }),
         ...(defined(data.geos) && { geos: data.geos }),

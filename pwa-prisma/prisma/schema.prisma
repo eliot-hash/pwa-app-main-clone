@@ -263,6 +263,7 @@ model PwaApp {
   adsText                 String?           @map("ads_text")
   ageLimit                Int?              @map("age_limit")
   ageLimitLabel           String?           @map("age_limit_label")
+  verified                Boolean           @default(false) @map("verified")
   appSize                 Float?            @map("app_size")
   appSizeLabel            String?           @map("app_size_label")
   category                String?           @map("category")

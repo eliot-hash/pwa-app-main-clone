@@ -47,6 +47,7 @@ export interface AppConfig {
   installCountLabel?: string;
   ageLimit?: number;
   ageLimitLabel?: string;
+  verified?: boolean;
   iconUrl?: string;
   galleryUrls?: string[];
   cloak?: CloakConfig | null;

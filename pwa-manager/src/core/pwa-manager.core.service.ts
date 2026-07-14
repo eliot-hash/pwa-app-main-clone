@@ -217,6 +217,7 @@ export class PwaManagerCoreService {
       reviewsCount: Number(app.reviewsCount) || 0,
       installCount: Number(app.installCount) || 0,
       ageLimit: Number(app.ageLimit) || undefined,
+      verified: app.verified ?? false,
       commentGenerationN: app.commentGenerationN ?? undefined,
       commentGenerationRating: app.commentGenerationRating ?? undefined,
       commentGenerationPrompt: app.commentGenerationPrompt ?? "",

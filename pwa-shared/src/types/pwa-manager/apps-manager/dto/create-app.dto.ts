@@ -314,6 +314,11 @@ export class CreateAppDto {
 
   @ApiProperty({ required: false })
   @IsOptional()
+  @IsBoolean()
+  verified?: boolean;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
   @IsString()
   iconUrl?: string;
 

@@ -48,7 +48,6 @@ export class PwaManagerHttpController {
         description: { type: "string" },
         comments: { type: "string", example: "[]" },
         lang: { type: "string", example: "en" },
-        terms: { type: "string", example: "[]" },
         tags: { type: "string", example: "[]" },
         events: { type: "string", example: "[]" },
         geos: { type: "string", example: "[]" },
@@ -67,6 +66,7 @@ export class PwaManagerHttpController {
         installCountLabel: { type: "string" },
         ageLimit: { type: "number" },
         ageLimitLabel: { type: "string" },
+        verified: { type: "boolean" },
         icon: { type: "string", format: "binary" },
         gallery: { type: "array", items: { type: "string", format: "binary" } },
         galleryOrder: {
@@ -114,7 +114,6 @@ export class PwaManagerHttpController {
         description: { type: "string" },
         comments: { type: "string" },
         lang: { type: "string" },
-        terms: { type: "string" },
         tags: { type: "string" },
         events: { type: "string" },
         geos: { type: "string" },
@@ -133,6 +132,7 @@ export class PwaManagerHttpController {
         installCountLabel: { type: "string" },
         ageLimit: { type: "number" },
         ageLimitLabel: { type: "string" },
+        verified: { type: "boolean" },
         icon: { type: "string", format: "binary" },
         gallery: { type: "array", items: { type: "string", format: "binary" } },
         galleryOrder: {
