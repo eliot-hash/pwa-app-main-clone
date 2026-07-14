@@ -52,9 +52,11 @@ export interface SerializedScope {
  * same decision can be serialized across services.
  *
  * - SYSTEM scope → `{ level: "System" }` (no constraint downstream).
- * - Otherwise the level is the user's access level for the resource; owner/team/
- *   campaign ids come from the JWT (campaignId falls back to contextId for
- *   CAMPAIGN scope, where they are the same value).
+ * - CAMPAIGN scope → Organization-level, scoped to the whole campaign,
+ *   regardless of the granular access level in the token (see below).
+ * - Otherwise (TEAM) the level is the user's access level for the resource;
+ *   owner/team/campaign ids come from the JWT (campaignId falls back to
+ *   contextId, where they are the same value).
  */
 export const resolveScopeContext = (
   user: UserPayload,
@@ -62,6 +64,19 @@ export const resolveScopeContext = (
 ): ScopeContext => {
   if (user.scope === ScopeType.SYSTEM) {
     return { level: "System", resource };
+  }
+
+  // CAMPAIGN scope implicitly has Organization-level access on every resource
+  // (mirrors AccessInterceptor, which bypasses the level check for CAMPAIGN).
+  // Scope to the whole campaign regardless of the granular access level in the
+  // token — otherwise campaign users with an unset/None resource level would be
+  // wrongly denied (e.g. analytics 500) or narrowed to just records they own.
+  if (user.scope === ScopeType.CAMPAIGN) {
+    return {
+      level: ResourceAccessLevel.Organization,
+      campaignId: user.campaignId ?? user.contextId,
+      resource,
+    };
   }
 
   const level =

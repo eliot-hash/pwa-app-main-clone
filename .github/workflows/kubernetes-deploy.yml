@@ -1,80 +1,177 @@
-name: Kubernetes Build and Push
+name: Kubernetes Sync, Deploy
 
 on:
-    workflow_dispatch:
-        inputs:
-            service:
-                description: "Service to build"
-                required: false
-                default: "all"
+  workflow_dispatch:
+    inputs:
+      service:
+        description: "Service to build/deploy"
+        required: false
+        default: "all"
 
 env:
-    REGISTRY: ghcr.io
-    ORG: ${{ github.repository_owner }}
+  REGISTRY: ghcr.io
+  GHCR_OWNER: xthecutterbeton
+  NAMESPACE: pwa
+  REMOTE_DIR: /home/beton_user/kubernetes-app
+  APP_REMOTE_DIR: /home/pwa/pwa-app
 
 jobs:
-    build-and-push:
-        runs-on: ubuntu-latest
-        permissions:
-            contents: read
-            packages: write
-            id-token: write
+  sync-secrets:
+    runs-on: ubuntu-latest
+    environment: staging
 
-        strategy:
-            matrix:
-                service:
-                    - name: auth-service
-                      dockerfile: pwa-auth-service/Dockerfile
-                    - name: event-handler
-                      dockerfile: pwa-event-handler/Dockerfile
-                    - name: logger-service
-                      dockerfile: pwa-logger/Dockerfile
-                    - name: api-gateway
-                      dockerfile: pwa-api-gateway/Dockerfile
-                    - name: pwa-manager
-                      dockerfile: pwa-manager/Dockerfile
-                    - name: org-service
-                      dockerfile: pwa-org-service/Dockerfile
-                    - name: domain-manager
-                      dockerfile: pwa-domain-manager/Dockerfile
-                    - name: pwa-router
-                      dockerfile: pwa-router/Dockerfile
-                    - name: pwa-assets
-                      dockerfile: pwa-assets/Dockerfile
-                    - name: prisma-migrator
-                      dockerfile: pwa-prisma/Dockerfile
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-        steps:
-            - name: Checkout repository
-              uses: actions/checkout@v4
+      - name: Generate .env-app
+        run: |
+          cat > .env-app <<EOF
+          POSTGRES_DB=${{ secrets.POSTGRES_DB }}
+          POSTGRES_USER=${{ secrets.POSTGRES_USER }}
+          POSTGRES_PASSWORD=${{ secrets.POSTGRES_PASSWORD }}
+          PGADMIN_DEFAULT_EMAIL=${{ secrets.PGADMIN_DEFAULT_EMAIL }}
+          PGADMIN_DEFAULT_PASSWORD=${{ secrets.PGADMIN_DEFAULT_PASSWORD }}
+          SFTP_HOST=${{ secrets.SFTP_HOST }}
+          SFTP_USER=${{ secrets.SFTP_USER }}
+          SFTP_PASSWORD=${{ secrets.SFTP_PASSWORD }}
+          REACT_APP_PATH=${{ secrets.REACT_APP_PATH }}
+          TRAEFIC_CONF_PATH=${{ secrets.TRAEFIC_CONF_PATH }}
+          REMOTE_BASE_DIR=${{ secrets.REMOTE_BASE_DIR }}
+          DNS=${{ secrets.DNS }}
+          NOWPAYMENTS_BASE_URL=${{ secrets.NOWPAYMENTS_BASE_URL }}
+          NOWPAYMENTS_API_KEY=${{ secrets.NOWPAYMENTS_API_KEY }}
+          NOWPAYMENTS_IPN_SECRET=${{ secrets.NOWPAYMENTS_IPN_SECRET }}
+          NOWPAYMENTS_IPN_CALLBACK_URL=${{ secrets.NOWPAYMENTS_IPN_CALLBACK_URL }}
+          GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }}
+          B2_KEY_ID=${{ secrets.B2_KEY_ID }}
+          B2_APPLICATION_KEY=${{ secrets.B2_APPLICATION_KEY }}
+          B2_BUCKET=${{ secrets.B2_BUCKET }}
+          ASSETS_KEY_PREFIX=${{ secrets.ASSETS_KEY_PREFIX }}
+          B2_ENDPOINT=${{ secrets.B2_ENDPOINT }}
+          B2_REGION=${{ secrets.B2_REGION }}
+          EOF
 
-            - name: Log in to GitHub Container Registry
-              uses: docker/login-action@v3
-              with:
-                  registry: ${{ env.REGISTRY }}
-                  username: ${{ github.actor }}
-                  password: ${{ secrets.GHCR_TOKEN }}
+      - name: Copy repo manifests and env to kubernetes server
+        uses: appleboy/scp-action@v1
+        with:
+          host: ${{ secrets.DEPLOY_HOST_KUBERNETES }}
+          username: ${{ secrets.DEPLOY_USER_KUBERNETES }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: "22"
+          source: ".env-app,set-secrets.sh,update-secrets.sh,deployments/,infra/,ingress/,jobs/,namespaces/,rbac/,secret/,services/,statefulset/,storage/"
+          target: "${{ env.REMOTE_DIR }}"
 
-            - name: Extract metadata
-              id: meta
-              uses: docker/metadata-action@v5
-              with:
-                  images: ${{ env.REGISTRY }}/${{ github.actor }}/${{ matrix.service.name }}
-                  tags: |
-                      type=raw,value=latest
-                      type=ref,event=branch
-                      type=sha,prefix=,format=short
+      - name: Sync secrets and apply infra on kubernetes server
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DEPLOY_HOST_KUBERNETES }}
+          username: ${{ secrets.DEPLOY_USER_KUBERNETES }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: "22"
+          command_timeout: "20m"
+          script: |
+            set -e
+            cd "${{ env.REMOTE_DIR }}"
 
-            - name: Set up Docker Buildx
-              uses: docker/setup-buildx-action@v3
+            chmod +x set-secrets.sh update-secrets.sh
+            ./set-secrets.sh
+            ./update-secrets.sh
 
-            - name: Build and push ${{ matrix.service.name }}
-              uses: docker/build-push-action@v5
-              with:
-                  context: .
-                  file: ${{ matrix.service.dockerfile }}
-                  push: true
-                  tags: ${{ steps.meta.outputs.tags }}
-                  labels: ${{ steps.meta.outputs.labels }}
-                  cache-from: type=gha,scope=${{ matrix.service.name }}
-                  cache-to: type=gha,mode=max,scope=${{ matrix.service.name }}
+            kubectl create secret docker-registry ghcr-secret \
+              --docker-server=ghcr.io \
+              --docker-username='${{ secrets.GHCR_USERNAME }}' \
+              --docker-password='${{ secrets.GHCR_TOKEN }}' \
+              --docker-email='${{ secrets.GHCR_EMAIL }}' \
+              --namespace=${{ env.NAMESPACE }} \
+              --dry-run=client -o yaml | kubectl apply -f -
+
+            kubectl apply -f namespaces/
+            kubectl apply -f secret/
+            kubectl apply -f rbac/
+            kubectl apply -f infra/
+            kubectl apply -f services/
+            kubectl apply -f statefulset/
+            kubectl apply -f storage/
+            kubectl apply -f ingress/
+
+            kubectl get secrets -n ${{ env.NAMESPACE }}
+            kubectl get pods -n ${{ env.NAMESPACE }}
+
+  run-migrations:
+    needs: sync-secrets
+    runs-on: ubuntu-latest
+    environment: staging
+
+    steps:
+      - name: Run prisma migrator job
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DEPLOY_HOST_KUBERNETES }}
+          username: ${{ secrets.DEPLOY_USER_KUBERNETES }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: "22"
+          command_timeout: "15m"
+          script: |
+            set -e
+            cd "${{ env.REMOTE_DIR }}"
+
+            kubectl delete job prisma-migrator -n ${{ env.NAMESPACE }} --ignore-not-found=true
+            kubectl apply -f jobs/prisma-migrator-job.yml
+            kubectl wait --for=condition=complete job/prisma-migrator -n ${{ env.NAMESPACE }} --timeout=300s
+            kubectl logs job/prisma-migrator -n ${{ env.NAMESPACE }}
+
+  
+
+  deploy:
+    runs-on: ubuntu-latest
+    environment: staging
+
+    steps:
+      - name: Deploy workloads on kubernetes server
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DEPLOY_HOST_KUBERNETES }}
+          username: ${{ secrets.DEPLOY_USER_KUBERNETES }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: "22"
+          command_timeout: "20m"
+          script: |
+            set -e
+            cd "${{ env.REMOTE_DIR }}"
+
+            kubectl apply -f deployments/
+
+            kubectl rollout restart deployment/auth-service -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/event-handler -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/logger-service -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/api-gateway -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/pwa-manager -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/org-service -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/domain-manager -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/analytics-service -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/billing-service -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/cloak-gateway -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/cloak-service -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/push-service -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/router -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/telegram-service -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/pwa-cms -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/pwa-template -n ${{ env.NAMESPACE }}
+
+            kubectl rollout status deployment/auth-service -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/event-handler -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/logger-service -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/api-gateway -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/pwa-manager -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/org-service -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/domain-manager -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/analytics-service -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/billing-service -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/cloak-gateway -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/cloak-service -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/push-service -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/router -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/telegram-service -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/pwa-cms -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/pwa-template -n ${{ env.NAMESPACE }} --timeout=180s
