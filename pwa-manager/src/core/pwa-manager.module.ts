@@ -12,6 +12,7 @@ import {
 } from "../../../pwa-shared/src";
 import { GrpcAuthModule } from "../../../pwa-shared/src/modules/auth/grpc-auth.module";
 import { PixelTokenModule } from "../pixel-token-manager/pixel-token.module";
+import { SplitModule } from "../split-manager/split.module";
 import { ClientsModule, Transport } from "@nestjs/microservices";
 import { join } from "path";
 import { IsDomainExists } from "../common/pipes/is-domain-exists.pipe";
@@ -28,6 +29,7 @@ const AUTH_PROTO_DIR = join(PROTO_DIR, "protos", "auth.proto");
     PrismaModule,
     GrpcAuthModule,
     PixelTokenModule,
+    SplitModule,
     AuditLogKafkaModule.register("pwa-manager"),
     ScheduleModule.forRoot(),
     ClientsModule.register([

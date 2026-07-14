@@ -98,7 +98,7 @@ func startRouterHTTPServer(addr string, rdb *redis.Client, ttl time.Duration, db
 			return
 		}
 
-		body, ok, err := getPwaConfigJSON(r.Context(), rdb, db, ttl, host, requestedLocale(r))
+		body, ok, err := getPwaConfigJSON(r.Context(), rdb, db, ttl, host, requestedLocale(r), splitIdentifier(r))
 		if err != nil {
 			http.Error(w, `{"error":"lookup failed"}`, http.StatusInternalServerError)
 			return

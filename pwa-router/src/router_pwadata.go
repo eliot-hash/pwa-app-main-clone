@@ -25,7 +25,7 @@ func configCacheKey(host, lang string) string {
 // locale: Redis first, and on a miss the shared DB (source of truth), caching
 // the result back into Redis with the given TTL. Redis is the cache; the DB is
 // only the fallback.
-func getPwaConfigJSON(ctx context.Context, rdb *redis.Client, db *sql.DB, ttl time.Duration, host, lang string) ([]byte, bool, error) {
+func getPwaConfigJSON(ctx context.Context, rdb *redis.Client, db *sql.DB, ttl time.Duration, host, lang, identifier string) ([]byte, bool, error) {
 	key := configCacheKey(host, lang)
 
 	if b, err := rdb.Get(ctx, key).Bytes(); err == nil {
@@ -39,7 +39,27 @@ func getPwaConfigJSON(ctx context.Context, rdb *redis.Client, db *sql.DB, ttl ti
 		return nil, false, err
 	}
 	if !ok {
-		return nil, false, nil
+		// Not directly bound — maybe a split domain: pick a member PWA for this
+		// visitor deterministically by weight. Cached per host:lang:pwaId so one
+		// visitor's variant never leaks to others via the plain host:lang key.
+		pwaID, isSplit, serr := resolveSplitPwaID(ctx, db, host, identifier)
+		if serr != nil {
+			return nil, false, serr
+		}
+		if !isSplit {
+			return nil, false, nil
+		}
+		key = configCacheKey(host, lang) + ":" + pwaID
+		if b, err := rdb.Get(ctx, key).Bytes(); err == nil {
+			return b, true, nil
+		}
+		data, ok, err = lookupPwaDataByAppID(ctx, db, pwaID, host, lang)
+		if err != nil {
+			return nil, false, err
+		}
+		if !ok {
+			return nil, false, nil
+		}
 	}
 
 	out, err := json.Marshal(data)
@@ -148,35 +168,53 @@ var eventTypeToName = map[string]string{
 // selected cloak. The description is locale-aware (content row matching the
 // PWA's main locale, falling back to any).
 func lookupPwaDataByHostname(ctx context.Context, db *sql.DB, hostname, lang string) (PwaData, bool, error) {
+	q := pwaDataSelect +
+		"FROM pwa_apps p JOIN domains d ON d.pwa_app_id = p.id " +
+		pwaDataLateral +
+		"WHERE d.hostname = $1 AND p.is_deleted = false"
+	return queryPwaData(ctx, db, q, hostname, lang)
+}
+
+// lookupPwaDataByAppID serves split domains: the domain row carries no
+// pwa_app_id — the split picked a member PWA, and the config is served for
+// that PWA on the split's hostname.
+func lookupPwaDataByAppID(ctx context.Context, db *sql.DB, pwaAppID, hostname, lang string) (PwaData, bool, error) {
+	q := pwaDataSelect +
+		"FROM pwa_apps p JOIN domains d ON d.hostname = $3 " +
+		pwaDataLateral +
+		"WHERE p.id = $1 AND p.is_deleted = false"
+	return queryPwaData(ctx, db, q, pwaAppID, lang, hostname)
+}
+
+// Content is per-locale: pick the row matching the requested lang, else the
+// default, else main_locale. Name/description/author/adsText/icon/gallery come
+// from that locale, falling back to the app-level mirror.
+const pwaDataLateral = "LEFT JOIN LATERAL (SELECT ct.* FROM pwa_contents ct WHERE ct.pwa_app_id = p.id " +
+	"ORDER BY (ct.locale = $2) DESC, ct.is_default DESC, (ct.locale = p.main_locale) DESC LIMIT 1) c ON true "
+
+const pwaDataSelect = "SELECT p.id, d.id, p.status::text, COALESCE(p.main_locale,''), " +
+	"COALESCE(p.destination_url,''), COALESCE(p.product_url,''), COALESCE(NULLIF(c.title,''), p.name), " +
+	"COALESCE(c.description,'') AS description, " +
+	"COALESCE(NULLIF(c.author,''), p.author, ''), " +
+	"COALESCE(NULLIF(c.icon_url,''), p.icon_url, ''), " +
+	"CASE WHEN array_length(c.gallery_urls, 1) > 0 THEN array_to_json(c.gallery_urls) ELSE array_to_json(p.gallery_urls) END, " +
+	"COALESCE(p.rating,''), COALESCE(NULLIF(c.ads_text,''), p.ads_text, ''), COALESCE(p.category,''), COALESCE(p.category_subtitle,''), " +
+	"COALESCE(p.reviews_count,0), COALESCE(p.reviews_count_label,''), " +
+	"COALESCE(p.app_size,0), COALESCE(p.app_size_label,''), " +
+	"COALESCE(p.install_count,0), COALESCE(p.install_count_label,''), " +
+	"COALESCE(p.age_limit,0), COALESCE(p.age_limit_label,''), " +
+  "COALESCE(p.verified,false), " +
+	"COALESCE(p.vapid_public_key,''), array_to_json(p.geos), COALESCE(p.pixel_token_id,''), p.cloak_id, c.id "
+
+func queryPwaData(ctx context.Context, db *sql.DB, q string, args ...any) (PwaData, bool, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-
-	// Content is per-locale: pick the row matching the PWA's main_locale, else the
-	// default, else any. Name/description/author/adsText/icon/gallery come from
-	// that locale, falling back to the app-level mirror.
-	const q = "SELECT p.id, d.id, p.status::text, COALESCE(p.main_locale,''), " +
-		"COALESCE(p.destination_url,''), COALESCE(p.product_url,''), COALESCE(NULLIF(c.title,''), p.name), " +
-		"COALESCE(c.description,'') AS description, " +
-		"COALESCE(NULLIF(c.author,''), p.author, ''), " +
-		"COALESCE(NULLIF(c.icon_url,''), p.icon_url, ''), " +
-		"CASE WHEN array_length(c.gallery_urls, 1) > 0 THEN array_to_json(c.gallery_urls) ELSE array_to_json(p.gallery_urls) END, " +
-		"COALESCE(p.rating,''), COALESCE(NULLIF(c.ads_text,''), p.ads_text, ''), COALESCE(p.category,''), COALESCE(p.category_subtitle,''), " +
-		"COALESCE(p.reviews_count,0), COALESCE(p.reviews_count_label,''), " +
-		"COALESCE(p.app_size,0), COALESCE(p.app_size_label,''), " +
-		"COALESCE(p.install_count,0), COALESCE(p.install_count_label,''), " +
-		"COALESCE(p.age_limit,0), COALESCE(p.age_limit_label,''), " +
-		"COALESCE(p.verified,false), " +
-		"COALESCE(p.vapid_public_key,''), array_to_json(p.geos), COALESCE(p.pixel_token_id,''), p.cloak_id, c.id " +
-		"FROM pwa_apps p JOIN domains d ON d.pwa_app_id = p.id " +
-		"LEFT JOIN LATERAL (SELECT ct.* FROM pwa_contents ct WHERE ct.pwa_app_id = p.id " +
-		"ORDER BY (ct.locale = $2) DESC, ct.is_default DESC, (ct.locale = p.main_locale) DESC LIMIT 1) c ON true " +
-		"WHERE d.hostname = $1 AND p.is_deleted = false"
 
 	var d PwaData
 	var galleryJSON, geosJSON []byte
 	var cloakID sql.NullString
 	var contentID sql.NullString
-	err := db.QueryRowContext(ctx, q, hostname, lang).Scan(
+	err := db.QueryRowContext(ctx, q, args...).Scan(
 		&d.PwaAppID, &d.DomainID, &d.Status, &d.Lang,
 		&d.DestinationURL, &d.ProductURL, &d.Name, &d.Description,
 		&d.Author, &d.IconURL, &galleryJSON,

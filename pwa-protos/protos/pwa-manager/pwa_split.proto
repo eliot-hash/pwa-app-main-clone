@@ -1,0 +1,70 @@
+syntax = "proto3";
+
+package pwa_split.v1;
+
+// Split PWA: a container that binds ONE domain to several PWA configs with
+// weights. The buyer picks the split domain and an array of [pwaId, weight];
+// the router resolves the host through this entity and serves one of the
+// member PWAs according to the weights.
+service PwaSplitService {
+    rpc Create (CreateSplitRequest) returns (PwaSplit);
+    rpc FindAll (FindAllSplitsRequest) returns (FindAllSplitsResponse);
+    rpc FindOne (FindOneSplitRequest) returns (PwaSplit);
+    rpc Update (UpdateSplitRequest) returns (PwaSplit);
+    rpc Remove (RemoveSplitRequest) returns (RemoveSplitResponse);
+}
+
+message SplitVariant {
+    string pwa_id = 1;
+    int32 weight = 2;
+    // Enriched on read for the panel; ignored on write.
+    string pwa_name = 3;
+}
+
+message PwaSplit {
+    string id = 1;
+    string name = 2;
+    string domain_id = 3;
+    string domain = 4; // hostname, enriched on read
+    string campaign_id = 5;
+    string owner_id = 6;
+    repeated SplitVariant variants = 7;
+    string created_at = 8;
+    string updated_at = 9;
+}
+
+message CreateSplitRequest {
+    string name = 1;
+    string domain_id = 2;
+    repeated SplitVariant variants = 3;
+    // campaignId/ownerId are resolved from the JWT metadata server-side.
+}
+
+message FindAllSplitsRequest {
+    optional string campaign_id = 1;
+    optional string owner_id = 2;
+}
+
+message FindAllSplitsResponse {
+    repeated PwaSplit items = 1;
+    int32 total = 2;
+}
+
+message FindOneSplitRequest {
+    string id = 1;
+}
+
+message UpdateSplitRequest {
+    string id = 1;
+    optional string name = 2;
+    optional string domain_id = 3;
+    repeated SplitVariant variants = 4; // full replace when non-empty
+}
+
+message RemoveSplitRequest {
+    string id = 1;
+}
+
+message RemoveSplitResponse {
+    bool success = 1;
+}

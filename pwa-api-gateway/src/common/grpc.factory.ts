@@ -235,3 +235,21 @@ export const assetsClient: ClientProviderOptions = {
     },
   },
 }
+
+export const pwaSplitManager: ClientProviderOptions = {
+  name: 'PWA_SPLIT_MANAGER_GRPC',
+  transport: Transport.GRPC,
+  options: {
+    package: 'pwa_split.v1',
+    protoPath: join(PROTOS_DIR, 'pwa-manager', 'pwa_split.proto'),
+    url: process.env.PWA_MANAGER_GRPC_URL || 'localhost:50055',
+    loader: {
+      includeDirs: [PROTOS_DIR],
+      keepCase: false,
+      longs: String,
+      enums: String,
+      defaults: true,
+      oneofs: true,
+    },
+  },
+}
