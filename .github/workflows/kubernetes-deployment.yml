@@ -160,7 +160,11 @@ jobs:
 
               local compose_image
               compose_image=$(docker compose images -q "$service")
-
+                      
+              if [ -z "$compose_image" ] && [ "$service" = "prisma-migrator" ]; then
+                  compose_image="pwa-app-prisma-migrator:latest"
+              fi
+                      
               if [ -z "$compose_image" ]; then
                   echo "Failed to get image id for $service"
                   docker compose images
