@@ -117,6 +117,17 @@ message ScenarioTriggerProto {
   repeated PushTranslationProto translations = 5;
 }
 
+// Serialized scope context (from resolveScopeContext on the gateway) that lets
+// push-service rebuild the same Prisma WHERE the gateway would, without knowing
+// the user. level: "System" = no filter (SYSTEM scope); otherwise
+// "Own" | "Team" | "Organization" applied against ownerId/teamId/campaignId.
+message PushScope {
+  string level      = 1;
+  string campaignId = 2;
+  string teamId     = 3;
+  string ownerId    = 4;
+}
+
 message CreateScenarioRequest {
   string name         = 1;
   string scheduleType = 2;
@@ -125,10 +136,12 @@ message CreateScenarioRequest {
   repeated ScenarioSlotProto    slots    = 5;
   repeated ScenarioTriggerProto triggers = 6;
   string campaignId   = 7;
+  string teamId       = 8;
 }
 
 message GetScenariosRequest {
-  string campaignId = 1; // empty = no campaign filter (SYSTEM scope)
+  reserved 1; // was campaignId; superseded by scope
+  PushScope scope = 2;
 }
 
 message UpsertScenarioRequest {
@@ -139,14 +152,17 @@ message UpsertScenarioRequest {
   string userId       = 5;
   repeated ScenarioSlotProto    slots    = 6;
   repeated ScenarioTriggerProto triggers = 7;
+  PushScope scope     = 8;
 }
 
 message GetScenarioRequest {
   string id = 1;
+  PushScope scope = 2;
 }
 
 message DeleteScenarioRequest {
   string id = 1;
+  PushScope scope = 2;
 }
 
 message ScenarioResponse {
@@ -167,7 +183,8 @@ message GetScenariosResponse {
 // ─── Scenario stats ──────────────────────────────────────────────────────────
 
 message GetScenarioStatsRequest {
-  string campaignId = 1; // empty = no campaign filter (SYSTEM scope)
+  reserved 1; // was campaignId; superseded by scope
+  PushScope scope = 2;
 }
 
 message ScenarioStatsProto {
