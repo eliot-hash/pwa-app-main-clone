@@ -14,6 +14,7 @@ import {
   CreateScenarioSetDto,
   UpsertScenarioDto,
   PushEventJobPayload,
+  SerializedScope,
 } from "../../../pwa-shared/src";
 
 @Injectable()
@@ -184,33 +185,39 @@ export class PushService {
     return { successCount, failureCount };
   }
 
-  async getScenarios(campaignId?: string) {
-    return this.repo.getAllSets(campaignId);
+  async getScenarios(scope?: SerializedScope) {
+    return this.repo.getAllSets(scope);
   }
 
-  async getScenarioStats(campaignId?: string) {
-    return this.repo.getScenarioStats(campaignId);
+  async getScenarioStats(scope?: SerializedScope) {
+    return this.repo.getScenarioStats(scope);
   }
 
-  async getScenario(id: string) {
-    return this.repo.getSetById(id);
+  async getScenario(id: string, scope?: SerializedScope) {
+    return this.repo.getSetById(id, scope);
   }
 
   async createScenario(
     dto: CreateScenarioSetDto,
     userId: string,
     campaignId: string | null = null,
+    teamId: string | null = null,
   ) {
-    return this.repo.createSet(dto, userId, campaignId);
+    return this.repo.createSet(dto, userId, campaignId, teamId);
   }
 
-  async upsertScenario(id: string, dto: UpsertScenarioDto, userId: string) {
-    const scenario = await this.repo.upsertFullScenario(id, dto, userId);
+  async upsertScenario(
+    id: string,
+    dto: UpsertScenarioDto,
+    userId: string,
+    scope?: SerializedScope,
+  ) {
+    const scenario = await this.repo.upsertFullScenario(id, dto, userId, scope);
     this.logger.log(`Upserted scenario ${id}`);
     return scenario;
   }
 
-  async deleteScenario(id: string) {
-    return this.repo.deleteSet(id);
+  async deleteScenario(id: string, scope?: SerializedScope) {
+    return this.repo.deleteSet(id, scope);
   }
 }

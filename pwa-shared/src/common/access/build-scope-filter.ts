@@ -34,6 +34,19 @@ export interface ScopeContext {
 }
 
 /**
+ * Wire form of a ScopeContext as it crosses a gRPC boundary (e.g. the proto
+ * `PushScope` message): `level` degrades to a plain string and `resource` is
+ * dropped. The receiving service widens it back into a ScopeContext before
+ * calling `scopeWhere`. `level: "System"` / empty means no restriction.
+ */
+export interface SerializedScope {
+  level?: string;
+  ownerId?: string;
+  teamId?: string;
+  campaignId?: string;
+}
+
+/**
  * Resolves, from a user's JWT, the scalar scope context for a resource — the
  * "which subset" decision, kept separate from building the Prisma WHERE so the
  * same decision can be serialized across services.

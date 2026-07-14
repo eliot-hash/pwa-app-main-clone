@@ -7,6 +7,10 @@ import {
   CreateScenarioSlotDto,
   CreateScenarioTriggerDto,
   PushTranslationDto,
+  scopeWhere,
+  ResourceType,
+  ResourceAccessLevel,
+  SerializedScope,
 } from "../../../pwa-shared/src";
 
 const SET_INCLUDE = {
@@ -29,10 +33,56 @@ const SET_INCLUDE = {
 export class ScenarioRepository {
   private prisma = new PrismaClient();
 
-  /** Lists scenario sets; scoped to a campaign when campaignId is given. */
-  async getAllSets(campaignId?: string) {
+  /**
+   * Turns the gateway's serialized scope into a Prisma WHERE, reusing the shared
+   * `scopeWhere` so push scoping stays identical to PWA/Tokens/Domains. Ownership
+   * lives in `createdBy` (not `ownerId`), hence the field override. "System"/empty
+   * → no restriction.
+   */
+  private scopeToWhere(
+    scope?: SerializedScope,
+  ): Prisma.PushScenarioSetWhereInput {
+    if (!scope?.level || scope.level === "System") return {};
+    return scopeWhere(
+      {
+        level: scope.level as ResourceAccessLevel,
+        ownerId: scope.ownerId,
+        teamId: scope.teamId,
+        campaignId: scope.campaignId,
+        resource: ResourceType.PUSHES,
+      },
+      { ownerField: "createdBy" },
+    ) as Prisma.PushScenarioSetWhereInput;
+  }
+
+  /**
+   * Same scope, expressed as a raw-SQL JOIN condition for the stats query (which
+   * aggregates push_send_logs, not scenario sets). Kept in lockstep with
+   * `scopeToWhere`. Returns Prisma.empty for "System"/empty (no JOIN filter).
+   */
+  private scopeToStatsJoin(scope?: SerializedScope): Prisma.Sql {
+    if (!scope?.level || scope.level === "System") {
+      // No JOIN — count every log (matches the original SYSTEM behavior,
+      // including logs of since-deleted scenarios).
+      return Prisma.empty;
+    }
+    switch (scope.level) {
+      case ResourceAccessLevel.Own:
+        return Prisma.sql`JOIN push_scenario_sets s ON s.id = l.scenario_set_id AND s.created_by = ${scope.ownerId}`;
+      case ResourceAccessLevel.Team:
+        return Prisma.sql`JOIN push_scenario_sets s ON s.id = l.scenario_set_id AND (s.team_id = ${scope.teamId} OR s.created_by = ${scope.ownerId})`;
+      case ResourceAccessLevel.Organization:
+        return Prisma.sql`JOIN push_scenario_sets s ON s.id = l.scenario_set_id AND s.campaign_id = ${scope.campaignId}`;
+      default:
+        // None or unknown level: match nothing (fail closed).
+        return Prisma.sql`JOIN push_scenario_sets s ON s.id = l.scenario_set_id AND FALSE`;
+    }
+  }
+
+  /** Lists scenario sets the caller's access level allows. */
+  async getAllSets(scope?: SerializedScope) {
     const sets = await this.prisma.pushScenarioSet.findMany({
-      where: campaignId ? { campaignId } : undefined,
+      where: this.scopeToWhere(scope),
       include: SET_INCLUDE,
       orderBy: { createdAt: "desc" },
     });
@@ -44,10 +94,10 @@ export class ScenarioRepository {
    * non-null timestamps, so each metric = number of send logs that reached that
    * funnel stage (sent → delivered → clicked, plus unsubscribed). `attempts`
    * counts logs whose web-push call was actually made (delivery_status left the
-   * initial 'queued' state, i.e. sent + failed). Scoped to a campaign when
-   * campaignId is given; otherwise spans all scenarios (SYSTEM).
+   * initial 'queued' state, i.e. sent + failed). Restricted to the scenarios the
+   * caller's access level allows via the scope JOIN (System = all).
    */
-  async getScenarioStats(campaignId?: string) {
+  async getScenarioStats(scope?: SerializedScope) {
     const rows = await this.prisma.$queryRaw<
       Array<{
         scenarioId: string;
@@ -66,11 +116,7 @@ export class ScenarioRepository {
         COUNT(l.click_at)        AS clicked,
         COUNT(l.unsubscribed_at) AS unsubscribed
       FROM push_send_logs l
-      ${
-        campaignId
-          ? Prisma.sql`JOIN push_scenario_sets s ON s.id = l.scenario_set_id AND s.campaign_id = ${campaignId}`
-          : Prisma.empty
-      }
+      ${this.scopeToStatsJoin(scope)}
       WHERE l.scenario_set_id IS NOT NULL
       GROUP BY l.scenario_set_id
     `);
@@ -85,9 +131,11 @@ export class ScenarioRepository {
     }));
   }
 
-  async getSetById(id: string) {
-    const set = await this.prisma.pushScenarioSet.findUnique({
-      where: { id },
+  async getSetById(id: string, scope?: SerializedScope) {
+    // findFirst (not findUnique) so the scope WHERE can be ANDed in — an out-of-
+    // scope id reads as "not found" rather than leaking another campaign's set.
+    const set = await this.prisma.pushScenarioSet.findFirst({
+      where: { AND: [{ id }, this.scopeToWhere(scope)] },
       include: SET_INCLUDE,
     });
     if (!set) throw new Error(`Scenario with ID ${id} not found`);
@@ -98,6 +146,7 @@ export class ScenarioRepository {
     dto: CreateScenarioSetDto,
     createdBy: string,
     campaignId: string | null,
+    teamId: string | null = null,
   ) {
     const set = await this.prisma.pushScenarioSet.create({
       data: {
@@ -105,6 +154,7 @@ export class ScenarioRepository {
         scheduleType: (dto.scheduleType ?? "daily") as any,
         isActive: dto.isActive ?? true,
         campaignId: campaignId ?? null,
+        teamId: teamId ?? null,
         createdBy,
         slots: this.buildSlots(dto.slots),
         triggers: this.buildTriggers(dto.triggers),
@@ -130,8 +180,13 @@ export class ScenarioRepository {
     return this.mapDates(set);
   }
 
-  async deleteSet(id: string) {
-    return this.prisma.pushScenarioSet.delete({ where: { id } });
+  async deleteSet(id: string, scope?: SerializedScope) {
+    // deleteMany so the scope WHERE applies; count 0 = not yours / absent.
+    const res = await this.prisma.pushScenarioSet.deleteMany({
+      where: { AND: [{ id }, this.scopeToWhere(scope)] },
+    });
+    if (res.count === 0) throw new Error(`Scenario with ID ${id} not found`);
+    return { success: true };
   }
 
   /** Full replace: metadata + all slots/rules/translations + all triggers/translations. */
@@ -139,8 +194,17 @@ export class ScenarioRepository {
     id: string,
     dto: UpsertScenarioDto,
     updatedBy: string,
+    scope?: SerializedScope,
   ) {
     return this.prisma.$transaction(async (tx) => {
+      // Ownership gate: the set must be within the caller's scope, else the
+      // update reads as "not found" (closes cross-scope edit via id).
+      const inScope = await tx.pushScenarioSet.findFirst({
+        where: { AND: [{ id }, this.scopeToWhere(scope)] },
+        select: { id: true },
+      });
+      if (!inScope) throw new Error(`Scenario with ID ${id} not found`);
+
       await tx.pushScenarioSet.update({
         where: { id },
         data: {

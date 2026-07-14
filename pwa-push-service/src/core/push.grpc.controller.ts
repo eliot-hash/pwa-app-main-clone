@@ -10,6 +10,7 @@ import {
   CreateScenarioSetDto,
   UpsertScenarioDto,
   Audit,
+  SerializedScope,
 } from "../../../pwa-shared/src";
 
 @Controller()
@@ -44,33 +45,38 @@ export class PushGrpcController {
   }
 
   @GrpcMethod("PushService", "GetScenarios")
-  async getScenarios(data: { campaignId?: string }) {
-    const items = await this.pushService.getScenarios(
-      data?.campaignId || undefined,
-    );
+  async getScenarios(data: { scope?: SerializedScope }) {
+    const items = await this.pushService.getScenarios(data?.scope);
     return { items };
   }
 
   @GrpcMethod("PushService", "GetScenarioStats")
-  async getScenarioStats(data: { campaignId?: string }) {
-    const items = await this.pushService.getScenarioStats(
-      data?.campaignId || undefined,
-    );
+  async getScenarioStats(data: { scope?: SerializedScope }) {
+    const items = await this.pushService.getScenarioStats(data?.scope);
     return { items };
   }
 
   @GrpcMethod("PushService", "GetScenario")
-  getScenario(data: { id: string }) {
-    return this.pushService.getScenario(data.id);
+  getScenario(data: { id: string; scope?: SerializedScope }) {
+    return this.pushService.getScenario(data.id, data.scope);
   }
 
   @GrpcMethod("PushService", "CreateScenario")
   @Audit({ action: "push-scenario.create", entityType: "PushScenario" })
   createScenario(
-    data: CreateScenarioSetDto & { userId: string; campaignId?: string },
+    data: CreateScenarioSetDto & {
+      userId: string;
+      campaignId?: string;
+      teamId?: string;
+    },
   ) {
-    const { userId, campaignId, ...dto } = data;
-    return this.pushService.createScenario(dto, userId, campaignId || null);
+    const { userId, campaignId, teamId, ...dto } = data;
+    return this.pushService.createScenario(
+      dto,
+      userId,
+      campaignId || null,
+      teamId || null,
+    );
   }
 
   @GrpcMethod("PushService", "UpsertScenario")
@@ -79,9 +85,15 @@ export class PushGrpcController {
     entityType: "PushScenario",
     entityIdFrom: "arg",
   })
-  upsertScenario(data: UpsertScenarioDto & { id: string; userId: string }) {
-    const { id, userId, ...dto } = data;
-    return this.pushService.upsertScenario(id, dto, userId);
+  upsertScenario(
+    data: UpsertScenarioDto & {
+      id: string;
+      userId: string;
+      scope?: SerializedScope;
+    },
+  ) {
+    const { id, userId, scope, ...dto } = data;
+    return this.pushService.upsertScenario(id, dto, userId, scope);
   }
 
   @GrpcMethod("PushService", "DeleteScenario")
@@ -90,7 +102,7 @@ export class PushGrpcController {
     entityType: "PushScenario",
     entityIdFrom: "arg",
   })
-  deleteScenario(data: { id: string }) {
-    return this.pushService.deleteScenario(data.id);
+  deleteScenario(data: { id: string; scope?: SerializedScope }) {
+    return this.pushService.deleteScenario(data.id, data.scope);
   }
 }
