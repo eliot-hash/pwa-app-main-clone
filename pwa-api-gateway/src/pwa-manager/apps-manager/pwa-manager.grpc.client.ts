@@ -322,7 +322,13 @@ export class PwaManagerGrpcClient implements OnModuleInit {
     filters?: PwaAppFiltersQueryDto,
     metadata?: Metadata,
   ) {
-    const { from, to, ...appFilters } = filters ?? {};
+    const { from: rawFrom, to: rawTo, ...appFilters } = filters ?? {};
+    // The PWA list shows all-time per-app stats when the client sends no date
+    // range. Pass an explicit window instead of leaving from/to undefined: the
+    // ranged batch-analytics path is the one that reliably returns data, while
+    // the no-range path yields zeros for every app.
+    const from = rawFrom ?? "1970-01-01";
+    const to = rawTo ?? new Date().toISOString().slice(0, 10);
     const appsResult = await lastValueFrom(
       this.svc.FindAll(
         { pagination, filters: appFilters as PwaAppFiltersQueryDto },
