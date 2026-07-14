@@ -72,6 +72,15 @@ describe("buildScopeFilter", () => {
         RpcException,
       );
     });
+
+    it("CAMPAIGN scope stays scoped to its campaign even with an unset resource level (implicit Organization)", () => {
+      const user = makeUser(ScopeType.CAMPAIGN, ResourceAccessLevel.None, {
+        campaignId: "camp-9",
+      });
+      expect(buildScopeFilter(user, ResourceType.PWA)).toEqual({
+        campaignId: "camp-9",
+      });
+    });
   });
 
   describe("TOKENS resource (uses tokensAccess)", () => {

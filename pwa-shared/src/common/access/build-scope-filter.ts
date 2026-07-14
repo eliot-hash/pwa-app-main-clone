@@ -42,6 +42,15 @@ export const buildScopeFilter = (
   const teamField = fields?.teamField ?? "teamId";
   const campaignField = fields?.campaignField ?? "campaignId";
 
+  // CAMPAIGN scope implicitly has Organization-level access on every resource
+  // (mirrors AccessInterceptor, which bypasses the level check for CAMPAIGN).
+  // Scope to the whole campaign regardless of the granular access level in the
+  // token — otherwise campaign users with an unset/None resource level would be
+  // wrongly denied (e.g. analytics 500) or narrowed to just records they own.
+  if (user.scope === ScopeType.CAMPAIGN) {
+    return { [campaignField]: user.campaignId ?? user.contextId };
+  }
+
   const level =
     user.access?.[RESOURCE_ACCESS_KEY[resource]] ?? ResourceAccessLevel.None;
 
