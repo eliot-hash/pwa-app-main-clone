@@ -221,7 +221,13 @@ jobs:
             kubectl rollout restart deployment/pwa-manager -n ${{ env.NAMESPACE }}
             kubectl rollout restart deployment/org-service -n ${{ env.NAMESPACE }}
             kubectl rollout restart deployment/domain-manager -n ${{ env.NAMESPACE }}
-            kubectl rollout restart deployment/pwa-builder -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/analytics-service -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/billing-service -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/cloak-gateway -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/cloak-service -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/push-service -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/router -n ${{ env.NAMESPACE }}
+            kubectl rollout restart deployment/telegram-service -n ${{ env.NAMESPACE }}
             kubectl rollout restart deployment/pwa-cms -n ${{ env.NAMESPACE }}
             kubectl rollout restart deployment/pwa-template -n ${{ env.NAMESPACE }}
 
@@ -232,6 +238,12 @@ jobs:
             kubectl rollout status deployment/pwa-manager -n ${{ env.NAMESPACE }} --timeout=180s
             kubectl rollout status deployment/org-service -n ${{ env.NAMESPACE }} --timeout=180s
             kubectl rollout status deployment/domain-manager -n ${{ env.NAMESPACE }} --timeout=180s
-            kubectl rollout status deployment/pwa-builder -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/analytics-service -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/billing-service -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/cloak-gateway -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/cloak-service -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/push-service -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/router -n ${{ env.NAMESPACE }} --timeout=180s
+            kubectl rollout status deployment/telegram-service -n ${{ env.NAMESPACE }} --timeout=180s
             kubectl rollout status deployment/pwa-cms -n ${{ env.NAMESPACE }} --timeout=180s
             kubectl rollout status deployment/pwa-template -n ${{ env.NAMESPACE }} --timeout=180s
