@@ -412,20 +412,6 @@ services:
       redis-test:
         condition: service_healthy
 
-  pwa-builder-mock-api:
-    build:
-      context: ./pwa-builder-mock
-      dockerfile: Dockerfile
-      cache_from:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:pwa-builder-mock-api
-      cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:pwa-builder-mock-api,mode=min,image-manifest=true,oci-mediatypes=true
-    environment:
-      KAFKA_BROKERS: kafka-api:9092
-    depends_on:
-      kafka-setup-api:
-        condition: service_completed_successfully
-
   api-gateway-api:
     build:
       context: .
@@ -474,8 +460,6 @@ services:
     depends_on:
       api-gateway-api:
         condition: service_healthy
-      pwa-builder-mock-api:
-        condition: service_started
       auth-service-api:
         condition: service_healthy
 

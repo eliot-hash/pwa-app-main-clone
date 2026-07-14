@@ -125,7 +125,6 @@ jobs:
             pwa-manager-api \
             domain-manager-api \
             analytics-service-api \
-            pwa-builder-mock-api \
             api-gateway-api; do
             docker compose -f docker-compose.ci.yml build "$svc"
           done
@@ -137,7 +136,6 @@ jobs:
             pwa-manager-api \
             domain-manager-api \
             analytics-service-api \
-            pwa-builder-mock-api \
             api-gateway-api
 
           docker compose -f docker-compose.ci.yml run --rm seed-api
