@@ -89,7 +89,7 @@ func resolveSplitPwaID(ctx context.Context, db *sql.DB, hostname, identifier str
 
 // splitIdentifier extracts a stable per-visitor identifier from the request:
 // explicit uid param (lets the template pin the choice), else the client IP
-// (Cloudflare/proxy headers first) + User-Agent.
+// (Cloudflare/proxy headers first).
 func splitIdentifier(r *http.Request) string {
 	if uid := r.URL.Query().Get("uid"); uid != "" {
 		return uid
@@ -106,5 +106,5 @@ func splitIdentifier(r *http.Request) string {
 	if ip == "" {
 		ip = r.RemoteAddr
 	}
-	return ip + "|" + r.Header.Get("User-Agent")
+	return ip
 }
