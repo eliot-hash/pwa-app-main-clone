@@ -597,7 +597,7 @@ services:
 
   prometheus:
     image: prom/prometheus
-    container_name: prometheus
+    container_name: prometheus-pwa
     ports:
       - "9090:9090"
     networks:
@@ -609,7 +609,7 @@ services:
 
   grafana:
     image: grafana/grafana
-    container_name: grafana
+    container_name: grafana-pwa
     ports:
       - "3001:3000"
     environment:
