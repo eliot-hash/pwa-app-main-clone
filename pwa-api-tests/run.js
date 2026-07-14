@@ -77,9 +77,10 @@ const run = async () => {
     form.append('installCountLabel', '+');
     form.append('ageLimit',          '18');
     form.append('ageLimitLabel',     '+');
+    form.append('verified', 'false');
+    form.append('status', 'draft');
     form.append('comments',  JSON.stringify([{ author: 'Test', text: 'Great app', rating: 5, order: 0 }]));
     form.append('tags',      JSON.stringify([{ text: 'casino' }]));
-    form.append('terms',     JSON.stringify([{ text: 'Terms apply.' }]));
     form.append('events',    JSON.stringify(['first-open', 'reg', 'dep']));
     form.append('geos',      JSON.stringify([]));
     return form;
