@@ -30,13 +30,6 @@ export class CreateAppMultipartDto {
 
   @ApiProperty({
     type: "string",
-    example: '[{"text": "Terms..."}]',
-    description: "JSON string of terms",
-  })
-  terms!: string;
-
-  @ApiProperty({
-    type: "string",
     example: '[{"text": "tag1"}]',
     description: "JSON string of tags",
   })
@@ -93,6 +86,9 @@ export class CreateAppMultipartDto {
 
   @ApiProperty({ required: false, type: "string" })
   ageLimitLabel?: string;
+
+  @ApiProperty({ required: false, type: "boolean" })
+  verified?: boolean;
 
   @ApiProperty({
     type: "string",

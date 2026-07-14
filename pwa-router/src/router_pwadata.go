@@ -100,10 +100,10 @@ type PwaData struct {
 	InstallCountLabel string            `json:"installCountLabel"`
 	AgeLimit          int               `json:"ageLimit"`
 	AgeLimitLabel     string            `json:"ageLimitLabel"`
+	Verified          bool              `json:"verified"`
 	Geos              []string          `json:"geos,omitempty"`
 	PixelID           string            `json:"pixelId,omitempty"`
 	Comments          []PwaCommentItem  `json:"comments"`
-	Terms             []LabelItem       `json:"terms"`
 	Tags              []LabelItem       `json:"tags"`
 	Events            []string          `json:"events"`
 	EventsProfile     *PwaEventsProfile `json:"eventsProfile,omitempty"`
@@ -203,6 +203,7 @@ const pwaDataSelect = "SELECT p.id, d.id, p.status::text, COALESCE(p.main_locale
 	"COALESCE(p.app_size,0), COALESCE(p.app_size_label,''), " +
 	"COALESCE(p.install_count,0), COALESCE(p.install_count_label,''), " +
 	"COALESCE(p.age_limit,0), COALESCE(p.age_limit_label,''), " +
+  "COALESCE(p.verified,false), " +
 	"COALESCE(p.vapid_public_key,''), array_to_json(p.geos), COALESCE(p.pixel_token_id,''), p.cloak_id, c.id "
 
 func queryPwaData(ctx context.Context, db *sql.DB, q string, args ...any) (PwaData, bool, error) {
@@ -222,6 +223,7 @@ func queryPwaData(ctx context.Context, db *sql.DB, q string, args ...any) (PwaDa
 		&d.AppSize, &d.AppSizeLabel,
 		&d.InstallCount, &d.InstallCountLabel,
 		&d.AgeLimit, &d.AgeLimitLabel,
+		&d.Verified,
 		&d.VapidPublicKey, &geosJSON, &d.PixelID, &cloakID, &contentID,
 	)
 	if err == sql.ErrNoRows {
@@ -237,17 +239,13 @@ func queryPwaData(ctx context.Context, db *sql.DB, q string, args ...any) (PwaDa
 		_ = json.Unmarshal(geosJSON, &d.Geos)
 	}
 
-	// Comments, terms, tags, events default to non-nil slices so the JSON has
+	// Comments, tags, events default to non-nil slices so the JSON has
 	// [] instead of null (the frontend iterates over them).
 	d.Comments = []PwaCommentItem{}
-	d.Terms = []LabelItem{}
 	d.Tags = []LabelItem{}
 	d.Events = []string{}
 
 	if err := loadComments(ctx, db, d.PwaAppID, contentID.String, &d); err != nil {
-		return PwaData{}, false, err
-	}
-	if err := loadLabels(ctx, db, "pwa_terms", d.PwaAppID, &d.Terms); err != nil {
 		return PwaData{}, false, err
 	}
 	if err := loadLabels(ctx, db, "pwa_tags", d.PwaAppID, &d.Tags); err != nil {
@@ -331,7 +329,7 @@ func loadComments(ctx context.Context, db *sql.DB, pwaAppID, contentID string, d
 }
 
 func loadLabels(ctx context.Context, db *sql.DB, table, pwaAppID string, out *[]LabelItem) error {
-	// table is a trusted constant ("pwa_terms"/"pwa_tags"), never user input.
+	// table is a trusted constant ("pwa_tags"), never user input.
 	rows, err := db.QueryContext(ctx, "SELECT text FROM "+table+" WHERE pwa_app_id = $1", pwaAppID)
 	if err != nil {
 		return err

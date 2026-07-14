@@ -86,7 +86,7 @@ export class PwaManagerGrpcClient implements OnModuleInit {
           const i = Number(tm[1]);
           const val = part.value;
           if (typeof val === "string" && val.trim()) {
-            (translationUrls[i] ??= { galleryUrls: [] });
+            translationUrls[i] ??= { galleryUrls: [] };
             if (tm[2] === "icon") translationUrls[i].iconUrl = val.trim();
             else translationUrls[i].galleryUrls.push(val.trim());
           }
@@ -116,7 +116,7 @@ export class PwaManagerGrpcClient implements OnModuleInit {
         const m = idxRe.exec(fieldname);
         if (m) {
           const i = Number(m[1]);
-          (translationFiles[i] ??= { galleryUrls: [] });
+          translationFiles[i] ??= { galleryUrls: [] };
           if (m[2] === "icon") translationFiles[i].iconUrl = url;
           else translationFiles[i].galleryUrls.push(url);
         } else if (fieldname === "icon") {
@@ -184,7 +184,8 @@ export class PwaManagerGrpcClient implements OnModuleInit {
       "commentGenerationN",
       "commentGenerationRating",
     ];
-    const jsonFields = ["comments", "terms", "tags", "translations"];
+    const jsonFields = ["comments", "tags", "translations"];
+    const booleanFields = ["verified"];
 
     if (galleryUrls.length > 0) {
       dto.galleryUrls = this.orderGalleryUrls(galleryUrls, dto.galleryOrder);
@@ -195,6 +196,12 @@ export class PwaManagerGrpcClient implements OnModuleInit {
     for (const field of numericFields) {
       if (dto[field] !== undefined && dto[field] !== "") {
         dto[field] = Number(dto[field]) || 0;
+      }
+    }
+
+    for (const field of booleanFields) {
+      if (dto[field] !== undefined && dto[field] !== "") {
+        dto[field] = dto[field] === true || dto[field] === "true";
       }
     }
 

@@ -78,6 +78,7 @@ message CreateAppRequest {
     int32 comment_generation_n = 32;
     double comment_generation_rating = 33;
     string comment_generation_prompt = 34;
+    bool verified = 35;
 }
 
 message FindOneRequest {
@@ -142,6 +143,7 @@ message UpdateAppRequest {
     int32 comment_generation_n = 32;
     double comment_generation_rating = 33;
     string comment_generation_prompt = 34;
+    bool verified = 35;
 }
 
 message DeleteAppRequest {
@@ -167,6 +169,8 @@ message PwaConfig {
     repeated PwaTerm terms = 13;
     repeated PwaTag tags = 14;
     repeated string events = 15;
+    bool verified = 16;
+    int32 age_limit = 17;
 }
 
 message PwaAppResponse {
