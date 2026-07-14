@@ -29,6 +29,8 @@ import {
   ResourceType,
   ResourceAccessLevel,
   ScopeType,
+  resolveScopeContext,
+  SerializedScope,
 } from "../../../pwa-shared/src";
 
 interface PushServiceClient {
@@ -54,6 +56,29 @@ export class PushController implements OnModuleInit {
 
   onModuleInit() {
     this.svc = this.client.getService<PushServiceClient>("PushService");
+  }
+
+  private pushScope(user: UserPayload): SerializedScope {
+    const ctx = resolveScopeContext(user, ResourceType.PUSHES);
+    return {
+      level: ctx.level,
+      campaignId: ctx.campaignId,
+      teamId: ctx.teamId,
+      ownerId: ctx.ownerId,
+    };
+  }
+
+  private createOwnership(user: UserPayload): {
+    campaignId: string | null;
+    teamId: string | null;
+  } {
+    if (user.scope === ScopeType.SYSTEM) {
+      return { campaignId: null, teamId: null };
+    }
+    return {
+      campaignId: user.campaignId ?? user.contextId ?? null,
+      teamId: user.scope === ScopeType.TEAM ? (user.contextId ?? null) : null,
+    };
   }
 
   @Get("config/:pwaAppId")
@@ -106,12 +131,11 @@ export class PushController implements OnModuleInit {
   @UseGuards(JwtAuthGuard, PushAccessGuard)
   @RequireAccess(ResourceType.PUSHES, ResourceAccessLevel.Own)
   @ApiBearerAuth()
-  @ApiOperation({ summary: "List push scenarios of the caller's campaign" })
+  @ApiOperation({ summary: "List push scenarios the caller's level allows" })
   getScenarios(@GrpcUser() user: UserPayload) {
-    // Campaign users see only their campaign's scenarios; SYSTEM sees all.
-    const campaignId =
-      user.scope === ScopeType.CAMPAIGN ? (user.contextId ?? "") : "";
-    return lastValueFrom(this.svc.GetScenarios({ campaignId }));
+    return lastValueFrom(
+      this.svc.GetScenarios({ scope: this.pushScope(user) }),
+    );
   }
 
   // Declared before scenarios/:id so "stats" is not captured as an :id param.
@@ -120,20 +144,22 @@ export class PushController implements OnModuleInit {
   @RequireAccess(ResourceType.PUSHES, ResourceAccessLevel.Own)
   @ApiBearerAuth()
   @ApiOperation({
-    summary: "Per-scenario delivery stats for the caller's campaign",
+    summary: "Per-scenario delivery stats the caller's level allows",
   })
   getScenarioStats(@GrpcUser() user: UserPayload) {
-    const campaignId =
-      user.scope === ScopeType.CAMPAIGN ? (user.contextId ?? "") : "";
-    return lastValueFrom(this.svc.GetScenarioStats({ campaignId }));
+    return lastValueFrom(
+      this.svc.GetScenarioStats({ scope: this.pushScope(user) }),
+    );
   }
 
   @Get("scenarios/:id")
   @UseGuards(JwtAuthGuard, PushAccessGuard)
   @RequireAccess(ResourceType.PUSHES, ResourceAccessLevel.Own)
   @ApiBearerAuth()
-  getScenario(@Param("id") id: string) {
-    return lastValueFrom(this.svc.GetScenario({ id }));
+  getScenario(@Param("id") id: string, @GrpcUser() user: UserPayload) {
+    return lastValueFrom(
+      this.svc.GetScenario({ id, scope: this.pushScope(user) }),
+    );
   }
 
   @Post("scenarios")
@@ -146,10 +172,9 @@ export class PushController implements OnModuleInit {
     @GrpcUser() user: UserPayload,
     @Req() req: any,
   ) {
-    const campaignId =
-      user.scope === ScopeType.CAMPAIGN ? (user.contextId ?? "") : "";
+    const { campaignId, teamId } = this.createOwnership(user);
     const payload = JSON.parse(
-      JSON.stringify({ ...dto, userId: user.id, campaignId }),
+      JSON.stringify({ ...dto, userId: user.id, campaignId, teamId }),
     );
     return lastValueFrom(
       this.svc.CreateScenario(payload, buildGrpcMetadata(req)),
@@ -170,7 +195,14 @@ export class PushController implements OnModuleInit {
     @GrpcUser() user: UserPayload,
     @Req() req: any,
   ) {
-    const payload = JSON.parse(JSON.stringify({ ...dto, id, userId: user.id }));
+    const payload = JSON.parse(
+      JSON.stringify({
+        ...dto,
+        id,
+        userId: user.id,
+        scope: this.pushScope(user),
+      }),
+    );
     return lastValueFrom(
       this.svc.UpsertScenario(payload, buildGrpcMetadata(req)),
     );
@@ -180,7 +212,9 @@ export class PushController implements OnModuleInit {
   @UseGuards(JwtAuthGuard, PushAccessGuard)
   @RequireAccess(ResourceType.PUSHES, ResourceAccessLevel.Own)
   @ApiBearerAuth()
-  deleteScenario(@Param("id") id: string) {
-    return lastValueFrom(this.svc.DeleteScenario({ id }));
+  deleteScenario(@Param("id") id: string, @GrpcUser() user: UserPayload) {
+    return lastValueFrom(
+      this.svc.DeleteScenario({ id, scope: this.pushScope(user) }),
+    );
   }
 }

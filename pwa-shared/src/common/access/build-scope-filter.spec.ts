@@ -1,5 +1,9 @@
 import { RpcException } from "@nestjs/microservices";
-import { buildScopeFilter } from "./build-scope-filter";
+import {
+  buildScopeFilter,
+  resolveScopeContext,
+  scopeWhere,
+} from "./build-scope-filter";
 import { ResourceType } from "../../types/org/roles/enums/resource.enum";
 import { ResourceAccessLevel } from "../../types/org/roles/enums/resource-access-level.enum";
 import { ScopeType } from "../../types/org/roles/enums/scope.enum";
@@ -142,5 +146,80 @@ describe("buildScopeFilter", () => {
         OR: [{ teamId: "ctx-1" }, { ownerUserId: "user-1" }],
       });
     });
+  });
+});
+
+describe("resolveScopeContext", () => {
+  it("returns the System sentinel for SYSTEM scope, ignoring level", () => {
+    const user = makeUser(ScopeType.SYSTEM, ResourceAccessLevel.None);
+    expect(resolveScopeContext(user, ResourceType.PUSHES)).toEqual({
+      level: "System",
+      resource: ResourceType.PUSHES,
+    });
+  });
+
+  it("carries the resource level plus owner/team/campaign scalars", () => {
+    const user = makeUser(ScopeType.TEAM, ResourceAccessLevel.Own, {
+      campaignId: "camp-9",
+    });
+    user.access.pushesAccess = ResourceAccessLevel.Team;
+    expect(resolveScopeContext(user, ResourceType.PUSHES)).toEqual({
+      level: ResourceAccessLevel.Team,
+      ownerId: "user-1",
+      teamId: "ctx-1",
+      campaignId: "camp-9",
+      resource: ResourceType.PUSHES,
+    });
+  });
+
+  it("falls back to contextId for campaignId when campaignId is absent", () => {
+    const user = makeUser(ScopeType.CAMPAIGN, ResourceAccessLevel.Organization);
+    expect(resolveScopeContext(user, ResourceType.PWA).campaignId).toBe("ctx-1");
+  });
+});
+
+describe("scopeWhere", () => {
+  it("System → no constraint", () => {
+    expect(scopeWhere({ level: "System" })).toEqual({});
+  });
+
+  it("Own → ownerId, with custom owner field", () => {
+    expect(
+      scopeWhere(
+        { level: ResourceAccessLevel.Own, ownerId: "u" },
+        { ownerField: "createdBy" },
+      ),
+    ).toEqual({ createdBy: "u" });
+  });
+
+  it("Team → team OR owner, with custom owner field", () => {
+    expect(
+      scopeWhere(
+        { level: ResourceAccessLevel.Team, teamId: "t", ownerId: "u" },
+        { ownerField: "createdBy" },
+      ),
+    ).toEqual({ OR: [{ teamId: "t" }, { createdBy: "u" }] });
+  });
+
+  it("Organization → campaignId", () => {
+    expect(
+      scopeWhere({ level: ResourceAccessLevel.Organization, campaignId: "c" }),
+    ).toEqual({ campaignId: "c" });
+  });
+
+  it("None → throws PERMISSION_DENIED naming the resource", () => {
+    expect(() =>
+      scopeWhere({
+        level: ResourceAccessLevel.None,
+        resource: ResourceType.PUSHES,
+      }),
+    ).toThrow(RpcException);
+  });
+
+  it("buildScopeFilter equals scopeWhere ∘ resolveScopeContext", () => {
+    const user = makeUser(ScopeType.TEAM, ResourceAccessLevel.Team);
+    expect(buildScopeFilter(user, ResourceType.PWA)).toEqual(
+      scopeWhere(resolveScopeContext(user, ResourceType.PWA)),
+    );
   });
 });

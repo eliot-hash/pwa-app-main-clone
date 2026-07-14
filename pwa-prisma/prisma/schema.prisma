@@ -165,6 +165,7 @@ model Team {
   eventLogs          EventLog[]
   invites            Invite[]
   pixelTokens        PixelToken[]
+  pushScenarioSets   PushScenarioSet[]
   pwaApps            PwaApp[]
   pwaSessions        PwaSession[]
   roles              Role[]
@@ -811,17 +812,20 @@ model PushScenarioSet {
   scheduleType PushScheduleType @default(daily) @map("schedule_type")
   isActive     Boolean          @default(true) @map("is_active")
   campaignId   String?          @map("campaign_id")
+  teamId       String?          @map("team_id")
   createdBy    String           @map("created_by")
   updatedBy    String?          @map("updated_by")
   createdAt    DateTime         @default(now()) @map("created_at")
   updatedAt    DateTime         @updatedAt @map("updated_at")
 
   campaign Campaign?             @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  team     Team?                 @relation(fields: [teamId], references: [id])
   slots    PushScenarioSlot[]
   triggers PushScenarioTrigger[]
   pwaApps  PwaApp[]              @relation("PwaPushConfig")
 
   @@index([campaignId, isActive])
+  @@index([teamId])
   @@index([scheduleType, isActive])
   @@map("push_scenario_sets")
 }
