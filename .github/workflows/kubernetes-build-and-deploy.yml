@@ -193,6 +193,14 @@ jobs:
               build_and_push /home/pwa/pwa-app domain-manager
               build_and_push /home/pwa/pwa-cms pwa-cms
               build_and_push /home/pwa/pwa-app prisma-migrator
+              build_and_push /home/pwa/pwa-app telegram-service
+              build_and_push /home/pwa/pwa-app push-service
+              build_and_push /home/pwa/pwa-app analytics-service
+              build_and_push /home/pwa/pwa-app billing-service
+              build_and_push /home/pwa/pwa-app pwa-assets
+              build_and_push /home/pwa/pwa-app pwa-router
+              build_and_push /home/pwa/pwa-app cloak-service
+              build_and_push /home/pwa/pwa-app cloak-gateway
             else
               case "$SERVICE" in
                 pwa-template)
@@ -215,6 +223,21 @@ jobs:
                   build_and_push /home/pwa/pwa-cms pwa-cms;;
                 prisma-migrator)
                   build_and_push /home/pwa/pwa-app prisma-migrator;;
+
+                telegram-service)
+                  build_and_push /home/pwa/pwa-app telegram-service;;
+                push-service)
+                  build_and_push /home/pwa/pwa-app push-service;;
+                analytics-service)
+                  build_and_push /home/pwa/pwa-app analytics-service;;
+                pwa-assets)
+                  build_and_push /home/pwa/pwa-app pwa-assets;;
+                pwa-router)
+                  build_and_push /home/pwa/pwa-app pwa-router;;
+                cloak-service)
+                  build_and_push /home/pwa/pwa-app cloak-service;;
+                cloak-gateway)
+                  build_and_push /home/pwa/pwa-app cloak-gateway;;
                 *)
                   echo "Unknown service: $SERVICE"
                   exit 1
