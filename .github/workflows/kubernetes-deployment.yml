@@ -173,7 +173,6 @@ jobs:
               build_and_push pwa-manager pwa-manager/Dockerfile .
               build_and_push org-service pwa-org-service/Dockerfile .
               build_and_push domain-manager pwa-domain-manager/Dockerfile .
-              build_and_push pwa-builder-mock pwa-builder-mock/Dockerfile .
               build_and_push pwa-cms /home/pwa/pwa-cms/Dockerfile /home/pwa/pwa-cms
               build_and_push pwa-template /home/pwa/pwa-template/Dockerfile /home/pwa/pwa-template
               build_and_push prisma-migrator pwa-prisma/Dockerfile .
@@ -186,7 +185,6 @@ jobs:
                 pwa-manager) build_and_push pwa-manager pwa-manager/Dockerfile . ;;
                 org-service) build_and_push org-service pwa-org-service/Dockerfile . ;;
                 domain-manager) build_and_push domain-manager pwa-domain-manager/Dockerfile . ;;
-                pwa-builder-mock) build_and_push pwa-builder-mock pwa-builder-mock/Dockerfile . ;;
                 pwa-cms) build_and_push pwa-cms /home/pwa/pwa-cms/Dockerfile /home/pwa/pwa-cms ;;
                 pwa-template) build_and_push pwa-template /home/pwa/pwa-template/Dockerfile /home/pwa/pwa-template ;;
                 prisma-migrator) build_and_push prisma-migrator pwa-prisma/Dockerfile . ;;
