@@ -148,47 +148,73 @@ jobs:
             echo "SHA=${{ github.sha }}"
 
             build_and_push() {
-              local name="$1"
-              local dockerfile="$2"
-              local context="$3"
-              local image="${{ env.REGISTRY }}/${{ env.GHCR_OWNER }}/$name"
+              local dir="$1"
+              local service="$2"
+              local image="${{ env.REGISTRY }}/${{ env.GHCR_OWNER }}/$service"
 
-              [ -f "$dockerfile" ] || { echo "Dockerfile not found: $dockerfile"; exit 1; }
-              [ -d "$context" ] || { echo "Build context not found: $context"; exit 1; }
+              cd "$dir"
 
-              echo "Building $image:latest from $dockerfile (context: $context)"
-              docker build -f "$dockerfile" -t "$image:latest" "$context"
-              docker tag "$image:latest" "$image:${{ github.sha }}"
+              echo "Building $service..."
+
+              docker compose build "$service"
+
+              local compose_image
+              compose_image=$(docker compose images -q "$service")
+
+              if [ -z "$compose_image" ]; then
+                  echo "Failed to get image id for $service"
+                  docker compose images
+                  exit 1
+              fi
+
+              docker tag "$compose_image" "$image:latest"
+              docker tag "$compose_image" "$image:${{ github.sha }}"
+
               docker push "$image:latest"
               docker push "$image:${{ github.sha }}"
+
+              cd "${{ env.APP_REMOTE_DIR }}"
             }
 
             SERVICE="${{ github.event.inputs.service }}"
 
             if [ "$SERVICE" = "all" ]; then
-              build_and_push auth-service pwa-auth-service/Dockerfile .
-              build_and_push event-handler pwa-event-handler/Dockerfile .
-              build_and_push logger-service pwa-logger/Dockerfile .
-              build_and_push api-gateway pwa-api-gateway/Dockerfile .
-              build_and_push pwa-manager pwa-manager/Dockerfile .
-              build_and_push org-service pwa-org-service/Dockerfile .
-              build_and_push domain-manager pwa-domain-manager/Dockerfile .
-              build_and_push pwa-cms /home/pwa/pwa-cms/Dockerfile /home/pwa/pwa-cms
-              build_and_push pwa-template /home/pwa/pwa-template/Dockerfile /home/pwa/pwa-template
-              build_and_push prisma-migrator pwa-prisma/Dockerfile .
+              build_and_push /home/pwa/pwa-template pwa-template
+              build_and_push /home/pwa/pwa-app auth-service
+              build_and_push /home/pwa/pwa-app event-handler
+              build_and_push /home/pwa/pwa-app logger-service
+              build_and_push /home/pwa/pwa-app api-gateway
+              build_and_push /home/pwa/pwa-app pwa-manager
+              build_and_push /home/pwa/pwa-app org-service
+              build_and_push /home/pwa/pwa-app domain-manager
+              build_and_push /home/pwa/pwa-cms pwa-cms
+              build_and_push /home/pwa/pwa-app prisma-migrator
             else
               case "$SERVICE" in
-                auth-service) build_and_push auth-service pwa-auth-service/Dockerfile . ;;
-                event-handler) build_and_push event-handler pwa-event-handler/Dockerfile . ;;
-                logger-service) build_and_push logger-service pwa-logger/Dockerfile . ;;
-                api-gateway) build_and_push api-gateway pwa-api-gateway/Dockerfile . ;;
-                pwa-manager) build_and_push pwa-manager pwa-manager/Dockerfile . ;;
-                org-service) build_and_push org-service pwa-org-service/Dockerfile . ;;
-                domain-manager) build_and_push domain-manager pwa-domain-manager/Dockerfile . ;;
-                pwa-cms) build_and_push pwa-cms /home/pwa/pwa-cms/Dockerfile /home/pwa/pwa-cms ;;
-                pwa-template) build_and_push pwa-template /home/pwa/pwa-template/Dockerfile /home/pwa/pwa-template ;;
-                prisma-migrator) build_and_push prisma-migrator pwa-prisma/Dockerfile . ;;
-                *) echo "Unknown service: $SERVICE"; exit 1 ;;
+                pwa-template)
+                  build_and_push /home/pwa/pwa-template pwa-template;;
+                auth-service)
+                  build_and_push /home/pwa/pwa-app auth-service;;
+                event-handler)
+                  build_and_push /home/pwa/pwa-app event-handler;;
+                logger-service)
+                  build_and_push /home/pwa/pwa-app logger-service;;
+                api-gateway)
+                  build_and_push /home/pwa/pwa-app api-gateway;;
+                pwa-manager)
+                  build_and_push /home/pwa/pwa-app pwa-manager;;
+                org-service)
+                  build_and_push /home/pwa/pwa-app org-service;;
+                domain-manager)
+                  build_and_push /home/pwa/pwa-app domain-manager;;
+                pwa-cms)
+                  build_and_push /home/pwa/pwa-cms pwa-cms;;
+                prisma-migrator)
+                  build_and_push /home/pwa/pwa-app prisma-migrator;;
+                *)
+                  echo "Unknown service: $SERVICE"
+                  exit 1
+                  ;;
               esac
             fi
 
