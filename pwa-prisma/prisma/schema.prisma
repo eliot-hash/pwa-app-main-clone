@@ -142,6 +142,7 @@ model Campaign {
   financials                Financial[]
   pixelTokens               PixelToken[]
   pwaApps                   PwaApp[]
+  pwaSplits                 PwaSplit[]
   pwaSessions               PwaSession[]
   roles                     Role[]
   tasks                     Task[]
@@ -215,8 +216,42 @@ model Domain {
   pwaApp    PwaApp?      @relation(fields: [pwaAppId], references: [id])
   team      Team?        @relation(fields: [teamId], references: [id])
   eventLogs EventLog[]
+  pwaSplit  PwaSplit?
 
   @@map("domains")
+}
+
+// A "split PWA": one domain fans out to several PWA configs by weight.
+// The buyer picks a split domain and an array of [pwaAppId, weight]; the
+// router resolves the host to this container and serves one of the member
+// PWAs' configs according to the weights.
+model PwaSplit {
+  id         String         @id @default(uuid())
+  name       String?
+  domainId   String         @unique @map("domain_id")
+  campaignId String         @map("campaign_id")
+  teamId     String?        @map("team_id")
+  ownerId    String?        @map("owner_id")
+  isDeleted  Boolean        @default(false) @map("is_deleted")
+  createdAt  DateTime       @default(now()) @map("created_at")
+  updatedAt  DateTime       @updatedAt @map("updated_at")
+  domain     Domain         @relation(fields: [domainId], references: [id])
+  campaign   Campaign       @relation(fields: [campaignId], references: [id])
+  items      PwaSplitItem[]
+
+  @@map("pwa_splits")
+}
+
+model PwaSplitItem {
+  id       String   @id @default(uuid())
+  splitId  String   @map("split_id")
+  pwaAppId String   @map("pwa_app_id")
+  weight   Int      @default(1)
+  split    PwaSplit @relation(fields: [splitId], references: [id], onDelete: Cascade)
+  pwaApp   PwaApp   @relation(fields: [pwaAppId], references: [id])
+
+  @@unique([splitId, pwaAppId])
+  @@map("pwa_split_items")
 }
 
 model PixelToken {
@@ -292,6 +327,7 @@ model PwaApp {
   eventsConfig            PwaEventsConfig[]
   eventsProfile           PwaEventsProfile?
   sessions                PwaSession[]
+  splitItems              PwaSplitItem[]
   tags                    PwaTag[]
   terms                   PwaTerm[]
   versions                PwaVersion[]
