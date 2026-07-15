@@ -39,10 +39,15 @@ export class SplitCoreService {
     return domain;
   }
 
-  private async assertVariantsValid(
+  // Validates the variants (exist, no dups, all in ONE campaign) and returns
+  // that campaign id. The split's campaign is derived from its member PWAs — the
+  // client never sends campaignId. When `expectCampaignId` is given (e.g. a
+  // CAMPAIGN-scope caller, or an existing split's campaign on update) the
+  // variants must belong to it.
+  private async resolveVariantsCampaign(
     variants: { pwaId: string; weight: number }[],
-    campaignId?: string,
-  ) {
+    expectCampaignId?: string,
+  ): Promise<string> {
     const ids = variants.map((v) => v.pwaId);
     if (new Set(ids).size !== ids.length) {
       throw new RpcException({
@@ -59,28 +64,33 @@ export class SplitCoreService {
         message: `PWA(s) not found: ${missing.join(", ")}`,
       });
     }
-    if (campaignId) {
-      const foreign = apps.filter((a) => a.campaignId !== campaignId);
-      if (foreign.length) {
-        throw new RpcException({
-          code: status.PERMISSION_DENIED,
-          message: `PWA(s) belong to another campaign: ${foreign.map((a) => a.id).join(", ")}`,
-        });
-      }
+    const campaigns = [...new Set(apps.map((a) => a.campaignId))];
+    if (campaigns.length !== 1) {
+      throw new RpcException({
+        code: status.INVALID_ARGUMENT,
+        message: "All split PWAs must belong to the same campaign",
+      });
     }
+    const campaignId = campaigns[0];
+    if (expectCampaignId && campaignId !== expectCampaignId) {
+      throw new RpcException({
+        code: status.PERMISSION_DENIED,
+        message: "PWA(s) belong to another campaign",
+      });
+    }
+    return campaignId;
   }
 
   async create(dto: CreateSplitDto & { ownerId?: string }, user?: UserPayload) {
-    // campaignId is never accepted from the client — always resolved from JWT.
-    const campaignId = user?.campaignId;
-    if (!campaignId) {
-      throw new RpcException({
-        code: status.INVALID_ARGUMENT,
-        message: "campaignId could not be resolved from the token",
-      });
-    }
     await this.assertDomainFree(dto.domainId);
-    await this.assertVariantsValid(dto.variants, campaignId);
+    // campaignId is derived from the member PWAs — never sent by the client.
+    // CAMPAIGN-scope callers are confined to their own campaign; SYSTEM is not.
+    const scopeCampaign =
+      user && user.scope !== ScopeType.SYSTEM ? user.campaignId : undefined;
+    const campaignId = await this.resolveVariantsCampaign(
+      dto.variants,
+      scopeCampaign,
+    );
 
     const split = await this.repo.create(dto, {
       campaignId,
@@ -128,7 +138,8 @@ export class SplitCoreService {
       await this.assertDomainFree(dto.domainId, id);
     }
     if (dto.variants?.length) {
-      await this.assertVariantsValid(dto.variants, existing.campaignId);
+      // New variants must stay within the split's existing campaign.
+      await this.resolveVariantsCampaign(dto.variants, existing.campaignId);
     }
     return this.map(await this.repo.update(id, dto));
   }
