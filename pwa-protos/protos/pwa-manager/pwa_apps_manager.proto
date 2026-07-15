@@ -171,6 +171,7 @@ message PwaConfig {
     repeated string events = 15;
     bool verified = 16;
     int32 age_limit = 17;
+    int32 app_size = 18;
 }
 
 message PwaAppResponse {

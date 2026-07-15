@@ -34,7 +34,7 @@ export class PwaManagerCoreService {
     if (!data.domainId?.trim()) {
       throw new RpcException({
         code: status.INVALID_ARGUMENT,
-        message: 'domainId is required',
+        message: "domainId is required",
       });
     }
 
@@ -80,7 +80,7 @@ export class PwaManagerCoreService {
   async getStatuses(ids: string[]) {
     const apps = await this.repo.findManyByIds(ids);
     return {
-      items: apps.map(app => ({ id: app.id, status: app.status }))
+      items: apps.map((app) => ({ id: app.id, status: app.status })),
     };
   }
 
@@ -107,10 +107,16 @@ export class PwaManagerCoreService {
     if (newDomainId) {
       const targetDomain = await this.repo.findDomainById(newDomainId);
       if (!targetDomain) {
-        throw new RpcException({ code: status.NOT_FOUND, message: `Domain with ID "${newDomainId}" not found` });
+        throw new RpcException({
+          code: status.NOT_FOUND,
+          message: `Domain with ID "${newDomainId}" not found`,
+        });
       }
       if (targetDomain.pwaAppId && targetDomain.pwaAppId !== id) {
-        throw new RpcException({ code: status.ALREADY_EXISTS, message: `Domain is already bound to another app` });
+        throw new RpcException({
+          code: status.ALREADY_EXISTS,
+          message: `Domain is already bound to another app`,
+        });
       }
     }
 
@@ -217,6 +223,7 @@ export class PwaManagerCoreService {
       reviewsCount: Number(app.reviewsCount) || 0,
       installCount: Number(app.installCount) || 0,
       ageLimit: Number(app.ageLimit) || undefined,
+      appSize: Number(app.appSize) || undefined,
       verified: app.verified ?? false,
       commentGenerationN: app.commentGenerationN ?? undefined,
       commentGenerationRating: app.commentGenerationRating ?? undefined,
