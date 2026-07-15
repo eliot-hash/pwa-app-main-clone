@@ -921,7 +921,10 @@ model PushScenarioTrigger {
   translations PushTriggerTranslation[]
   sendLogs     PushSendLog[]
 
-  @@unique([scenarioSetId, conditionType])
+  // Same condition may have several triggers as long as the delay differs
+  // (e.g. reg_no_dep after 30m AND after 60m); only a same-condition+same-delay
+  // duplicate is rejected.
+  @@unique([scenarioSetId, conditionType, delayMinutes])
   @@map("push_scenario_triggers")
 }
 

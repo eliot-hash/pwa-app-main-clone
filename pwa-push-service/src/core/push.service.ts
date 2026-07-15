@@ -1,7 +1,9 @@
 import { Injectable, Logger } from "@nestjs/common";
+import { RpcException } from "@nestjs/microservices";
+import { status as grpcStatus } from "@grpc/grpc-js";
 import { InjectQueue } from "@nestjs/bullmq";
 import { Queue } from "bullmq";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, Prisma } from "@prisma/client";
 import * as geoip from "geoip-country";
 import { WebPushService } from "./web-push.service";
 import { ScenarioRepository } from "./scenario.repository";
@@ -203,7 +205,11 @@ export class PushService {
     campaignId: string | null = null,
     teamId: string | null = null,
   ) {
-    return this.repo.createSet(dto, userId, campaignId, teamId);
+    try {
+      return await this.repo.createSet(dto, userId, campaignId, teamId);
+    } catch (e) {
+      throw this.mapScenarioError(e);
+    }
   }
 
   async upsertScenario(
@@ -212,9 +218,42 @@ export class PushService {
     userId: string,
     scope?: SerializedScope,
   ) {
-    const scenario = await this.repo.upsertFullScenario(id, dto, userId, scope);
-    this.logger.log(`Upserted scenario ${id}`);
-    return scenario;
+    try {
+      const scenario = await this.repo.upsertFullScenario(
+        id,
+        dto,
+        userId,
+        scope,
+      );
+      this.logger.log(`Upserted scenario ${id}`);
+      return scenario;
+    } catch (e) {
+      throw this.mapScenarioError(e);
+    }
+  }
+
+  // Turn low-level Prisma failures into descriptive gRPC errors so the panel
+  // shows a real message instead of a generic "Internal server error".
+  private mapScenarioError(e: unknown): RpcException {
+    if (e instanceof RpcException) return e;
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+      const target = (e.meta?.target as string[] | string) ?? "";
+      const onTriggers =
+        (Array.isArray(target) ? target.join(",") : String(target)).includes(
+          "condition",
+        );
+      return new RpcException({
+        code: grpcStatus.INVALID_ARGUMENT,
+        message: onTriggers
+          ? "Duplicate trigger: this condition already has a push with the same delay. Use a different delay or condition."
+          : "Duplicate rule: this day already has a push with the same time and condition.",
+      });
+    }
+    this.logger.error(`Scenario upsert failed: ${(e as Error)?.message}`, e as any);
+    return new RpcException({
+      code: grpcStatus.INTERNAL,
+      message: (e as Error)?.message || "Failed to save scenario",
+    });
   }
 
   async deleteScenario(id: string, scope?: SerializedScope) {
