@@ -13,7 +13,7 @@ export class SplitController {
 
   @GrpcMethod("PwaSplitService", "Create")
   create(
-    @Payload() dto: CreateSplitDto & { campaignId?: string; ownerId?: string },
+    @Payload() dto: CreateSplitDto & { ownerId?: string },
     @GrpcUser() user: UserPayload,
   ) {
     return this.service.create(dto, user);

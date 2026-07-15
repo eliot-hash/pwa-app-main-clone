@@ -70,12 +70,13 @@ export class SplitCoreService {
     }
   }
 
-  async create(dto: CreateSplitDto & { campaignId?: string; ownerId?: string }, user?: UserPayload) {
-    const campaignId = dto.campaignId || user?.campaignId;
+  async create(dto: CreateSplitDto & { ownerId?: string }, user?: UserPayload) {
+    // campaignId is never accepted from the client — always resolved from JWT.
+    const campaignId = user?.campaignId;
     if (!campaignId) {
       throw new RpcException({
         code: status.INVALID_ARGUMENT,
-        message: "campaignId could not be resolved",
+        message: "campaignId could not be resolved from the token",
       });
     }
     await this.assertDomainFree(dto.domainId);
