@@ -186,6 +186,9 @@ services:
     env_file:
       - ./.env
     environment:
+      # The reporting day is UTC (event_logs.created_at holds UTC). Pinned so date
+      # boundaries never depend on the host's zone.
+      - TZ=UTC
       - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
       - ANALYTICS_SERVICE_GRPC_URL=analytics-service:50059
       - AUTH_SERVICE_GRPC_URL=auth-service:50051

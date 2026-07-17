@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { AnalyticsRepository } from "./analytics.repository";
 import { UserPayload } from "@pwa/shared";
+import { endOfDayUtc } from "../common/reporting-day";
 
 @Injectable()
 export class AnalyticsCoreService {
@@ -120,9 +121,7 @@ export class AnalyticsCoreService {
       from || to
         ? {
             from: from ? new Date(from) : undefined,
-            to: to
-              ? new Date(new Date(to).setHours(23, 59, 59, 999))
-              : undefined,
+            to: to ? endOfDayUtc(to) : undefined,
           }
         : undefined;
 
@@ -165,7 +164,7 @@ export class AnalyticsCoreService {
     user: UserPayload,
   ) {
     const from = new Date(params.from);
-    const to = new Date(new Date(params.to).setHours(23, 59, 59, 999));
+    const to = endOfDayUtc(params.to);
     const granularity: "hour" | "day" =
       params.from === params.to ? "hour" : "day";
 
