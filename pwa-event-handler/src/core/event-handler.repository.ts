@@ -10,16 +10,14 @@ export class EventHandlerRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async upsertSession(data: UpsertSessionInput) {
-    const pixelToken = await this.prisma.pixelToken.findUnique({
-      where: { id: data.pixelId.toString() },
-    });
-
-    if (!pixelToken) {
-      throw new RpcException({
-        code: status.NOT_FOUND,
-        message: `Pixel token with ID ${data.pixelId} not found.`,
-      });
-    }
+    // The pixel is optional: traffic may arrive without pixel_id in the URL, or
+    // with one that isn't registered here. Tracking must still record the
+    // session and link it to the PWA — only the Facebook CAPI send is skipped.
+    const rawPixelId = data.pixelId ? String(data.pixelId) : "";
+    const pixelToken = rawPixelId
+      ? await this.prisma.pixelToken.findUnique({ where: { id: rawPixelId } })
+      : null;
+    const pixelId = pixelToken?.id ?? null;
 
     const domain = data.pwaDomain
       ? await this.prisma.domain.findUnique({
@@ -42,7 +40,7 @@ export class EventHandlerRepository {
     if (!data.sessionId) {
       const session = await this.prisma.pwaSession.create({
         data: {
-          pixelId: pixelToken.id,
+          pixelId,
           queryStringRaw: data.queryStringRaw ?? null,
           pwaAppId: pwaAppId,
         },
@@ -53,7 +51,7 @@ export class EventHandlerRepository {
     const session = await this.prisma.pwaSession.update({
       where: { id: data.sessionId },
       data: {
-        pixelId: pixelToken.id,
+        pixelId,
         queryStringRaw: data.queryStringRaw ?? undefined,
         pwaAppId: pwaAppId,
       },

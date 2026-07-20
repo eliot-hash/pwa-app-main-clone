@@ -96,11 +96,15 @@ export class EventHandlerCoreService implements OnModuleInit {
     this.log.debug({ tag: "viewContent:input", event });
     const { pixelId, fbclid, offerId, utmSource, clientIp } = event._meta;
 
+    // No pixel_id in the traffic is NOT fatal: the session and its events are
+    // still recorded and linked to the PWA (that's the product analytics) —
+    // only the Facebook CAPI send is skipped, since it needs a pixel.
     if (!pixelId) {
       this.eventsCounter.labels("ViewContent", "missing_pixel_id").inc();
-      throw new RpcException({
-        code: status.INVALID_ARGUMENT,
-        message: "pixel_id is required in DTO body or query string",
+      this.log.warn({
+        tag: "viewContent:no-pixel",
+        pwaDomain: event.pwaDomain,
+        message: "No pixel_id in traffic — tracking continues, CAPI skipped",
       });
     }
 
@@ -421,22 +425,93 @@ export class EventHandlerCoreService implements OnModuleInit {
     return payload;
   }
 
+  // Single place that persists an event to the stats. Called both from the
+  // normal CAPI path (finally block) and from the no-pixel early return, so an
+  // event is recorded regardless of whether Facebook was contacted at all.
+  private async writeEventLog(args: {
+    sessionId: string;
+    pixelId: string | null;
+    eventType: EventType;
+    payload: unknown;
+    logStatus: LogStatus;
+    responseData: any;
+    eventId?: string;
+  }) {
+    const { sessionId, pixelId, eventType, payload, logStatus, responseData } =
+      args;
+    try {
+      const eventId =
+        args.eventId ??
+        (payload as any)?.data?.[0]?.event_id ??
+        (payload as any)?.data?.[0]?.eventId ??
+        Math.random().toString(36).slice(2, 12);
+
+      const clientIp = (payload as any)?.data?.[0]?.user_data
+        ?.client_ip_address as string | undefined;
+      const userAgent = (payload as any)?.data?.[0]?.user_data
+        ?.client_user_agent as string | undefined;
+
+      const geoData = clientIp ? geo.lookup(clientIp) : null;
+      const countryCode = geoData?.country ?? null;
+
+      let countryName: string | null = null;
+      if (countryCode) {
+        try {
+          const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
+          countryName = regionNames.of(countryCode) ?? null;
+        } catch (e) {
+          console.warn("Could not resolve country name via Intl", e);
+          countryName = null;
+        }
+      }
+
+      await this.logs.createLog({
+        sessionId,
+        pixelId: pixelId as any,
+        eventType,
+        eventId,
+        status: logStatus,
+        responseData,
+        revenue: null,
+        clientIp: clientIp ?? null,
+        userAgent: userAgent ?? null,
+        countryCode,
+        countryName,
+        region: null,
+      });
+    } catch (logError) {
+      this.log.error({ tag: "db-logging-error", error: logError });
+      this.eventsCounter.labels(eventType, "db_log_error").inc();
+    }
+  }
+
   private async sendToFacebookApi(
-    pixelId: bigint | number | string,
+    pixelId: bigint | number | string | null | undefined,
     sessionId: string,
     eventType: EventType,
     payload: unknown,
   ) {
     const endTimer = this.durationHistogram.startTimer({ event: eventType });
-    const pixelToken = await this.repo.findPixelTokenId(pixelId);
+    const pixelToken = pixelId
+      ? await this.repo.findPixelTokenId(pixelId)
+      : null;
+
+    // No pixel / no registered token → nothing to send to Facebook, but the
+    // event must still land in the stats. Record it and return instead of
+    // throwing, so the analytics chain is never broken by a missing pixel.
     if (!pixelToken) {
       this.eventsCounter.labels(eventType, "missing_token").inc();
-      endTimer({ http_status: "400" });
-
-      throw new RpcException({
-        code: status.INVALID_ARGUMENT,
-        message: "No token token fond by pixelId",
+      endTimer({ http_status: "skipped" });
+      const skipped = { skipped: "no pixel token — CAPI not sent" };
+      await this.writeEventLog({
+        sessionId,
+        pixelId: null,
+        eventType,
+        payload,
+        logStatus: LogStatus.error,
+        responseData: skipped,
       });
+      return JSON.stringify(skipped);
     }
     const fbToken = pixelToken.token;
     const eventId =
@@ -535,40 +610,15 @@ export class EventHandlerCoreService implements OnModuleInit {
 
       finalResult = new FacebookApiError(errorMessage, responseData);
     } finally {
-      try {
-        const geoData = clientIp ? geo.lookup(clientIp) : null;
-        const countryCode = geoData?.country ?? null;
-
-        let countryName: string | null = null;
-        if (countryCode) {
-          try {
-            const regionNames = new Intl.DisplayNames(["en"], {
-              type: "region",
-            });
-            countryName = regionNames.of(countryCode) ?? null;
-          } catch (e) {
-            console.warn("Could not resolve country name via Intl", e);
-            countryName = null;
-          }
-        }
-        await this.logs.createLog({
-          sessionId,
-          pixelId: pixelId as string,
-          eventType,
-          eventId,
-          status: logStatus,
-          responseData,
-          revenue: null,
-          clientIp: clientIp ?? null,
-          userAgent: userAgent ?? null,
-          countryCode: countryCode,
-          countryName: countryName,
-          region: null,
-        });
-      } catch (logError) {
-        this.log.error({ tag: "db-logging-error", error: logError });
-        this.eventsCounter.labels(eventType, "db_log_error").inc();
-      }
+      await this.writeEventLog({
+        sessionId,
+        pixelId: (pixelId as string) ?? null,
+        eventType,
+        payload,
+        logStatus,
+        responseData,
+        eventId,
+      });
 
       // Token health bookkeeping. Success self-heals (conditional — a no-op for
       // already-healthy tokens, so the hot path stays write-free); a token-level

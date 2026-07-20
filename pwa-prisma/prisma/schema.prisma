@@ -535,7 +535,10 @@ model PwaSession {
   createdAt          DateTime     @default(now()) @map("created_at")
   updatedAt          DateTime     @updatedAt @map("updated_at")
   id                 String       @id @default(uuid())
-  pixelId            String       @map("pixel_id")
+  // Optional: traffic may arrive without a pixel_id in the URL. Tracking must
+  // still record the session/events and link them to the PWA — only the
+  // Facebook CAPI send is skipped when there is no pixel.
+  pixelId            String?      @map("pixel_id")
   campaignId         String?      @map("campaign_id")
   firstDepEventLogId String?      @unique @map("first_dep_event_log_id")
   leadEventLogId     String?      @unique @map("lead_event_log_id")
@@ -551,7 +554,7 @@ model PwaSession {
   firstDepLog        EventLog?    @relation("SessionFirstDep", fields: [firstDepEventLogId], references: [id])
   leadLog            EventLog?    @relation("SessionLead", fields: [leadEventLogId], references: [id])
   owner              UserProfile? @relation(fields: [ownerUserId], references: [id])
-  pixelToken         PixelToken   @relation(fields: [pixelId], references: [id])
+  pixelToken         PixelToken?  @relation(fields: [pixelId], references: [id])
   pwaApp             PwaApp?      @relation(fields: [pwaAppId], references: [id])
   regLog             EventLog?    @relation("SessionReg", fields: [regEventLogId], references: [id])
   subLog             EventLog?    @relation("SessionSub", fields: [subEventLogId], references: [id])
@@ -583,7 +586,8 @@ model EventLog {
   createdAt         DateTime         @default(now()) @map("created_at")
   userAgent         String?          @map("user_agent")
   sessionId         String?          @map("session_id")
-  pixelId           String           @map("pixel_id")
+  // Optional: traffic without pixel_id must still be recorded (see PwaSession).
+  pixelId           String?          @map("pixel_id")
   browser           String?
   campaignId        String?          @map("campaign_id")
   deviceType        DeviceType?      @map("device_type")
@@ -605,7 +609,7 @@ model EventLog {
   country           Country?         @relation(fields: [countryId], references: [id])
   domain            Domain?          @relation(fields: [domainId], references: [id])
   owner             UserProfile?     @relation(fields: [ownerUserId], references: [id])
-  pixelToken        PixelToken       @relation(fields: [pixelId], references: [id])
+  pixelToken        PixelToken?      @relation(fields: [pixelId], references: [id])
   pwaApp            PwaApp?          @relation(fields: [pwaAppId], references: [id])
   region            Region?          @relation(fields: [regionId], references: [id])
   session           PwaSession?      @relation("SessionLogs", fields: [sessionId], references: [id])
