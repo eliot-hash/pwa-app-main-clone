@@ -6,7 +6,8 @@
     "start": "nest start",
     "start:dev": "nest start --watch",
     "build": "nest build",
-    "local": "nest build && node ./dist/pwa-api-gateway/src/main.js"
+    "local": "nest build && node ./dist/pwa-api-gateway/src/main.js",
+    "test": "jest"
   },
   "dependencies": {
     "@fastify/helmet": "^13.0.2",
