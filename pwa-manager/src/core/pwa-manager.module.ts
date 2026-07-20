@@ -1,4 +1,4 @@
-import { Module } from "@nestjs/common";
+import { Module, forwardRef } from "@nestjs/common";
 import { ScheduleModule } from "@nestjs/schedule";
 import { PwaManagerController } from "./pwa-manager.controller";
 import { PwaManagerCoreService } from "./pwa-manager.core.service";
@@ -13,6 +13,7 @@ import {
 import { GrpcAuthModule } from "../../../pwa-shared/src/modules/auth/grpc-auth.module";
 import { PixelTokenModule } from "../pixel-token-manager/pixel-token.module";
 import { SplitModule } from "../split-manager/split.module";
+import { TemplatesModule } from "../templates-manager/templates.module";
 import { ClientsModule, Transport } from "@nestjs/microservices";
 import { join } from "path";
 import { IsDomainExists } from "../common/pipes/is-domain-exists.pipe";
@@ -30,6 +31,7 @@ const AUTH_PROTO_DIR = join(PROTO_DIR, "protos", "auth.proto");
     GrpcAuthModule,
     PixelTokenModule,
     SplitModule,
+    forwardRef(() => TemplatesModule),
     AuditLogKafkaModule.register("pwa-manager"),
     ScheduleModule.forRoot(),
     ClientsModule.register([
@@ -76,6 +78,6 @@ const AUTH_PROTO_DIR = join(PROTO_DIR, "protos", "auth.proto");
     OutboxPollerWorker,
     RouterCacheInvalidator,
   ],
-  exports: [PwaSagaOrchestrator],
+  exports: [PwaSagaOrchestrator, PwaManagerCoreService, PwaManagerRepository],
 })
 export class PwaManagerModule {}

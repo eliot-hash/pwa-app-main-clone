@@ -11,4 +11,5 @@ export const RESOURCE_ACCESS_KEY: Record<ResourceType, AccessKey> = {
   [ResourceType.USERS]: "usersAccess",
   [ResourceType.TOKENS]: "tokensAccess",
   [ResourceType.BILLING]: "billingAccess",
+  [ResourceType.TEMPLATES]: "templatesAccess",
 };

@@ -23,6 +23,7 @@ const SYSTEM_USER: UserPayload = {
     usersAccess: ResourceAccessLevel.Organization,
     tokensAccess: ResourceAccessLevel.Organization,
     billingAccess: ResourceAccessLevel.Organization,
+    templatesAccess: ResourceAccessLevel.Organization,
   },
 };
 
@@ -35,6 +36,7 @@ const validProfile = (
   usersAccess: ResourceAccessLevel.Team,
   tokensAccess: ResourceAccessLevel.Own,
   billingAccess: ResourceAccessLevel.Team,
+  templatesAccess: ResourceAccessLevel.Team,
   ...overrides,
 });
 
@@ -57,6 +59,7 @@ const buildRole = (overrides: Partial<any> = {}): any => ({
     usersAccess: ResourceAccessLevel.None,
     tokensAccess: ResourceAccessLevel.Own,
     billingAccess: ResourceAccessLevel.Team,
+    templatesAccess: ResourceAccessLevel.Team,
   },
   ...overrides,
 });
@@ -147,6 +150,7 @@ describe("RoleService", () => {
         usersAccess: profile.usersAccess,
         tokensAccess: profile.tokensAccess,
         billingAccess: profile.billingAccess,
+        templatesAccess: profile.templatesAccess,
       });
     });
   });
@@ -268,6 +272,7 @@ describe("RoleService", () => {
           usersAccess: role.accessProfile.usersAccess,
           tokensAccess: role.accessProfile.tokensAccess,
           billingAccess: role.accessProfile.billingAccess,
+          templatesAccess: role.accessProfile.templatesAccess,
         },
       });
     });

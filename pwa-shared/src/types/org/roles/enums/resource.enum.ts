@@ -5,4 +5,5 @@ export enum ResourceType {
   USERS = "USERS",
   TOKENS = "TOKENS",
   BILLING = "BILLING",
+  TEMPLATES = "TEMPLATES",
 }

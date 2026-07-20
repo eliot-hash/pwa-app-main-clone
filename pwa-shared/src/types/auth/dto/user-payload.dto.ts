@@ -21,5 +21,6 @@ export type UserPayload = {
     usersAccess: ResourceAccessLevel;
     tokensAccess: ResourceAccessLevel;
     billingAccess: ResourceAccessLevel;
+    templatesAccess: ResourceAccessLevel;
   };
 };

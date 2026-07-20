@@ -27,6 +27,7 @@ model UserProfile {
   EventLog       EventLog[]
   PixelToken     PixelToken[]
   pwaAppsOwned   PwaApp[]      @relation("PwaAppOwner")
+  pwaTemplatesOwned PwaTemplate[] @relation("PwaTemplateOwner")
   PwaSession     PwaSession[]
   PwaVersion     PwaVersion[]
   systemUser     SystemUser?
@@ -70,6 +71,7 @@ model RoleAccessProfile {
   usersAccess      ResourceAccessLevel @default(None) @map("users_access")
   tokensAccess     ResourceAccessLevel @default(None) @map("tokens_access")
   billingAccess    ResourceAccessLevel @default(None) @map("billing_access")
+  templatesAccess  ResourceAccessLevel @default(Own) @map("templates_access")
   createdAt        DateTime            @default(now()) @map("created_at")
   updatedAt        DateTime            @updatedAt @map("updated_at")
   roles            Role[]
@@ -99,6 +101,7 @@ model CampaignUser {
   profile        UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
   cloaksCreated  Cloak[]     @relation("CloakCreator")
   pwaAppsCreated PwaApp[]    @relation("PwaCreator")
+  pwaTemplatesCreated PwaTemplate[] @relation("PwaTemplateCreator")
 
   @@map("campaign_users")
 }
@@ -111,6 +114,7 @@ model TeamUser {
   userProfileId  String      @unique @map("user_profile_id")
   cloaksCreated  Cloak[]     @relation("TeamCloakCreator")
   pwaAppsCreated PwaApp[]    @relation("TeamPwaCreator")
+  pwaTemplatesCreated PwaTemplate[] @relation("TeamPwaTemplateCreator")
   role           Role        @relation(fields: [roleId], references: [id])
   team           Team        @relation(fields: [teamId], references: [id], onDelete: Cascade)
   profile        UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
@@ -142,6 +146,7 @@ model Campaign {
   financials                Financial[]
   pixelTokens               PixelToken[]
   pwaApps                   PwaApp[]
+  pwaTemplates              PwaTemplate[]
   pwaSplits                 PwaSplit[]
   pwaSessions               PwaSession[]
   roles                     Role[]
@@ -168,6 +173,7 @@ model Team {
   pixelTokens        PixelToken[]
   pushScenarioSets   PushScenarioSet[]
   pwaApps            PwaApp[]
+  pwaTemplates       PwaTemplate[]
   pwaSessions        PwaSession[]
   roles              Role[]
   members            TeamUser[]
@@ -343,6 +349,30 @@ model PwaApp {
   commentGenerationPrompt String?           @map("comment_generation_prompt")
 
   @@map("pwa_apps")
+}
+
+model PwaTemplate {
+  id                      String         @id @default(uuid())
+  name                    String
+  status                  TemplateStatus @default(draft)
+  category                String?
+  config                  Json
+  campaignId              String         @map("campaign_id")
+  teamId                  String?        @map("team_id")
+  ownerId                 String?        @map("owner_id")
+  createdByCampaignUserId String?        @map("created_by_campaign_user_id")
+  createdByTeamUserId     String?        @map("created_by_team_user_id")
+  isDeleted               Boolean        @default(false) @map("is_deleted")
+  createdAt               DateTime       @default(now()) @map("created_at")
+  updatedAt               DateTime       @updatedAt @map("updated_at")
+  campaign                Campaign       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  team                    Team?          @relation(fields: [teamId], references: [id])
+  owner                   UserProfile?   @relation("PwaTemplateOwner", fields: [ownerId], references: [id])
+  creatorCampaign         CampaignUser?  @relation("PwaTemplateCreator", fields: [createdByCampaignUserId], references: [id])
+  creatorTeam             TeamUser?      @relation("TeamPwaTemplateCreator", fields: [createdByTeamUserId], references: [id])
+
+  @@index([campaignId, teamId])
+  @@map("pwa_templates")
 }
 
 model PwaDetails {
@@ -707,6 +737,12 @@ enum PwaStatus {
   published
   archived
   expired
+}
+
+enum TemplateStatus {
+  draft
+  published
+  archived
 }
 
 enum CloakStatus {

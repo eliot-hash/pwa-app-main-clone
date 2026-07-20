@@ -16,11 +16,17 @@ async function bootstrap() {
   app.connectMicroservice<MicroserviceOptions>({
     transport: Transport.GRPC,
     options: {
-      package: ["pwa_apps_manager.v1", "pixel_token.v1", "pwa_split.v1"],
+      package: [
+        "pwa_apps_manager.v1",
+        "pixel_token.v1",
+        "pwa_split.v1",
+        "pwa_templates.v1",
+      ],
       protoPath: [
         join(PROTO_DIR, "pwa-manager", "pwa_apps_manager.proto"),
         join(PROTO_DIR, "pwa-manager", "pixel_token_manager.proto"),
         join(PROTO_DIR, "pwa-manager", "pwa_split.proto"),
+        join(PROTO_DIR, "pwa-manager", "pwa_templates.proto"),
       ],
       url: process.env.PWA_MANAGER_GRPC_URL || "0.0.0.0:50055",
       loader: {

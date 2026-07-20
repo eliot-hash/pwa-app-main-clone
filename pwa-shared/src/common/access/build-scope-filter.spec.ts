@@ -26,6 +26,7 @@ const makeUser = (
     usersAccess: level,
     tokensAccess: level,
     billingAccess: level,
+    templatesAccess: level,
   },
   ...overrides,
 });

@@ -167,6 +167,7 @@ describe("AuthCoreService", () => {
         usersAccess: ResourceAccessLevel.Organization,
         tokensAccess: ResourceAccessLevel.Organization,
         billingAccess: ResourceAccessLevel.Organization,
+        templatesAccess: ResourceAccessLevel.Organization,
       },
     });
     const campaignRole = await prisma.role.create({
@@ -209,6 +210,7 @@ describe("AuthCoreService", () => {
         usersAccess: ResourceAccessLevel.Team,
         tokensAccess: ResourceAccessLevel.Team,
         billingAccess: ResourceAccessLevel.Team,
+        templatesAccess: ResourceAccessLevel.Team,
       },
     });
     const teamRole = await prisma.role.create({
@@ -606,6 +608,7 @@ describe("AuthCoreService", () => {
         usersAccess: ResourceAccessLevel.Team,
         tokensAccess: ResourceAccessLevel.Team,
         billingAccess: ResourceAccessLevel.Team,
+        templatesAccess: ResourceAccessLevel.Team,
       });
     });
 
@@ -620,6 +623,7 @@ describe("AuthCoreService", () => {
         usersAccess: ResourceAccessLevel.None,
         tokensAccess: ResourceAccessLevel.None,
         billingAccess: ResourceAccessLevel.None,
+        templatesAccess: ResourceAccessLevel.None,
       });
     });
 
@@ -634,6 +638,7 @@ describe("AuthCoreService", () => {
         usersAccess: ResourceAccessLevel.Organization,
         tokensAccess: ResourceAccessLevel.Organization,
         billingAccess: ResourceAccessLevel.Organization,
+        templatesAccess: ResourceAccessLevel.Organization,
       });
     });
 
@@ -648,6 +653,7 @@ describe("AuthCoreService", () => {
         usersAccess: ResourceAccessLevel.Organization,
         tokensAccess: ResourceAccessLevel.Organization,
         billingAccess: ResourceAccessLevel.Organization,
+        templatesAccess: ResourceAccessLevel.Organization,
       });
     });
 
@@ -661,6 +667,7 @@ describe("AuthCoreService", () => {
         usersAccess: ResourceAccessLevel.None,
         tokensAccess: ResourceAccessLevel.None,
         billingAccess: ResourceAccessLevel.None,
+        templatesAccess: ResourceAccessLevel.None,
       });
     });
   });

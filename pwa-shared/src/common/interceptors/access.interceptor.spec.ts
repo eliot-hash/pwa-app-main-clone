@@ -24,6 +24,7 @@ const buildUser = (
     usersAccess: ResourceAccessLevel.None,
     tokensAccess: ResourceAccessLevel.None,
     billingAccess: ResourceAccessLevel.None,
+    templatesAccess: ResourceAccessLevel.None,
     ...access,
   },
 });

@@ -17,6 +17,7 @@ describe("RoleHttpController — access profile endpoints", () => {
     usersAccess: ResourceAccessLevel.Team,
     tokensAccess: ResourceAccessLevel.Team,
     billingAccess: ResourceAccessLevel.Team,
+    templatesAccess: ResourceAccessLevel.Team,
   };
 
   beforeEach(() => {

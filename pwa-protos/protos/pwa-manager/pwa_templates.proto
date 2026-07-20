@@ -1,0 +1,117 @@
+syntax = "proto3";
+
+package pwa_templates.v1;
+
+import "pwa-manager/pwa_apps_manager.proto";
+
+// PWA Template: a reusable store-listing preset (icon, gallery, localized
+// content, category, rating/installs/size meta, comments, tags, terms).
+// Per-PWA settings (domain, destination/product URL, push scenario, cloaking)
+// are NOT part of a template — they are supplied when a PWA is created from it.
+service PwaTemplatesService {
+    rpc Create (CreateTemplateRequest) returns (TemplateResponse);
+    rpc FindAll (ListTemplatesRequest) returns (ListTemplatesResponse);
+    rpc FindOne (FindOneTemplateRequest) returns (TemplateResponse);
+    rpc Update (UpdateTemplateRequest) returns (TemplateResponse);
+    rpc Remove (RemoveTemplateRequest) returns (RemoveTemplateResponse);
+    // Snapshot an existing PWA's listing into a template.
+    rpc CreateFromPwa (CreateFromPwaRequest) returns (TemplateResponse);
+    // Materialize a PwaApp from a template + the per-PWA fields.
+    rpc CreatePwaFromTemplate (CreatePwaFromTemplateRequest) returns (pwa_apps_manager.v1.PwaAppResponse);
+}
+
+// Everything from CreateAppRequest EXCEPT the per-PWA fields
+// (domain_id, destination_url, product_url, push_scenario_id, cloak_id).
+message TemplateConfig {
+    repeated pwa_apps_manager.v1.TranslationContent translations = 1;
+    repeated pwa_apps_manager.v1.PwaTag tags = 2;
+    repeated pwa_apps_manager.v1.PwaTerm terms = 3;
+    repeated string events = 4;
+    string lang = 5;
+    string category = 6;
+    string category_subtitle = 7;
+    string rating = 8;
+    int32 reviews_count = 9;
+    string reviews_count_label = 10;
+    int32 install_count = 11;
+    string install_count_label = 12;
+    int32 app_size = 13;
+    string app_size_label = 14;
+    int32 age_limit = 15;
+    string age_limit_label = 16;
+    bool verified = 17;
+    repeated string geos = 18;
+    int32 comment_generation_n = 19;
+    double comment_generation_rating = 20;
+    string comment_generation_prompt = 21;
+}
+
+message CreateTemplateRequest {
+    string name = 1;
+    string status = 2; // draft|published|archived, defaults to draft
+    TemplateConfig config = 3;
+    // campaignId/ownerId are resolved from the JWT metadata server-side.
+}
+
+message TemplateResponse {
+    string id = 1;
+    string name = 2;
+    string status = 3;
+    string category = 4; // lifted from config for list rendering
+    string campaign_id = 5;
+    optional string team_id = 6;
+    string owner_id = 7;
+    string owner_name = 8;
+    TemplateConfig config = 9;
+    string created_at = 10;
+    string updated_at = 11;
+}
+
+message ListTemplatesRequest {
+    optional string status = 1;
+    optional string category = 2;
+    optional string search = 3; // name contains
+    optional int32 limit = 4;
+    optional int32 offset = 5;
+}
+
+message ListTemplatesResponse {
+    repeated TemplateResponse items = 1;
+    int32 total = 2;
+}
+
+message FindOneTemplateRequest {
+    string id = 1;
+}
+
+message UpdateTemplateRequest {
+    string id = 1;
+    optional string name = 2;
+    optional string status = 3;
+    TemplateConfig config = 4; // full replace when present
+}
+
+message RemoveTemplateRequest {
+    string id = 1;
+}
+
+message RemoveTemplateResponse {
+    bool success = 1;
+}
+
+message CreateFromPwaRequest {
+    string pwa_app_id = 1;
+    string name = 2;
+    optional string status = 3;
+}
+
+message CreatePwaFromTemplateRequest {
+    string template_id = 1;
+    // Per-PWA fields, same semantics as CreateAppRequest:
+    string domain_id = 2;
+    string destination_url = 3;
+    string product_url = 4;
+    optional string push_scenario_id = 5;
+    optional string cloak_id = 6;
+    repeated string geos = 7; // optional override of the template's geos
+}

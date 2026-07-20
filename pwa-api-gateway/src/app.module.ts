@@ -10,6 +10,7 @@ import {
   eventHandlerClient,
   pixelTokenManager,
   pwaSplitManager,
+  pwaTemplatesManager,
   domainManager,
   cloakClient,
   telegramClient,
@@ -31,6 +32,8 @@ import { PixelTokenHttpController } from './pwa-manager/pixel-token-manager/pixe
 import { PixelTokenGrpcClient } from './pwa-manager/pixel-token-manager/pixel-token.grpc.client'
 import { SplitHttpController } from './pwa-manager/split-manager/split.http.controller'
 import { SplitGrpcClient } from './pwa-manager/split-manager/split.grpc.client'
+import { TemplatesHttpController } from './pwa-manager/templates-manager/templates.http.controller'
+import { TemplatesGrpcClient } from './pwa-manager/templates-manager/templates.grpc.client'
 import { CampaignGrpcClient } from './org/campaign/campaign.grpc.client'
 import { CampaignHttpController } from './org/campaign/campaign.http.controller'
 import { MemberGrpcClient } from './org/member/member.grpc.client'
@@ -61,6 +64,7 @@ import { AssetsGrpcClient } from './assets/assets.grpc.client'
       appsManager,
       pixelTokenManager,
       pwaSplitManager,
+      pwaTemplatesManager,
       orgClient,
       domainManager,
       cloakClient,
@@ -77,6 +81,7 @@ import { AssetsGrpcClient } from './assets/assets.grpc.client'
     PwaManagerHttpController,
     PixelTokenHttpController,
     SplitHttpController,
+    TemplatesHttpController,
     MemberHttpController,
     CampaignHttpController,
     RoleHttpController,
@@ -99,6 +104,7 @@ import { AssetsGrpcClient } from './assets/assets.grpc.client'
     PwaManagerGrpcClient,
     PixelTokenGrpcClient,
     SplitGrpcClient,
+    TemplatesGrpcClient,
     CampaignGrpcClient,
     MemberGrpcClient,
     RoleGrpcClient,

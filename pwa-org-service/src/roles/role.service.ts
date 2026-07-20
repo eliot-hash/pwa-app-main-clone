@@ -427,6 +427,7 @@ export class RoleService implements OnModuleInit {
       usersAccess: profile.usersAccess,
       tokensAccess: profile.tokensAccess,
       billingAccess: profile.billingAccess,
+      templatesAccess: profile.templatesAccess,
     };
   }
 
@@ -438,6 +439,7 @@ export class RoleService implements OnModuleInit {
       usersAccess: level,
       tokensAccess: level,
       billingAccess: level,
+      templatesAccess: level,
     };
   }
 
@@ -450,6 +452,7 @@ export class RoleService implements OnModuleInit {
         usersAccess: ResourceAccessLevel.None,
         tokensAccess: ResourceAccessLevel.None,
         billingAccess: ResourceAccessLevel.None,
+        templatesAccess: ResourceAccessLevel.None,
       };
     }
 
@@ -460,6 +463,7 @@ export class RoleService implements OnModuleInit {
       usersAccess: profile.usersAccess,
       tokensAccess: profile.tokensAccess,
       billingAccess: profile.billingAccess,
+      templatesAccess: profile.templatesAccess,
     };
   }
 

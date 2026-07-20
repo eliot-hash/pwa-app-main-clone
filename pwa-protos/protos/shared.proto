@@ -23,4 +23,5 @@ message AccessProfile {
     ResourceAccessLevel users_access      = 4;
     ResourceAccessLevel tokens_access     = 6;
     ResourceAccessLevel billing_access    = 7;
+    ResourceAccessLevel templates_access  = 8;
 }

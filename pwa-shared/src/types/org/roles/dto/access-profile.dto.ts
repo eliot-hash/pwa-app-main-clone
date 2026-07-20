@@ -32,4 +32,11 @@ export class AccessProfileDto {
   })
   @IsEnum(ResourceAccessLevel)
   billingAccess: ResourceAccessLevel;
+
+  @ApiProperty({
+    enum: ResourceAccessLevel,
+    description: "PWA templates access level",
+  })
+  @IsEnum(ResourceAccessLevel)
+  templatesAccess: ResourceAccessLevel;
 }
