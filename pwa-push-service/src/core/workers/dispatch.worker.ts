@@ -1,13 +1,20 @@
-import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { Job } from 'bullmq';
-import { Injectable, Logger } from '@nestjs/common';
-import { PrismaClient } from '@prisma/client';
-import { InjectQueue } from '@nestjs/bullmq';
-import { Queue } from 'bullmq';
-import { QUEUE_SCENARIO_DISPATCH, QUEUE_PUSH_DELIVERY, DAILY_PUSH_LIMIT } from '../constants';
-import { DispatchJobPayload, ScenarioDeliveryPayload } from '../../../../pwa-shared/src';
-import { ScenarioRepository } from '../scenario.repository';
-import { pickTranslation } from '../i18n';
+import { Processor, WorkerHost } from "@nestjs/bullmq";
+import { Job } from "bullmq";
+import { Injectable, Logger } from "@nestjs/common";
+import { PrismaClient } from "@prisma/client";
+import { InjectQueue } from "@nestjs/bullmq";
+import { Queue } from "bullmq";
+import {
+  QUEUE_SCENARIO_DISPATCH,
+  QUEUE_PUSH_DELIVERY,
+  DAILY_PUSH_LIMIT,
+} from "../constants";
+import {
+  DispatchJobPayload,
+  ScenarioDeliveryPayload,
+} from "../../../../pwa-shared/src";
+import { ScenarioRepository } from "../scenario.repository";
+import { pickTranslation } from "../i18n";
 
 @Processor(QUEUE_SCENARIO_DISPATCH)
 @Injectable()
@@ -26,11 +33,17 @@ export class DispatchWorker extends WorkerHost {
     const { subscriber, scheduledForUtc, dayOfWeek, timeLocal } = job.data;
 
     // Daily cap
-    const count = await this.repo.getDailyLogCount(subscriber.subscriberId, new Date(scheduledForUtc));
+    const count = await this.repo.getDailyLogCount(
+      subscriber.subscriberId,
+      new Date(scheduledForUtc),
+    );
     if (count >= DAILY_PUSH_LIMIT) return;
 
     // Resolve the PWA's daily-scheduled push config (no more geo/global scoping).
-    const set = await this.repo.getPwaScenarioSet(subscriber.pwaAppId, 'daily');
+    const set = await this.repo.getPwaScenarioSet(
+      subscriber.pwaAppId,
+      "schedule",
+    );
     if (!set) return;
 
     const slot = set.slots.find((s: any) => s.dayOfWeek === dayOfWeek);
@@ -53,13 +66,19 @@ export class DispatchWorker extends WorkerHost {
       where: { id: subscriber.pwaAppId },
       select: { name: true, destinationUrl: true, productUrl: true },
     });
-    const resolvedTitle = translation.titleTemplate.replace(/{pwa_name}/g, pwaApp?.name || '');
-    const resolvedBody = translation.bodyTemplate.replace(/{pwa_name}/g, pwaApp?.name || '');
+    const resolvedTitle = translation.titleTemplate.replace(
+      /{pwa_name}/g,
+      pwaApp?.name || "",
+    );
+    const resolvedBody = translation.bodyTemplate.replace(
+      /{pwa_name}/g,
+      pwaApp?.name || "",
+    );
 
     // Deeplink: no reg → destinationUrl, else → productUrl
     const deeplink = !subscriber.hasRegistration
-      ? (pwaApp?.destinationUrl || '')
-      : (pwaApp?.productUrl || '');
+      ? pwaApp?.destinationUrl || ""
+      : pwaApp?.productUrl || "";
 
     const log = await this.repo.createSendLog({
       subscriberId: subscriber.subscriberId,
@@ -92,17 +111,19 @@ export class DispatchWorker extends WorkerHost {
       sendLogId: log.id,
     };
 
-    await this.deliveryQueue.add('deliver', payload, {
+    await this.deliveryQueue.add("deliver", payload, {
       removeOnComplete: 500,
       removeOnFail: 100,
     });
   }
 
-  private resolveCondition(sub: DispatchJobPayload['subscriber']): string | null {
+  private resolveCondition(
+    sub: DispatchJobPayload["subscriber"],
+  ): string | null {
     if (!sub.hasInstall) return null;
-    if (sub.hasInstall && !sub.hasRegistration) return 'install_no_reg';
-    if (sub.hasRegistration && !sub.hasDeposit) return 'reg_no_dep';
-    if (sub.hasDeposit) return 'dep_exists';
+    if (sub.hasInstall && !sub.hasRegistration) return "install_no_reg";
+    if (sub.hasRegistration && !sub.hasDeposit) return "reg_no_dep";
+    if (sub.hasDeposit) return "dep_exists";
     return null;
   }
 }
