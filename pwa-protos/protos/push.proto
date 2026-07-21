@@ -130,13 +130,15 @@ message PushScope {
 
 message CreateScenarioRequest {
   string name         = 1;
-  string scheduleType = 2;
+  reserved 2;
   bool   isActive     = 3;
   string userId       = 4;
   repeated ScenarioSlotProto    slots    = 5;
   repeated ScenarioTriggerProto triggers = 6;
   string campaignId   = 7;
   string teamId       = 8;
+  bool   scheduleEnabled = 9;
+  bool   eventEnabled    = 10;
 }
 
 message GetScenariosRequest {
@@ -147,12 +149,14 @@ message GetScenariosRequest {
 message UpsertScenarioRequest {
   string id           = 1;
   string name         = 2;
-  string scheduleType = 3;
+  reserved 3;
   bool   isActive     = 4;
   string userId       = 5;
   repeated ScenarioSlotProto    slots    = 6;
   repeated ScenarioTriggerProto triggers = 7;
   PushScope scope     = 8;
+  bool   scheduleEnabled = 9;
+  bool   eventEnabled    = 10;
 }
 
 message GetScenarioRequest {
@@ -168,12 +172,14 @@ message DeleteScenarioRequest {
 message ScenarioResponse {
   string id           = 1;
   string name         = 2;
-  string scheduleType = 3;
+  reserved 3;
   bool   isActive     = 4;
   string createdAt    = 5;
   string updatedAt    = 6;
   repeated ScenarioSlotProto    slots    = 7;
   repeated ScenarioTriggerProto triggers = 8;
+  bool   scheduleEnabled = 9;
+  bool   eventEnabled    = 10;
 }
 
 message GetScenariosResponse {
