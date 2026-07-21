@@ -14,11 +14,6 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
-export enum PushScheduleType {
-  DAILY = 'daily',
-  EVENT = 'event',
-}
-
 export enum PushConditionType {
   INSTALL_NO_REG = 'install_no_reg',
   REG_NO_DEP = 'reg_no_dep',
@@ -130,23 +125,27 @@ export class CreateScenarioSetDto {
   @IsString()
   name!: string;
 
-  @ApiProperty({ enum: PushScheduleType, default: PushScheduleType.DAILY })
-  @IsEnum(PushScheduleType)
-  scheduleType!: PushScheduleType;
+  @ApiProperty({ default: true })
+  @IsBoolean()
+  scheduleEnabled!: boolean;
+
+  @ApiProperty({ default: false })
+  @IsBoolean()
+  eventEnabled!: boolean;
 
   @ApiPropertyOptional({ default: true })
   @IsBoolean()
   @IsOptional()
   isActive?: boolean;
 
-  @ApiPropertyOptional({ type: () => [CreateScenarioSlotDto], description: 'Used when scheduleType=daily' })
+  @ApiPropertyOptional({ type: () => [CreateScenarioSlotDto], description: 'Used when scheduleEnabled=true' })
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => CreateScenarioSlotDto)
   @IsOptional()
   slots?: CreateScenarioSlotDto[];
 
-  @ApiPropertyOptional({ type: () => [CreateScenarioTriggerDto], description: 'Used when scheduleType=event' })
+  @ApiPropertyOptional({ type: () => [CreateScenarioTriggerDto], description: 'Used when eventEnabled=true' })
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => CreateScenarioTriggerDto)
@@ -160,10 +159,15 @@ export class UpdateScenarioSetDto {
   @IsOptional()
   name?: string;
 
-  @ApiPropertyOptional({ enum: PushScheduleType })
-  @IsEnum(PushScheduleType)
+  @ApiPropertyOptional()
+  @IsBoolean()
   @IsOptional()
-  scheduleType?: PushScheduleType;
+  scheduleEnabled?: boolean;
+
+  @ApiPropertyOptional()
+  @IsBoolean()
+  @IsOptional()
+  eventEnabled?: boolean;
 
   @ApiPropertyOptional()
   @IsBoolean()
@@ -223,7 +227,8 @@ export class ScenarioTriggerResponse {
 export class ScenarioSetResponse {
   @ApiProperty() id!: string;
   @ApiProperty() name!: string;
-  @ApiProperty({ enum: PushScheduleType }) scheduleType!: PushScheduleType;
+  @ApiProperty() scheduleEnabled!: boolean;
+  @ApiProperty() eventEnabled!: boolean;
   @ApiProperty() isActive!: boolean;
   @ApiProperty() createdAt!: string;
   @ApiProperty() updatedAt!: string;
