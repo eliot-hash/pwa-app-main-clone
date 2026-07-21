@@ -194,5 +194,4 @@ export class PwaManagerHttpController {
   async deleteApp(@Param("id") id: string, @Req() req: any) {
     return this.client.deleteApp(id, buildGrpcMetadata(req));
   }
-
 }

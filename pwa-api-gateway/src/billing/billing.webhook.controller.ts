@@ -6,7 +6,7 @@ import {
   Post,
   Req,
 } from "@nestjs/common";
-import { ApiOperation, ApiTags } from "@nestjs/swagger";
+import { ApiOperation, ApiTags, ApiBody } from "@nestjs/swagger";
 import { createHmac } from "crypto";
 import { BillingGrpcClient } from "./billing.grpc.client";
 
@@ -29,6 +29,9 @@ export class BillingWebhookController {
   @ApiOperation({
     summary: "NOWPayments IPN webhook (public, HMAC-SHA512 verified)",
   })
+  @ApiBody({
+    schema: { type: "object", description: "Raw NOWPayments IPN payload" },
+  })
   async handleNowPaymentsWebhook(
     @Body() body: Record<string, any>,
     @Req() req: any,
@@ -38,7 +41,8 @@ export class BillingWebhookController {
       req.headers["x-nowpayments-sig"] as string | undefined,
     );
 
-    const { payment_id, payment_status, actually_paid, order_id, invoice_id } = body;
+    const { payment_id, payment_status, actually_paid, order_id, invoice_id } =
+      body;
 
     this.logger.log(
       `[Webhook] NOWPayments payment_id=${payment_id} invoice_id=${invoice_id ?? "n/a"} status=${payment_status}`,

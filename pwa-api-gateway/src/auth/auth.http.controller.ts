@@ -22,7 +22,7 @@ import {
   ConsumeInviteDto,
 } from "../../../pwa-shared/src";
 import { JwtAuthGuard } from "../common/jwt-auth.guard";
-import { ApiTags } from "@nestjs/swagger";
+import { ApiTags, ApiBody } from "@nestjs/swagger";
 
 @Controller("auth")
 @ApiTags("Auth")
@@ -82,6 +82,22 @@ export class AuthHttpController {
 
   @Post("telegram")
   @HttpCode(200)
+  @ApiBody({
+    schema: {
+      type: "object",
+      description: "Telegram Login Widget payload",
+      properties: {
+        id: { type: "number" },
+        first_name: { type: "string" },
+        last_name: { type: "string" },
+        username: { type: "string" },
+        photo_url: { type: "string" },
+        auth_date: { type: "number" },
+        hash: { type: "string" },
+      },
+      required: ["id", "auth_date", "hash"],
+    },
+  })
   async telegramAuth(@Body() dto: any, @Req() req: Request) {
     return this.client.telegramAuth(dto);
   }
@@ -107,6 +123,13 @@ export class AuthHttpController {
 
   @Post("google")
   @HttpCode(200)
+  @ApiBody({
+    schema: {
+      type: "object",
+      properties: { idToken: { type: "string" } },
+      required: ["idToken"],
+    },
+  })
   async googleAuth(@Body() dto: { idToken: string }, @Req() req: Request) {
     return this.client.googleAuth(dto, buildGrpcMetadata(req));
   }
@@ -114,6 +137,13 @@ export class AuthHttpController {
   @Post("link/email")
   @HttpCode(200)
   @UseGuards(JwtAuthGuard)
+  @ApiBody({
+    schema: {
+      type: "object",
+      properties: { email: { type: "string", format: "email" } },
+      required: ["email"],
+    },
+  })
   async linkEmail(@Body() dto: { email: string }, @Req() req: Request) {
     return this.client.linkEmail(dto, buildGrpcMetadata(req));
   }
@@ -121,6 +151,13 @@ export class AuthHttpController {
   @Post("link/google")
   @HttpCode(200)
   @UseGuards(JwtAuthGuard)
+  @ApiBody({
+    schema: {
+      type: "object",
+      properties: { idToken: { type: "string" } },
+      required: ["idToken"],
+    },
+  })
   async linkGoogle(@Body() dto: { idToken: string }, @Req() req: Request) {
     return this.client.linkGoogle(dto, buildGrpcMetadata(req));
   }
@@ -135,6 +172,19 @@ export class AuthHttpController {
   @Post("account/password")
   @HttpCode(200)
   @UseGuards(JwtAuthGuard)
+  @ApiBody({
+    schema: {
+      type: "object",
+      properties: {
+        currentPassword: {
+          type: "string",
+          description: "Required when the account already has a password",
+        },
+        newPassword: { type: "string" },
+      },
+      required: ["newPassword"],
+    },
+  })
   async setPassword(
     @Body() dto: { currentPassword?: string; newPassword: string },
     @Req() req: Request,

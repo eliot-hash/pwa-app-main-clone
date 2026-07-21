@@ -63,7 +63,11 @@ export class CloakHttpController {
   @Put(":id")
   @HttpCode(200)
   @ApiOperation({ summary: "Updates an existing Cloak configuration." })
-  async update(@Param("id") id: string, @Body() data: any, @Req() req: any) {
+  async update(
+    @Param("id") id: string,
+    @Body() data: UpdateCloakDto,
+    @Req() req: any,
+  ) {
     const grpcData = {
       ...data,
       id,

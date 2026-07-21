@@ -17,6 +17,7 @@ import { PixelTokenGrpcClient } from "./pixel-token.grpc.client";
 import { buildGrpcMetadata } from "../../common/jwt-to-metadata";
 import { JwtAuthGuard } from "../../common/jwt-auth.guard";
 import {
+  CreatePixelTokenDto,
   PixelTokenFiltersQueryDto,
   UpdatePixelTokenDto,
   PaginationQueryDto,
@@ -32,7 +33,7 @@ export class PixelTokenHttpController {
   @Post()
   @HttpCode(201)
   @ApiOperation({ summary: "Create a new pixel token" })
-  async create(@Body() dto: any, @Req() req: Request) {
+  async create(@Body() dto: CreatePixelTokenDto, @Req() req: Request) {
     return this.client.create(dto, buildGrpcMetadata(req));
   }
 

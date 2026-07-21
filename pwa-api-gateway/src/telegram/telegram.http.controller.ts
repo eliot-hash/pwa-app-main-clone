@@ -15,7 +15,7 @@ import {
 import { Request } from "express";
 import { Observable, interval } from "rxjs";
 import { concatMap, take, takeWhile } from "rxjs/operators";
-import { ApiTags, ApiOperation, ApiQuery } from "@nestjs/swagger";
+import { ApiTags, ApiOperation, ApiQuery, ApiBody } from "@nestjs/swagger";
 
 import { TelegramGrpcClient } from "./telegram.grpc.client";
 import { AuthGrpcClient, LinkTelegramByBotDto } from "../auth/auth.grpc.client";
@@ -37,6 +37,13 @@ export class TelegramHttpController {
     summary: "Init Telegram bot auth session",
     description:
       "Returns token + bot deep link URL. Poll /auth/telegram/status?token= via SSE. Pass inviteToken to register via an invite link.",
+  })
+  @ApiBody({
+    required: false,
+    schema: {
+      type: "object",
+      properties: { inviteToken: { type: "string" } },
+    },
   })
   async initAuth(@Body() body: { inviteToken?: string } = {}) {
     const token = crypto.randomUUID();
@@ -158,6 +165,9 @@ export class TelegramHttpController {
   @ApiOperation({
     summary: "Telegram Bot webhook receiver",
     description: "Called by Telegram servers. Register via setWebhook API.",
+  })
+  @ApiBody({
+    schema: { type: "object", description: "Raw Telegram webhook update" },
   })
   async webhook(@Body() body: any) {
     await this.telegramClient.handleWebhook(JSON.stringify(body));

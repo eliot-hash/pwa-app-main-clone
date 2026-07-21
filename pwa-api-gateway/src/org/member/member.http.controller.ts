@@ -9,7 +9,7 @@ import {
   Req,
   UseGuards,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
+import { ApiBearerAuth, ApiOperation, ApiTags, ApiBody } from "@nestjs/swagger";
 import { JwtAuthGuard } from "../../common/jwt-auth.guard";
 import { MemberGrpcClient } from "./member.grpc.client";
 import {
@@ -43,6 +43,16 @@ export class MemberHttpController {
 
   @Patch(":userId")
   @ApiOperation({ summary: "Update a user (username, email or password)" })
+  @ApiBody({
+    schema: {
+      type: "object",
+      properties: {
+        email: { type: "string", format: "email" },
+        password: { type: "string" },
+        username: { type: "string" },
+      },
+    },
+  })
   async updateUser(
     @Param("userId") userId: string,
     @Body() dto: { email?: string; password?: string; username?: string },
@@ -60,6 +70,13 @@ export class MemberHttpController {
   @Patch(":userId/role")
   @ApiOperation({
     summary: "Change a member's role (forces the member to log out)",
+  })
+  @ApiBody({
+    schema: {
+      type: "object",
+      properties: { roleId: { type: "number" } },
+      required: ["roleId"],
+    },
   })
   async updateMemberRole(
     @Param("userId") userId: string,

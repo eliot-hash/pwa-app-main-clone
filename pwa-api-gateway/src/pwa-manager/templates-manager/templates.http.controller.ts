@@ -17,6 +17,7 @@ import {
   ApiConsumes,
   ApiOperation,
   ApiTags,
+  OmitType,
 } from "@nestjs/swagger";
 import { TemplatesGrpcClient } from "./templates.grpc.client";
 import { PwaManagerGrpcClient } from "../apps-manager/pwa-manager.grpc.client";
@@ -33,6 +34,13 @@ import {
 // listing (icon, gallery, localized content, category, rating/installs meta,
 // comments, tags, terms); domain/URLs/push/cloak are chosen per-PWA when a PWA
 // is created from a template.
+// templateId comes from the path, so it is omitted from the body. Declared as a
+// real class (not a TS `Omit<>`, which is erased at runtime) so Swagger renders
+// the request body schema.
+class CreatePwaFromTemplateBodyDto extends OmitType(CreatePwaFromTemplateDto, [
+  "templateId",
+] as const) {}
+
 @ApiTags("PWA Templates")
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
@@ -131,7 +139,9 @@ export class TemplatesHttpController {
       required: ["name"],
     },
   })
-  @ApiOperation({ summary: "Create a PWA template (listing preset, no domain)" })
+  @ApiOperation({
+    summary: "Create a PWA template (listing preset, no domain)",
+  })
   async create(@Req() req: any) {
     const payload = await this.parseBody(req);
     return this.client.create(payload, buildGrpcMetadata(req));
@@ -154,6 +164,36 @@ export class TemplatesHttpController {
   @Put(":id")
   @HttpCode(200)
   @ApiConsumes("multipart/form-data", "application/json")
+  @ApiBody({
+    schema: {
+      type: "object",
+      properties: {
+        name: { type: "string", description: "Template name" },
+        status: { type: "string", enum: Object.values(TemplateStatus) },
+        lang: { type: "string" },
+        translations: {
+          type: "string",
+          description:
+            "JSON array of localized listing variants (same shape as create-PWA)",
+        },
+        tags: { type: "string" },
+        events: { type: "string" },
+        geos: { type: "string" },
+        category: { type: "string" },
+        categorySubtitle: { type: "string" },
+        rating: { type: "string" },
+        reviewsCount: { type: "number" },
+        reviewsCountLabel: { type: "string" },
+        appSize: { type: "number" },
+        appSizeLabel: { type: "string" },
+        installCount: { type: "number" },
+        installCountLabel: { type: "string" },
+        ageLimit: { type: "number" },
+        ageLimitLabel: { type: "string" },
+        verified: { type: "boolean" },
+      },
+    },
+  })
   @ApiOperation({ summary: "Update a template (config is a full replace)" })
   async update(@Param("id") id: string, @Req() req: any) {
     const payload = await this.parseBody(req);
@@ -182,9 +222,10 @@ export class TemplatesHttpController {
     summary:
       "Create a PWA from a template — only domain/URLs/push/cloak are supplied here",
   })
+  @ApiBody({ type: CreatePwaFromTemplateBodyDto })
   async createPwaFromTemplate(
     @Param("id") id: string,
-    @Body() dto: Omit<CreatePwaFromTemplateDto, "templateId">,
+    @Body() dto: CreatePwaFromTemplateBodyDto,
     @Req() req: any,
   ) {
     return this.client.createPwaFromTemplate(
