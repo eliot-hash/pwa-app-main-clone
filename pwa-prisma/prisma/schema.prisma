@@ -871,11 +871,6 @@ enum PushConditionType {
   dep_exists
 }
 
-enum PushScheduleType {
-  daily
-  event
-}
-
 enum PushDeliveryStatus {
   queued
   sent
@@ -884,16 +879,17 @@ enum PushDeliveryStatus {
 }
 
 model PushScenarioSet {
-  id           String           @id @default(uuid())
-  name         String
-  scheduleType PushScheduleType @default(daily) @map("schedule_type")
-  isActive     Boolean          @default(true) @map("is_active")
-  campaignId   String?          @map("campaign_id")
-  teamId       String?          @map("team_id")
-  createdBy    String           @map("created_by")
-  updatedBy    String?          @map("updated_by")
-  createdAt    DateTime         @default(now()) @map("created_at")
-  updatedAt    DateTime         @updatedAt @map("updated_at")
+  id              String   @id @default(uuid())
+  name            String
+  scheduleEnabled Boolean  @default(true) @map("schedule_enabled")
+  eventEnabled    Boolean  @default(false) @map("event_enabled")
+  isActive        Boolean  @default(true) @map("is_active")
+  campaignId      String?  @map("campaign_id")
+  teamId          String?  @map("team_id")
+  createdBy       String   @map("created_by")
+  updatedBy       String?  @map("updated_by")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
 
   campaign Campaign?             @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   team     Team?                 @relation(fields: [teamId], references: [id])
@@ -903,7 +899,8 @@ model PushScenarioSet {
 
   @@index([campaignId, isActive])
   @@index([teamId])
-  @@index([scheduleType, isActive])
+  @@index([scheduleEnabled, isActive])
+  @@index([eventEnabled, isActive])
   @@map("push_scenario_sets")
 }
 
