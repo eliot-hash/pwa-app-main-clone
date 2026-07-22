@@ -512,13 +512,14 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped
     networks:
       - pwa-network
     deploy:
       resources:
         limits:
-          cpus: "0.5"
-          memory: "4g"
+          cpus: "1.0"
+          memory: "8g"
     ports:
       - "6379:6379"
 
