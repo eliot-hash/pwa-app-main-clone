@@ -1,4 +1,11 @@
-import { Controller, Get, HttpCode, Query, Req, UseGuards } from "@nestjs/common";
+import {
+  Controller,
+  Get,
+  HttpCode,
+  Query,
+  Req,
+  UseGuards,
+} from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { AnalyticsGrpcClient } from "./analytics.grpc.client";
 import { GetGlobalAnalyticsQueryDto } from "./dto/get-global-analytics-query.dto";
@@ -15,8 +22,13 @@ export class AnalyticsHttpController {
 
   @Get("global")
   @HttpCode(200)
-  @ApiOperation({ summary: "Retrieves global analytics aggregated across all PWA apps." })
-  async getGlobalAnalytics(@Query() query: GetGlobalAnalyticsQueryDto, @Req() req: any) {
+  @ApiOperation({
+    summary: "Retrieves global analytics aggregated across all PWA apps.",
+  })
+  async getGlobalAnalytics(
+    @Query() query: GetGlobalAnalyticsQueryDto,
+    @Req() req: any,
+  ) {
     return this.client.getGlobalAnalytics(query, buildGrpcMetadata(req));
   }
 

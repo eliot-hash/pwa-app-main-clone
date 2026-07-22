@@ -16,10 +16,7 @@ import { BillingAccessGuard } from "../common/billing-access.guard";
 import { BillingGrpcClient } from "./billing.grpc.client";
 import { buildGrpcMetadata } from "../common/jwt-to-metadata";
 import { RequireAccess } from "../../../pwa-shared/src/common/decorators/access.decorator";
-import {
-  ResourceType,
-  ResourceAccessLevel,
-} from "../../../pwa-shared/src";
+import { ResourceType, ResourceAccessLevel } from "../../../pwa-shared/src";
 
 class CreateDepositDto {
   @IsString()
