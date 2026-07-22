@@ -151,7 +151,8 @@ export class ScenarioRepository {
     const set = await this.prisma.pushScenarioSet.create({
       data: {
         name: dto.name,
-        scheduleType: (dto.scheduleType ?? "daily") as any,
+        scheduleEnabled: dto.scheduleEnabled ?? true,
+        eventEnabled: dto.eventEnabled ?? false,
         isActive: dto.isActive ?? true,
         campaignId: campaignId ?? null,
         teamId: teamId ?? null,
@@ -169,8 +170,11 @@ export class ScenarioRepository {
       where: { id },
       data: {
         ...(dto.name !== undefined ? { name: dto.name } : {}),
-        ...(dto.scheduleType !== undefined
-          ? { scheduleType: dto.scheduleType as any }
+        ...(dto.scheduleEnabled !== undefined
+          ? { scheduleEnabled: dto.scheduleEnabled }
+          : {}),
+        ...(dto.eventEnabled !== undefined
+          ? { eventEnabled: dto.eventEnabled }
           : {}),
         ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
         updatedBy,
@@ -209,8 +213,11 @@ export class ScenarioRepository {
         where: { id },
         data: {
           ...(dto.name !== undefined ? { name: dto.name } : {}),
-          ...(dto.scheduleType !== undefined
-            ? { scheduleType: dto.scheduleType as any }
+          ...(dto.scheduleEnabled !== undefined
+            ? { scheduleEnabled: dto.scheduleEnabled }
+            : {}),
+          ...(dto.eventEnabled !== undefined
+            ? { eventEnabled: dto.eventEnabled }
             : {}),
           ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
           updatedBy,
@@ -240,8 +247,8 @@ export class ScenarioRepository {
     });
   }
 
-  /** The active scenario set bound to a PWA, filtered to one schedule type. */
-  async getPwaScenarioSet(pwaAppId: string, scheduleType: "daily" | "event") {
+  /** The active scenario set bound to a PWA, gated by one delivery mode's flag. */
+  async getPwaScenarioSet(pwaAppId: string, mode: "schedule" | "event") {
     const app = await this.prisma.pwaApp.findUnique({
       where: { id: pwaAppId },
       select: {
@@ -265,7 +272,9 @@ export class ScenarioRepository {
       },
     });
     const set = app?.pushConfig;
-    if (!set || !set.isActive || set.scheduleType !== scheduleType) return null;
+    const modeDisabled =
+      mode === "schedule" ? !set?.scheduleEnabled : !set?.eventEnabled;
+    if (!set || !set.isActive || modeDisabled) return null;
     return set;
   }
 

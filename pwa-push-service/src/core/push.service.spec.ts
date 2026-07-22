@@ -46,6 +46,7 @@ const tr = (language: string, isDefault = false) => ({
 
 describe('PushService — integration', () => {
   let service: PushService;
+  let repo: ScenarioRepository;
   let prisma: PrismaClient;
   let roleId: number;
 
@@ -113,6 +114,7 @@ describe('PushService — integration', () => {
     }).compile();
 
     service = module.get(PushService);
+    repo = module.get(ScenarioRepository);
   });
 
   afterAll(async () => {
@@ -195,7 +197,8 @@ describe('PushService — integration', () => {
       const result = await service.createScenario(
         {
           name: 'Daily Spec Scenario',
-          scheduleType: 'daily',
+          scheduleEnabled: true,
+          eventEnabled: false,
           isActive: true,
           slots: [
             {
@@ -223,7 +226,8 @@ describe('PushService — integration', () => {
 
       expect(result.id).toBeDefined();
       expect(result.name).toBe('Daily Spec Scenario');
-      expect(result.scheduleType).toBe('daily');
+      expect(result.scheduleEnabled).toBe(true);
+      expect(result.eventEnabled).toBe(false);
       expect(result.slots).toHaveLength(1);
       expect(result.slots[0].rules).toHaveLength(2);
       const firstRule = result.slots[0].rules[0];
@@ -235,7 +239,8 @@ describe('PushService — integration', () => {
       const result = await service.createScenario(
         {
           name: 'Daily Default Spec',
-          scheduleType: 'daily',
+          scheduleEnabled: true,
+          eventEnabled: false,
           isActive: true,
           slots: [
             {
@@ -269,7 +274,8 @@ describe('PushService — integration', () => {
       const result = await service.createScenario(
         {
           name: 'Event Spec Scenario',
-          scheduleType: 'event',
+          scheduleEnabled: false,
+          eventEnabled: true,
           isActive: true,
           triggers: [
             {
@@ -283,7 +289,8 @@ describe('PushService — integration', () => {
         SPEC_USER_ID,
       );
 
-      expect(result.scheduleType).toBe('event');
+      expect(result.scheduleEnabled).toBe(false);
+      expect(result.eventEnabled).toBe(true);
       expect(result.triggers).toHaveLength(1);
       expect(result.triggers[0].delayMinutes).toBe(5);
       expect(result.triggers[0].translations).toHaveLength(2);
@@ -297,7 +304,8 @@ describe('PushService — integration', () => {
       const eventSet = await service.createScenario(
         {
           name: 'Assignable Event Scenario',
-          scheduleType: 'event',
+          scheduleEnabled: false,
+          eventEnabled: true,
           isActive: true,
           triggers: [
             {
@@ -324,6 +332,62 @@ describe('PushService — integration', () => {
       const [, payload, opts] = mockEventQueue.add.mock.calls[0];
       expect(payload.conditionType).toBe('reg_no_dep');
       expect(opts.delay).toBe(10 * 60_000);
+
+      await prisma.pwaApp.update({
+        where: { id: SPEC_PWA_ID },
+        data: { pushConfigId: null },
+      });
+    });
+  });
+
+  // ─── dual-mode scenario (schedule + event simultaneously) ────────────────────
+
+  describe('dual-mode scenario', () => {
+    it('is found by getPwaScenarioSet under both "schedule" and "event" modes', async () => {
+      const dualSet = await service.createScenario(
+        {
+          name: 'Dual Mode Spec Scenario',
+          scheduleEnabled: true,
+          eventEnabled: true,
+          isActive: true,
+          slots: [
+            {
+              dayOfWeek: 4,
+              isActive: true,
+              rules: [
+                {
+                  conditionType: 'install_no_reg',
+                  timeLocal: '11:00',
+                  isActive: true,
+                  translations: [tr('en', true)],
+                },
+              ],
+            },
+          ],
+          triggers: [
+            {
+              conditionType: 'dep_exists',
+              delayMinutes: 15,
+              isActive: true,
+              translations: [tr('en', true)],
+            },
+          ],
+        } as any,
+        SPEC_USER_ID,
+      );
+
+      await prisma.pwaApp.update({
+        where: { id: SPEC_PWA_ID },
+        data: { pushConfigId: dualSet.id },
+      });
+
+      const scheduleView = await repo.getPwaScenarioSet(SPEC_PWA_ID, 'schedule');
+      const eventView = await repo.getPwaScenarioSet(SPEC_PWA_ID, 'event');
+
+      expect(scheduleView).not.toBeNull();
+      expect(eventView).not.toBeNull();
+      expect(scheduleView?.id).toBe(dualSet.id);
+      expect(eventView?.id).toBe(dualSet.id);
 
       await prisma.pwaApp.update({
         where: { id: SPEC_PWA_ID },
@@ -381,7 +445,8 @@ describe('PushService — integration', () => {
         upsertTargetId,
         {
           name: 'Daily Spec Scenario Updated',
-          scheduleType: 'daily',
+          scheduleEnabled: true,
+          eventEnabled: false,
           isActive: true,
           slots: [
             {
@@ -426,7 +491,8 @@ describe('PushService — integration', () => {
       const toDelete = await service.createScenario(
         {
           name: 'Scenario To Delete',
-          scheduleType: 'daily',
+          scheduleEnabled: true,
+          eventEnabled: false,
           isActive: false,
           slots: [
             {
