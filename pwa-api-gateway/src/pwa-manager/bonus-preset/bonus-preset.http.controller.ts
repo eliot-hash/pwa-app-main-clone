@@ -77,22 +77,23 @@ export class BonusPresetHttpController {
   // hardcoded list — so a second gameType with a different slot set needs no
   // change here (v3.1 audit fix). BonusPresetService.update/create both reject
   // a partial assetSlots object (exact key match required), so every expected
-  // slot must resolve to a value: existingSlots (update) or null (create, and
+  // slot must resolve to a value: existingSlots (update) or "" (create, and
   // gameType-change-on-update, where the old slots don't apply to the new set).
+
   private async buildAssetSlots(
     dto: Record<string, any>,
     fileParts: MultipartFilePart[],
     gameType: string,
-    existingSlots: Record<string, string | null> = {},
-  ): Promise<Record<string, string | null>> {
+    existingSlots: Record<string, string> = {},
+  ): Promise<Record<string, string>> {
     const definition = GAME_TYPE_REGISTRY[gameType];
     if (!definition) {
       throw new BadRequestException(`Unknown gameType "${gameType}"`);
     }
     const expectedSlots = definition.assetSlots;
-    const assetSlots: Record<string, string | null> = {};
+    const assetSlots: Record<string, string> = {};
     for (const slot of expectedSlots) {
-      assetSlots[slot] = existingSlots[slot] ?? null;
+      assetSlots[slot] = existingSlots[slot] ?? "";
     }
 
     for (const key of Object.keys(dto)) {
@@ -102,7 +103,7 @@ export class BonusPresetHttpController {
           `Unknown asset slot "${key}" for gameType "${gameType}"`,
         );
       }
-      assetSlots[key] = dto[key] ? String(dto[key]) : null;
+      assetSlots[key] = dto[key] ? String(dto[key]) : "";
       delete dto[key];
     }
 
