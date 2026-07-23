@@ -1,5 +1,5 @@
 import {
-  Body,
+  BadRequestException,
   Controller,
   Delete,
   Get,
@@ -10,59 +10,200 @@ import {
   Req,
   UseGuards,
 } from "@nestjs/common";
-import { Request } from "express";
-import { ApiTags, ApiOperation, ApiBearerAuth } from "@nestjs/swagger";
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiConsumes,
+  ApiBody,
+} from "@nestjs/swagger";
 import { BonusPresetGrpcClient } from "./bonus-preset.grpc.client";
+import { AssetsGrpcClient } from "../../assets/assets.grpc.client";
 import { buildGrpcMetadata } from "../../common/jwt-to-metadata";
 import { JwtAuthGuard } from "../../common/jwt-auth.guard";
 import {
   CreateBonusPresetDto,
   UpdateBonusPresetDto,
+  GAME_TYPE_REGISTRY,
 } from "../../../../pwa-shared/src";
+
+interface MultipartFilePart {
+  fieldname: string;
+  filename: string;
+  buffer: Buffer;
+}
 
 @ApiTags("Bonus Presets")
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 @Controller("bonus-presets")
 export class BonusPresetHttpController {
-  constructor(private readonly client: BonusPresetGrpcClient) {}
+  constructor(
+    private readonly client: BonusPresetGrpcClient,
+    private readonly assetsClient: AssetsGrpcClient,
+  ) {}
+
+  // Reads the multipart stream once into a flat text-field dto + a list of
+  // uploaded files. Asset-slot interpretation (which keys are valid, which
+  // files to upload) needs the resolved gameType, so it happens separately
+  // in buildAssetSlots() — the caller may still need to look that up (update
+  // without a resubmitted gameType field falls back to the existing preset).
+  private async readMultipart(
+    req: any,
+  ): Promise<{ dto: Record<string, any>; fileParts: MultipartFilePart[] }> {
+    const parts = req.parts();
+    const dto: Record<string, any> = {};
+    const fileParts: MultipartFilePart[] = [];
+
+    for await (const part of parts) {
+      if (part.file) {
+        const buffer = await part.toBuffer();
+        if (buffer.length > 0 && part.filename) {
+          fileParts.push({
+            fieldname: part.fieldname,
+            filename: part.filename,
+            buffer,
+          });
+        }
+      } else {
+        dto[part.fieldname] = part.value;
+      }
+    }
+
+    return { dto, fileParts };
+  }
+
+  // expectedSlots is always GAME_TYPE_REGISTRY[gameType].assetSlots — never a
+  // hardcoded list — so a second gameType with a different slot set needs no
+  // change here (v3.1 audit fix). BonusPresetService.update/create both reject
+  // a partial assetSlots object (exact key match required), so every expected
+  // slot must resolve to a value: existingSlots (update) or null (create, and
+  // gameType-change-on-update, where the old slots don't apply to the new set).
+  private async buildAssetSlots(
+    dto: Record<string, any>,
+    fileParts: MultipartFilePart[],
+    gameType: string,
+    existingSlots: Record<string, string | null> = {},
+  ): Promise<Record<string, string | null>> {
+    const definition = GAME_TYPE_REGISTRY[gameType];
+    if (!definition) {
+      throw new BadRequestException(`Unknown gameType "${gameType}"`);
+    }
+    const expectedSlots = definition.assetSlots;
+    const assetSlots: Record<string, string | null> = {};
+    for (const slot of expectedSlots) {
+      assetSlots[slot] = existingSlots[slot] ?? null;
+    }
+
+    for (const key of Object.keys(dto)) {
+      if (key === "name" || key === "gameType") continue;
+      if (!expectedSlots.includes(key)) {
+        throw new BadRequestException(
+          `Unknown asset slot "${key}" for gameType "${gameType}"`,
+        );
+      }
+      assetSlots[key] = dto[key] ? String(dto[key]) : null;
+      delete dto[key];
+    }
+
+    for (const { fieldname, filename, buffer } of fileParts) {
+      if (!expectedSlots.includes(fieldname)) {
+        throw new BadRequestException(
+          `Unknown asset slot "${fieldname}" for gameType "${gameType}"`,
+        );
+      }
+      assetSlots[fieldname] = await this.assetsClient.upload(buffer, filename);
+    }
+
+    return assetSlots;
+  }
 
   @Post()
   @HttpCode(201)
+  @ApiConsumes("multipart/form-data")
+  @ApiBody({
+    schema: {
+      type: "object",
+      properties: {
+        name: { type: "string" },
+        gameType: { type: "string", example: "WHEEL" },
+      },
+      description:
+        "Plus one field per GAME_TYPE_REGISTRY[gameType].assetSlots — either a " +
+        "binary file (new upload) or a string (existing URL, kept as-is).",
+      required: ["name", "gameType"],
+    },
+  })
   @ApiOperation({ summary: "Create a bonus preset (gameType + assetSlots)" })
-  async create(@Body() dto: CreateBonusPresetDto, @Req() req: Request) {
-    return this.client.create(dto, buildGrpcMetadata(req));
+  async create(@Req() req: any) {
+    const metadata = buildGrpcMetadata(req);
+    if (!req.isMultipart()) {
+      return this.client.create(req.body as CreateBonusPresetDto, metadata);
+    }
+
+    const { dto, fileParts } = await this.readMultipart(req);
+    if (!dto.gameType) {
+      throw new BadRequestException("gameType is required");
+    }
+    dto.assetSlots = await this.buildAssetSlots(dto, fileParts, dto.gameType);
+    return this.client.create(dto as CreateBonusPresetDto, metadata);
   }
 
   @Get()
   @HttpCode(200)
   @ApiOperation({ summary: "List bonus presets of the caller's campaign" })
-  async findAll(@Req() req: Request) {
+  async findAll(@Req() req: any) {
     return this.client.findAll({}, buildGrpcMetadata(req));
   }
 
   @Get(":id")
   @HttpCode(200)
   @ApiOperation({ summary: "Get a bonus preset by id" })
-  async findOne(@Param("id") id: string, @Req() req: Request) {
+  async findOne(@Param("id") id: string, @Req() req: any) {
     return this.client.findOne(id, buildGrpcMetadata(req));
   }
 
   @Put(":id")
   @HttpCode(200)
+  @ApiConsumes("multipart/form-data")
+  @ApiBody({
+    schema: {
+      type: "object",
+      properties: {
+        name: { type: "string" },
+        gameType: { type: "string", example: "WHEEL" },
+      },
+      description:
+        "Same shape as create. gameType may be omitted if unchanged — falls back " +
+        "to the existing preset's gameType to resolve expected asset slots.",
+    },
+  })
   @ApiOperation({ summary: "Update a bonus preset (name and/or assetSlots)" })
-  async update(
-    @Param("id") id: string,
-    @Body() dto: UpdateBonusPresetDto,
-    @Req() req: Request,
-  ) {
-    return this.client.update(id, dto, buildGrpcMetadata(req));
+  async update(@Param("id") id: string, @Req() req: any) {
+    const metadata = buildGrpcMetadata(req);
+    if (!req.isMultipart()) {
+      return this.client.update(id, req.body as UpdateBonusPresetDto, metadata);
+    }
+
+    const { dto, fileParts } = await this.readMultipart(req);
+    const existing = await this.client.findOne(id, metadata);
+    const gameType = dto.gameType ?? existing?.gameType;
+    if (!gameType) {
+      throw new BadRequestException("gameType is required");
+    }
+    dto.assetSlots = await this.buildAssetSlots(
+      dto,
+      fileParts,
+      gameType,
+      existing?.assetSlots ?? {},
+    );
+    return this.client.update(id, dto as UpdateBonusPresetDto, metadata);
   }
 
   @Delete(":id")
   @HttpCode(200)
   @ApiOperation({ summary: "Delete a bonus preset (soft)" })
-  async remove(@Param("id") id: string, @Req() req: Request) {
+  async remove(@Param("id") id: string, @Req() req: any) {
     return this.client.remove(id, buildGrpcMetadata(req));
   }
 
@@ -71,7 +212,7 @@ export class BonusPresetHttpController {
   @ApiOperation({
     summary: "Duplicate a bonus preset (asset URLs copied as-is)",
   })
-  async duplicate(@Param("id") id: string, @Req() req: Request) {
+  async duplicate(@Param("id") id: string, @Req() req: any) {
     return this.client.duplicate(id, buildGrpcMetadata(req));
   }
 }
