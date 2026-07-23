@@ -149,6 +149,7 @@ model Organization {
   pwaTemplates              PwaTemplate[]
   pwaSplits                 PwaSplit[]
   cloakConfigs              CloakConfig[]
+  bonusPresets              BonusPreset[]
   pwaSessions               PwaSession[]
   roles                     Role[]
   tasks                     Task[]
@@ -387,6 +388,9 @@ model PwaApp {
   commentGenerationN      Int?              @map("comment_generation_n")
   commentGenerationRating Float?            @map("comment_generation_rating")
   commentGenerationPrompt String?           @map("comment_generation_prompt")
+  bonusPresetId           String?           @map("bonus_preset_id")
+  bonusPreset             BonusPreset?      @relation(fields: [bonusPresetId], references: [id], onDelete: SetNull)
+  bonus                   PwaBonus?
 
   @@map("pwa_apps")
 }
@@ -428,6 +432,33 @@ model PwaDetails {
   @@map("pwa_details")
 }
 
+model BonusPreset {
+  id         String   @id @default(uuid())
+  name       String
+  gameType   String   @map("game_type")
+  campaignId String   @map("campaign_id")
+  teamId     String?  @map("team_id")
+  ownerId    String?  @map("owner_id")
+  isDeleted  Boolean  @default(false) @map("is_deleted")
+  assetSlots Json     @map("asset_slots")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+  campaign   Campaign @relation(fields: [campaignId], references: [id])
+  pwaApps    PwaApp[]
+
+  @@map("bonus_presets")
+}
+
+model PwaBonus {
+  id             String  @id @default(uuid())
+  pwaAppId       String  @unique @map("pwa_app_id")
+  config         Json
+  assetOverrides Json?   @map("asset_overrides")
+  pwaApp         PwaApp  @relation(fields: [pwaAppId], references: [id], onDelete: Cascade)
+
+  @@map("pwa_bonuses")
+}
+
 model PwaContent {
   id          String       @id @default(uuid())
   pwaAppId    String       @map("pwa_app_id")
@@ -441,6 +472,7 @@ model PwaContent {
   isDefault   Boolean      @default(false) @map("is_default")
   pwaApp      PwaApp       @relation(fields: [pwaAppId], references: [id])
   comments    PwaComment[]
+  bonus       Json?        @map("bonus")
 
   @@map("pwa_contents")
 }
