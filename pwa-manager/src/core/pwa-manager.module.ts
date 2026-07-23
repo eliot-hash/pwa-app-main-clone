@@ -14,13 +14,14 @@ import { GrpcAuthModule } from "../../../pwa-shared/src/modules/auth/grpc-auth.m
 import { PixelTokenModule } from "../pixel-token-manager/pixel-token.module";
 import { SplitModule } from "../split-manager/split.module";
 import { TemplatesModule } from "../templates-manager/templates.module";
+import { BonusPresetModule } from "../bonus-preset/bonus-preset.module";
 import { ClientsModule, Transport } from "@nestjs/microservices";
 import { join } from "path";
 import { IsDomainExists } from "../common/pipes/is-domain-exists.pipe";
-import { PwaSagaOrchestrator } from './pwa-saga.orchestrator';
-import { PwaSagaConsumer } from './pwa-saga.consumer';
-import { OutboxPollerWorker } from './outbox-poller.worker';
-import { RouterCacheInvalidator } from './router-cache.invalidator';
+import { PwaSagaOrchestrator } from "./pwa-saga.orchestrator";
+import { PwaSagaConsumer } from "./pwa-saga.consumer";
+import { OutboxPollerWorker } from "./outbox-poller.worker";
+import { RouterCacheInvalidator } from "./router-cache.invalidator";
 
 const PROTO_DIR = process.env.PROTO_DIR || process.cwd();
 const AUTH_PROTO_DIR = join(PROTO_DIR, "protos", "auth.proto");
@@ -32,6 +33,7 @@ const AUTH_PROTO_DIR = join(PROTO_DIR, "protos", "auth.proto");
     PixelTokenModule,
     SplitModule,
     forwardRef(() => TemplatesModule),
+    BonusPresetModule,
     AuditLogKafkaModule.register("pwa-manager"),
     ScheduleModule.forRoot(),
     ClientsModule.register([
@@ -53,16 +55,16 @@ const AUTH_PROTO_DIR = join(PROTO_DIR, "protos", "auth.proto");
         },
       },
       {
-        name: 'SAGA_KAFKA_CLIENT',
+        name: "SAGA_KAFKA_CLIENT",
         transport: Transport.KAFKA,
         options: {
-            client: {
-                clientId: 'pwa-manager',
-                brokers: [process.env.KAFKA_BROKERS || 'kafka:9092'],
-            },
-            consumer: {
-                groupId: 'pwa-manager-saga-group',
-            },
+          client: {
+            clientId: "pwa-manager",
+            brokers: [process.env.KAFKA_BROKERS || "kafka:9092"],
+          },
+          consumer: {
+            groupId: "pwa-manager-saga-group",
+          },
         },
       },
     ]),

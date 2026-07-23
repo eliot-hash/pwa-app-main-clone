@@ -43,6 +43,7 @@ const appInclude = {
   },
   domains: true,
   pixels: { include: { pixelToken: true } },
+  bonus: true,
   selectedCloak: {
     include: {
       segments: {
@@ -68,7 +69,9 @@ export class PwaManagerRepository {
    * array it preserves this order on read, so the frontend gets the gallery
    * back in exactly the order the user requested.
    */
-  private resolveGalleryUrls(data: Partial<CreateAppDto>): string[] | undefined {
+  private resolveGalleryUrls(
+    data: Partial<CreateAppDto>,
+  ): string[] | undefined {
     if (data.gallery && data.gallery.length > 0) {
       return data.gallery
         .map((img, index) => ({ img, index }))
@@ -209,7 +212,8 @@ export class PwaManagerRepository {
           rating: data.rating != null ? String(data.rating) : null,
           adsText: defaultT?.adsText ?? data.adsText,
           iconUrl: defaultT?.iconUrl ?? data.iconUrl,
-          galleryUrls: defaultT?.galleryUrls ?? this.resolveGalleryUrls(data) ?? [],
+          galleryUrls:
+            defaultT?.galleryUrls ?? this.resolveGalleryUrls(data) ?? [],
 
           category: data.category,
           categorySubtitle: data.categorySubtitle,
@@ -230,8 +234,8 @@ export class PwaManagerRepository {
           ownerId: data.ownerId,
           orgId: orgId,
           cloakId: data.cloakId || null,
-          cloakConfigId: data.cloakConfigId || null,
-          pushConfigId: data.pushScenarioId || (data as any).pushConfigId || null,
+  cloakConfigId: data.cloakConfigId || null,
+  pushConfigId: data.pushScenarioId || (data as any).pushConfigId || null,
           commentGenerationN: data.commentGenerationN ?? null,
           commentGenerationRating: data.commentGenerationRating ?? null,
           commentGenerationPrompt: data.commentGenerationPrompt ?? null,
@@ -249,7 +253,10 @@ export class PwaManagerRepository {
           vapidSubject: (data as any).vapidSubject || null,
 
           details: {
-            create: { publicName: appName, iconUrl: defaultT?.iconUrl ?? data.iconUrl },
+            create: {
+              publicName: appName,
+              iconUrl: defaultT?.iconUrl ?? data.iconUrl,
+            },
           },
           contents: {
             create: translations.map((t) => ({
@@ -261,6 +268,7 @@ export class PwaManagerRepository {
               iconUrl: t.iconUrl,
               galleryUrls: t.galleryUrls ?? [],
               isDefault: !!t.isDefault,
+              bonus: (t.bonus ?? null) as Prisma.InputJsonValue,
             })),
           },
           tags: { create: (data.tags ?? []).map((t) => ({ text: t.text })) },
@@ -316,7 +324,7 @@ export class PwaManagerRepository {
       // If this transaction rolls back, the event is never written → no orphaned DB record.
       await (tx as any).outboxEvent.create({
         data: {
-          topic: 'domain.bind.requested',
+          topic: "domain.bind.requested",
           payload: { pwaId: pwaApp.id, domainId: data.domainId },
         },
       });
@@ -328,10 +336,12 @@ export class PwaManagerRepository {
     });
   }
 
-  async findUnprocessedOutboxEvents(limit = 50): Promise<{ id: string; topic: string; payload: any }[]> {
+  async findUnprocessedOutboxEvents(
+    limit = 50,
+  ): Promise<{ id: string; topic: string; payload: any }[]> {
     return (this.prisma as any).outboxEvent.findMany({
       where: { processedAt: null },
-      orderBy: { createdAt: 'asc' },
+      orderBy: { createdAt: "asc" },
       take: limit,
     });
   }
@@ -347,6 +357,12 @@ export class PwaManagerRepository {
     return this.prisma.pwaApp.findUnique({
       where: { id },
       include: appInclude,
+    });
+  }
+
+  findBonusPresetById(id: string) {
+    return this.prisma.bonusPreset.findFirst({
+      where: { id, isDeleted: false },
     });
   }
 
@@ -431,23 +447,23 @@ export class PwaManagerRepository {
     }
 
     if (filters?.name) {
-      where.name = { contains: filters.name, mode: 'insensitive' };
+      where.name = { contains: filters.name, mode: "insensitive" };
     }
 
     if (filters?.domain) {
       where.domains = {
-        some: { hostname: { contains: filters.domain, mode: 'insensitive' } },
+        some: { hostname: { contains: filters.domain, mode: "insensitive" } },
       };
     }
 
     if (filters?.search) {
       andConditions.push({
         OR: [
-          { name: { contains: filters.search, mode: 'insensitive' } },
+          { name: { contains: filters.search, mode: "insensitive" } },
           {
             domains: {
               some: {
-                hostname: { contains: filters.search, mode: 'insensitive' },
+                hostname: { contains: filters.search, mode: "insensitive" },
               },
             },
           },
@@ -535,6 +551,9 @@ export class PwaManagerRepository {
           commentGenerationPrompt: data.commentGenerationPrompt,
         }),
         ...(data.domainId && { domainId: data.domainId }),
+        ...(data.bonusPresetId !== undefined && {
+          bonusPresetId: data.bonusPresetId || null,
+        }),
 
         ...(defined(data.name) && {
           details: { update: { publicName: data.name } },
@@ -542,6 +561,23 @@ export class PwaManagerRepository {
       };
 
       await tx.pwaApp.update({ where: { id }, data: updateData });
+
+      if (data.bonus !== undefined) {
+        await tx.pwaBonus.upsert({
+          where: { pwaAppId: id },
+          create: {
+            pwaAppId: id,
+            config: data.bonus.config as Prisma.InputJsonValue,
+            assetOverrides: (data.bonus.assetOverrides ??
+              null) as Prisma.InputJsonValue,
+          },
+          update: {
+            config: data.bonus.config as Prisma.InputJsonValue,
+            assetOverrides: (data.bonus.assetOverrides ??
+              null) as Prisma.InputJsonValue,
+          },
+        });
+      }
 
       if (data.tags) {
         await tx.pwaTag.deleteMany({ where: { pwaAppId: id } });
@@ -627,6 +663,7 @@ export class PwaManagerRepository {
               iconUrl: t.iconUrl,
               galleryUrls: t.galleryUrls ?? [],
               isDefault: !!t.isDefault,
+              bonus: (t.bonus ?? null) as Prisma.InputJsonValue,
             },
           });
           const comments: any[] = t.comments ?? [];

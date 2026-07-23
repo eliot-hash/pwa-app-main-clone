@@ -393,7 +393,16 @@ export class PwaManagerGrpcClient implements OnModuleInit {
   }
 
   async updateApp(id: string, dto: UpdateAppDto, metadata?: Metadata) {
-    return await lastValueFrom(this.svc.UpdateApp({ id, ...dto }, metadata));
+    const payload: any = { id, ...dto };
+    if (payload.bonus !== undefined) {
+      payload.bonus = JSON.stringify(payload.bonus);
+    }
+    if (Array.isArray(payload.translations)) {
+      payload.translations = payload.translations.map((t: any) =>
+        t?.bonus !== undefined ? { ...t, bonus: JSON.stringify(t.bonus) } : t,
+      );
+    }
+    return await lastValueFrom(this.svc.UpdateApp(payload, metadata));
   }
 
   async deleteApp(id: string, metadata?: Metadata) {

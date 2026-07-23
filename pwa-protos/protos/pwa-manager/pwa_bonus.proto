@@ -1,0 +1,62 @@
+syntax = "proto3";
+
+package pwa_bonus.v1;
+
+service BonusPresetService {
+    rpc Create (CreateBonusPresetRequest) returns (BonusPreset);
+    rpc FindAll (FindAllBonusPresetsRequest) returns (FindAllBonusPresetsResponse);
+    rpc FindOne (FindOneBonusPresetRequest) returns (BonusPreset);
+    rpc Update (UpdateBonusPresetRequest) returns (BonusPreset);
+    rpc Remove (RemoveBonusPresetRequest) returns (RemoveBonusPresetResponse);
+    rpc Duplicate (DuplicateBonusPresetRequest) returns (BonusPreset);
+}
+
+message BonusPreset {
+    string id = 1;
+    string name = 2;
+    string game_type = 3;
+    string campaign_id = 4;
+    optional string team_id = 5;
+    optional string owner_id = 6;
+    map<string, string> asset_slots = 7;
+    string created_at = 8;
+    string updated_at = 9;
+}
+
+message CreateBonusPresetRequest {
+    string name = 1;
+    string game_type = 2;
+    map<string, string> asset_slots = 3;
+}
+
+message FindAllBonusPresetsRequest {
+    optional string campaign_id = 1;
+    optional string owner_id = 2;
+}
+
+message FindAllBonusPresetsResponse {
+    repeated BonusPreset items = 1;
+    int32 total = 2;
+}
+
+message FindOneBonusPresetRequest {
+    string id = 1;
+}
+
+message UpdateBonusPresetRequest {
+    string id = 1;
+    optional string name = 2;
+    map<string, string> asset_slots = 3;
+}
+
+message RemoveBonusPresetRequest {
+    string id = 1;
+}
+
+message RemoveBonusPresetResponse {
+    bool success = 1;
+}
+
+message DuplicateBonusPresetRequest {
+    string id = 1;
+}
