@@ -344,4 +344,15 @@ export class CreateAppDto {
   @IsArray()
   @IsString({ each: true })
   geos?: string[];
+
+  @ApiProperty({
+    required: false,
+    type: [String],
+    description:
+      "PixelToken ids (uuid) this PWA tracks — Advanced → Tracking Events. Every event fans out to all of them.",
+  })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  pixelIds?: string[];
 }

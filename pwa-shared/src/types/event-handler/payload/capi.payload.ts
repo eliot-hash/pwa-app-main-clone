@@ -35,7 +35,6 @@ export type FBPayload =
   | SubscribePayload;
 
 export type EventMeta = {
-  pixelId: number | bigint | string;
   clientIp: string;
   userAgent: string;
   sessionId?: string;
@@ -51,7 +50,6 @@ export type AnyEventDto = {
   landingUrl?: string;
   queryStringRaw?: string;
   sessionId?: string;
-  pixelId?: number;
   value?: string;
   currency?: string;
 } & { _meta: EventMeta };

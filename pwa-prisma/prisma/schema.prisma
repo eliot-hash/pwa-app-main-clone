@@ -261,7 +261,12 @@ model PwaSplitItem {
 }
 
 model PixelToken {
-  id          String       @id
+  id          String       @id @default(uuid())
+  // The Facebook Pixel ID (numeric), used in the CAPI URL. `id` is an internal
+  // uuid FK target; `pixelId` and `token` are the editable Facebook credentials.
+  // Nullable only so `prisma db push` can add the column to existing rows
+  // (backfilled by the migrator); the API always requires it.
+  pixelId     BigInt?      @unique @map("pixel_id")
   token       String       @unique
   description String?
   ownerId     String?      @map("owner_id")
@@ -273,14 +278,46 @@ model PixelToken {
   updatedAt   DateTime?    @updatedAt @map("updated_at")
   campaignId  String?      @map("campaign_id")
   teamId      String?      @map("team_id")
-  eventLogs   EventLog[]
   campaign    Campaign?    @relation(fields: [campaignId], references: [id])
   owner       UserProfile? @relation(fields: [ownerId], references: [id])
   team        Team?        @relation(fields: [teamId], references: [id])
-  pwaApps     PwaApp[]
+  pwaPixels   PwaPixel[]
+  eventPixels EventPixel[]
   sessions    PwaSession[]
 
   @@map("pixel-token-manager")
+}
+
+// M2M: a PWA can track several Facebook pixels (Advanced → Tracking Events).
+model PwaPixel {
+  id           String     @id @default(uuid())
+  pwaAppId     String     @map("pwa_app_id")
+  pixelTokenId String     @map("pixel_token_id")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  pwaApp       PwaApp     @relation(fields: [pwaAppId], references: [id], onDelete: Cascade)
+  pixelToken   PixelToken @relation(fields: [pixelTokenId], references: [id], onDelete: Cascade)
+
+  @@unique([pwaAppId, pixelTokenId])
+  @@map("pwa_pixels")
+}
+
+// Per-(event, pixel) CAPI send result. One EventLog fans out to one EventPixel
+// per pixel the PWA tracks; the pixel-level status/response lives here, not on
+// EventLog.
+model EventPixel {
+  id           String     @id @default(uuid())
+  eventLogId   String     @map("event_log_id")
+  pixelTokenId String     @map("pixel_token_id")
+  status       LogStatus
+  responseData String?    @map("response_data")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+  eventLog     EventLog   @relation(fields: [eventLogId], references: [id], onDelete: Cascade)
+  pixelToken   PixelToken @relation(fields: [pixelTokenId], references: [id], onDelete: Cascade)
+
+  @@unique([eventLogId, pixelTokenId])
+  @@index([pixelTokenId, status])
+  @@map("event_pixels")
 }
 
 model PwaApp {
@@ -291,7 +328,6 @@ model PwaApp {
   campaignId              String            @map("campaign_id")
   domainId                String            @map("domain_id")
   isDeleted               Boolean           @default(false) @map("is_deleted")
-  pixelTokenId            String?           @map("pixel_token_id")
   teamId                  String?           @map("team_id")
   status                  PwaStatus         @default(draft)
   createdByCampaignUserId String?           @map("created_by_campaign_user_id")
@@ -326,8 +362,8 @@ model PwaApp {
   creatorCampaign         CampaignUser?     @relation("PwaCreator", fields: [createdByCampaignUserId], references: [id])
   creatorTeam             TeamUser?         @relation("TeamPwaCreator", fields: [createdByTeamUserId], references: [id])
   owner                   UserProfile?      @relation("PwaAppOwner", fields: [ownerId], references: [id])
-  pixelToken              PixelToken?       @relation(fields: [pixelTokenId], references: [id])
   team                    Team?             @relation(fields: [teamId], references: [id])
+  pixels                  PwaPixel[]
   comments                PwaComment[]
   contents                PwaContent[]
   details                 PwaDetails?
@@ -581,13 +617,9 @@ model EventLog {
   eventType         EventType        @map("event_type")
   eventId           String           @map("event_id")
   ipAddress         String?          @map("ip_address")
-  responseData      String?          @map("response_data")
-  status            LogStatus
   createdAt         DateTime         @default(now()) @map("created_at")
   userAgent         String?          @map("user_agent")
   sessionId         String?          @map("session_id")
-  // Optional: traffic without pixel_id must still be recorded (see PwaSession).
-  pixelId           String?          @map("pixel_id")
   browser           String?
   campaignId        String?          @map("campaign_id")
   deviceType        DeviceType?      @map("device_type")
@@ -609,7 +641,6 @@ model EventLog {
   country           Country?         @relation(fields: [countryId], references: [id])
   domain            Domain?          @relation(fields: [domainId], references: [id])
   owner             UserProfile?     @relation(fields: [ownerUserId], references: [id])
-  pixelToken        PixelToken?      @relation(fields: [pixelId], references: [id])
   pwaApp            PwaApp?          @relation(fields: [pwaAppId], references: [id])
   region            Region?          @relation(fields: [regionId], references: [id])
   session           PwaSession?      @relation("SessionLogs", fields: [sessionId], references: [id])
@@ -619,8 +650,8 @@ model EventLog {
   sessionAsReg      PwaSession?      @relation("SessionReg")
   sessionAsSub      PwaSession?      @relation("SessionSub")
   deposits          SessionDeposit[]
+  eventPixels       EventPixel[]
 
-  @@unique([pixelId, eventId])
   @@index([campaignId, createdAt])
   @@index([eventType, createdAt])
   @@index([regionId, createdAt])

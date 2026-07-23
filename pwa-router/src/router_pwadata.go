@@ -102,7 +102,6 @@ type PwaData struct {
 	AgeLimitLabel     string            `json:"ageLimitLabel"`
 	Verified          bool              `json:"verified"`
 	Geos              []string          `json:"geos,omitempty"`
-	PixelID           string            `json:"pixelId,omitempty"`
 	Comments          []PwaCommentItem  `json:"comments"`
 	Tags              []LabelItem       `json:"tags"`
 	Events            []string          `json:"events"`
@@ -204,7 +203,7 @@ const pwaDataSelect = "SELECT p.id, d.id, p.status::text, COALESCE(p.main_locale
 	"COALESCE(p.install_count,0), COALESCE(p.install_count_label,''), " +
 	"COALESCE(p.age_limit,0), COALESCE(p.age_limit_label,''), " +
   "COALESCE(p.verified,false), " +
-	"COALESCE(p.vapid_public_key,''), array_to_json(p.geos), COALESCE(p.pixel_token_id,''), p.cloak_id, c.id "
+	"COALESCE(p.vapid_public_key,''), array_to_json(p.geos), p.cloak_id, c.id "
 
 func queryPwaData(ctx context.Context, db *sql.DB, q string, args ...any) (PwaData, bool, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
@@ -224,7 +223,7 @@ func queryPwaData(ctx context.Context, db *sql.DB, q string, args ...any) (PwaDa
 		&d.InstallCount, &d.InstallCountLabel,
 		&d.AgeLimit, &d.AgeLimitLabel,
 		&d.Verified,
-		&d.VapidPublicKey, &geosJSON, &d.PixelID, &cloakID, &contentID,
+		&d.VapidPublicKey, &geosJSON, &cloakID, &contentID,
 	)
 	if err == sql.ErrNoRows {
 		return PwaData{}, false, nil

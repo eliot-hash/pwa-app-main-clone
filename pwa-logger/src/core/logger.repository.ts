@@ -59,21 +59,12 @@ export class LoggerRepository {
         countryCode,
         region: regionName,
         clientIp,
-        responseData,
         sessionId,
-        pixelId,
+        pixelResults,
         eventType,
         eventId,
         userAgent,
-        status,
       } = input;
-
-      const responseDataValue =
-        responseData != null
-          ? typeof responseData === "string"
-            ? responseData
-            : JSON.stringify(responseData)
-          : null;
 
       let regionId: string | null = null;
       if (countryCode && countryName) {
@@ -132,19 +123,36 @@ export class LoggerRepository {
       const event = await this.prisma.eventLog.create({
         data: {
           sessionId: sessionId,
-          pixelId: pixelId,
           eventType: eventType,
           eventId: eventId,
-          status: status,
           regionId: regionId,
           ipAddress: clientIp,
           userAgent: userAgent,
-          responseData: responseDataValue,
           pwaAppId: pwaAppId,
           domainId: domainId,
         },
         select: { id: true },
       });
+
+      // One EventPixel row per pixel the PWA fanned this event out to. The
+      // per-pixel CAPI status/response lives here now, not on EventLog. Skipped
+      // entirely for PWAs that track no pixels (empty pixelResults).
+      if (pixelResults?.length) {
+        await this.prisma.eventPixel.createMany({
+          data: pixelResults.map((r) => ({
+            eventLogId: event.id,
+            pixelTokenId: r.pixelTokenId,
+            status: r.status,
+            responseData:
+              r.responseData != null
+                ? typeof r.responseData === "string"
+                  ? r.responseData
+                  : JSON.stringify(r.responseData)
+                : null,
+          })),
+          skipDuplicates: true,
+        });
+      }
 
       const revenueValue = revenue != null ? new Prisma.Decimal(revenue) : null;
       if (revenueValue != null) {

@@ -13,6 +13,16 @@ import { PixelTokenRepository } from "./pixel-token.repository";
 export class PixelTokenService {
   constructor(private readonly repository: PixelTokenRepository) {}
 
+  // pixelId is a BigInt in the DB; gRPC/JSON can't serialize BigInt, so expose
+  // it as a string over the wire.
+  private serialize<T extends { pixelId?: bigint | null } | null>(token: T) {
+    if (!token) return token;
+    return {
+      ...token,
+      pixelId: token.pixelId != null ? token.pixelId.toString() : null,
+    };
+  }
+
   async create(dto: CreatePixelTokenDto, user: UserPayload) {
     const membership = await this.repository.findUserMembership(user.id);
 
@@ -23,12 +33,13 @@ export class PixelTokenService {
       });
     }
 
-    return this.repository.create({
+    const created = await this.repository.create({
       ...dto,
       ownerId: user.id,
       campaignId: membership.campaignId || undefined,
       teamId: membership.teamId || undefined,
     });
+    return this.serialize(created);
   }
 
   async findAll(
@@ -42,19 +53,21 @@ export class PixelTokenService {
       user,
     );
 
-    return { pixelTokens: items, total };
+    return { pixelTokens: items.map((i) => this.serialize(i)), total };
   }
 
   async findOne(id: string) {
-    return await this.repository.findOne(id);
+    return this.serialize(await this.repository.findOne(id));
   }
 
   async update(dto: UpdatePixelTokenDto) {
-    return await this.repository.update({
+    const updated = await this.repository.update({
       id: dto.id,
+      pixelId: dto.pixelId ?? undefined,
       token: dto.token || undefined,
       description: dto.description || undefined,
     });
+    return this.serialize(updated);
   }
 
   async remove(id: string) {

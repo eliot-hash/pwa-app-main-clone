@@ -40,6 +40,7 @@ const appInclude = {
     },
   },
   domains: true,
+  pixels: { include: { pixelToken: true } },
   selectedCloak: {
     include: {
       segments: {
@@ -225,6 +226,18 @@ export class PwaManagerRepository {
             date: c.date ?? null,
             order: c.order ?? i,
           })),
+        });
+      }
+
+      // Advanced → Tracking Events: the pixels this PWA fires CAPI events to
+      // (M2M). Every tracked event fans out to all of them.
+      if (data.pixelIds?.length) {
+        await tx.pwaPixel.createMany({
+          data: data.pixelIds.map((pixelTokenId) => ({
+            pwaAppId: pwaApp.id,
+            pixelTokenId,
+          })),
+          skipDuplicates: true,
         });
       }
 
@@ -468,6 +481,22 @@ export class PwaManagerRepository {
         await tx.pwaTerm.createMany({
           data: data.terms.map((t) => ({ pwaAppId: id, text: t.text })),
         });
+      }
+
+      // Advanced → Tracking Events: replace the PWA's pixel set (M2M). Only
+      // touched when pixelIds is explicitly provided, so partial updates leave
+      // the existing pixels intact.
+      if (data.pixelIds !== undefined) {
+        await tx.pwaPixel.deleteMany({ where: { pwaAppId: id } });
+        if (data.pixelIds.length) {
+          await tx.pwaPixel.createMany({
+            data: data.pixelIds.map((pixelTokenId) => ({
+              pwaAppId: id,
+              pixelTokenId,
+            })),
+            skipDuplicates: true,
+          });
+        }
       }
 
       // Per-locale content + comments (translations[]). Falls back to the legacy

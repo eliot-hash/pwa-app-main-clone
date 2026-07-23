@@ -29,10 +29,13 @@ message PixelToken {
     int32 consecutive_errors = 9;
     optional string last_error = 10;
     optional string last_error_at = 11;
+    // Facebook Pixel ID (numeric, carried as a string to preserve BigInt range).
+    optional string pixel_id = 12;
 }
 
 message CreatePixelTokenRequest {
-    string id = 1;
+    // The Facebook Pixel ID; the internal `id` is a server-generated uuid.
+    string pixel_id = 1;
     string token = 2;
     string description = 3;
     string owner_id = 4;
@@ -59,6 +62,7 @@ message UpdatePixelTokenRequest {
     string description = 3;
     string owner_id = 4;
     string status = 5;
+    optional string pixel_id = 6;
 }
 
 message RemovePixelTokenRequest {

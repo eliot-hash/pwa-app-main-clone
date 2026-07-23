@@ -79,6 +79,9 @@ message CreateAppRequest {
     double comment_generation_rating = 33;
     string comment_generation_prompt = 34;
     bool verified = 35;
+
+    // Advanced → Tracking Events: PixelToken ids (uuid) this PWA fires to.
+    repeated string pixel_ids = 36;
 }
 
 message FindOneRequest {
@@ -144,6 +147,9 @@ message UpdateAppRequest {
     double comment_generation_rating = 33;
     string comment_generation_prompt = 34;
     bool verified = 35;
+
+    // Advanced → Tracking Events: replaces the PWA's pixel set when present.
+    repeated string pixel_ids = 36;
 }
 
 message DeleteAppRequest {
@@ -193,6 +199,17 @@ message PwaAppResponse {
     optional string cloak_id = 16;
     repeated string geos = 17;
     optional string working_object_id = 18;
+    // Advanced → Tracking Events: the pixels this PWA fires to.
+    repeated string pixel_ids = 19;
+    repeated PwaPixelInfo pixels = 20;
+}
+
+message PwaPixelInfo {
+    string id = 1;            // PixelToken uuid
+    optional string pixel_id = 2; // Facebook Pixel ID (numeric string)
+    string token = 3;
+    optional string description = 4;
+    string status = 5;
 }
 
 message ListAppsResponse {

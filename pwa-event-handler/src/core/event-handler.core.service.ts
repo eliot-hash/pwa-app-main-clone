@@ -29,25 +29,19 @@ interface PushServiceClient {
   }): Observable<any>;
 }
 
+// Result of sending one event to one pixel — one EventPixel row downstream.
+type PixelResult = {
+  pixelTokenId: string;
+  status: LogStatus;
+  responseData: any;
+};
+
 const eventMap = new Map<FbEventEnum, EventType>([
   [FbEventEnum.Dep, EventType.Purchase],
   [FbEventEnum.Redep, EventType.Purchase],
   [FbEventEnum.Subscribe, EventType.Subscribe],
   [FbEventEnum.Reg, EventType.CompleteRegistration],
 ]);
-
-class FacebookApiError extends Error {
-  fb: string;
-
-  constructor(message: string, fbDetails: any) {
-    const fbJson =
-      typeof fbDetails === "string" ? fbDetails : JSON.stringify(fbDetails);
-    super(message);
-    this.name = "FacebookApiError";
-    this.fb = fbJson;
-    Object.setPrototypeOf(this, FacebookApiError.prototype);
-  }
-}
 
 @Injectable()
 export class EventHandlerCoreService implements OnModuleInit {
@@ -94,25 +88,12 @@ export class EventHandlerCoreService implements OnModuleInit {
 
   async viewContent(event: ViewContentDto) {
     this.log.debug({ tag: "viewContent:input", event });
-    const { pixelId, fbclid, offerId, utmSource, clientIp } = event._meta;
-
-    // No pixel_id in the traffic is NOT fatal: the session and its events are
-    // still recorded and linked to the PWA (that's the product analytics) —
-    // only the Facebook CAPI send is skipped, since it needs a pixel.
-    if (!pixelId) {
-      this.eventsCounter.labels("ViewContent", "missing_pixel_id").inc();
-      this.log.warn({
-        tag: "viewContent:no-pixel",
-        pwaDomain: event.pwaDomain,
-        message: "No pixel_id in traffic — tracking continues, CAPI skipped",
-      });
-    }
+    const { fbclid, offerId, utmSource, clientIp } = event._meta;
 
     const { session } = await this.repo.upsertSession({
       pwaDomain: event.pwaDomain,
       landingUrl: event.landingUrl ?? null,
       queryStringRaw: event.queryStringRaw ?? null,
-      pixelId,
       fbclid: fbclid ?? null,
       offerId: offerId ?? null,
       utmSource: utmSource ?? null,
@@ -131,26 +112,16 @@ export class EventHandlerCoreService implements OnModuleInit {
     });
     this.log.debug({ tag: "viewContent:payload", payload });
 
-    try {
-      const fb = await this.sendToFacebookApi(
-        pixelId,
-        sessionId,
-        eventName,
-        payload,
-      );
-      this.log.log({ tag: "viewContent:fb-response", fb });
-      return { success: true, fb, sessionId };
-    } catch (e: any) {
-      if (e instanceof FacebookApiError) {
-        this.log.error({
-          tag: "viewContent:fb-error",
-          error: e.message,
-          fb: e.fb,
-        });
-        return { success: false, fb: e.fb, sessionId };
-      }
-      throw e;
-    }
+    // Fan the event out to every pixel the PWA tracks (M2M). The event is always
+    // recorded, even when the PWA has no pixels — CAPI is simply skipped then.
+    const { success, fb } = await this.dispatchToPixels(
+      session.pwaAppId,
+      sessionId,
+      eventName,
+      payload,
+    );
+    this.log.log({ tag: "viewContent:fb-response", fb });
+    return { success, fb, sessionId };
   }
 
   async pwaFirstOpen(event: PwaFirstOpenDto) {
@@ -168,7 +139,6 @@ export class EventHandlerCoreService implements OnModuleInit {
       };
     }
 
-    const pixelId = sess.pixelId;
     const sourceUrl = `https://${event.pwaDomain}`;
 
     const eventName = "Lead";
@@ -192,31 +162,14 @@ export class EventHandlerCoreService implements OnModuleInit {
     });
 
     this.log.debug({ tag: "pwaFirstOpen:payload", payload });
-    let fbResponse: string;
-    let success = true;
-    try {
-      fbResponse = await this.sendToFacebookApi(
-        pixelId,
-        sessionId,
-        eventName,
-        payload,
-      );
-      this.log.log({ tag: "pwaFirstOpen:fb-response", fb: fbResponse });
-    } catch (e: any) {
-      success = false;
-      if (e instanceof FacebookApiError) {
-        this.log.error({
-          tag: "pwaFirstOpen:fb-error",
-          error: e.message,
-          fb: e.fb,
-        });
-        fbResponse = e.fb;
-      } else {
-        this.log.error({ tag: "pwaFirstOpen:unknown-error", error: e.message });
-        fbResponse = JSON.stringify({ error: e.message });
-      }
-    }
-    return { success, fb: fbResponse };
+    const { success, fb } = await this.dispatchToPixels(
+      sess.pwaAppId,
+      sessionId,
+      eventName,
+      payload,
+    );
+    this.log.log({ tag: "pwaFirstOpen:fb-response", fb });
+    return { success, fb };
   }
 
   async event(event: FbEventEnum, dto: FbEventDto) {
@@ -280,7 +233,6 @@ export class EventHandlerCoreService implements OnModuleInit {
       };
     }
 
-    const pixelId = sess.pixelId;
     const sourceUrl = `https://${dto.pwaDomain}`;
     let payload: any;
     let eventName: EventType;
@@ -338,31 +290,19 @@ export class EventHandlerCoreService implements OnModuleInit {
         });
     }
 
-    try {
-      const fb = await this.sendToFacebookApi(
-        pixelId,
-        sessionId,
-        eventName,
-        payload,
-      );
-      this.log.log({ tag: `${event}:fb-response`, fb });
-      if (event === FbEventEnum.Reg) {
-        this.updatePushState(sess.pwaAppId, { hasRegistration: true });
-      } else if (event === FbEventEnum.Dep || event === FbEventEnum.Redep) {
-        this.updatePushState(sess.pwaAppId, { hasDeposit: true });
-      }
-      return { success: true, fb };
-    } catch (e: any) {
-      if (e instanceof FacebookApiError) {
-        this.log.error({
-          tag: `${event}:fb-error`,
-          error: e.message,
-          fb: e.fb,
-        });
-        return { success: false, fb: e.fb };
-      }
-      throw e;
+    const { success, fb } = await this.dispatchToPixels(
+      sess.pwaAppId,
+      sessionId,
+      eventName,
+      payload,
+    );
+    this.log.log({ tag: `${event}:fb-response`, fb });
+    if (event === FbEventEnum.Reg) {
+      this.updatePushState(sess.pwaAppId, { hasRegistration: true });
+    } else if (event === FbEventEnum.Dep || event === FbEventEnum.Redep) {
+      this.updatePushState(sess.pwaAppId, { hasDeposit: true });
     }
+    return { success, fb };
   }
 
   async completeRegistration(
@@ -428,20 +368,17 @@ export class EventHandlerCoreService implements OnModuleInit {
   // Single place that persists an event to the stats. Called both from the
   // normal CAPI path (finally block) and from the no-pixel early return, so an
   // event is recorded regardless of whether Facebook was contacted at all.
+  // Publishes ONE EventLog (+ one EventPixel per pixel result) to the logger via
+  // Kafka. The event is always recorded, even when the PWA tracks no pixels.
   private async writeEventLog(args: {
     sessionId: string;
-    pixelId: string | null;
     eventType: EventType;
     payload: unknown;
-    logStatus: LogStatus;
-    responseData: any;
-    eventId?: string;
+    pixelResults: PixelResult[];
   }) {
-    const { sessionId, pixelId, eventType, payload, logStatus, responseData } =
-      args;
+    const { sessionId, eventType, payload, pixelResults } = args;
     try {
       const eventId =
-        args.eventId ??
         (payload as any)?.data?.[0]?.event_id ??
         (payload as any)?.data?.[0]?.eventId ??
         Math.random().toString(36).slice(2, 12);
@@ -467,17 +404,19 @@ export class EventHandlerCoreService implements OnModuleInit {
 
       await this.logs.createLog({
         sessionId,
-        pixelId: pixelId as any,
         eventType,
         eventId,
-        status: logStatus,
-        responseData,
         revenue: null,
         clientIp: clientIp ?? null,
         userAgent: userAgent ?? null,
         countryCode,
         countryName,
         region: null,
+        pixelResults: pixelResults.map((r) => ({
+          pixelTokenId: r.pixelTokenId,
+          status: r.status === LogStatus.success ? "success" : "error",
+          responseData: r.responseData,
+        })),
       });
     } catch (logError) {
       this.log.error({ tag: "db-logging-error", error: logError });
@@ -485,90 +424,88 @@ export class EventHandlerCoreService implements OnModuleInit {
     }
   }
 
-  private async sendToFacebookApi(
-    pixelId: bigint | number | string | null | undefined,
+  // Fires the CAPI event to EVERY pixel the PWA tracks (M2M), records one
+  // EventLog with an EventPixel per pixel, and never throws — a pixel failure is
+  // captured as an error result. A PWA with zero pixels still gets its EventLog.
+  private async dispatchToPixels(
+    pwaAppId: string | null | undefined,
     sessionId: string,
     eventType: EventType,
-    payload: unknown,
-  ) {
-    const endTimer = this.durationHistogram.startTimer({ event: eventType });
-    const pixelToken = pixelId
-      ? await this.repo.findPixelTokenId(pixelId)
-      : null;
-
-    // No pixel / no registered token → nothing to send to Facebook, but the
-    // event must still land in the stats. Record it and return instead of
-    // throwing, so the analytics chain is never broken by a missing pixel.
-    if (!pixelToken) {
-      this.eventsCounter.labels(eventType, "missing_token").inc();
-      endTimer({ http_status: "skipped" });
-      const skipped = { skipped: "no pixel token — CAPI not sent" };
-      await this.writeEventLog({
-        sessionId,
-        pixelId: null,
-        eventType,
-        payload,
-        logStatus: LogStatus.error,
-        responseData: skipped,
-      });
-      return JSON.stringify(skipped);
+    payload: any,
+  ): Promise<{ success: boolean; fb: string }> {
+    const pixels = pwaAppId ? await this.repo.getPwaPixels(pwaAppId) : [];
+    const results: PixelResult[] = [];
+    for (const pixel of pixels) {
+      results.push(await this.sendToOnePixel(pixel, eventType, payload));
     }
-    const fbToken = pixelToken.token;
-    const eventId =
-      (payload as any)?.data?.[0]?.event_id ??
-      (payload as any)?.data?.[0]?.eventId ??
-      Math.random().toString(36).slice(2, 12);
+    await this.writeEventLog({ sessionId, eventType, payload, pixelResults: results });
 
-    const clientIp = (payload as any)?.data?.[0]?.user_data
-      ?.client_ip_address as string | undefined;
-    const userAgent = (payload as any)?.data?.[0]?.user_data
-      ?.client_user_agent as string | undefined;
+    const anyOk = results.some((r) => r.status === LogStatus.success);
+    const fb = JSON.stringify(
+      pixels.length === 0
+        ? { skipped: "no pixels for this PWA — CAPI not sent" }
+        : results.map((r) => ({ pixel: r.pixelTokenId, status: r.status })),
+    );
+    return { success: pixels.length === 0 ? true : anyOk, fb };
+  }
 
+  // Sends the CAPI event to ONE pixel and updates that token's health. Returns
+  // the per-pixel result; never throws.
+  private async sendToOnePixel(
+    pixel: {
+      id: string;
+      pixelId: bigint | null;
+      token: string;
+      status: Status;
+      consecutiveErrors: number;
+    },
+    eventType: EventType,
+    payload: any,
+  ): Promise<PixelResult> {
+    const endTimer = this.durationHistogram.startTimer({ event: eventType });
     let logStatus: LogStatus = LogStatus.success;
     let tokenStatusTarget: Status | null = null;
     let tokenErrorMessage: string | null = null;
     let responseData: any = null;
-    let finalResult: string | FacebookApiError;
-    let url = `${this.baseGraphUrl}/${this.graphVersion}/${encodeURIComponent(pixelId as number)}/events`;
+
+    if (pixel.pixelId == null) {
+      endTimer({ http_status: "skipped" });
+      return {
+        pixelTokenId: pixel.id,
+        status: LogStatus.error,
+        responseData: { error: "pixel token has no pixel_id" },
+      };
+    }
+
+    let url = `${this.baseGraphUrl}/${this.graphVersion}/${encodeURIComponent(String(pixel.pixelId))}/events`;
 
     try {
       if (process.env.FB_MOCK === "true") {
-        const mock = {
+        responseData = {
           events_received: (payload as any)?.data?.length ?? 1,
           fbtrace_id: `MOCK-${Math.random().toString(36).slice(2, 10)}`,
-          echo: {
-            pixel_id: pixelId,
-            first_event_id: eventId,
-            version: this.graphVersion,
-          },
         };
-        this.log.debug({ tag: "fb-capi:mock", mock });
-        responseData = mock;
-        finalResult = JSON.stringify(mock);
         endTimer({ http_status: "200" });
+        tokenStatusTarget = Status.active;
       } else {
-        url = `${url}?access_token=${fbToken}`;
+        url = `${url}?access_token=${pixel.token}`;
         const { data, status: httpStatus } = await axios.post(url, payload, {
           headers: { "Content-Type": "application/json" },
           timeout: 7000,
         });
         this.log.log({
           tag: "fb-capi",
+          pixel: pixel.pixelId?.toString(),
           status: httpStatus,
           fbtrace_id: data?.fbtrace_id,
         });
         responseData = data;
-        finalResult = JSON.stringify(data);
-
         this.eventsCounter.labels(eventType, "success").inc();
         endTimer({ http_status: String(httpStatus) });
-
-        // FB accepted the token again — self-heal a previously error/expired token.
         tokenStatusTarget = Status.active;
       }
     } catch (e) {
       logStatus = LogStatus.error;
-      let errorMessage: string;
       const err = e as AxiosError;
       let statusCode = "unknown";
 
@@ -580,75 +517,40 @@ export class EventHandlerCoreService implements OnModuleInit {
           status: httpStatus,
           body: data,
         });
-        // Only OAuth/token-level FB errors flip the token to error/expired;
-        // transient network/payload errors leave the status untouched.
         tokenStatusTarget = fbErrorToTokenStatus(data);
         if (tokenStatusTarget) tokenErrorMessage = fbErrorMessage(data);
         responseData = { error: `FB ${httpStatus}: ${JSON.stringify(data)}` };
-        errorMessage = `Facebook API Error ${httpStatus}`;
       } else if (axios.isAxiosError(err)) {
         statusCode = "timeout_or_network";
-        this.log.error({
-          tag: "fb-capi:axios-error",
-          stage: "axios",
-          error: err.message,
-        });
+        this.log.error({ tag: "fb-capi:axios-error", error: err.message });
         responseData = { error: `FB request failed: ${err.message}` };
-        errorMessage = `Request Failed: ${err.message}`;
       } else {
-        this.log.error({
-          tag: "fb-capi:unknown-error",
-          stage: "unknown",
-          error: String(e),
-        });
+        this.log.error({ tag: "fb-capi:unknown-error", error: String(e) });
         responseData = { error: String(e) };
-        errorMessage = `Unknown Error: ${String(e)}`;
       }
-
       this.eventsCounter.labels(eventType, "error").inc();
       endTimer({ http_status: statusCode });
+    }
 
-      finalResult = new FacebookApiError(errorMessage, responseData);
-    } finally {
-      await this.writeEventLog({
-        sessionId,
-        pixelId: (pixelId as string) ?? null,
-        eventType,
-        payload,
-        logStatus,
-        responseData,
-        eventId,
-      });
-
-      // Token health bookkeeping. Success self-heals (conditional — a no-op for
-      // already-healthy tokens, so the hot path stays write-free); a token-level
-      // FB error flips the status and bumps the consecutive-error counter.
-      try {
-        if (tokenStatusTarget === Status.active) {
-          if (
-            pixelToken.status !== Status.active ||
-            pixelToken.consecutiveErrors > 0
-          ) {
-            await this.repo.markTokenHealthy(pixelToken.id);
-          }
-        } else if (tokenStatusTarget) {
-          await this.repo.markTokenError(
-            pixelToken.id,
-            tokenStatusTarget,
-            tokenErrorMessage ?? "Facebook rejected the event",
-          );
+    // Token health: success self-heals (conditional no-op when already healthy);
+    // a token-level FB error flips the status and bumps the error counter.
+    try {
+      if (tokenStatusTarget === Status.active) {
+        if (pixel.status !== Status.active || pixel.consecutiveErrors > 0) {
+          await this.repo.markTokenHealthy(pixel.id);
         }
-      } catch (statusError) {
-        this.log.error({
-          tag: "token-status-update-error",
-          error: statusError,
-        });
+      } else if (tokenStatusTarget) {
+        await this.repo.markTokenError(
+          pixel.id,
+          tokenStatusTarget,
+          tokenErrorMessage ?? "Facebook rejected the event",
+        );
       }
+    } catch (statusError) {
+      this.log.error({ tag: "token-status-update-error", error: statusError });
     }
-    if (finalResult instanceof FacebookApiError) {
-      throw finalResult;
-    }
-    return finalResult;
+
+    return { pixelTokenId: pixel.id, status: logStatus, responseData };
   }
 
   private payloadFbBuilder(input: FBPayload) {

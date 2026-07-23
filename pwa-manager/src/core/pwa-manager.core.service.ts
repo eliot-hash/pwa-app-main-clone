@@ -66,7 +66,7 @@ export class PwaManagerCoreService {
       domainId: domain?.id || data.domainId || "",
       domain: domain?.hostname || "",
       buildUrl: domain?.hostname
-        ? `https://${domain.hostname}?pixel_id=<your-pixel-id>&utm_source=facebook&sub1=<your-sub>&offer_id=<your-offer-id>`
+        ? `https://${domain.hostname}?utm_source=facebook&sub1=<your-sub>&offer_id=<your-offer-id>`
         : "",
     };
   }
@@ -281,7 +281,7 @@ export class PwaManagerCoreService {
       domain: hostname,
       domainId,
       buildUrl: hostname
-        ? `https://${hostname}?pixel_id=<your-pixel-id>&utm_source=facebook&sub1=<your-sub>&offer_id=<your-offer-id>`
+        ? `https://${hostname}?utm_source=facebook&sub1=<your-sub>&offer_id=<your-offer-id>`
         : "",
       config: this.mapToConfig(app),
       campaignId: app.campaign?.id || "",
@@ -301,6 +301,15 @@ export class PwaManagerCoreService {
       cloakId: app.cloakId,
       pushScenarioId: app.pushConfigId || null,
       geos: app.geos || [],
+      // Advanced → Tracking Events: the pixels this PWA fires CAPI events to.
+      pixelIds: (app.pixels ?? []).map((p: any) => p.pixelTokenId),
+      pixels: (app.pixels ?? []).map((p: any) => ({
+        id: p.pixelTokenId,
+        pixelId: p.pixelToken?.pixelId != null ? p.pixelToken.pixelId.toString() : null,
+        token: p.pixelToken?.token ?? null,
+        description: p.pixelToken?.description ?? null,
+        status: p.pixelToken?.status ?? null,
+      })),
     };
   }
 }

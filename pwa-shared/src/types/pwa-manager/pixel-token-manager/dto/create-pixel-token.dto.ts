@@ -1,10 +1,16 @@
-import { ApiProperty, OmitType, PartialType } from "@nestjs/swagger";
-import { IsNotEmpty, IsOptional, IsString } from "class-validator";
+import { ApiProperty } from "@nestjs/swagger";
+import {
+  IsNotEmpty,
+  IsNumberString,
+  IsOptional,
+  IsString,
+} from "class-validator";
 
 export class CreatePixelTokenDto {
-  @IsString()
+  @ApiProperty({ example: "1326814832983541", description: "Facebook Pixel ID" })
+  @IsNumberString()
   @IsNotEmpty()
-  id!: string;
+  pixelId!: string;
 
   @ApiProperty({ example: "EAA..." })
   @IsString()

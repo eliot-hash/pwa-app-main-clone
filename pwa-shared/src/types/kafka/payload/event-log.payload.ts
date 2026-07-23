@@ -7,15 +7,20 @@ type EventType =
   | "Subscribe";
 type LogStatus = "success" | "error";
 
-export interface CreateEventLogPayload {
-  sessionId: string;
-  // Null when the traffic carried no pixel_id: the event is still recorded and
-  // linked to the PWA, only the Facebook CAPI send is skipped.
-  pixelId: string | null;
-  eventType: EventType;
-  eventId: string;
+// One CAPI send result per pixel the PWA tracks. Becomes an EventPixel row.
+export interface PixelResultPayload {
+  pixelTokenId: string;
   status: LogStatus;
   responseData?: any;
+}
+
+export interface CreateEventLogPayload {
+  sessionId: string;
+  eventType: EventType;
+  eventId: string;
+  // One entry per pixel the PWA fanned this event out to. Empty when the PWA
+  // tracks no pixels — the event is still recorded, only CAPI is skipped.
+  pixelResults: PixelResultPayload[];
   region?: string | null;
   countryCode?: string | null;
   countryName?: string | null;

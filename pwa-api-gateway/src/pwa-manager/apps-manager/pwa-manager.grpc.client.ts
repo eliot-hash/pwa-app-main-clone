@@ -287,6 +287,25 @@ export class PwaManagerGrpcClient implements OnModuleInit {
       dto.geos = [];
     }
 
+    // pixelIds arrive as a JSON string or CSV over multipart (Advanced →
+    // Tracking Events). Only normalize when present so partial updates that omit
+    // the field don't reset the PWA's pixel set to [].
+    if (typeof dto.pixelIds === "string") {
+      const raw = dto.pixelIds.trim();
+      if (raw.startsWith("[") && raw.endsWith("]")) {
+        try {
+          dto.pixelIds = JSON.parse(raw);
+        } catch (e) {
+          dto.pixelIds = [];
+        }
+      } else {
+        dto.pixelIds = raw
+          .split(",")
+          .map((p: string) => p.trim())
+          .filter(Boolean);
+      }
+    }
+
     if (dto.events.length === 0) {
       dto.events = ["reg", "dep", "sub", "redep"];
     }

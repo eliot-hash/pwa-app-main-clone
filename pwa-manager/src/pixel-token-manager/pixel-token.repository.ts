@@ -14,9 +14,18 @@ export class PixelTokenRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(data: CreatePixelTokenDto) {
-    const { id, token, description, ownerId, campaignId, teamId } = data;
+    const { pixelId, token, description, ownerId, campaignId, teamId } = data;
+    // `id` is an internal uuid (auto-generated); the Facebook pixel id is the
+    // editable `pixelId` field.
     return this.prisma.pixelToken.create({
-      data: { id, token, description, ownerId, campaignId, teamId },
+      data: {
+        pixelId: pixelId != null ? BigInt(pixelId) : null,
+        token,
+        description,
+        ownerId,
+        campaignId,
+        teamId,
+      },
     });
   }
 
@@ -102,34 +111,52 @@ export class PixelTokenRepository {
     return this.prisma.pixelToken.findUnique({ where: { token } });
   }
 
-  async update(data: { id?: string; token?: string; description?: string | null }) {
+  async findOneByPixelId(pixelId: string | number | bigint) {
+    return this.prisma.pixelToken.findUnique({
+      where: { pixelId: BigInt(pixelId) },
+    });
+  }
+
+  async update(data: {
+    id?: string;
+    pixelId?: string | number | bigint | null;
+    token?: string;
+    description?: string | null;
+  }) {
     const { id, ...fields } = data;
+    // `id` is a stable internal uuid; `pixelId` and `token` are the editable
+    // Facebook credentials.
     const payload: Prisma.PixelTokenUpdateInput = {};
-    if (fields.token) {
-      payload.token = fields.token;
-      payload.id = fields.token;
+    if (fields.token) payload.token = fields.token;
+    if (fields.pixelId !== undefined) {
+      payload.pixelId =
+        fields.pixelId === null || fields.pixelId === ""
+          ? null
+          : BigInt(fields.pixelId);
     }
-    if (fields.description !== undefined) payload.description = fields.description || null;
+    if (fields.description !== undefined)
+      payload.description = fields.description || null;
     return this.prisma.pixelToken.update({ where: { id }, data: payload });
   }
 
   async delete(id: string) {
     return this.prisma.$transaction(async (tx) => {
-      await tx.pwaApp.updateMany({
+      const eventPixelCount = await tx.eventPixel.count({
         where: { pixelTokenId: id },
-        data: { pixelTokenId: null },
       });
-
       const sessionCount = await tx.pwaSession.count({ where: { pixelId: id } });
-      const logCount = await tx.eventLog.count({ where: { pixelId: id } });
 
-      if (sessionCount > 0 || logCount > 0) {
+      // Preserve historical send records (event_pixels / legacy sessions):
+      // deactivate and unlink from all PWAs instead of a hard delete.
+      if (eventPixelCount > 0 || sessionCount > 0) {
+        await tx.pwaPixel.deleteMany({ where: { pixelTokenId: id } });
         return tx.pixelToken.update({
           where: { id },
-          data: { status: 'inactive' },
+          data: { status: "inactive" },
         });
       }
 
+      // No history → hard delete (PwaPixel links cascade).
       return tx.pixelToken.delete({ where: { id } });
     });
   }

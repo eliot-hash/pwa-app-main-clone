@@ -10,15 +10,9 @@ export class EventHandlerRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async upsertSession(data: UpsertSessionInput) {
-    // The pixel is optional: traffic may arrive without pixel_id in the URL, or
-    // with one that isn't registered here. Tracking must still record the
-    // session and link it to the PWA — only the Facebook CAPI send is skipped.
-    const rawPixelId = data.pixelId ? String(data.pixelId) : "";
-    const pixelToken = rawPixelId
-      ? await this.prisma.pixelToken.findUnique({ where: { id: rawPixelId } })
-      : null;
-    const pixelId = pixelToken?.id ?? null;
-
+    // Pixels are no longer carried in the traffic — they're attached to the PWA
+    // (PwaPixel M2M) and resolved at dispatch time. The session only needs to be
+    // recorded and linked to the PWA.
     const domain = data.pwaDomain
       ? await this.prisma.domain.findUnique({
           where: { hostname: data.pwaDomain },
@@ -40,7 +34,6 @@ export class EventHandlerRepository {
     if (!data.sessionId) {
       const session = await this.prisma.pwaSession.create({
         data: {
-          pixelId,
           queryStringRaw: data.queryStringRaw ?? null,
           pwaAppId: pwaAppId,
         },
@@ -51,12 +44,31 @@ export class EventHandlerRepository {
     const session = await this.prisma.pwaSession.update({
       where: { id: data.sessionId },
       data: {
-        pixelId,
         queryStringRaw: data.queryStringRaw ?? undefined,
         pwaAppId: pwaAppId,
       },
     });
     return { session, domainId: domain?.id ?? null };
+  }
+
+  // The pixels a PWA tracks (Advanced → Tracking Events). Each event fans out to
+  // all of these. Skips tokens with no numeric pixel_id (can't build a CAPI URL).
+  async getPwaPixels(pwaAppId: string) {
+    const rows = await this.prisma.pwaPixel.findMany({
+      where: { pwaAppId },
+      select: {
+        pixelToken: {
+          select: {
+            id: true,
+            pixelId: true,
+            token: true,
+            status: true,
+            consecutiveErrors: true,
+          },
+        },
+      },
+    });
+    return rows.map((r) => r.pixelToken);
   }
 
   async getSessionById(id: string) {
@@ -67,12 +79,6 @@ export class EventHandlerRepository {
     return this.prisma.domain.findUnique({
       where: { hostname },
       select: { id: true, pwaAppId: true },
-    });
-  }
-
-  async findPixelTokenId(id: number | bigint | string) {
-    return this.prisma.pixelToken.findUnique({
-      where: { id: id.toString() },
     });
   }
 

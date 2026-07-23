@@ -15,7 +15,7 @@ export class IsPixelTokenUnique implements PipeTransform {
     const { metatype } = metadata;
 
     if (!value) return value;
-    const { id, token } = value;
+    const { id, token, pixelId } = value;
     if (metatype === CreatePixelTokenDto) {
       if (token) {
         const existingToken = await this.repo.findOneByToken(token);
@@ -27,12 +27,12 @@ export class IsPixelTokenUnique implements PipeTransform {
         }
       }
 
-      if (id) {
-        const entityById = await this.repo.findOne(id);
-        if (entityById) {
+      if (pixelId) {
+        const existingPixel = await this.repo.findOneByPixelId(pixelId);
+        if (existingPixel) {
           throw new RpcException({
             code: status.ALREADY_EXISTS,
-            message: `Pixel token with ID ${id} already exists`,
+            message: `Pixel with ID ${pixelId} already exists`,
           });
         }
       }
@@ -58,6 +58,16 @@ export class IsPixelTokenUnique implements PipeTransform {
           throw new RpcException({
             code: status.ALREADY_EXISTS,
             message: `Pixel token "${token}" already exists`,
+          });
+        }
+      }
+
+      if (pixelId) {
+        const existingPixel = await this.repo.findOneByPixelId(pixelId);
+        if (existingPixel && existingPixel.id !== id) {
+          throw new RpcException({
+            code: status.ALREADY_EXISTS,
+            message: `Pixel with ID ${pixelId} already exists`,
           });
         }
       }

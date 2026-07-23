@@ -52,15 +52,10 @@ export class AnalyticsRepository {
           }
         : {};
 
-    const [
-      statsByApp,
-      totalsByApp,
-      errorStatsByApp,
-      depErrorsByApp,
-      redepErrorsByApp,
-      depByApp,
-      redepByApp,
-    ] = await Promise.all([
+    // Event counts (all events, regardless of CAPI outcome). Errors now live on
+    // event_pixels — one row per pixel the PWA fanned the event out to — so they
+    // are counted from that table via raw SQL below, not from a status column.
+    const [statsByApp, totalsByApp, depByApp, redepByApp] = await Promise.all([
       this.prisma.eventLog.groupBy({
         by: ["pwaAppId", "eventType"],
         where: { pwaAppId: { in: appIds }, ...dateFilter },
@@ -71,62 +66,24 @@ export class AnalyticsRepository {
         where: { pwaAppId: { in: appIds }, ...dateFilter },
         _count: { _all: true },
       }),
-      // Failed FB CAPI sends for the non-purchase types (errors are a subset of
-      // the counts above). Purchase errors are split into dep/redep below, so
-      // Purchase is excluded here to avoid computing a combined value we discard.
-      this.prisma.eventLog.groupBy({
-        by: ["pwaAppId", "eventType"],
-        where: {
-          pwaAppId: { in: appIds },
-          status: "error",
-          eventType: { not: "Purchase" },
-          ...dateFilter,
-        },
-        _count: { _all: true },
-      }),
-      // dep = failed Purchase that is its session's first deposit.
+      // dep = first-deposit Purchase events (the deposit happened; CAPI outcome
+      // is tracked separately as depErrors from event_pixels).
       this.prisma.eventLog.groupBy({
         by: ["pwaAppId"],
         where: {
           pwaAppId: { in: appIds },
           eventType: "Purchase",
-          status: "error",
           sessionAsFirstDep: { isNot: null },
           ...dateFilter,
         },
         _count: { _all: true },
       }),
-      // redep = failed Purchase that is NOT a first deposit (repeat).
+      // redep = repeat-deposit Purchase events.
       this.prisma.eventLog.groupBy({
         by: ["pwaAppId"],
         where: {
           pwaAppId: { in: appIds },
           eventType: "Purchase",
-          status: "error",
-          sessionAsFirstDep: { is: null },
-          ...dateFilter,
-        },
-        _count: { _all: true },
-      }),
-      // dep (successful) = first deposit that reached FB.
-      this.prisma.eventLog.groupBy({
-        by: ["pwaAppId"],
-        where: {
-          pwaAppId: { in: appIds },
-          eventType: "Purchase",
-          status: "success",
-          sessionAsFirstDep: { isNot: null },
-          ...dateFilter,
-        },
-        _count: { _all: true },
-      }),
-      // redep (successful) = repeat deposit that reached FB.
-      this.prisma.eventLog.groupBy({
-        by: ["pwaAppId"],
-        where: {
-          pwaAppId: { in: appIds },
-          eventType: "Purchase",
-          status: "success",
           sessionAsFirstDep: { is: null },
           ...dateFilter,
         },
@@ -134,7 +91,7 @@ export class AnalyticsRepository {
       }),
     ]);
 
-    const [statsByDomain, totalsByDomain, errorStatsByDomain] =
+    const [statsByDomain, totalsByDomain] =
       domainIds.length > 0
         ? await Promise.all([
             this.prisma.eventLog.groupBy({
@@ -155,19 +112,78 @@ export class AnalyticsRepository {
               },
               _count: { _all: true },
             }),
-            this.prisma.eventLog.groupBy({
-              by: ["domainId", "eventType"],
-              where: {
-                domainId: { in: domainIds },
-                pwaAppId: null,
-                status: "error",
-                eventType: { not: "Purchase" },
-                ...dateFilter,
-              },
-              _count: { _all: true },
-            }),
           ])
-        : [[], [], []];
+        : [[], []];
+
+    // Error counts = failed event_pixels rows (status = 'error'), joined to their
+    // parent event_logs for the pwaAppId / domainId / eventType / first-dep split.
+    const elDate = Prisma.sql`
+      ${dateRange?.from ? Prisma.sql`AND el.created_at >= ${dateRange.from}` : Prisma.empty}
+      ${dateRange?.to ? Prisma.sql`AND el.created_at <= ${dateRange.to}` : Prisma.empty}
+    `;
+
+    const [
+      errorStatsByApp,
+      errorStatsByDomain,
+      depErrorsByApp,
+      redepErrorsByApp,
+    ] = await Promise.all([
+      appIds.length > 0
+        ? this.prisma.$queryRaw<
+            Array<{ pwaAppId: string; eventType: string; count: number }>
+          >(Prisma.sql`
+            SELECT el.pwa_app_id AS "pwaAppId", el.event_type::text AS "eventType", COUNT(*)::int AS "count"
+            FROM event_pixels ep JOIN event_logs el ON el.id = ep.event_log_id
+            WHERE ep.status = 'error'
+              AND el.pwa_app_id IN (${Prisma.join(appIds)})
+              AND el.event_type <> 'Purchase' ${elDate}
+            GROUP BY el.pwa_app_id, el.event_type
+          `)
+        : Promise.resolve(
+            [] as Array<{ pwaAppId: string; eventType: string; count: number }>,
+          ),
+      domainIds.length > 0
+        ? this.prisma.$queryRaw<
+            Array<{ domainId: string; eventType: string; count: number }>
+          >(Prisma.sql`
+            SELECT el.domain_id AS "domainId", el.event_type::text AS "eventType", COUNT(*)::int AS "count"
+            FROM event_pixels ep JOIN event_logs el ON el.id = ep.event_log_id
+            WHERE ep.status = 'error'
+              AND el.domain_id IN (${Prisma.join(domainIds)})
+              AND el.pwa_app_id IS NULL
+              AND el.event_type <> 'Purchase' ${elDate}
+            GROUP BY el.domain_id, el.event_type
+          `)
+        : Promise.resolve(
+            [] as Array<{ domainId: string; eventType: string; count: number }>,
+          ),
+      appIds.length > 0
+        ? this.prisma.$queryRaw<Array<{ pwaAppId: string; count: number }>>(
+            Prisma.sql`
+              SELECT el.pwa_app_id AS "pwaAppId", COUNT(*)::int AS "count"
+              FROM event_pixels ep JOIN event_logs el ON el.id = ep.event_log_id
+              WHERE ep.status = 'error'
+                AND el.event_type = 'Purchase'
+                AND el.pwa_app_id IN (${Prisma.join(appIds)})
+                AND EXISTS (SELECT 1 FROM pwa_sessions s WHERE s.first_dep_event_log_id = el.id) ${elDate}
+              GROUP BY el.pwa_app_id
+            `,
+          )
+        : Promise.resolve([] as Array<{ pwaAppId: string; count: number }>),
+      appIds.length > 0
+        ? this.prisma.$queryRaw<Array<{ pwaAppId: string; count: number }>>(
+            Prisma.sql`
+              SELECT el.pwa_app_id AS "pwaAppId", COUNT(*)::int AS "count"
+              FROM event_pixels ep JOIN event_logs el ON el.id = ep.event_log_id
+              WHERE ep.status = 'error'
+                AND el.event_type = 'Purchase'
+                AND el.pwa_app_id IN (${Prisma.join(appIds)})
+                AND NOT EXISTS (SELECT 1 FROM pwa_sessions s WHERE s.first_dep_event_log_id = el.id) ${elDate}
+              GROUP BY el.pwa_app_id
+            `,
+          )
+        : Promise.resolve([] as Array<{ pwaAppId: string; count: number }>),
+    ]);
 
     const mergedStatsByDomain = statsByDomain
       .filter((s) => s.domainId && domainToApp.has(s.domainId))
@@ -189,7 +205,7 @@ export class AnalyticsRepository {
       .map((s) => ({
         pwaAppId: domainToApp.get(s.domainId!)!,
         eventType: s.eventType as any,
-        _count: s._count,
+        count: s.count,
       }));
 
     const statsMap = new Map<string, number>();
@@ -228,7 +244,7 @@ export class AnalyticsRepository {
       ...mergedErrorStatsByDomain,
     ]) {
       const key = `${s.pwaAppId}:${s.eventType}`;
-      errorStatsMap.set(key, (errorStatsMap.get(key) ?? 0) + s._count._all);
+      errorStatsMap.set(key, (errorStatsMap.get(key) ?? 0) + s.count);
     }
     const errorStats = Array.from(errorStatsMap.entries()).map(
       ([key, count]) => {
@@ -248,21 +264,36 @@ export class AnalyticsRepository {
         .filter((r) => r.pwaAppId)
         .map((r) => ({ pwaAppId: r.pwaAppId!, count: r._count._all }));
 
-    // Most recent FB error per app (any type) for the drill-down tooltip.
-    const lastErrorRows = await this.prisma.$queryRaw<
-      Array<{ pwaAppId: string; lastError: string | null; lastErrorAt: Date }>
-    >(Prisma.sql`
-      SELECT DISTINCT ON (pwa_app_id)
-        pwa_app_id    AS "pwaAppId",
-        response_data AS "lastError",
-        created_at    AS "lastErrorAt"
-      FROM event_logs
-      WHERE status = 'error'
-        AND pwa_app_id IN (${Prisma.join(appIds)})
-        ${dateRange?.from ? Prisma.sql`AND created_at >= ${dateRange.from}` : Prisma.empty}
-        ${dateRange?.to ? Prisma.sql`AND created_at <= ${dateRange.to}` : Prisma.empty}
-      ORDER BY pwa_app_id, created_at DESC
-    `);
+    const rawToCountArray = (
+      rows: { pwaAppId: string | null; count: number }[],
+    ) =>
+      rows
+        .filter((r) => r.pwaAppId)
+        .map((r) => ({ pwaAppId: r.pwaAppId!, count: r.count }));
+
+    // Most recent FB error per app (any type) for the drill-down tooltip — the
+    // latest failed event_pixels row and its response payload.
+    const lastErrorRows =
+      appIds.length > 0
+        ? await this.prisma.$queryRaw<
+            Array<{
+              pwaAppId: string;
+              lastError: string | null;
+              lastErrorAt: Date;
+            }>
+          >(Prisma.sql`
+            SELECT DISTINCT ON (el.pwa_app_id)
+              el.pwa_app_id    AS "pwaAppId",
+              ep.response_data AS "lastError",
+              ep.created_at    AS "lastErrorAt"
+            FROM event_pixels ep JOIN event_logs el ON el.id = ep.event_log_id
+            WHERE ep.status = 'error'
+              AND el.pwa_app_id IN (${Prisma.join(appIds)})
+              ${dateRange?.from ? Prisma.sql`AND ep.created_at >= ${dateRange.from}` : Prisma.empty}
+              ${dateRange?.to ? Prisma.sql`AND ep.created_at <= ${dateRange.to}` : Prisma.empty}
+            ORDER BY el.pwa_app_id, ep.created_at DESC
+          `)
+        : [];
     const lastErrors = lastErrorRows.map((r) => ({
       pwaAppId: r.pwaAppId,
       lastError: r.lastError,
@@ -275,8 +306,8 @@ export class AnalyticsRepository {
       errorStats,
       dep: toCountArray(depByApp),
       redep: toCountArray(redepByApp),
-      depErrors: toCountArray(depErrorsByApp),
-      redepErrors: toCountArray(redepErrorsByApp),
+      depErrors: rawToCountArray(depErrorsByApp),
+      redepErrors: rawToCountArray(redepErrorsByApp),
       lastErrors,
     };
   }
