@@ -98,7 +98,6 @@ export class PwaManagerHttpController {
       data.galleryUrls,
       data.translationFiles,
       data.translationUrls,
-      data.bonusAssetOverrideFiles,
     );
 
     return this.client.createApp(finalDto, buildGrpcMetadata(req));
@@ -195,7 +194,6 @@ export class PwaManagerHttpController {
       data.galleryUrls,
       data.translationFiles,
       data.translationUrls,
-      data.bonusAssetOverrideFiles,
     );
 
     return this.client.updateApp(id, finalDto, buildGrpcMetadata(req));

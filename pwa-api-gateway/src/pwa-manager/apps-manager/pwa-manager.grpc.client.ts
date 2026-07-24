@@ -113,24 +113,16 @@ export class PwaManagerGrpcClient implements OnModuleInit {
       { iconUrl?: string; galleryUrls: string[] }
     > = {};
     const idxRe = /^translations\[(\d+)\]\[(icon|gallery)\]$/;
-    // Bonus Design-tab per-slot overrides: payload.append(`bonus[assetOverrides]
-    // [${slot}][file]`, file) — same bracket-indexed convention as translations
-    // above, one file per slot, keyed by slot name (not an index).
-    const bonusOverrideRe = /^bonus\[assetOverrides\]\[([^\]]+)\]\[file\]$/;
-    const bonusAssetOverrideFiles: Record<string, string> = {};
 
     for (const { fieldname, filename, buffer } of fileParts) {
       try {
         const url = await this.assetsClient.upload(buffer, filename);
         const translationMatch = fieldname.match(idxRe);
-        const bonusMatch = fieldname.match(bonusOverrideRe);
         if (translationMatch) {
           const i = Number(translationMatch[1]);
           translationFiles[i] ??= { galleryUrls: [] };
           if (translationMatch[2] === "icon") translationFiles[i].iconUrl = url;
           else translationFiles[i].galleryUrls.push(url);
-        } else if (bonusMatch) {
-          bonusAssetOverrideFiles[bonusMatch[1]] = url;
         } else if (fieldname === "icon") {
           dto.iconUrl = url;
         } else if (fieldname === "gallery") {
@@ -147,7 +139,7 @@ export class PwaManagerGrpcClient implements OnModuleInit {
       `parseMultipart uploads: fileParts=${fileParts.length}, translationFiles=${JSON.stringify(translationFiles)}, topLevelGallery=${galleryUrls.length}`,
     );
 
-    return { dto, galleryUrls, translationFiles, translationUrls, bonusAssetOverrideFiles };
+    return { dto, galleryUrls, translationFiles, translationUrls };
   }
 
   /**
@@ -186,7 +178,6 @@ export class PwaManagerGrpcClient implements OnModuleInit {
       number,
       { iconUrl?: string; galleryUrls: string[] }
     > = {},
-    bonusAssetOverrideFiles: Record<string, string> = {},
   ): any {
     const numericFields = [
       "reviewsCount",
@@ -239,18 +230,6 @@ export class PwaManagerGrpcClient implements OnModuleInit {
         console.log(`Failed to parse JSON for bonus:`, e.message);
         dto.bonus = undefined;
       }
-    }
-
-    // Design-tab per-slot file uploads win over whatever assetOverrides the
-    // bonus JSON already carried for that slot (freshly uploaded file always
-    // replaces a stale/omitted value, same "upload wins" rule as icon/gallery).
-    if (Object.keys(bonusAssetOverrideFiles).length > 0) {
-      const bonus = typeof dto.bonus === "object" && dto.bonus !== null ? dto.bonus : {};
-      const assetOverrides = { ...(bonus.assetOverrides ?? {}) };
-      for (const [slot, url] of Object.entries(bonusAssetOverrideFiles)) {
-        assetOverrides[slot] = { source: "custom", url };
-      }
-      dto.bonus = { ...bonus, assetOverrides };
     }
 
     const coerceComments = (comments: any) =>
