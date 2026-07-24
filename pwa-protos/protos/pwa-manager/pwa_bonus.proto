@@ -9,6 +9,7 @@ service BonusPresetService {
     rpc Update (UpdateBonusPresetRequest) returns (BonusPreset);
     rpc Remove (RemoveBonusPresetRequest) returns (RemoveBonusPresetResponse);
     rpc Duplicate (DuplicateBonusPresetRequest) returns (BonusPreset);
+    rpc CountBoundApps (FindOneBonusPresetRequest) returns (CountBoundAppsResponse);
 }
 
 message BonusPreset {
@@ -71,4 +72,8 @@ message RemoveBonusPresetResponse {
 
 message DuplicateBonusPresetRequest {
     string id = 1;
+}
+
+message CountBoundAppsResponse {
+    int32 count = 1;
 }

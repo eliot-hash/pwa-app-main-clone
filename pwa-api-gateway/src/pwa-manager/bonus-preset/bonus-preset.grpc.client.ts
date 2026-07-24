@@ -20,6 +20,7 @@ interface BonusPresetService {
   ): Observable<any>;
   Remove(data: { id: string }, md?: Metadata): Observable<any>;
   Duplicate(data: { id: string }, md?: Metadata): Observable<any>;
+  CountBoundApps(data: { id: string }, md?: Metadata): Observable<any>;
 }
 
 @Injectable()
@@ -57,5 +58,9 @@ export class BonusPresetGrpcClient implements OnModuleInit {
 
   async duplicate(id: string, metadata?: Metadata) {
     return await lastValueFrom(this.svc.Duplicate({ id }, metadata));
+  }
+
+  async countBoundApps(id: string, metadata?: Metadata) {
+    return await lastValueFrom(this.svc.CountBoundApps({ id }, metadata));
   }
 }

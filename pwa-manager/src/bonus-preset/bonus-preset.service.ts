@@ -199,6 +199,21 @@ export class BonusPresetService {
     return this.map(updated);
   }
 
+  async countBoundApps(id: string, user: UserPayload) {
+    const existing = await this.repo.findOne(
+      id,
+      buildScopeFilter(user, ResourceType.PWA) as any,
+    );
+    if (!existing) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `BonusPreset ${id} not found`,
+      });
+    }
+    const count = await this.repo.countBoundApps(id);
+    return { count };
+  }
+
   async remove(id: string, user: UserPayload) {
     const existing = await this.repo.findOne(
       id,

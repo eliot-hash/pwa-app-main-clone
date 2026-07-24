@@ -204,4 +204,10 @@ export class BonusPresetRepository {
       .flatMap((a) => a.domains.map((d) => d.hostname))
       .filter(Boolean);
   }
+
+  async countBoundApps(presetId: string): Promise<number> {
+    return this.prisma.pwaApp.count({
+      where: { bonusPresetId: presetId, isDeleted: false },
+    });
+  }
 }

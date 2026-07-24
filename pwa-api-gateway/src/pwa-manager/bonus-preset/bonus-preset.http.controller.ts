@@ -73,12 +73,23 @@ export class BonusPresetHttpController {
     return { dto, fileParts };
   }
 
-  // expectedSlots is always GAME_TYPE_REGISTRY[gameType].assetSlots — never a
-  // hardcoded list — so a second gameType with a different slot set needs no
-  // change here (v3.1 audit fix). BonusPresetService.update/create both reject
-  // a partial assetSlots object (exact key match required), so every expected
-  // slot must resolve to a value: existingSlots (update) or "" (create, and
-  // gameType-change-on-update, where the old slots don't apply to the new set).
+  private parseContentsField(dto: Record<string, any>): void {
+    if (typeof dto.contents !== "string") return;
+    try {
+      const parsed = dto.contents ? JSON.parse(dto.contents) : undefined;
+      dto.contents = Array.isArray(parsed)
+        ? parsed.map((content: any) => ({
+            ...content,
+            bonus:
+              content?.bonus !== undefined
+                ? JSON.stringify(content.bonus)
+                : undefined,
+          }))
+        : parsed;
+    } catch {
+      throw new BadRequestException('Invalid JSON in "contents"');
+    }
+  }
 
   private async buildAssetSlots(
     dto: Record<string, any>,
@@ -97,7 +108,13 @@ export class BonusPresetHttpController {
     }
 
     for (const key of Object.keys(dto)) {
-      if (key === "name" || key === "gameType") continue;
+      if (
+        key === "name" ||
+        key === "gameType" ||
+        key === "config" ||
+        key === "contents"
+      )
+        continue;
       if (!expectedSlots.includes(key)) {
         throw new BadRequestException(
           `Unknown asset slot "${key}" for gameType "${gameType}"`,
@@ -146,6 +163,7 @@ export class BonusPresetHttpController {
     if (!dto.gameType) {
       throw new BadRequestException("gameType is required");
     }
+    this.parseContentsField(dto);
     dto.assetSlots = await this.buildAssetSlots(dto, fileParts, dto.gameType);
     return this.client.create(dto as CreateBonusPresetDto, metadata);
   }
@@ -162,6 +180,16 @@ export class BonusPresetHttpController {
   @ApiOperation({ summary: "Get a bonus preset by id" })
   async findOne(@Param("id") id: string, @Req() req: any) {
     return this.client.findOne(id, buildGrpcMetadata(req));
+  }
+
+  @Get(":id/usage-count")
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      "Count of PwaApp bound to this preset — for the pre-save 'N apps use this' warning",
+  })
+  async usageCount(@Param("id") id: string, @Req() req: any) {
+    return this.client.countBoundApps(id, buildGrpcMetadata(req));
   }
 
   @Put(":id")
@@ -192,6 +220,7 @@ export class BonusPresetHttpController {
     if (!gameType) {
       throw new BadRequestException("gameType is required");
     }
+    this.parseContentsField(dto);
     dto.assetSlots = await this.buildAssetSlots(
       dto,
       fileParts,

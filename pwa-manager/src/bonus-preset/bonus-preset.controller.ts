@@ -93,4 +93,13 @@ export class BonusPresetController {
   duplicate(@Payload() dto: { id: string }, @GrpcUser() user: UserPayload) {
     return this.service.duplicate(dto.id, user);
   }
+
+  @GrpcMethod("BonusPresetService", "CountBoundApps")
+  @RequireAccess(ResourceType.PWA, ResourceAccessLevel.Own)
+  countBoundApps(
+    @Payload() dto: { id: string },
+    @GrpcUser() user: UserPayload,
+  ) {
+    return this.service.countBoundApps(dto.id, user);
+  }
 }
