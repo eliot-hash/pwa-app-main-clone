@@ -14,9 +14,6 @@ import {
   UpdateAppDto,
   PaginationQueryDto,
   PwaAppFiltersQueryDto,
-  GAME_TYPE_REGISTRY,
-  buildZodSchemaFromFieldDefs,
-  validateAssetSlotKeys,
 } from "../../../pwa-shared/src";
 import { PwaSagaOrchestrator } from "./pwa-saga.orchestrator";
 import { RouterCacheInvalidator } from "./router-cache.invalidator";
@@ -223,7 +220,9 @@ export class PwaManagerCoreService {
       }
     }
 
-    await this.validateBonusAssignment(dto, app, user);
+    if (dto.bonusPresetId !== undefined && dto.bonusPresetId !== "") {
+      await this.assertBonusPresetAssignable(dto.bonusPresetId, user);
+    }
 
     const updated = await this.repo.update(id, { ...dto });
 
@@ -256,108 +255,24 @@ export class PwaManagerCoreService {
     return this.mapToResponse(updated);
   }
 
-  private async validateBonusAssignment(
-    dto: UpdateAppDto,
-    app: { campaignId: string; bonusPresetId?: string | null },
+  private async assertBonusPresetAssignable(
+    bonusPresetId: string,
     user: UserPayload,
   ) {
-    let bonusPreset: {
-      id: string;
-      gameType: string;
-      campaignId: string;
-    } | null = null;
-
-    if (dto.bonusPresetId !== undefined && dto.bonusPresetId !== "") {
-      const preset = await this.repo.findBonusPresetById(dto.bonusPresetId);
-      if (!preset) {
-        throw new RpcException({
-          code: status.NOT_FOUND,
-          message: `BonusPreset ${dto.bonusPresetId} not found`,
-        });
-      }
-      // SYSTEM callers are unrestricted (mirrors buildScopeFilter's SYSTEM
-      // "no constraint" semantics); everyone else may only attach a preset
-      // from their own campaign — the same expectCampaignId pattern as
-      // SplitCoreService.resolveVariantsCampaign.
-      if (user.scope !== ScopeType.SYSTEM) {
-        const actorCampaignId = user.campaignId ?? user.contextId;
-        if (preset.campaignId !== actorCampaignId) {
-          throw new RpcException({
-            code: status.PERMISSION_DENIED,
-            message: "BonusPreset belongs to another campaign",
-          });
-        }
-      }
-      bonusPreset = preset;
-    }
-
-    if (dto.bonus === undefined) return;
-
-    const effectivePresetId =
-      dto.bonusPresetId !== undefined ? dto.bonusPresetId : app.bonusPresetId;
-    if (!effectivePresetId) {
-      throw new RpcException({
-        code: status.INVALID_ARGUMENT,
-        message: "bonusPresetId is required to set bonus config",
-      });
-    }
-    const preset =
-      bonusPreset ?? (await this.repo.findBonusPresetById(effectivePresetId));
+    const preset = await this.repo.findBonusPresetById(bonusPresetId);
     if (!preset) {
       throw new RpcException({
         code: status.NOT_FOUND,
-        message: `BonusPreset ${effectivePresetId} not found`,
+        message: `BonusPreset ${bonusPresetId} not found`,
       });
     }
-    const gameTypeDef = GAME_TYPE_REGISTRY[preset.gameType];
-    if (!gameTypeDef) {
-      throw new RpcException({
-        code: status.FAILED_PRECONDITION,
-        message: `Unknown gameType "${preset.gameType}" on preset ${preset.id}`,
-      });
-    }
-
-    const configResult = buildZodSchemaFromFieldDefs(
-      gameTypeDef.specificSchema,
-    ).safeParse(dto.bonus.config);
-    if (!configResult.success) {
-      throw new RpcException({
-        code: status.INVALID_ARGUMENT,
-        message: `Invalid bonus.config: ${configResult.errors
-          .map((e) => `${e.path}: ${e.message}`)
-          .join("; ")}`,
-      });
-    }
-
-    if (dto.bonus.assetOverrides) {
-      const keysResult = validateAssetSlotKeys(
-        Object.keys(dto.bonus.assetOverrides),
-        gameTypeDef.assetSlots,
-      );
-      if (!keysResult.success) {
+    if (user.scope !== ScopeType.SYSTEM) {
+      const actorCampaignId = user.campaignId ?? user.contextId;
+      if (preset.campaignId !== actorCampaignId) {
         throw new RpcException({
-          code: status.INVALID_ARGUMENT,
-          message: `Invalid assetOverrides keys: ${keysResult.errors
-            .map((e) => e.message)
-            .join("; ")}`,
+          code: status.PERMISSION_DENIED,
+          message: "BonusPreset belongs to another campaign",
         });
-      }
-
-      for (const [slot, override] of Object.entries(dto.bonus.assetOverrides)) {
-        if (override && (override as any).source === "preset") {
-          const refPresetId = (override as any).presetId;
-          const refPreset = await this.repo.findBonusPresetById(refPresetId);
-          if (
-            !refPreset ||
-            refPreset.campaignId !== preset.campaignId ||
-            refPreset.gameType !== preset.gameType
-          ) {
-            throw new RpcException({
-              code: status.INVALID_ARGUMENT,
-              message: `assetOverrides["${slot}"] references an invalid preset (must be same campaign + gameType)`,
-            });
-          }
-        }
       }
     }
   }
@@ -418,7 +333,6 @@ export class PwaManagerCoreService {
           rating: Number(m.rating) || 0,
           order: m.order ?? 0,
         })),
-        bonus: c.bonus != null ? JSON.stringify(c.bonus) : undefined,
       }))
       .sort((a: any, b: any) => Number(b.isDefault) - Number(a.isDefault));
   }
@@ -444,12 +358,6 @@ export class PwaManagerCoreService {
       tags: app.tags?.map((t: any) => ({ text: t.text })) || [],
       events: this.mapProfileToEvents(app.eventsProfile),
       bonusPresetId: app.bonusPresetId || undefined,
-      bonus: app.bonus
-        ? JSON.stringify({
-            config: app.bonus.config,
-            assetOverrides: app.bonus.assetOverrides,
-          })
-        : undefined,
     };
   }
 

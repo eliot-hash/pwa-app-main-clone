@@ -43,7 +43,6 @@ const appInclude = {
   },
   domains: true,
   pixels: { include: { pixelToken: true } },
-  bonus: true,
   selectedCloak: {
     include: {
       segments: {
@@ -268,7 +267,6 @@ export class PwaManagerRepository {
               iconUrl: t.iconUrl,
               galleryUrls: t.galleryUrls ?? [],
               isDefault: !!t.isDefault,
-              bonus: (t.bonus ?? null) as Prisma.InputJsonValue,
             })),
           },
           tags: { create: (data.tags ?? []).map((t) => ({ text: t.text })) },
@@ -562,23 +560,6 @@ export class PwaManagerRepository {
 
       await tx.pwaApp.update({ where: { id }, data: updateData });
 
-      if (data.bonus !== undefined) {
-        await tx.pwaBonus.upsert({
-          where: { pwaAppId: id },
-          create: {
-            pwaAppId: id,
-            config: data.bonus.config as Prisma.InputJsonValue,
-            assetOverrides: (data.bonus.assetOverrides ??
-              null) as Prisma.InputJsonValue,
-          },
-          update: {
-            config: data.bonus.config as Prisma.InputJsonValue,
-            assetOverrides: (data.bonus.assetOverrides ??
-              null) as Prisma.InputJsonValue,
-          },
-        });
-      }
-
       if (data.tags) {
         await tx.pwaTag.deleteMany({ where: { pwaAppId: id } });
         await tx.pwaTag.createMany({
@@ -663,7 +644,6 @@ export class PwaManagerRepository {
               iconUrl: t.iconUrl,
               galleryUrls: t.galleryUrls ?? [],
               isDefault: !!t.isDefault,
-              bonus: (t.bonus ?? null) as Prisma.InputJsonValue,
             },
           });
           const comments: any[] = t.comments ?? [];

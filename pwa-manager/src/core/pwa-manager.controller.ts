@@ -79,22 +79,7 @@ export class PwaManagerController {
     @GrpcUser() user: UserPayload,
   ) {
     const { id, ...updateDto } = data;
-    const parsed: any = { ...updateDto };
-    if (typeof parsed.bonus === "string") {
-      parsed.bonus = parsed.bonus ? JSON.parse(parsed.bonus) : undefined;
-    }
-    if (Array.isArray(parsed.translations)) {
-      parsed.translations = parsed.translations.map((t: any) => ({
-        ...t,
-        bonus:
-          typeof t?.bonus === "string"
-            ? t.bonus
-              ? JSON.parse(t.bonus)
-              : undefined
-            : t?.bonus,
-      }));
-    }
-    return this.coreService.updateApp(id, parsed, user);
+    return this.coreService.updateApp(id, updateDto, user);
   }
 
   @GrpcMethod("PwaAppsManagerService", "DeleteApp")

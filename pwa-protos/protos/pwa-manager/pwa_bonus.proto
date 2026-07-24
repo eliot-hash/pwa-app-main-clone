@@ -21,12 +21,22 @@ message BonusPreset {
     map<string, string> asset_slots = 7;
     string created_at = 8;
     string updated_at = 9;
+    optional string config = 10;
+    repeated BonusPresetContentProto contents = 11;
+}
+
+message BonusPresetContentProto {
+    string locale = 1;
+    bool is_default = 2;
+    string bonus = 3;
 }
 
 message CreateBonusPresetRequest {
     string name = 1;
     string game_type = 2;
     map<string, string> asset_slots = 3;
+    optional string config = 4;
+    repeated BonusPresetContentProto contents = 5;
 }
 
 message FindAllBonusPresetsRequest {
@@ -47,6 +57,8 @@ message UpdateBonusPresetRequest {
     string id = 1;
     optional string name = 2;
     map<string, string> asset_slots = 3;
+    optional string config = 4;
+    repeated BonusPresetContentProto contents = 5;
 }
 
 message RemoveBonusPresetRequest {

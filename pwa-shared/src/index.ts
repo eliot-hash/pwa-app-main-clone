@@ -39,7 +39,6 @@ export * from "./types/pwa-manager/templates-manager/dto/create-template-from-pw
 export * from "./types/pwa-manager/templates-manager/dto/create-pwa-from-template.dto";
 export * from "./types/pwa-manager/templates-manager/dto/templates-filters-query.dto";
 export * from "./types/pwa-manager/bonus-preset/dto/bonus-preset.dto";
-export * from "./types/pwa-manager/bonus-preset/dto/pwa-bonus.dto";
 export * from "./constants/game-type-registry";
 export * from "./utils/buildZodSchemaFromFieldDefs";
 export * from "./types/cloak-manager";

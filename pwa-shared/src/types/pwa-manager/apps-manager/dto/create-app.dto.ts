@@ -134,15 +134,6 @@ export class TranslationContentDto {
   @IsArray()
   @IsString({ each: true })
   galleryUrls?: string[];
-
-  @ApiProperty({
-    required: false,
-    description:
-      "Opaque per-locale bonus content (= PwaContent.bonus), shape defined by " +
-      "GAME_TYPE_REGISTRY[bonusPreset.gameType].specificContentSchema. Never merged with PwaBonus.config.",
-  })
-  @IsOptional()
-  bonus?: unknown;
 }
 
 export class CreateAppDto {

@@ -41,25 +41,47 @@ export class BonusPresetRepository {
       name: string;
       gameType: string;
       assetSlots: Record<string, string | null>;
+      config?: unknown;
+      mainLocale?: string;
     },
     ownerId: string,
     ctx: { campaignId: string; teamId?: string | null },
+    contents?: { locale: string; isDefault?: boolean; bonus?: unknown }[],
   ) {
-    return this.prisma.bonusPreset.create({
-      data: {
-        name: data.name,
-        gameType: data.gameType,
-        assetSlots: data.assetSlots as Prisma.InputJsonValue,
-        ownerId,
-        campaignId: ctx.campaignId,
-        ...(ctx.teamId ? { teamId: ctx.teamId } : {}),
-      },
+    return this.prisma.$transaction(async (tx) => {
+      const preset = await tx.bonusPreset.create({
+        data: {
+          name: data.name,
+          gameType: data.gameType,
+          assetSlots: data.assetSlots as Prisma.InputJsonValue,
+          config: (data.config ?? null) as Prisma.InputJsonValue,
+          mainLocale: data.mainLocale ?? null,
+          ownerId,
+          campaignId: ctx.campaignId,
+          ...(ctx.teamId ? { teamId: ctx.teamId } : {}),
+        },
+      });
+      if (contents?.length) {
+        await tx.bonusPresetContent.createMany({
+          data: contents.map((c) => ({
+            bonusPresetId: preset.id,
+            locale: c.locale,
+            isDefault: !!c.isDefault,
+            bonus: (c.bonus ?? null) as Prisma.InputJsonValue,
+          })),
+        });
+      }
+      return tx.bonusPreset.findUniqueOrThrow({
+        where: { id: preset.id },
+        include: { contents: true },
+      });
     });
   }
 
   findAll(where: Prisma.BonusPresetWhereInput) {
     return this.prisma.bonusPreset.findMany({
       where: { isDeleted: false, ...where },
+      include: { contents: true },
       orderBy: { createdAt: "desc" },
     });
   }
@@ -73,21 +95,55 @@ export class BonusPresetRepository {
           ? { AND: [scopeFilter] }
           : {}),
       },
+      include: { contents: true },
     });
   }
 
   update(
     id: string,
-    data: { name?: string; assetSlots?: Record<string, string | null> },
+    data: {
+      name?: string;
+      assetSlots?: Record<string, string | null>;
+      config?: unknown;
+      mainLocale?: string;
+      contents?: { locale: string; isDefault?: boolean; bonus?: unknown }[];
+    },
   ) {
-    return this.prisma.bonusPreset.update({
-      where: { id },
-      data: {
-        ...(data.name !== undefined && { name: data.name }),
-        ...(data.assetSlots !== undefined && {
-          assetSlots: data.assetSlots as Prisma.InputJsonValue,
-        }),
-      },
+    return this.prisma.$transaction(async (tx) => {
+      if (data.contents !== undefined) {
+        await tx.bonusPresetContent.deleteMany({
+          where: { bonusPresetId: id },
+        });
+        if (data.contents.length) {
+          await tx.bonusPresetContent.createMany({
+            data: data.contents.map((c) => ({
+              bonusPresetId: id,
+              locale: c.locale,
+              isDefault: !!c.isDefault,
+              bonus: (c.bonus ?? null) as Prisma.InputJsonValue,
+            })),
+          });
+        }
+      }
+      await tx.bonusPreset.update({
+        where: { id },
+        data: {
+          ...(data.name !== undefined && { name: data.name }),
+          ...(data.assetSlots !== undefined && {
+            assetSlots: data.assetSlots as Prisma.InputJsonValue,
+          }),
+          ...(data.config !== undefined && {
+            config: (data.config ?? null) as Prisma.InputJsonValue,
+          }),
+          ...(data.mainLocale !== undefined && {
+            mainLocale: data.mainLocale,
+          }),
+        },
+      });
+      return tx.bonusPreset.findUniqueOrThrow({
+        where: { id },
+        include: { contents: true },
+      });
     });
   }
 
@@ -97,20 +153,44 @@ export class BonusPresetRepository {
 
   /** Full column copy except id/timestamps/name — service sets those. */
   duplicate(
-    original: { gameType: string; assetSlots: Prisma.JsonValue },
+    original: {
+      gameType: string;
+      assetSlots: Prisma.JsonValue;
+      config: Prisma.JsonValue;
+      mainLocale: string | null;
+    },
     name: string,
     ownerId: string,
     ctx: { campaignId: string; teamId?: string | null },
+    contents: { locale: string; isDefault: boolean; bonus: Prisma.JsonValue }[],
   ) {
-    return this.prisma.bonusPreset.create({
-      data: {
-        name,
-        gameType: original.gameType,
-        assetSlots: original.assetSlots as Prisma.InputJsonValue,
-        ownerId,
-        campaignId: ctx.campaignId,
-        ...(ctx.teamId ? { teamId: ctx.teamId } : {}),
-      },
+    return this.prisma.$transaction(async (tx) => {
+      const preset = await tx.bonusPreset.create({
+        data: {
+          name,
+          gameType: original.gameType,
+          assetSlots: original.assetSlots as Prisma.InputJsonValue,
+          config: original.config as Prisma.InputJsonValue,
+          mainLocale: original.mainLocale,
+          ownerId,
+          campaignId: ctx.campaignId,
+          ...(ctx.teamId ? { teamId: ctx.teamId } : {}),
+        },
+      });
+      if (contents.length) {
+        await tx.bonusPresetContent.createMany({
+          data: contents.map((c) => ({
+            bonusPresetId: preset.id,
+            locale: c.locale,
+            isDefault: c.isDefault,
+            bonus: c.bonus as Prisma.InputJsonValue,
+          })),
+        });
+      }
+      return tx.bonusPreset.findUniqueOrThrow({
+        where: { id: preset.id },
+        include: { contents: true },
+      });
     });
   }
 

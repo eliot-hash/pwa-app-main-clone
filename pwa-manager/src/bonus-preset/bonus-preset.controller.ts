@@ -19,11 +19,32 @@ import { RequireAccess } from "../../../pwa-shared/src/common/decorators/access.
 export class BonusPresetController {
   constructor(private readonly service: BonusPresetService) {}
 
+  private parseJsonFields<T extends { config?: unknown; contents?: any[] }>(
+    dto: T,
+  ): T {
+    const parsed: any = { ...dto };
+    if (typeof parsed.config === "string") {
+      parsed.config = parsed.config ? JSON.parse(parsed.config) : undefined;
+    }
+    if (Array.isArray(parsed.contents)) {
+      parsed.contents = parsed.contents.map((c: any) => ({
+        ...c,
+        bonus:
+          typeof c?.bonus === "string"
+            ? c.bonus
+              ? JSON.parse(c.bonus)
+              : undefined
+            : c?.bonus,
+      }));
+    }
+    return parsed;
+  }
+
   @GrpcMethod("BonusPresetService", "Create")
   @RequireAccess(ResourceType.PWA, ResourceAccessLevel.Own)
   @Audit({ action: "bonus-preset.create", entityType: "BonusPreset" })
   create(@Payload() dto: CreateBonusPresetDto, @GrpcUser() user: UserPayload) {
-    return this.service.create(dto, user);
+    return this.service.create(this.parseJsonFields(dto), user);
   }
 
   @GrpcMethod("BonusPresetService", "FindAll")
@@ -52,7 +73,7 @@ export class BonusPresetController {
     @GrpcUser() user: UserPayload,
   ) {
     const { id, ...rest } = dto;
-    return this.service.update(id, rest, user);
+    return this.service.update(id, this.parseJsonFields(rest), user);
   }
 
   @GrpcMethod("BonusPresetService", "Remove")

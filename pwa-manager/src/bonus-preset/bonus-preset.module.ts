@@ -8,6 +8,7 @@ import { GrpcAuthInterceptor } from "../../../pwa-shared/src";
 import { BonusPresetController } from "./bonus-preset.controller";
 import { BonusPresetService } from "./bonus-preset.service";
 import { BonusPresetRepository } from "./bonus-preset.repository";
+import { RouterCacheInvalidator } from "../core/router-cache.invalidator";
 
 const PROTO_DIR = process.env.PROTO_DIR || process.cwd();
 const AUTH_PROTO_DIR = join(PROTO_DIR, "protos", "auth.proto");
@@ -41,6 +42,7 @@ const AUTH_PROTO_DIR = join(PROTO_DIR, "protos", "auth.proto");
     { provide: APP_INTERCEPTOR, useClass: GrpcAuthInterceptor },
     BonusPresetService,
     BonusPresetRepository,
+    RouterCacheInvalidator,
   ],
   exports: [BonusPresetService],
 })
