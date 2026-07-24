@@ -20,7 +20,7 @@ const mockRouterCache = {
 };
 
 const USER_ID = 'pwa-spec-user-core-001';
-const CAMPAIGN_ID = 'pwa-spec-campaign-core-001';
+const CAMPAIGN_ID = 'pwa-spec-organization-core-001';
 const DOMAIN_ID_A = 'pwa-spec-domain-a-001';
 const DOMAIN_ID_B = 'pwa-spec-domain-b-001';
 
@@ -67,8 +67,8 @@ describe('PwaManagerCoreService — integration', () => {
     prisma = module.get(PrismaService);
 
     // teardown any leftover state
-    await prisma.campaignUser.deleteMany({ where: { campaignId: CAMPAIGN_ID } });
-    await prisma.campaign.deleteMany({ where: { id: CAMPAIGN_ID } });
+    await prisma.organizationUser.deleteMany({ where: { orgId: CAMPAIGN_ID } });
+    await prisma.organization.deleteMany({ where: { id: CAMPAIGN_ID } });
     await prisma.userProfile.deleteMany({ where: { id: USER_ID } });
     await prisma.role.deleteMany({ where: { name: 'Spec PWA Owner', scope: PrismaScopeType.CAMPAIGN } });
 
@@ -87,20 +87,20 @@ describe('PwaManagerCoreService — integration', () => {
       },
     });
 
-    await prisma.campaign.create({ data: { id: CAMPAIGN_ID, name: 'Spec PWA Campaign' } });
+    await prisma.organization.create({ data: { id: CAMPAIGN_ID, name: 'Spec PWA Organization' } });
 
-    await prisma.campaignUser.create({
-      data: { userProfileId: USER_ID, campaignId: CAMPAIGN_ID, roleId },
+    await prisma.organizationUser.create({
+      data: { userProfileId: USER_ID, orgId: CAMPAIGN_ID, roleId },
     });
   });
 
   afterAll(async () => {
     if (createdAppId) {
-      await prisma.pwaApp.deleteMany({ where: { campaignId: CAMPAIGN_ID } }).catch(() => {});
+      await prisma.pwaApp.deleteMany({ where: { orgId: CAMPAIGN_ID } }).catch(() => {});
     }
-    await prisma.pwaApp.deleteMany({ where: { campaignId: CAMPAIGN_ID } }).catch(() => {});
-    await prisma.campaignUser.deleteMany({ where: { campaignId: CAMPAIGN_ID } }).catch(() => {});
-    await prisma.campaign.deleteMany({ where: { id: CAMPAIGN_ID } }).catch(() => {});
+    await prisma.pwaApp.deleteMany({ where: { orgId: CAMPAIGN_ID } }).catch(() => {});
+    await prisma.organizationUser.deleteMany({ where: { orgId: CAMPAIGN_ID } }).catch(() => {});
+    await prisma.organization.deleteMany({ where: { id: CAMPAIGN_ID } }).catch(() => {});
     await prisma.userProfile.deleteMany({ where: { id: USER_ID } }).catch(() => {});
     await prisma.role.deleteMany({ where: { id: roleId } }).catch(() => {});
     await prisma.$disconnect();
@@ -128,7 +128,7 @@ describe('PwaManagerCoreService — integration', () => {
 
     it('generates VAPID keys and stores them', async () => {
       const app = await prisma.pwaApp.findFirst({
-        where: { campaignId: CAMPAIGN_ID, name: 'Spec PWA App' },
+        where: { orgId: CAMPAIGN_ID, name: 'Spec PWA App' },
       });
       expect(app?.vapidPublicKey).toBeTruthy();
       expect(app?.vapidPrivateKey).toBeTruthy();
@@ -147,7 +147,7 @@ describe('PwaManagerCoreService — integration', () => {
       ).rejects.toMatchObject({ error: { code: status.INVALID_ARGUMENT } });
     });
 
-    it('throws when user is not linked to any campaign', async () => {
+    it('throws when user is not linked to any organization', async () => {
       const unknownUser = { ...userPayload, id: 'unknown-user-id-000' };
       await expect(
         service.createApp(baseCreateDto as any, unknownUser as any),
@@ -198,7 +198,7 @@ describe('PwaManagerCoreService — integration', () => {
   // ─── getAllApps ────────────────────────────────────────────────────────────
 
   describe('getAllApps', () => {
-    it('returns paginated list for campaign user', async () => {
+    it('returns paginated list for organization user', async () => {
       const result = await service.getAllApps(
         { limit: 10, offset: 0 },
         undefined,

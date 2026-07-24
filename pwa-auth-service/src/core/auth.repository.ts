@@ -15,7 +15,7 @@ export class AuthRepository {
           role: { include: { accessProfile: true } },
         },
       },
-      campaignUser: {
+      orgUser: {
         include: {
           role: { include: { accessProfile: true } },
         },

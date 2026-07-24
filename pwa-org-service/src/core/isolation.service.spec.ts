@@ -1,6 +1,6 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { PrismaService } from "../../../pwa-prisma/src";
-import { CampaignService } from "../campaign/campaign.service";
+import { OrganizationService } from "../organization/organization.service";
 import { RoleService } from "../roles/role.service";
 import { TeamService } from "../team/team.service";
 import { MemberService } from "../member/member.service";
@@ -13,7 +13,7 @@ import {
 import { ForbiddenException } from "@nestjs/common";
 import { join } from "path";
 import { ClientsModule, Transport } from "@nestjs/microservices";
-import { CampaignRepository } from "../campaign/campaign.repository";
+import { OrganizationRepository } from "../organization/organization.repository";
 import { RoleRepository } from "../roles/role.repository";
 import { TeamRepository } from "../team/team.repository";
 import { MemberRepository } from "../member/member.repository";
@@ -23,7 +23,7 @@ describe("Multi-Tenant Isolation Security Tests", () => {
   jest.setTimeout(30000);
 
   let prisma: PrismaService;
-  let campaignService: CampaignService;
+  let campaignService: OrganizationService;
   let roleService: RoleService;
   let teamService: TeamService;
   let memberService: MemberService;
@@ -113,11 +113,11 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       ],
       providers: [
         PrismaService,
-        CampaignService,
+        OrganizationService,
         RoleService,
         TeamService,
         MemberService,
-        CampaignRepository,
+        OrganizationRepository,
         RoleRepository,
         TeamRepository,
         MemberRepository,
@@ -128,14 +128,14 @@ describe("Multi-Tenant Isolation Security Tests", () => {
     await module.init();
 
     prisma = module.get(PrismaService);
-    campaignService = module.get(CampaignService);
+    campaignService = module.get(OrganizationService);
     roleService = module.get(RoleService);
     teamService = module.get(TeamService);
     memberService = module.get(MemberService);
 
     await prisma.teamUser.deleteMany();
     await prisma.team.deleteMany();
-    await prisma.campaignUser.deleteMany();
+    await prisma.organizationUser.deleteMany();
     await prisma.role.deleteMany({
       where: { name: { not: SystemRoleName.PRODUCT_OWNER } },
     });
@@ -147,7 +147,7 @@ describe("Multi-Tenant Isolation Security Tests", () => {
     await prisma.pwaSession.deleteMany();
     await prisma.eventLog.deleteMany();
     await prisma.pwaApp.deleteMany();
-    await prisma.campaign.deleteMany();
+    await prisma.organization.deleteMany();
     await prisma.userProfile.deleteMany({
       where: {
         username: {
@@ -192,15 +192,15 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       ],
     });
 
-    const campA = await prisma.campaign.create({
-      data: { name: "Campaign A" },
+    const campA = await prisma.organization.create({
+      data: { name: "Organization A" },
     });
     campaignAId = campA.id;
     userA.contextId = campaignAId;
     userA2.contextId = campaignAId;
 
-    const campB = await prisma.campaign.create({
-      data: { name: "Campaign B" },
+    const campB = await prisma.organization.create({
+      data: { name: "Organization B" },
     });
     campaignBId = campB.id;
     userB.contextId = campaignBId;
@@ -281,10 +281,10 @@ describe("Multi-Tenant Isolation Security Tests", () => {
     );
     roleBId = parseInt(rB.id);
 
-    await teamService.create({ name: "Team A1", campaignId: campaignAId }, {
+    await teamService.create({ name: "Team A1", orgId: campaignAId }, {
       scope: ScopeType.SYSTEM,
     } as UserPayload);
-    await teamService.create({ name: "Team A2", campaignId: campaignAId }, {
+    await teamService.create({ name: "Team A2", orgId: campaignAId }, {
       scope: ScopeType.SYSTEM,
     } as UserPayload);
   });
@@ -298,7 +298,7 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       const team = await teamService.create(
         {
           name: "Leadless Team",
-          campaignId: campaignAId,
+          orgId: campaignAId,
         },
         { scope: ScopeType.SYSTEM } as UserPayload,
       );
@@ -306,9 +306,9 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       expect(team.name).toBe("Leadless Team");
     });
 
-    it("should create roles in different scopes (Campaign vs Team)", async () => {
+    it("should create roles in different scopes (Organization vs Team)", async () => {
       const team = await prisma.team.findFirst({
-        where: { campaignId: campaignAId },
+        where: { orgId: campaignAId },
       });
 
       const teamRoleResp = await roleService.create(
@@ -334,12 +334,12 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       });
       expect(teamRoleDb?.scope).toBe(ScopeType.TEAM);
       expect(teamRoleDb?.teamId).toBe(team!.id);
-      expect(teamRoleDb?.campaignId).toBeNull();
+      expect(teamRoleDb?.orgId).toBeNull();
 
       const campaignRoleResp = await roleService.create(
         {
-          name: "Campaign-Wide Role",
-          description: "Campaign scope",
+          name: "Organization-Wide Role",
+          description: "Organization scope",
           access: {
             pwaAccess: ResourceAccessLevel.Own,
             pushesAccess: ResourceAccessLevel.Own,
@@ -358,11 +358,11 @@ describe("Multi-Tenant Isolation Security Tests", () => {
         where: { id: parseInt(campaignRoleResp.id) },
       });
       expect(campaignRoleDb?.scope).toBe(ScopeType.CAMPAIGN);
-      expect(campaignRoleDb?.campaignId).toBe(campaignAId);
+      expect(campaignRoleDb?.orgId).toBe(campaignAId);
       expect(campaignRoleDb?.teamId).toBeNull();
     });
 
-    it("should initialize a Campaign with standard roles and owner", async () => {
+    it("should initialize a Organization with standard roles and owner", async () => {
       const newUser = await prisma.userProfile.create({
         data: {
           username: "newowner",
@@ -373,11 +373,11 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       });
 
       const newCamp = await campaignService.create(
-        { name: "Auto Init Campaign" },
+        { name: "Auto Init Organization" },
         newUser.id,
       );
       const roles = await prisma.role.findMany({
-        where: { campaignId: newCamp.id },
+        where: { orgId: newCamp.id },
       });
       const priorities = roles.map((r) => r.priority);
 
@@ -386,13 +386,13 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       expect(priorities).toContain(RolePriority.MEMBER);
 
       const ownerRole = roles.find((r) => r.priority === RolePriority.OWNER);
-      // Default roles are suffixed with the campaign name on creation.
+      // Default roles are suffixed with the organization name on creation.
       expect(ownerRole?.name).toBe(
-        `${SystemRoleName.CAMPAIGN_OWNER} (Auto Init Campaign)`,
+        `${SystemRoleName.CAMPAIGN_OWNER} (Auto Init Organization)`,
       );
 
-      const member = await prisma.campaignUser.findFirst({
-        where: { campaignId: newCamp.id, userProfileId: newUser.id },
+      const member = await prisma.organizationUser.findFirst({
+        where: { orgId: newCamp.id, userProfileId: newUser.id },
       });
       expect(member).toBeDefined();
       expect(member?.roleId).toBe(ownerRole?.id);
@@ -426,12 +426,12 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       } as any;
 
       const tA = await teamService.create(
-        { name: "Strict Team A", campaignId: campaignAId },
+        { name: "Strict Team A", orgId: campaignAId },
         { scope: ScopeType.SYSTEM } as UserPayload,
       );
       teamAId = tA.id;
       const tB = await teamService.create(
-        { name: "Strict Team B", campaignId: campaignAId },
+        { name: "Strict Team B", orgId: campaignAId },
         { scope: ScopeType.SYSTEM } as UserPayload,
       );
       teamBId = tB.id;
@@ -482,13 +482,13 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       };
     });
 
-    it("Team A member should see ONLY Team A roles (not Campaign roles or Team B roles)", async () => {
+    it("Team A member should see ONLY Team A roles (not Organization roles or Team B roles)", async () => {
       const { roles } = await roleService.findAll({}, {}, teamAUser);
       const names = roles.map((r: any) => r.name);
 
       expect(names).toContain("Role for Team A");
       expect(names).not.toContain("Role for Team B");
-      expect(names).not.toContain("Campaign-Wide Role");
+      expect(names).not.toContain("Organization-Wide Role");
       expect(names).not.toContain("Role A1");
     });
 
@@ -552,7 +552,7 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       });
 
       teamForLeadTest = await teamService.create(
-        { name: "Lead Visibility Team", campaignId: campaignAId },
+        { name: "Lead Visibility Team", orgId: campaignAId },
         { scope: ScopeType.SYSTEM } as UserPayload,
       );
 
@@ -661,7 +661,7 @@ describe("Multi-Tenant Isolation Security Tests", () => {
     });
   });
 
-  describe("Cross-Campaign Isolation", () => {
+  describe("Cross-Organization Isolation", () => {
     let campaignAUser: UserPayload;
     let campaignBUser: UserPayload;
 
@@ -697,30 +697,30 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       } as any;
     });
 
-    it("Campaign A user cannot see Campaign B roles", async () => {
+    it("Organization A user cannot see Organization B roles", async () => {
       const { roles } = await roleService.findAll({}, {}, campaignAUser);
-      const campaignIds = roles.map((r: any) => r.campaignId).filter(Boolean);
-      const hasLeakage = campaignIds.some((id: string) => id === campaignBId);
+      const orgIds = roles.map((r: any) => r.orgId).filter(Boolean);
+      const hasLeakage = orgIds.some((id: string) => id === campaignBId);
       expect(hasLeakage).toBe(false);
     });
 
-    it("Campaign B user cannot see Campaign A roles", async () => {
+    it("Organization B user cannot see Organization A roles", async () => {
       const { roles } = await roleService.findAll({}, {}, campaignBUser);
-      const campaignIds = roles.map((r: any) => r.campaignId).filter(Boolean);
-      const hasLeakage = campaignIds.some((id: string) => id === campaignAId);
+      const orgIds = roles.map((r: any) => r.orgId).filter(Boolean);
+      const hasLeakage = orgIds.some((id: string) => id === campaignAId);
       expect(hasLeakage).toBe(false);
     });
 
-    it("Campaign A user cannot see Campaign B members", async () => {
+    it("Organization A user cannot see Organization B members", async () => {
       const { members } = await memberService.findAll({}, {}, campaignAUser);
-      const campIds = members.map((m: any) => m.campaignId).filter(Boolean);
+      const campIds = members.map((m: any) => m.orgId).filter(Boolean);
       const hasLeakage = campIds.some((id: string) => id === campaignBId);
       expect(hasLeakage).toBe(false);
     });
 
-    it("Campaign A user cannot access Campaign B team directly", async () => {
+    it("Organization A user cannot access Organization B team directly", async () => {
       const teamB = await prisma.team.findFirst({
-        where: { campaignId: campaignBId },
+        where: { orgId: campaignBId },
       });
       if (!teamB) return;
 
@@ -744,7 +744,7 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       });
 
       const team = await prisma.team.findFirst({
-        where: { campaignId: campaignAId },
+        where: { orgId: campaignAId },
       });
       const role = await roleService.findByPriorityAndContext(
         RolePriority.MEMBER,
@@ -770,7 +770,7 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       ).rejects.toThrow();
     });
 
-    it("cannot add the same user to a campaign twice", async () => {
+    it("cannot add the same user to a organization twice", async () => {
       const dupUser = await prisma.userProfile.upsert({
         where: { username: "dupcamp" },
         create: {
@@ -787,19 +787,19 @@ describe("Multi-Tenant Isolation Security Tests", () => {
         ScopeType.CAMPAIGN,
         campaignAId,
       );
-      await prisma.campaignUser.deleteMany({
+      await prisma.organizationUser.deleteMany({
         where: { userProfileId: dupUser.id },
       });
-      await prisma.campaignUser.create({
-        data: { userProfileId: dupUser.id, campaignId: campaignAId, roleId: role!.id },
+      await prisma.organizationUser.create({
+        data: { userProfileId: dupUser.id, orgId: campaignAId, roleId: role!.id },
       });
 
       // Second add — should throw (unique constraint)
       await expect(
-        prisma.campaignUser.create({
+        prisma.organizationUser.create({
           data: {
             userProfileId: dupUser.id,
-            campaignId: campaignAId,
+            orgId: campaignAId,
             roleId: role!.id,
           },
         }),
@@ -867,7 +867,7 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       } as any;
     });
 
-    it("Campaign A user cannot assign a role that belongs to Campaign B", async () => {
+    it("Organization A user cannot assign a role that belongs to Organization B", async () => {
       const roleBTest = await roleService.create(
         {
           name: "Cross Camp Role",
@@ -905,7 +905,7 @@ describe("Multi-Tenant Isolation Security Tests", () => {
       ).rejects.toThrow(ForbiddenException);
     });
 
-    it("user with usersAccess=None cannot delete a role from another campaign", async () => {
+    it("user with usersAccess=None cannot delete a role from another organization", async () => {
       const roleBForDeletion = await roleService.create(
         {
           name: "Role to Delete",
@@ -958,12 +958,12 @@ describe("Multi-Tenant Isolation Security Tests", () => {
         update: {},
       });
 
-      const allCampaignRoles = await prisma.role.findMany({
-        where: { campaignId: campaignAId },
+      const allOrganizationRoles = await prisma.role.findMany({
+        where: { orgId: campaignAId },
         orderBy: { priority: "asc" },
       });
-      const highestPrivRole = allCampaignRoles[0];
-      const lowestPrivRole = allCampaignRoles[allCampaignRoles.length - 1];
+      const highestPrivRole = allOrganizationRoles[0];
+      const lowestPrivRole = allOrganizationRoles[allOrganizationRoles.length - 1];
 
       ownerRoleId = highestPrivRole.id;
       memberRoleId = lowestPrivRole.id;

@@ -79,7 +79,7 @@ describe("CloakService (Logic Verification)", () => {
   const mockUser: any = { id: "user-1", email: "test@test.com" };
 
   it("should create a new cloak", async () => {
-    const createDto = { name: "New Cloak", campaign_id: "camp-1" };
+    const createDto = { name: "New Cloak", org_id: "camp-1" };
     mockCloakRepository.create.mockResolvedValue({
       id: "cloak-new",
       ...createDto,

@@ -18,7 +18,7 @@ export class GetGlobalAnalyticsQueryDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  campaignId?: string;
+  orgId?: string;
 
   @ApiPropertyOptional()
   @IsOptional()

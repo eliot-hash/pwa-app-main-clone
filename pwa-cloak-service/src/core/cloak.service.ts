@@ -102,15 +102,15 @@ export class CloakService {
 
   async findAll(data: any, user: UserPayload) {
     const where: any = {};
-    if (data.campaign_id && data.campaign_id !== "")
-      where.campaignId = data.campaign_id;
+    if (data.org_id && data.org_id !== "")
+      where.orgId = data.org_id;
     if (data.team_id && data.team_id !== "") where.teamId = data.team_id;
     if (data.name && data.name !== "")
       where.name = { contains: data.name, mode: "insensitive" };
 
     // If not system admin, restrict by user scope
     if (user.scope === "CAMPAIGN") {
-      where.campaignId = user.contextId;
+      where.orgId = user.contextId;
     } else if (user.scope === "TEAM") {
       where.teamId = user.contextId;
     }

@@ -45,7 +45,7 @@ const buildRole = (overrides: Partial<any> = {}): any => ({
   name: "Custom",
   description: "",
   scope: ScopeType.TEAM,
-  campaignId: null,
+  orgId: null,
   teamId: "team-1",
   isProtected: false,
   accessProfileId: "profile-1",
@@ -84,10 +84,10 @@ describe("RoleService", () => {
       upsertAccessProfile: jest.fn(),
       countActiveUsers: jest.fn(),
       delete: jest.fn(),
-      isCampaignOwner: jest.fn(),
-      findUserCampaignId: jest.fn(),
+      isOrganizationOwner: jest.fn(),
+      findUserOrganizationId: jest.fn(),
       findUserTeamId: jest.fn(),
-      findTeamCampaignId: jest.fn(),
+      findTeamOrganizationId: jest.fn(),
       assignUserToContext: jest.fn(),
     } as unknown as jest.Mocked<RoleRepository>;
 
@@ -323,7 +323,7 @@ describe("RoleService", () => {
   });
 
   describe("assignRoleToUser", () => {
-    const CAMPAIGN_ID = "campaign-1";
+    const CAMPAIGN_ID = "organization-1";
     const TEAM_ID = "team-1";
 
     const campaignActor: UserPayload = {
@@ -346,12 +346,12 @@ describe("RoleService", () => {
       repo.findById.mockResolvedValue(
         buildRole({
           scope: ScopeType.CAMPAIGN,
-          campaignId: CAMPAIGN_ID,
+          orgId: CAMPAIGN_ID,
           teamId: null,
           priority: 50,
         }),
       );
-      repo.findUserCampaignId.mockResolvedValue(null);
+      repo.findUserOrganizationId.mockResolvedValue(null);
 
       await service.assignRoleToUser(
         { userId: "new-user", roleId: 5 },
@@ -366,16 +366,16 @@ describe("RoleService", () => {
       );
     });
 
-    it("rejects a CAMPAIGN role assignment when the target belongs to a different campaign (cross-tenant hijack)", async () => {
+    it("rejects a CAMPAIGN role assignment when the target belongs to a different organization (cross-tenant hijack)", async () => {
       repo.findById.mockResolvedValue(
         buildRole({
           scope: ScopeType.CAMPAIGN,
-          campaignId: CAMPAIGN_ID,
+          orgId: CAMPAIGN_ID,
           teamId: null,
           priority: 50,
         }),
       );
-      repo.findUserCampaignId.mockResolvedValue("other-campaign");
+      repo.findUserOrganizationId.mockResolvedValue("other-organization");
 
       await expect(
         service.assignRoleToUser(
@@ -391,13 +391,13 @@ describe("RoleService", () => {
       repo.findById.mockResolvedValue(
         buildRole({
           scope: ScopeType.TEAM,
-          campaignId: null,
+          orgId: null,
           teamId: TEAM_ID,
           priority: 50,
         }),
       );
       repo.findUserTeamId.mockResolvedValue(null);
-      repo.findUserCampaignId.mockResolvedValue(null);
+      repo.findUserOrganizationId.mockResolvedValue(null);
 
       await service.assignRoleToUser(
         { userId: "new-user", roleId: 5 },
@@ -416,7 +416,7 @@ describe("RoleService", () => {
       repo.findById.mockResolvedValue(
         buildRole({
           scope: ScopeType.TEAM,
-          campaignId: null,
+          orgId: null,
           teamId: TEAM_ID,
           priority: 50,
         }),
@@ -433,18 +433,18 @@ describe("RoleService", () => {
       expect(repo.assignUserToContext).not.toHaveBeenCalled();
     });
 
-    it("rejects a TEAM role assignment for a teamless member of a DIFFERENT campaign", async () => {
+    it("rejects a TEAM role assignment for a teamless member of a DIFFERENT organization", async () => {
       repo.findById.mockResolvedValue(
         buildRole({
           scope: ScopeType.TEAM,
-          campaignId: null,
+          orgId: null,
           teamId: TEAM_ID,
           priority: 50,
         }),
       );
       repo.findUserTeamId.mockResolvedValue(null);
-      repo.findUserCampaignId.mockResolvedValue("other-campaign");
-      repo.findTeamCampaignId.mockResolvedValue(CAMPAIGN_ID);
+      repo.findUserOrganizationId.mockResolvedValue("other-organization");
+      repo.findTeamOrganizationId.mockResolvedValue(CAMPAIGN_ID);
 
       await expect(
         service.assignRoleToUser(
@@ -456,18 +456,18 @@ describe("RoleService", () => {
       expect(repo.assignUserToContext).not.toHaveBeenCalled();
     });
 
-    it("allows a TEAM role assignment for a teamless member of the SAME campaign", async () => {
+    it("allows a TEAM role assignment for a teamless member of the SAME organization", async () => {
       repo.findById.mockResolvedValue(
         buildRole({
           scope: ScopeType.TEAM,
-          campaignId: null,
+          orgId: null,
           teamId: TEAM_ID,
           priority: 50,
         }),
       );
       repo.findUserTeamId.mockResolvedValue(null);
-      repo.findUserCampaignId.mockResolvedValue(CAMPAIGN_ID);
-      repo.findTeamCampaignId.mockResolvedValue(CAMPAIGN_ID);
+      repo.findUserOrganizationId.mockResolvedValue(CAMPAIGN_ID);
+      repo.findTeamOrganizationId.mockResolvedValue(CAMPAIGN_ID);
 
       await service.assignRoleToUser(
         { userId: "teamless-member", roleId: 5 },

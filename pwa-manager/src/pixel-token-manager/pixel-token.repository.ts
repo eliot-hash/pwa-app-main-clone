@@ -14,7 +14,7 @@ export class PixelTokenRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(data: CreatePixelTokenDto) {
-    const { pixelId, token, description, ownerId, campaignId, teamId } = data;
+    const { pixelId, token, description, ownerId, orgId, teamId } = data;
     // `id` is an internal uuid (auto-generated); the Facebook pixel id is the
     // editable `pixelId` field.
     return this.prisma.pixelToken.create({
@@ -23,7 +23,7 @@ export class PixelTokenRepository {
         token,
         description,
         ownerId,
-        campaignId,
+        orgId,
         teamId,
       },
     });
@@ -55,9 +55,9 @@ export class PixelTokenRepository {
       };
     }
 
-    if (filters.campaignName) {
-      where.campaign = {
-        name: { contains: filters.campaignName, mode: "insensitive" },
+    if (filters.orgName) {
+      where.organization = {
+        name: { contains: filters.orgName, mode: "insensitive" },
       };
     }
 
@@ -93,7 +93,7 @@ export class PixelTokenRepository {
         orderBy: { createdAt: "desc" },
         include: {
           owner: { select: { username: true, email: true } },
-          campaign: { select: { id: true, name: true } },
+          organization: { select: { id: true, name: true } },
           team: { select: { id: true, name: true } },
         },
       }),
@@ -162,19 +162,19 @@ export class PixelTokenRepository {
   }
 
   async findUserMembership(userId: string) {
-    const campaignUser = await this.prisma.campaignUser.findFirst({
+    const orgUser = await this.prisma.organizationUser.findFirst({
       where: { userProfileId: userId },
-      select: { campaignId: true },
+      select: { orgId: true },
     });
 
     const teamUser = await this.prisma.teamUser.findFirst({
       where: { userProfileId: userId },
-      select: { teamId: true, team: { select: { campaignId: true } } },
+      select: { teamId: true, team: { select: { orgId: true } } },
     });
 
     return {
-      campaignId:
-        campaignUser?.campaignId || teamUser?.team?.campaignId || null,
+      orgId:
+        orgUser?.orgId || teamUser?.team?.orgId || null,
       teamId: teamUser?.teamId || null,
     };
   }

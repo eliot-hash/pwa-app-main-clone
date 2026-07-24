@@ -84,10 +84,10 @@ describe("BillingAccessGuard", () => {
     );
   });
 
-  it("rejects a Team-level user on a campaign endpoint (level gate)", async () => {
+  it("rejects a Team-level user on a organization endpoint (level gate)", async () => {
     const { reflector, ctx } = makeCtx(
       user(ScopeType.TEAM, ResourceAccessLevel.Team, "team-1"),
-      { campaignId: "camp-1" },
+      { orgId: "camp-1" },
       orgReq,
     );
     const guard = new BillingAccessGuard(reflector, {} as any);
@@ -96,20 +96,20 @@ describe("BillingAccessGuard", () => {
     );
   });
 
-  it("allows a CAMPAIGN user on their own campaign", async () => {
+  it("allows a CAMPAIGN user on their own organization", async () => {
     const { reflector, ctx } = makeCtx(
       user(ScopeType.CAMPAIGN, ResourceAccessLevel.Organization, "camp-1"),
-      { campaignId: "camp-1" },
+      { orgId: "camp-1" },
       orgReq,
     );
     const guard = new BillingAccessGuard(reflector, {} as any);
     await expect(guard.canActivate(ctx)).resolves.toBe(true);
   });
 
-  it("rejects a CAMPAIGN user on another campaign", async () => {
+  it("rejects a CAMPAIGN user on another organization", async () => {
     const { reflector, ctx } = makeCtx(
       user(ScopeType.CAMPAIGN, ResourceAccessLevel.Organization, "camp-1"),
-      { campaignId: "camp-2" },
+      { orgId: "camp-2" },
       orgReq,
     );
     const guard = new BillingAccessGuard(reflector, {} as any);
@@ -125,7 +125,7 @@ describe("BillingAccessGuard", () => {
       teamReq,
     );
     const teamClient = {
-      findOne: jest.fn().mockResolvedValue({ id: "team-7", campaignId: "camp-1" }),
+      findOne: jest.fn().mockResolvedValue({ id: "team-7", orgId: "camp-1" }),
     } as any;
     const guard = new BillingAccessGuard(reflector, teamClient);
     await expect(guard.canActivate(ctx)).resolves.toBe(true);
@@ -138,7 +138,7 @@ describe("BillingAccessGuard", () => {
       teamReq,
     );
     const teamClient = {
-      findOne: jest.fn().mockResolvedValue({ id: "team-7", campaignId: "camp-2" }),
+      findOne: jest.fn().mockResolvedValue({ id: "team-7", orgId: "camp-2" }),
     } as any;
     const guard = new BillingAccessGuard(reflector, teamClient);
     await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(

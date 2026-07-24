@@ -29,10 +29,10 @@ export class MemberScopeInterceptor implements NestInterceptor {
     }
 
     const targetTeamId = data?.teamId;
-    const targetCampaignId = data?.campaignId;
+    const targetOrganizationId = data?.orgId;
 
     if (user.scope === ScopeType.CAMPAIGN) {
-      if (targetCampaignId && targetCampaignId !== user.contextId) {
+      if (targetOrganizationId && targetOrganizationId !== user.contextId) {
         throw new ForbiddenException("Access denied");
       }
 
@@ -42,14 +42,14 @@ export class MemberScopeInterceptor implements NestInterceptor {
           throw new NotFoundException(`Team not found`);
         }
 
-        if (team.campaignId !== user.contextId) {
+        if (team.orgId !== user.contextId) {
           throw new ForbiddenException("Access denied");
         }
       }
     }
 
     if (user.scope === ScopeType.TEAM) {
-      if (targetCampaignId) {
+      if (targetOrganizationId) {
         throw new ForbiddenException("Access denied");
       }
 

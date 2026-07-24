@@ -47,7 +47,7 @@ export class TeamRepository {
     });
   }
 
-  async delete(teamId: string, campaignId: string) {
+  async delete(teamId: string, orgId: string) {
     return this.prisma.$transaction(async (tx) => {
       const teamMembers = await tx.teamUser.findMany({
         where: { teamId },
@@ -55,11 +55,11 @@ export class TeamRepository {
       });
 
       for (const member of teamMembers) {
-        await tx.campaignUser.upsert({
+        await tx.organizationUser.upsert({
           where: { userProfileId: member.userProfileId },
           create: {
             userProfileId: member.userProfileId,
-            campaignId,
+            orgId,
             roleId: member.roleId,
           },
           update: {
@@ -99,7 +99,7 @@ export class TeamRepository {
       const userId = data.userProfileId;
 
       if (scope === ScopeType.CAMPAIGN) {
-        await tx.campaignUser.deleteMany({
+        await tx.organizationUser.deleteMany({
           where: { userProfileId: userId },
         });
       }
@@ -131,13 +131,13 @@ export class TeamRepository {
       });
 
       if (teamMember) {
-        const campaignId = teamMember.team.campaignId;
+        const orgId = teamMember.team.orgId;
 
-        await tx.campaignUser.upsert({
+        await tx.organizationUser.upsert({
           where: { userProfileId: userId },
           create: {
             userProfileId: userId,
-            campaignId,
+            orgId,
             roleId: teamMember.roleId,
           },
           update: {
@@ -157,15 +157,15 @@ export class TeamRepository {
     });
   }
 
-  async findByNameInCampaign(
+  async findByNameInOrganization(
     name: string,
-    campaignId: string,
+    orgId: string,
     excludeId?: string,
   ) {
     return this.prisma.team.findFirst({
       where: {
         name,
-        campaignId,
+        orgId,
         ...(excludeId ? { id: { not: excludeId } } : {}),
       },
       select: { id: true },

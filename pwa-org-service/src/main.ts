@@ -12,7 +12,7 @@ async function bootstrap() {
       transport: Transport.GRPC,
       options: {
         package: [
-          "org.campaign",
+          "org.organization",
           "org.team",
           "org.member",
           "org.role",
@@ -20,7 +20,7 @@ async function bootstrap() {
           "org.common",
         ],
         protoPath: [
-          join(PROTO_DIR, "org/campaign.proto"),
+          join(PROTO_DIR, "org/organization.proto"),
           join(PROTO_DIR, "org/team.proto"),
           join(PROTO_DIR, "org/member.proto"),
           join(PROTO_DIR, "org/role.proto"),

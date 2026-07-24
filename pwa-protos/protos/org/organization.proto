@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package org.organization;
+
+import "org/common.proto";
+import "shared.proto";
+
+service OrganizationService {
+    rpc Create (CreateOrganizationRequest) returns (OrganizationResponse);
+    rpc FindOne (org.common.ById) returns (OrganizationResponse);
+    rpc FindAll (ListOrganizationsRequest) returns (OrganizationListResponse);
+    rpc Update (UpdateOrganizationRequest) returns (OrganizationResponse);
+    rpc Delete (org.common.ById) returns (org.common.Empty);
+}
+
+message OrganizationResponse {
+    string id = 1;
+    string name = 2;
+    string owner_id = 3;
+    string status = 4;
+    string description = 5;
+    string created_at = 6;
+    string updated_at = 7;
+}
+
+message CreateOrganizationRequest {
+    string name = 1;
+    optional string owner_id = 2;
+}
+
+message UpdateOrganizationRequest {
+    string id = 1;
+    optional string name = 2;
+    optional string description = 3;
+    optional string status = 4;
+}
+
+message ListOrganizationsRequest {
+    shared.PaginationParams pagination = 1;
+    OrganizationFilters filters = 2;
+}
+
+message OrganizationFilters {
+    optional string search = 1;
+    optional string owner_username = 2;
+}
+
+message OrganizationListResponse {
+    repeated OrganizationResponse organizations = 1;
+    int32 total = 2;
+}

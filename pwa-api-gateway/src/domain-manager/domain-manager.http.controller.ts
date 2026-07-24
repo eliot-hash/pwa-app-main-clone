@@ -49,13 +49,13 @@ export class DomainHttpController {
 
     // Resolve billing target from JWT scope:
     //   SYSTEM   → no billing (skip)
-    //   CAMPAIGN → campaign balance (contextId = campaignId)
-    //   TEAM     → team balance (contextId = teamId), resolve campaignId via org-service
-    let campaignId: string | undefined;
+    //   CAMPAIGN → organization balance (contextId = orgId)
+    //   TEAM     → team balance (contextId = teamId), resolve orgId via org-service
+    let orgId: string | undefined;
     let teamId: string | undefined;
 
     if (user.scope === ScopeType.CAMPAIGN) {
-      campaignId = user.contextId;
+      orgId = user.contextId;
     } else if (user.scope === ScopeType.TEAM) {
       teamId = user.contextId;
     }
@@ -64,7 +64,7 @@ export class DomainHttpController {
     return this.client.purchase(
       dto.hostname,
       metadata,
-      campaignId,
+      orgId,
       teamId,
       dto.autoRenew,
     );
@@ -105,16 +105,16 @@ export class DomainHttpController {
     // renew=true turns the update into a renewal (charges balance by scope).
     if (dto?.renew) {
       const user = req.user;
-      let campaignId: string | undefined;
+      let orgId: string | undefined;
       let teamId: string | undefined;
 
       if (user.scope === ScopeType.CAMPAIGN) {
-        campaignId = user.contextId;
+        orgId = user.contextId;
       } else if (user.scope === ScopeType.TEAM) {
         teamId = user.contextId;
       }
 
-      return this.client.renew(id, metadata, dto.years, campaignId, teamId);
+      return this.client.renew(id, metadata, dto.years, orgId, teamId);
     }
 
     return await this.client.update(id, dto, metadata);

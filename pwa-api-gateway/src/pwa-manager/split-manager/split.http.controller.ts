@@ -35,7 +35,7 @@ export class SplitHttpController {
 
   @Get()
   @HttpCode(200)
-  @ApiOperation({ summary: "List splits of the caller's campaign" })
+  @ApiOperation({ summary: "List splits of the caller's organization" })
   async findAll(@Req() req: Request) {
     return this.client.findAll({}, buildGrpcMetadata(req));
   }

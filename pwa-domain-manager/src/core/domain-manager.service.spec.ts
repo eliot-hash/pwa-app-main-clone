@@ -45,7 +45,7 @@ describe("DomainManagerService.purchaseDomain", () => {
             update: jest.fn(),
             findAll: jest.fn(),
             findOneScoped: jest.fn(),
-            findCampaignMemberIds: jest.fn().mockResolvedValue([]),
+            findOrganizationMemberIds: jest.fn().mockResolvedValue([]),
             findTeamMemberIds: jest.fn().mockResolvedValue([]),
           },
         },
@@ -72,9 +72,9 @@ describe("DomainManagerService.purchaseDomain", () => {
             reserveDomainFunds: jest.fn(),
             confirmDomainCharge: jest.fn(),
             refundDomainCharge: jest.fn(),
-            reserveCampaignDomainFunds: jest.fn(),
-            confirmCampaignDomainCharge: jest.fn(),
-            refundCampaignDomainCharge: jest.fn(),
+            reserveOrganizationDomainFunds: jest.fn(),
+            confirmOrganizationDomainCharge: jest.fn(),
+            refundOrganizationDomainCharge: jest.fn(),
           },
         },
       ],
@@ -277,7 +277,7 @@ describe("DomainManagerService.purchaseDomain", () => {
     expect(billing.confirmDomainCharge).not.toHaveBeenCalled();
   });
 
-  it("should use campaign balance when campaignId is provided (CAMPAIGN scope)", async () => {
+  it("should use organization balance when orgId is provided (CAMPAIGN scope)", async () => {
     namecheap.checkDomain.mockResolvedValue({
       hostname: "test.com",
       available: true,
@@ -286,7 +286,7 @@ describe("DomainManagerService.purchaseDomain", () => {
       period: "1Y",
     });
     repo.create.mockResolvedValue({ id: "dom-1" } as any);
-    billing.reserveCampaignDomainFunds.mockResolvedValue({
+    billing.reserveOrganizationDomainFunds.mockResolvedValue({
       reservationId: "camp-res-1",
       balanceBefore: "100",
       balanceAfter: "89.01",
@@ -299,7 +299,7 @@ describe("DomainManagerService.purchaseDomain", () => {
     cloudflare.createDnsRecord.mockResolvedValue(undefined as any);
     cloudflare.updateSslMode.mockResolvedValue(undefined as any);
     namecheap.purchaseDomain.mockResolvedValue(undefined as any);
-    billing.confirmCampaignDomainCharge.mockResolvedValue({
+    billing.confirmOrganizationDomainCharge.mockResolvedValue({
       id: "op-1",
       status: "completed",
     });
@@ -314,23 +314,23 @@ describe("DomainManagerService.purchaseDomain", () => {
     } as any);
 
     await service.purchaseDomain(
-      { hostname: "test.com", campaignId: "camp-1" } as any,
+      { hostname: "test.com", orgId: "camp-1" } as any,
       "owner-1",
     );
 
-    expect(billing.reserveCampaignDomainFunds).toHaveBeenCalledWith(
+    expect(billing.reserveOrganizationDomainFunds).toHaveBeenCalledWith(
       "camp-1",
       "10.99",
       "test.com",
     );
-    expect(billing.confirmCampaignDomainCharge).toHaveBeenCalledWith(
+    expect(billing.confirmOrganizationDomainCharge).toHaveBeenCalledWith(
       "camp-res-1",
     );
     expect(billing.reserveDomainFunds).not.toHaveBeenCalled();
-    expect(billing.refundCampaignDomainCharge).not.toHaveBeenCalled();
+    expect(billing.refundOrganizationDomainCharge).not.toHaveBeenCalled();
   });
 
-  it("should refund campaign reservation when Namecheap fails (CAMPAIGN scope)", async () => {
+  it("should refund organization reservation when Namecheap fails (CAMPAIGN scope)", async () => {
     namecheap.checkDomain.mockResolvedValue({
       hostname: "test.com",
       available: true,
@@ -339,7 +339,7 @@ describe("DomainManagerService.purchaseDomain", () => {
       period: "1Y",
     });
     repo.create.mockResolvedValue({ id: "dom-1" } as any);
-    billing.reserveCampaignDomainFunds.mockResolvedValue({
+    billing.reserveOrganizationDomainFunds.mockResolvedValue({
       reservationId: "camp-res-1",
       balanceBefore: "100",
       balanceAfter: "89.01",
@@ -352,26 +352,26 @@ describe("DomainManagerService.purchaseDomain", () => {
     cloudflare.createDnsRecord.mockResolvedValue(undefined as any);
     cloudflare.updateSslMode.mockResolvedValue(undefined as any);
     namecheap.purchaseDomain.mockRejectedValue(new Error("Namecheap failed"));
-    billing.refundCampaignDomainCharge.mockResolvedValue({
+    billing.refundOrganizationDomainCharge.mockResolvedValue({
       id: "op-refund",
       status: "reversed",
     });
 
     await expect(
       service.purchaseDomain(
-        { hostname: "test.com", campaignId: "camp-1" } as any,
+        { hostname: "test.com", orgId: "camp-1" } as any,
         "owner-1",
       ),
     ).rejects.toThrow("Namecheap failed");
 
-    expect(billing.refundCampaignDomainCharge).toHaveBeenCalledWith(
+    expect(billing.refundOrganizationDomainCharge).toHaveBeenCalledWith(
       "camp-res-1",
     );
-    expect(billing.confirmCampaignDomainCharge).not.toHaveBeenCalled();
+    expect(billing.confirmOrganizationDomainCharge).not.toHaveBeenCalled();
     expect(billing.refundDomainCharge).not.toHaveBeenCalled();
   });
 
-  it("should skip billing entirely when no teamId or campaignId (SYSTEM scope)", async () => {
+  it("should skip billing entirely when no teamId or orgId (SYSTEM scope)", async () => {
     namecheap.checkDomain.mockResolvedValue({
       hostname: "test.com",
       available: true,
@@ -401,9 +401,9 @@ describe("DomainManagerService.purchaseDomain", () => {
     await service.purchaseDomain({ hostname: "test.com" } as any, "owner-1");
 
     expect(billing.reserveDomainFunds).not.toHaveBeenCalled();
-    expect(billing.reserveCampaignDomainFunds).not.toHaveBeenCalled();
+    expect(billing.reserveOrganizationDomainFunds).not.toHaveBeenCalled();
     expect(billing.confirmDomainCharge).not.toHaveBeenCalled();
-    expect(billing.confirmCampaignDomainCharge).not.toHaveBeenCalled();
+    expect(billing.confirmOrganizationDomainCharge).not.toHaveBeenCalled();
   });
 
   describe("findAll scope filtering", () => {
@@ -458,7 +458,7 @@ describe("DomainManagerService.purchaseDomain", () => {
       ]);
     });
 
-    it("Organization level matches the campaign's teams plus campaign members' unclaimed domains", async () => {
+    it("Organization level matches the organization's teams plus organization members' unclaimed domains", async () => {
       const user = makeUser(ScopeType.TEAM, ResourceAccessLevel.Organization, {
         contextId: "camp-1",
       });
@@ -468,51 +468,51 @@ describe("DomainManagerService.purchaseDomain", () => {
       expect(captureWhere().AND).toEqual([
         {
           OR: [
-            { team: { campaignId: "camp-1" } },
+            { team: { orgId: "camp-1" } },
             { teamId: null, ownerId: { in: ["user-1"] } },
           ],
         },
       ]);
     });
 
-    it("Organization level also matches domains owned by any campaign member, not just the requester", async () => {
-      // Domain has no campaignId column and teamId is almost never
-      // populated, so without this a campaign-mate's domain would be
-      // invisible to the rest of the campaign.
+    it("Organization level also matches domains owned by any organization member, not just the requester", async () => {
+      // Domain has no orgId column and teamId is almost never
+      // populated, so without this a organization-mate's domain would be
+      // invisible to the rest of the organization.
       const user = makeUser(ScopeType.TEAM, ResourceAccessLevel.Organization, {
         contextId: "camp-1",
       });
-      repo.findCampaignMemberIds.mockResolvedValue(["user-1", "mate-2"]);
+      repo.findOrganizationMemberIds.mockResolvedValue(["user-1", "mate-2"]);
 
       await service.findAll({} as any, {} as any, user);
 
-      expect(repo.findCampaignMemberIds).toHaveBeenCalledWith("camp-1");
+      expect(repo.findOrganizationMemberIds).toHaveBeenCalledWith("camp-1");
       expect(captureWhere().AND).toEqual([
         {
           OR: [
-            { team: { campaignId: "camp-1" } },
+            { team: { orgId: "camp-1" } },
             { teamId: null, ownerId: { in: ["user-1", "mate-2"] } },
           ],
         },
       ]);
     });
 
-    it("Organization level for a TEAM-scope user resolves the campaign via campaignId, not the team's contextId", async () => {
-      // contextId is the team id for TEAM scope, not the campaign id — the
-      // filter must use the separately-resolved campaignId or it would
-      // compare Domain's campaignId to a team id and match nothing.
+    it("Organization level for a TEAM-scope user resolves the organization via orgId, not the team's contextId", async () => {
+      // contextId is the team id for TEAM scope, not the organization id — the
+      // filter must use the separately-resolved orgId or it would
+      // compare Domain's orgId to a team id and match nothing.
       const user = makeUser(ScopeType.TEAM, ResourceAccessLevel.Organization, {
         contextId: "team-1",
-        campaignId: "camp-1",
+        orgId: "camp-1",
       });
 
       await service.findAll({} as any, {} as any, user);
 
-      expect(repo.findCampaignMemberIds).toHaveBeenCalledWith("camp-1");
+      expect(repo.findOrganizationMemberIds).toHaveBeenCalledWith("camp-1");
       expect(captureWhere().AND).toEqual([
         {
           OR: [
-            { team: { campaignId: "camp-1" } },
+            { team: { orgId: "camp-1" } },
             { teamId: null, ownerId: { in: ["user-1"] } },
           ],
         },

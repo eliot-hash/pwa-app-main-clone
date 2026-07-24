@@ -3,8 +3,8 @@ import { CryptoPaymentStatus, Prisma } from "../../../pwa-prisma/src";
 import { PrismaService } from "../../../pwa-prisma/src/prisma.service";
 import Decimal from "decimal.js";
 
-export interface CreateCampaignCryptoPaymentParams {
-  campaignId: string;
+export interface CreateOrganizationCryptoPaymentParams {
+  orgId: string;
   amount: Decimal;
   providerPaymentId?: string;
   walletAddress?: string;
@@ -13,13 +13,13 @@ export interface CreateCampaignCryptoPaymentParams {
 }
 
 @Injectable()
-export class CampaignCryptoPaymentRepository {
+export class OrganizationCryptoPaymentRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  create = async (params: CreateCampaignCryptoPaymentParams) => {
-    return this.prisma.campaignCryptoPayment.create({
+  create = async (params: CreateOrganizationCryptoPaymentParams) => {
+    return this.prisma.organizationCryptoPayment.create({
       data: {
-        campaignId: params.campaignId,
+        orgId: params.orgId,
         amount: params.amount,
         providerPaymentId: params.providerPaymentId,
         walletAddress: params.walletAddress,
@@ -30,20 +30,20 @@ export class CampaignCryptoPaymentRepository {
   };
 
   findByProviderPaymentId = async (providerPaymentId: string) => {
-    return this.prisma.campaignCryptoPayment.findUnique({
+    return this.prisma.organizationCryptoPayment.findUnique({
       where: { providerPaymentId },
     });
   };
 
-  findPendingByCampaignId = async (campaignId: string) => {
+  findPendingByOrganizationId = async (orgId: string) => {
     const TERMINAL_STATUSES: CryptoPaymentStatus[] = [
       CryptoPaymentStatus.finished,
       CryptoPaymentStatus.failed,
       CryptoPaymentStatus.expired,
     ];
-    return this.prisma.campaignCryptoPayment.findFirst({
+    return this.prisma.organizationCryptoPayment.findFirst({
       where: {
-        campaignId,
+        orgId,
         status: { notIn: TERMINAL_STATUSES },
       },
       orderBy: { createdAt: "desc" },
@@ -51,7 +51,7 @@ export class CampaignCryptoPaymentRepository {
   };
 
   findById = async (id: string) => {
-    return this.prisma.campaignCryptoPayment.findUnique({ where: { id } });
+    return this.prisma.organizationCryptoPayment.findUnique({ where: { id } });
   };
 
   update = async (
@@ -62,7 +62,7 @@ export class CampaignCryptoPaymentRepository {
       providerPaymentId: string;
     }>,
   ) => {
-    return this.prisma.campaignCryptoPayment.update({ where: { id }, data });
+    return this.prisma.organizationCryptoPayment.update({ where: { id }, data });
   };
 
   updateWithTx = async (
@@ -74,29 +74,29 @@ export class CampaignCryptoPaymentRepository {
       providerPaymentId: string;
     }>,
   ) => {
-    return tx.campaignCryptoPayment.update({ where: { id }, data });
+    return tx.organizationCryptoPayment.update({ where: { id }, data });
   };
 
   prismaClient = () => this.prisma;
 
-  expireWaitingByCampaignId = async (campaignId: string) => {
-    return this.prisma.campaignCryptoPayment.updateMany({
-      where: { campaignId, status: CryptoPaymentStatus.waiting },
+  expireWaitingByOrganizationId = async (orgId: string) => {
+    return this.prisma.organizationCryptoPayment.updateMany({
+      where: { orgId, status: CryptoPaymentStatus.waiting },
       data: { status: CryptoPaymentStatus.expired },
     });
   };
 
-  expireWaitingByCampaignIdInTx = async (tx: Prisma.TransactionClient, campaignId: string) => {
-    return tx.campaignCryptoPayment.updateMany({
-      where: { campaignId, status: CryptoPaymentStatus.waiting },
+  expireWaitingByOrganizationIdInTx = async (tx: Prisma.TransactionClient, orgId: string) => {
+    return tx.organizationCryptoPayment.updateMany({
+      where: { orgId, status: CryptoPaymentStatus.waiting },
       data: { status: CryptoPaymentStatus.expired },
     });
   };
 
-  createInTx = async (tx: Prisma.TransactionClient, params: CreateCampaignCryptoPaymentParams) => {
-    return tx.campaignCryptoPayment.create({
+  createInTx = async (tx: Prisma.TransactionClient, params: CreateOrganizationCryptoPaymentParams) => {
+    return tx.organizationCryptoPayment.create({
       data: {
-        campaignId: params.campaignId,
+        orgId: params.orgId,
         amount: params.amount,
         providerPaymentId: params.providerPaymentId,
         walletAddress: params.walletAddress,

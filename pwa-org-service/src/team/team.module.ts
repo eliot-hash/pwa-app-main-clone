@@ -4,8 +4,8 @@ import { TeamService } from "./team.service";
 import { TeamRepository } from "./team.repository";
 import { PrismaModule } from "../../../pwa-prisma/src";
 import { RoleModule } from "../roles/role.module";
-import { CampaignModule } from "../campaign/campaign.module";
-import { IsCampaignExists } from "../common/pipes/is-campaign-exists.pipe";
+import { OrganizationModule } from "../organization/organization.module";
+import { IsOrganizationExists } from "../common/pipes/is-organization-exists.pipe";
 import { IsTeamExists } from "../common/pipes/is-team-exists.pipe";
 import { IsUserProfileExists } from "../common/pipes/is-user-profile-exists.pipe";
 import { ClientsModule, Transport } from "@nestjs/microservices";
@@ -16,7 +16,7 @@ const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
   imports: [
     PrismaModule,
     RoleModule,
-    CampaignModule,
+    OrganizationModule,
     ClientsModule.register([
       {
         name: "AUTH_PACKAGE",
@@ -41,7 +41,7 @@ const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
   providers: [
     TeamService,
     TeamRepository,
-    IsCampaignExists,
+    IsOrganizationExists,
     IsTeamExists,
     IsUserProfileExists,
   ],

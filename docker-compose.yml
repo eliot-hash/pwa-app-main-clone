@@ -541,14 +541,16 @@ services:
         sleep 5
         echo "Pre-push: snapshot pixel data before db push drops the old columns..."
         npx prisma db execute --file prisma/manual/pixel-refactor-pre.sql --schema prisma/schema.prisma
+        echo "Pre-push: rename Campaign->Organization tables/columns in place (data-preserving)..."
+        npx prisma db execute --file prisma/manual/org-rename-pre.sql --schema prisma/schema.prisma
         echo "Running Prisma migrations..."
         npx prisma db push --accept-data-loss
         echo "Post-push: fill pwa_pixels / event_pixels from the snapshots..."
         npx prisma db execute --file prisma/manual/pixel-refactor-post.sql --schema prisma/schema.prisma
-        echo "Backfilling denormalized campaign_id on team billing rows..."
-        echo "UPDATE balance_operations bo SET campaign_id = t.campaign_id FROM teams t WHERE bo.team_id = t.id AND bo.campaign_id IS NULL; UPDATE crypto_payments cp SET campaign_id = t.campaign_id FROM teams t WHERE cp.team_id = t.id AND cp.campaign_id IS NULL;" | npx prisma db execute --stdin --schema prisma/schema.prisma
-        echo "Enforcing single waiting crypto payment per team/campaign (db push can't express partial unique indexes)..."
-        echo "UPDATE crypto_payments SET status = 'expired' WHERE status = 'waiting' AND id NOT IN (SELECT DISTINCT ON (team_id) id FROM crypto_payments WHERE status = 'waiting' ORDER BY team_id, created_at DESC); UPDATE campaign_crypto_payments SET status = 'expired' WHERE status = 'waiting' AND id NOT IN (SELECT DISTINCT ON (campaign_id) id FROM campaign_crypto_payments WHERE status = 'waiting' ORDER BY campaign_id, created_at DESC); CREATE UNIQUE INDEX IF NOT EXISTS crypto_payments_team_waiting_unique ON crypto_payments (team_id) WHERE status = 'waiting'; CREATE UNIQUE INDEX IF NOT EXISTS campaign_crypto_payments_campaign_waiting_unique ON campaign_crypto_payments (campaign_id) WHERE status = 'waiting';" | npx prisma db execute --stdin --schema prisma/schema.prisma
+        echo "Backfilling denormalized org_id on team billing rows..."
+        echo "UPDATE balance_operations bo SET org_id = t.org_id FROM teams t WHERE bo.team_id = t.id AND bo.org_id IS NULL; UPDATE crypto_payments cp SET org_id = t.org_id FROM teams t WHERE cp.team_id = t.id AND cp.org_id IS NULL;" | npx prisma db execute --stdin --schema prisma/schema.prisma
+        echo "Enforcing single waiting crypto payment per team/org (db push can't express partial unique indexes)..."
+        echo "UPDATE crypto_payments SET status = 'expired' WHERE status = 'waiting' AND id NOT IN (SELECT DISTINCT ON (team_id) id FROM crypto_payments WHERE status = 'waiting' ORDER BY team_id, created_at DESC); UPDATE organization_crypto_payments SET status = 'expired' WHERE status = 'waiting' AND id NOT IN (SELECT DISTINCT ON (org_id) id FROM organization_crypto_payments WHERE status = 'waiting' ORDER BY org_id, created_at DESC); CREATE UNIQUE INDEX IF NOT EXISTS crypto_payments_team_waiting_unique ON crypto_payments (team_id) WHERE status = 'waiting'; CREATE UNIQUE INDEX IF NOT EXISTS organization_crypto_payments_org_waiting_unique ON organization_crypto_payments (org_id) WHERE status = 'waiting';" | npx prisma db execute --stdin --schema prisma/schema.prisma
         echo "Migrations completed successfully"
     restart: "no"
     networks:

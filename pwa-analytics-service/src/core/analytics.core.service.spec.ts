@@ -8,7 +8,7 @@ import { ScopeType, UserPayload, ResourceAccessLevel } from "@pwa/shared";
 
 const TEST_PREFIX = "analytics-spec";
 const testPixelId = `${TEST_PREFIX}-pixel-001`;
-const testCampaignId = `${TEST_PREFIX}-campaign-001`;
+const testOrganizationId = `${TEST_PREFIX}-organization-001`;
 const testDomainId = `${TEST_PREFIX}-domain-001`;
 const testApp1Id = `${TEST_PREFIX}-app-001`;
 const testApp2Id = `${TEST_PREFIX}-app-002`;
@@ -46,13 +46,13 @@ const systemUser: UserPayload = {
 };
 
 // CAMPAIGN-scope user: implicitly Organization on every resource,
-// contextId is the campaignId.
+// contextId is the orgId.
 const campaignOrgUser: UserPayload = {
-  id: "campaign-user-id",
-  email: "campaign@example.com",
-  username: "campaign",
+  id: "organization-user-id",
+  email: "organization@example.com",
+  username: "organization",
   scope: ScopeType.CAMPAIGN,
-  contextId: testCampaignId,
+  contextId: testOrganizationId,
   access: accessAll(ResourceAccessLevel.Organization),
 };
 
@@ -99,12 +99,12 @@ describe("AnalyticsCoreService", () => {
       create: { id: testPixelId, token: `${TEST_PREFIX}-token-unique-xyz` },
     });
 
-    await prisma.campaign.upsert({
-      where: { id: testCampaignId },
+    await prisma.organization.upsert({
+      where: { id: testOrganizationId },
       update: {},
       create: {
-        id: testCampaignId,
-        name: `Analytics Spec Campaign ${testCampaignId}`,
+        id: testOrganizationId,
+        name: `Analytics Spec Organization ${testOrganizationId}`,
       },
     });
 
@@ -139,7 +139,7 @@ describe("AnalyticsCoreService", () => {
       create: {
         id: testTeamAId,
         name: `${TEST_PREFIX}-team-a`,
-        campaignId: testCampaignId,
+        orgId: testOrganizationId,
       },
     });
     await prisma.team.upsert({
@@ -148,7 +148,7 @@ describe("AnalyticsCoreService", () => {
       create: {
         id: testTeamBId,
         name: `${TEST_PREFIX}-team-b`,
-        campaignId: testCampaignId,
+        orgId: testOrganizationId,
       },
     });
 
@@ -158,7 +158,7 @@ describe("AnalyticsCoreService", () => {
       create: {
         id: testApp1Id,
         name: "Analytics Spec App 1",
-        campaignId: testCampaignId,
+        orgId: testOrganizationId,
         domainId: testDomainId,
       },
     });
@@ -169,7 +169,7 @@ describe("AnalyticsCoreService", () => {
       create: {
         id: testApp2Id,
         name: "Analytics Spec App 2",
-        campaignId: testCampaignId,
+        orgId: testOrganizationId,
         domainId: testDomainId,
       },
     });
@@ -192,7 +192,7 @@ describe("AnalyticsCoreService", () => {
         create: {
           id: a.id,
           name: `Analytics Spec ${a.id}`,
-          campaignId: testCampaignId,
+          orgId: testOrganizationId,
           domainId: testDomainId,
           ownerId: a.ownerId,
           teamId: a.teamId,
@@ -211,28 +211,28 @@ describe("AnalyticsCoreService", () => {
           eventType: EventType.ViewContent,
           eventId: `${TEST_PREFIX}-vc-1`,
           pwaAppId: testApp1Id,
-          campaignId: testCampaignId,
+          orgId: testOrganizationId,
           createdAt: today,
         },
         {
           eventType: EventType.ViewContent,
           eventId: `${TEST_PREFIX}-vc-2`,
           pwaAppId: testApp1Id,
-          campaignId: testCampaignId,
+          orgId: testOrganizationId,
           createdAt: today,
         },
         {
           eventType: EventType.ViewContent,
           eventId: `${TEST_PREFIX}-vc-3`,
           pwaAppId: testApp1Id,
-          campaignId: testCampaignId,
+          orgId: testOrganizationId,
           createdAt: dayAgo,
         },
         {
           eventType: EventType.ViewContent,
           eventId: `${TEST_PREFIX}-vc-4`,
           pwaAppId: testApp1Id,
-          campaignId: testCampaignId,
+          orgId: testOrganizationId,
           createdAt: dayAgo,
         },
         // App1 — Lead ×3
@@ -240,21 +240,21 @@ describe("AnalyticsCoreService", () => {
           eventType: EventType.Lead,
           eventId: `${TEST_PREFIX}-lead-1`,
           pwaAppId: testApp1Id,
-          campaignId: testCampaignId,
+          orgId: testOrganizationId,
           createdAt: today,
         },
         {
           eventType: EventType.Lead,
           eventId: `${TEST_PREFIX}-lead-2`,
           pwaAppId: testApp1Id,
-          campaignId: testCampaignId,
+          orgId: testOrganizationId,
           createdAt: today,
         },
         {
           eventType: EventType.Lead,
           eventId: `${TEST_PREFIX}-lead-3`,
           pwaAppId: testApp1Id,
-          campaignId: testCampaignId,
+          orgId: testOrganizationId,
           createdAt: dayAgo,
         },
         // App1 — CompleteRegistration ×2
@@ -262,14 +262,14 @@ describe("AnalyticsCoreService", () => {
           eventType: EventType.CompleteRegistration,
           eventId: `${TEST_PREFIX}-reg-1`,
           pwaAppId: testApp1Id,
-          campaignId: testCampaignId,
+          orgId: testOrganizationId,
           createdAt: today,
         },
         {
           eventType: EventType.CompleteRegistration,
           eventId: `${TEST_PREFIX}-reg-2`,
           pwaAppId: testApp1Id,
-          campaignId: testCampaignId,
+          orgId: testOrganizationId,
           createdAt: today,
         },
         // App1 — Purchase ×1
@@ -277,7 +277,7 @@ describe("AnalyticsCoreService", () => {
           eventType: EventType.Purchase,
           eventId: `${TEST_PREFIX}-pur-1`,
           pwaAppId: testApp1Id,
-          campaignId: testCampaignId,
+          orgId: testOrganizationId,
           createdAt: today,
         },
         // App2 — ViewContent ×2
@@ -285,14 +285,14 @@ describe("AnalyticsCoreService", () => {
           eventType: EventType.ViewContent,
           eventId: `${TEST_PREFIX}-app2-vc-1`,
           pwaAppId: testApp2Id,
-          campaignId: testCampaignId,
+          orgId: testOrganizationId,
           createdAt: today,
         },
         {
           eventType: EventType.ViewContent,
           eventId: `${TEST_PREFIX}-app2-vc-2`,
           pwaAppId: testApp2Id,
-          campaignId: testCampaignId,
+          orgId: testOrganizationId,
           createdAt: today,
         },
         // One ViewContent per scope app.
@@ -300,28 +300,28 @@ describe("AnalyticsCoreService", () => {
           eventType: EventType.ViewContent,
           eventId: `${TEST_PREFIX}-scope-aa`,
           pwaAppId: appOwnATeamA,
-          campaignId: testCampaignId,
+          orgId: testOrganizationId,
           createdAt: today,
         },
         {
           eventType: EventType.ViewContent,
           eventId: `${TEST_PREFIX}-scope-ba`,
           pwaAppId: appOwnBTeamA,
-          campaignId: testCampaignId,
+          orgId: testOrganizationId,
           createdAt: today,
         },
         {
           eventType: EventType.ViewContent,
           eventId: `${TEST_PREFIX}-scope-ab`,
           pwaAppId: appOwnATeamB,
-          campaignId: testCampaignId,
+          orgId: testOrganizationId,
           createdAt: today,
         },
         {
           eventType: EventType.ViewContent,
           eventId: `${TEST_PREFIX}-scope-bb`,
           pwaAppId: appOwnBTeamB,
-          campaignId: testCampaignId,
+          orgId: testOrganizationId,
           createdAt: today,
         },
       ],
@@ -342,7 +342,7 @@ describe("AnalyticsCoreService", () => {
       where: { id: { in: [testUserAId, testUserBId] } },
     });
     await prisma.domain.deleteMany({ where: { id: testDomainId } });
-    await prisma.campaign.deleteMany({ where: { id: testCampaignId } });
+    await prisma.organization.deleteMany({ where: { id: testOrganizationId } });
     await prisma.pixelToken.deleteMany({ where: { id: testPixelId } });
     await prisma.$disconnect();
   });
@@ -457,7 +457,7 @@ describe("AnalyticsCoreService", () => {
         );
       });
 
-      it("Organization — every app in the campaign", async () => {
+      it("Organization — every app in the organization", async () => {
         const result = await service.getBatchAnalytics(
           { appIds: scopeAppIds },
           campaignOrgUser,
@@ -533,7 +533,7 @@ describe("AnalyticsCoreService", () => {
       expect(result.totals.purchase).toBe(0);
     });
 
-    it("CAMPAIGN scope sees data for the whole campaign", async () => {
+    it("CAMPAIGN scope sees data for the whole organization", async () => {
       const result = await service.getGlobalAnalytics(
         wideRange,
         campaignOrgUser,
@@ -565,7 +565,7 @@ describe("AnalyticsCoreService", () => {
         expect(result.totals.viewContent).toBe(3);
       });
 
-      it("Organization — at least every scope app in the campaign", async () => {
+      it("Organization — at least every scope app in the organization", async () => {
         const result = await service.getGlobalAnalytics(
           wideRange,
           campaignOrgUser,

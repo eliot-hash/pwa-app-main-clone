@@ -61,13 +61,13 @@ describe("buildScopeFilter", () => {
       expect(ownerBranch).toEqual({ ownerId: "user-1" });
     });
 
-    it("Organization level limits to the user's campaign", () => {
+    it("Organization level limits to the user's organization", () => {
       const user = makeUser(
         ScopeType.CAMPAIGN,
         ResourceAccessLevel.Organization,
       );
       expect(buildScopeFilter(user, ResourceType.PWA)).toEqual({
-        campaignId: "ctx-1",
+        orgId: "ctx-1",
       });
     });
 
@@ -78,12 +78,12 @@ describe("buildScopeFilter", () => {
       );
     });
 
-    it("CAMPAIGN scope stays scoped to its campaign even with an unset resource level (implicit Organization)", () => {
+    it("CAMPAIGN scope stays scoped to its organization even with an unset resource level (implicit Organization)", () => {
       const user = makeUser(ScopeType.CAMPAIGN, ResourceAccessLevel.None, {
-        campaignId: "camp-9",
+        orgId: "camp-9",
       });
       expect(buildScopeFilter(user, ResourceType.PWA)).toEqual({
-        campaignId: "camp-9",
+        orgId: "camp-9",
       });
     });
   });
@@ -123,7 +123,7 @@ describe("buildScopeFilter", () => {
           tokensUser(ResourceAccessLevel.Organization),
           ResourceType.TOKENS,
         ),
-      ).toEqual({ campaignId: "ctx-1" });
+      ).toEqual({ orgId: "ctx-1" });
     });
 
     it("None throws", () => {
@@ -159,23 +159,23 @@ describe("resolveScopeContext", () => {
     });
   });
 
-  it("carries the resource level plus owner/team/campaign scalars", () => {
+  it("carries the resource level plus owner/team/organization scalars", () => {
     const user = makeUser(ScopeType.TEAM, ResourceAccessLevel.Own, {
-      campaignId: "camp-9",
+      orgId: "camp-9",
     });
     user.access.pushesAccess = ResourceAccessLevel.Team;
     expect(resolveScopeContext(user, ResourceType.PUSHES)).toEqual({
       level: ResourceAccessLevel.Team,
       ownerId: "user-1",
       teamId: "ctx-1",
-      campaignId: "camp-9",
+      orgId: "camp-9",
       resource: ResourceType.PUSHES,
     });
   });
 
-  it("falls back to contextId for campaignId when campaignId is absent", () => {
+  it("falls back to contextId for orgId when orgId is absent", () => {
     const user = makeUser(ScopeType.CAMPAIGN, ResourceAccessLevel.Organization);
-    expect(resolveScopeContext(user, ResourceType.PWA).campaignId).toBe("ctx-1");
+    expect(resolveScopeContext(user, ResourceType.PWA).orgId).toBe("ctx-1");
   });
 });
 
@@ -202,10 +202,10 @@ describe("scopeWhere", () => {
     ).toEqual({ OR: [{ teamId: "t" }, { createdBy: "u" }] });
   });
 
-  it("Organization → campaignId", () => {
+  it("Organization → orgId", () => {
     expect(
-      scopeWhere({ level: ResourceAccessLevel.Organization, campaignId: "c" }),
-    ).toEqual({ campaignId: "c" });
+      scopeWhere({ level: ResourceAccessLevel.Organization, orgId: "c" }),
+    ).toEqual({ orgId: "c" });
   });
 
   it("None → throws PERMISSION_DENIED naming the resource", () => {

@@ -28,7 +28,7 @@ export interface ScopeContext {
   level: ResourceAccessLevel | "System";
   ownerId?: string;
   teamId?: string;
-  campaignId?: string;
+  orgId?: string;
   /** Carried only so `scopeWhere` can name the resource in the None error. */
   resource?: ResourceType;
 }
@@ -43,7 +43,7 @@ export interface SerializedScope {
   level?: string;
   ownerId?: string;
   teamId?: string;
-  campaignId?: string;
+  orgId?: string;
 }
 
 /**
@@ -52,10 +52,10 @@ export interface SerializedScope {
  * same decision can be serialized across services.
  *
  * - SYSTEM scope → `{ level: "System" }` (no constraint downstream).
- * - CAMPAIGN scope → Organization-level, scoped to the whole campaign,
+ * - CAMPAIGN scope → Organization-level, scoped to the whole organization,
  *   regardless of the granular access level in the token (see below).
  * - Otherwise (TEAM) the level is the user's access level for the resource;
- *   owner/team/campaign ids come from the JWT (campaignId falls back to
+ *   owner/team/organization ids come from the JWT (orgId falls back to
  *   contextId, where they are the same value).
  */
 export const resolveScopeContext = (
@@ -68,13 +68,13 @@ export const resolveScopeContext = (
 
   // CAMPAIGN scope implicitly has Organization-level access on every resource
   // (mirrors AccessInterceptor, which bypasses the level check for CAMPAIGN).
-  // Scope to the whole campaign regardless of the granular access level in the
-  // token — otherwise campaign users with an unset/None resource level would be
+  // Scope to the whole organization regardless of the granular access level in the
+  // token — otherwise organization users with an unset/None resource level would be
   // wrongly denied (e.g. analytics 500) or narrowed to just records they own.
   if (user.scope === ScopeType.CAMPAIGN) {
     return {
       level: ResourceAccessLevel.Organization,
-      campaignId: user.campaignId ?? user.contextId,
+      orgId: user.orgId ?? user.contextId,
       resource,
     };
   }
@@ -86,7 +86,7 @@ export const resolveScopeContext = (
     level,
     ownerId: user.id,
     teamId: user.contextId,
-    campaignId: user.campaignId ?? user.contextId,
+    orgId: user.orgId ?? user.contextId,
     resource,
   };
 };
@@ -96,7 +96,7 @@ export const resolveScopeContext = (
  * database level, never as an in-memory post-filter.
  *
  * - `System` sees every record (no constraint).
- * - Organization level limits to the user's campaign.
+ * - Organization level limits to the user's organization.
  * - Team level limits to the user's team OR records the user owns (so a user
  *   moved between teams keeps access to resources they created elsewhere).
  * - Own level limits to records the user owns.
@@ -108,14 +108,14 @@ export const scopeWhere = (
 ): Record<string, unknown> => {
   const ownerField = fields?.ownerField ?? "ownerId";
   const teamField = fields?.teamField ?? "teamId";
-  const campaignField = fields?.campaignField ?? "campaignId";
+  const campaignField = fields?.campaignField ?? "orgId";
 
   switch (ctx.level) {
     case "System":
       return {};
 
     case ResourceAccessLevel.Organization:
-      return { [campaignField]: ctx.campaignId };
+      return { [campaignField]: ctx.orgId };
 
     case ResourceAccessLevel.Team:
       return {

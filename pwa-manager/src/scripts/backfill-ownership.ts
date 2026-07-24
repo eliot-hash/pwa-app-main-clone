@@ -6,15 +6,15 @@ import { PrismaClient } from "../../../pwa-prisma/src";
 
 const prisma = new PrismaClient();
 
-// PwaApp.ownerId — derived from the creating campaign/team user.
+// PwaApp.ownerId — derived from the creating organization/team user.
 const backfillPwaAppOwner = async () => {
   console.log(
-    "[ownership-backfill] PwaApp.ownerId — from creator campaign/team user...",
+    "[ownership-backfill] PwaApp.ownerId — from creator organization/team user...",
   );
 
-  const fromCampaign = await prisma.$executeRawUnsafe(`
+  const fromOrganization = await prisma.$executeRawUnsafe(`
     UPDATE pwa_apps SET owner_id = (
-      SELECT user_profile_id FROM campaign_users WHERE id = created_by_campaign_user_id
+      SELECT user_profile_id FROM organization_users WHERE id = created_by_campaign_user_id
     )
     WHERE owner_id IS NULL AND created_by_campaign_user_id IS NOT NULL
   `);
@@ -27,7 +27,7 @@ const backfillPwaAppOwner = async () => {
   `);
 
   console.log(
-    `[ownership-backfill] PwaApp.ownerId updated: ${fromCampaign} (campaign creator) + ${fromTeam} (team creator)`,
+    `[ownership-backfill] PwaApp.ownerId updated: ${fromOrganization} (organization creator) + ${fromTeam} (team creator)`,
   );
 };
 

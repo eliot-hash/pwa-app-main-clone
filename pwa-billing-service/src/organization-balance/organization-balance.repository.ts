@@ -7,8 +7,8 @@ import {
 import { PrismaService } from "../../../pwa-prisma/src/prisma.service";
 import Decimal from "decimal.js";
 
-export interface CreateCampaignOperationParams {
-  campaignId: string;
+export interface CreateOrganizationOperationParams {
+  orgId: string;
   type: BalanceOperationType;
   amount: Decimal;
   balanceBefore: Decimal;
@@ -24,8 +24,8 @@ export interface CreateCampaignOperationParams {
   currency?: string;
 }
 
-export interface FindCampaignOperationsParams {
-  campaignId: string;
+export interface FindOrganizationOperationsParams {
+  orgId: string;
   type?: BalanceOperationType;
   dateFrom?: Date;
   dateTo?: Date;
@@ -34,38 +34,38 @@ export interface FindCampaignOperationsParams {
 }
 
 @Injectable()
-export class CampaignBalanceRepository {
+export class OrganizationBalanceRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  getOrCreateCampaignBalance = async (
+  getOrCreateOrganizationBalance = async (
     tx: Prisma.TransactionClient,
-    campaignId: string,
+    orgId: string,
   ) => {
-    return tx.campaignBalance.upsert({
-      where: { campaignId },
+    return tx.organizationBalance.upsert({
+      where: { orgId },
       update: {},
-      create: { campaignId, balance: new Decimal(0), currency: "USD" },
+      create: { orgId, balance: new Decimal(0), currency: "USD" },
     });
   };
 
-  updateCampaignBalance = async (
+  updateOrganizationBalance = async (
     tx: Prisma.TransactionClient,
-    campaignId: string,
+    orgId: string,
     balance: Decimal,
   ) => {
-    return tx.campaignBalance.update({
-      where: { campaignId },
+    return tx.organizationBalance.update({
+      where: { orgId },
       data: { balance },
     });
   };
 
   createOperation = async (
     tx: Prisma.TransactionClient,
-    params: CreateCampaignOperationParams,
+    params: CreateOrganizationOperationParams,
   ) => {
-    return tx.campaignBalanceOperation.create({
+    return tx.organizationBalanceOperation.create({
       data: {
-        campaignId: params.campaignId,
+        orgId: params.orgId,
         type: params.type,
         amount: params.amount,
         currency: params.currency ?? "USD",
@@ -87,7 +87,7 @@ export class CampaignBalanceRepository {
     referenceType: string,
     referenceId: string,
   ) => {
-    return this.prisma.campaignBalanceOperation.findFirst({
+    return this.prisma.organizationBalanceOperation.findFirst({
       where: { referenceType, referenceId },
     });
   };
@@ -97,13 +97,13 @@ export class CampaignBalanceRepository {
     referenceType: string,
     referenceId: string,
   ) => {
-    return tx.campaignBalanceOperation.findFirst({
+    return tx.organizationBalanceOperation.findFirst({
       where: { referenceType, referenceId },
     });
   };
 
   findOperationById = async (id: string) => {
-    return this.prisma.campaignBalanceOperation.findUnique({ where: { id } });
+    return this.prisma.organizationBalanceOperation.findUnique({ where: { id } });
   };
 
   updateOperationStatus = async (
@@ -111,7 +111,7 @@ export class CampaignBalanceRepository {
     id: string,
     status: OperationStatus,
   ) => {
-    return tx.campaignBalanceOperation.update({
+    return tx.organizationBalanceOperation.update({
       where: { id },
       data: { status },
     });
@@ -123,15 +123,15 @@ export class CampaignBalanceRepository {
     from: OperationStatus,
     to: OperationStatus,
   ) => {
-    return tx.campaignBalanceOperation.updateMany({
+    return tx.organizationBalanceOperation.updateMany({
       where: { id, status: from },
       data: { status: to },
     });
   };
 
-  findOperations = async (params: FindCampaignOperationsParams) => {
-    const where: Prisma.CampaignBalanceOperationWhereInput = {
-      campaignId: params.campaignId,
+  findOperations = async (params: FindOrganizationOperationsParams) => {
+    const where: Prisma.OrganizationBalanceOperationWhereInput = {
+      orgId: params.orgId,
     };
     if (params.type) where.type = params.type;
     if (params.dateFrom || params.dateTo) {
@@ -141,24 +141,24 @@ export class CampaignBalanceRepository {
     }
 
     const [items, total] = await Promise.all([
-      this.prisma.campaignBalanceOperation.findMany({
+      this.prisma.organizationBalanceOperation.findMany({
         where,
         skip: params.skip ?? 0,
         take: params.take ?? 20,
         orderBy: { createdAt: "desc" },
       }),
-      this.prisma.campaignBalanceOperation.count({ where }),
+      this.prisma.organizationBalanceOperation.count({ where }),
     ]);
     return { items, total };
   };
 
-  getCampaignBalance = async (campaignId: string) => {
-    return this.prisma.campaignBalance.findUnique({ where: { campaignId } });
+  getOrganizationBalance = async (orgId: string) => {
+    return this.prisma.organizationBalance.findUnique({ where: { orgId } });
   };
 
   findExpiredReservations = async (olderThanMinutes: number) => {
     const cutoff = new Date(Date.now() - olderThanMinutes * 60 * 1000);
-    return this.prisma.campaignBalanceOperation.findMany({
+    return this.prisma.organizationBalanceOperation.findMany({
       where: {
         type: BalanceOperationType.domain_purchase,
         status: OperationStatus.pending,

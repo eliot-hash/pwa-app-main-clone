@@ -66,15 +66,15 @@ export class PushGrpcController {
   createScenario(
     data: CreateScenarioSetDto & {
       userId: string;
-      campaignId?: string;
+      orgId?: string;
       teamId?: string;
     },
   ) {
-    const { userId, campaignId, teamId, ...dto } = data;
+    const { userId, orgId, teamId, ...dto } = data;
     return this.pushService.createScenario(
       dto,
       userId,
-      campaignId || null,
+      orgId || null,
       teamId || null,
     );
   }

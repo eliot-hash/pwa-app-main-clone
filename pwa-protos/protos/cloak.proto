@@ -23,7 +23,7 @@ service CloakService {
 message Cloak {
   string id = 1;
   string name = 2;
-  optional string campaign_id = 3;
+  optional string org_id = 3;
   optional string team_id = 4;
   optional string owner_id = 5;
   optional string domain_id = 6;
@@ -73,7 +73,7 @@ message ResolveCloakResponse {
 
 message CreateCloakRequest {
   string name = 1;
-  optional string campaign_id = 2;
+  optional string org_id = 2;
   optional string team_id = 3;
   optional string owner_id = 4;
   optional string domain_id = 5;
@@ -92,7 +92,7 @@ message FindOneRequest {
 }
 
 message FindAllRequest {
-  optional string campaign_id = 1;
+  optional string org_id = 1;
   optional string team_id = 2;
   optional string name = 3;
   int32 limit = 4;

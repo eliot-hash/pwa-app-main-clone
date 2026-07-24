@@ -107,7 +107,7 @@ export class CreateCloakDto {
   @ApiProperty({ required: false })
   @IsOptional()
   @IsString()
-  campaignId?: string;
+  orgId?: string;
 
   @ApiProperty({ required: false })
   @IsOptional()

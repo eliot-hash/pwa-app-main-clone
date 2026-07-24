@@ -48,7 +48,7 @@ message TranslationContent {
 
 message CreateAppRequest {
     string domain_id = 2;
-    string campaign_id = 3;
+    string org_id = 3;
     string owner_id = 4;
     string status = 5;
     string lang = 6;
@@ -96,9 +96,9 @@ message ListAppsRequest {
 message AppFilters {
     optional string search = 1;
     optional string status = 2;
-    optional string campaign_id = 3;
+    optional string org_id = 3;
     optional string owner_name = 4;
-    optional string campaign_name = 5;
+    optional string org_name = 5;
     optional string team_name = 6;
     optional string owner_id = 7;
     optional string name = 8;
@@ -187,8 +187,8 @@ message PwaAppResponse {
     reserved 4; // was: status (removed from the front-facing DTO)
     string build_url = 5;
     optional PwaConfig config = 6;
-    string campaign_id = 7;
-    string campaign_name = 8;
+    string org_id = 7;
+    string org_name = 8;
     optional string team_id = 9;
     optional string team_name = 10;
     string destination_url = 11;

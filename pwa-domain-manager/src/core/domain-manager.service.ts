@@ -75,19 +75,19 @@ export class DomainManagerService {
     // 3. Reserve funds BEFORE touching the domain record, so a failed
     //    reservation (e.g. insufficient balance) never creates/updates a
     //    domain row. Keyed by hostname since the domain row may not exist yet.
-    //    campaignId present → campaign balance (CAMPAIGN scope)
+    //    orgId present → organization balance (CAMPAIGN scope)
     //    teamId present     → team balance (TEAM scope)
     //    neither            → skip billing (SYSTEM scope)
     let reservation: { reservationId: string } | null = null;
-    let isCampaignReservation = false;
+    let isOrganizationReservation = false;
 
-    if (dto.campaignId) {
-      reservation = await this.billingClient.reserveCampaignDomainFunds(
-        dto.campaignId,
+    if (dto.orgId) {
+      reservation = await this.billingClient.reserveOrganizationDomainFunds(
+        dto.orgId,
         String(check.price),
         dto.hostname,
       );
-      isCampaignReservation = true;
+      isOrganizationReservation = true;
     } else if (dto.teamId) {
       reservation = await this.billingClient.reserveDomainFunds(
         dto.teamId,
@@ -164,8 +164,8 @@ export class DomainManagerService {
 
       // 7. Confirm billing charge (purchase succeeded)
       if (reservation) {
-        if (isCampaignReservation) {
-          await this.billingClient.confirmCampaignDomainCharge(
+        if (isOrganizationReservation) {
+          await this.billingClient.confirmOrganizationDomainCharge(
             reservation.reservationId,
           );
         } else {
@@ -201,8 +201,8 @@ export class DomainManagerService {
       // Refund reservation on any failure after reservation
       if (reservation) {
         try {
-          if (isCampaignReservation) {
-            await this.billingClient.refundCampaignDomainCharge(
+          if (isOrganizationReservation) {
+            await this.billingClient.refundOrganizationDomainCharge(
               reservation.reservationId,
             );
           } else {
@@ -299,18 +299,18 @@ export class DomainManagerService {
   ): Promise<Prisma.DomainWhereInput> {
     const level = user.access?.domainsAccess ?? ResourceAccessLevel.None;
 
-    // Domain has no campaignId/teamId that's reliably populated (most domains
+    // Domain has no orgId/teamId that's reliably populated (most domains
     // are only linked via ownerId), so Organization/Team access must also
-    // match domains owned by *any* other member of the same campaign/team —
+    // match domains owned by *any* other member of the same organization/team —
     // not just the requesting user — or teammates' domains stay invisible.
     if (level === ResourceAccessLevel.Organization) {
-      const campaignId = user.campaignId ?? user.contextId;
-      const memberIds = campaignId
-        ? await this.repository.findCampaignMemberIds(campaignId)
+      const orgId = user.orgId ?? user.contextId;
+      const memberIds = orgId
+        ? await this.repository.findOrganizationMemberIds(orgId)
         : [];
       return {
         OR: [
-          { team: { campaignId } },
+          { team: { orgId } },
           {
             teamId: null,
             ownerId: { in: memberIds.length ? memberIds : [user.id] },
@@ -400,15 +400,15 @@ export class DomainManagerService {
 
     // 3. Reserve funds based on scope (mirrors purchaseDomain).
     let reservation: { reservationId: string } | null = null;
-    let isCampaignReservation = false;
+    let isOrganizationReservation = false;
 
-    if (dto.campaignId) {
-      reservation = await this.billingClient.reserveCampaignDomainFunds(
-        dto.campaignId,
+    if (dto.orgId) {
+      reservation = await this.billingClient.reserveOrganizationDomainFunds(
+        dto.orgId,
         String(price * years),
         domain.id,
       );
-      isCampaignReservation = true;
+      isOrganizationReservation = true;
     } else if (dto.teamId) {
       reservation = await this.billingClient.reserveDomainFunds(
         dto.teamId,
@@ -426,8 +426,8 @@ export class DomainManagerService {
 
       // 5. Confirm billing charge.
       if (reservation) {
-        if (isCampaignReservation) {
-          await this.billingClient.confirmCampaignDomainCharge(
+        if (isOrganizationReservation) {
+          await this.billingClient.confirmOrganizationDomainCharge(
             reservation.reservationId,
           );
         } else {
@@ -455,8 +455,8 @@ export class DomainManagerService {
     } catch (error) {
       if (reservation) {
         try {
-          if (isCampaignReservation) {
-            await this.billingClient.refundCampaignDomainCharge(
+          if (isOrganizationReservation) {
+            await this.billingClient.refundOrganizationDomainCharge(
               reservation.reservationId,
             );
           } else {

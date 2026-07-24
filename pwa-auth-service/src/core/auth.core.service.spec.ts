@@ -25,19 +25,19 @@ const mockInviteClient = {
   consume: jest.fn(),
 };
 
-// campaignUser is overwritten by tempPayload inside signUp, so the id is enough
-const mockCampaignResponse = {
-  id: "campaign-uuid-123",
-  name: "Test Campaign",
+// orgUser is overwritten by tempPayload inside signUp, so the id is enough
+const mockOrganizationResponse = {
+  id: "organization-uuid-123",
+  name: "Test Organization",
   ownerId: "owner-uuid",
 };
 
-const mockCampaignGrpcService = {
-  create: jest.fn().mockReturnValue(of(mockCampaignResponse)),
+const mockOrganizationGrpcService = {
+  create: jest.fn().mockReturnValue(of(mockOrganizationResponse)),
 };
 
-const mockCampaignClient = {
-  getService: jest.fn().mockReturnValue(mockCampaignGrpcService),
+const mockOrganizationClient = {
+  getService: jest.fn().mockReturnValue(mockOrganizationGrpcService),
 };
 
 const mockResolveUser = jest.fn();
@@ -67,7 +67,7 @@ describe("AuthCoreService", () => {
   const teamEmail = "auth_spec_team@gmail.com";
   const teamNoProfileEmail = "auth_spec_team_noprofile@gmail.com";
   const systemEmail = "auth_spec_system@gmail.com";
-  const campaignId = "campaign-uuid-123";
+  const orgId = "organization-uuid-123";
 
   let userId: string;
   let teamUserId: string;
@@ -102,7 +102,7 @@ describe("AuthCoreService", () => {
         },
         { provide: MailerService, useClass: MailerServiceMock },
         { provide: InviteGrpcClient, useValue: mockInviteClient },
-        { provide: "CAMPAIGN_PACKAGE", useValue: mockCampaignClient },
+        { provide: "CAMPAIGN_PACKAGE", useValue: mockOrganizationClient },
         { provide: "ROLE_PACKAGE", useValue: { getService: () => ({}) } },
         { provide: "TELEGRAM_PACKAGE", useValue: mockTelegramClient },
         { provide: "GOOGLE_CLIENT_ID", useValue: "test-google-client-id" },
@@ -126,11 +126,11 @@ describe("AuthCoreService", () => {
     await prisma.teamUser.deleteMany({
       where: { profile: { email: { in: emailsToDelete } } },
     });
-    await prisma.campaignUser.deleteMany({
+    await prisma.organizationUser.deleteMany({
       where: {
         OR: [
           { profile: { email: { in: emailsToDelete } } },
-          { campaignId: campaignId },
+          { orgId: orgId },
         ],
       },
     });
@@ -138,22 +138,22 @@ describe("AuthCoreService", () => {
       where: { profile: { email: { in: emailsToDelete } } },
     });
 
-    await prisma.team.deleteMany({ where: { campaignId } });
-    await prisma.role.deleteMany({ where: { campaignId } });
+    await prisma.team.deleteMany({ where: { orgId } });
+    await prisma.role.deleteMany({ where: { orgId } });
     await prisma.role.deleteMany({
       where: { name: { in: ["System Owner"] }, scope: ScopeType.SYSTEM },
     });
 
-    await prisma.campaign.deleteMany({ where: { id: campaignId } });
+    await prisma.organization.deleteMany({ where: { id: orgId } });
 
     await prisma.userProfile.deleteMany({
       where: { email: { in: emailsToDelete } },
     });
 
-    await prisma.campaign.create({
+    await prisma.organization.create({
       data: {
-        id: campaignId,
-        name: "Test Campaign For Auth Spec",
+        id: orgId,
+        name: "Test Organization For Auth Spec",
       },
     });
 
@@ -174,7 +174,7 @@ describe("AuthCoreService", () => {
       data: {
         name: "Owner",
         scope: ScopeType.CAMPAIGN,
-        campaignId,
+        orgId,
         accessProfileId: campaignProfile.id,
       },
     });
@@ -188,17 +188,17 @@ describe("AuthCoreService", () => {
     } as any);
     userId = user.id;
 
-    await prisma.campaignUser.create({
+    await prisma.organizationUser.create({
       data: {
         userProfileId: userId,
-        campaignId,
+        orgId,
         roleId: campaignRole.id,
       },
     });
 
     // TEAM role with a real accessProfile (all fields Team)
     const team = await prisma.team.create({
-      data: { name: "Auth Spec Team", campaignId },
+      data: { name: "Auth Spec Team", orgId },
     });
     teamId = team.id;
 
@@ -217,7 +217,7 @@ describe("AuthCoreService", () => {
       data: {
         name: "Team Lead",
         scope: ScopeType.TEAM,
-        campaignId,
+        orgId,
         teamId,
         accessProfileId: teamProfile.id,
       },
@@ -238,7 +238,7 @@ describe("AuthCoreService", () => {
       data: {
         name: "Team No Profile",
         scope: ScopeType.TEAM,
-        campaignId,
+        orgId,
         teamId,
       },
     });
@@ -287,7 +287,7 @@ describe("AuthCoreService", () => {
     await prisma.teamUser.deleteMany({
       where: { profile: { email: { in: emailsToDelete } } },
     });
-    await prisma.campaignUser.deleteMany({
+    await prisma.organizationUser.deleteMany({
       where: { profile: { email: { in: emailsToDelete } } },
     });
     await prisma.systemUser.deleteMany({
@@ -306,7 +306,7 @@ describe("AuthCoreService", () => {
       username: signUpUsername,
     } as any);
 
-    expect(mockCampaignGrpcService.create).toHaveBeenCalled();
+    expect(mockOrganizationGrpcService.create).toHaveBeenCalled();
 
     expect((res as any).accessToken).toBeDefined();
     expect((res as any).refreshToken).toBeDefined();
@@ -678,7 +678,7 @@ describe("AuthCoreService", () => {
 
     const consumeResult = () => ({
       teamId,
-      campaignId,
+      orgId,
       roleId: 0,
     });
 
@@ -688,7 +688,7 @@ describe("AuthCoreService", () => {
       await prisma.teamUser.deleteMany({
         where: { profile: { email: inviteEmail } },
       });
-      await prisma.campaignUser.deleteMany({
+      await prisma.organizationUser.deleteMany({
         where: { profile: { email: inviteEmail } },
       });
       await prisma.userProfile.deleteMany({ where: { email: inviteEmail } });
@@ -698,7 +698,7 @@ describe("AuthCoreService", () => {
       await prisma.teamUser.deleteMany({
         where: { profile: { email: inviteEmail } },
       });
-      await prisma.campaignUser.deleteMany({
+      await prisma.organizationUser.deleteMany({
         where: { profile: { email: inviteEmail } },
       });
       await prisma.userProfile.deleteMany({ where: { email: inviteEmail } });

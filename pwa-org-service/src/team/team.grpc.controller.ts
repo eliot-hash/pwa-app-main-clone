@@ -18,7 +18,7 @@ import { ScopeInterceptor } from "../../../pwa-shared/src/common/interceptors/sc
 import { AllowedScopes } from "../../../pwa-shared/src/common/decorators/check-scope.decorator";
 import { GrpcPagination } from "../../../pwa-shared/src/common/decorators/pagination.decorator";
 import { GrpcFilters } from "../../../pwa-shared/src/common/decorators/filters.decorator";
-import { IsCampaignExists } from "../common/pipes/is-campaign-exists.pipe";
+import { IsOrganizationExists } from "../common/pipes/is-organization-exists.pipe";
 import { IsTeamExists } from "../common/pipes/is-team-exists.pipe";
 import { IsUserProfileExists } from "../common/pipes/is-user-profile-exists.pipe";
 
@@ -32,7 +32,7 @@ export class TeamGrpcController {
   @GrpcMethod("TeamService", "Create")
   @Audit({ action: "team.create", entityType: "Team" })
   async create(
-    @Payload(IsCampaignExists) data: CreateTeamDto,
+    @Payload(IsOrganizationExists) data: CreateTeamDto,
     @GrpcUser() user: UserPayload,
   ) {
     return this.service.create(data, user);

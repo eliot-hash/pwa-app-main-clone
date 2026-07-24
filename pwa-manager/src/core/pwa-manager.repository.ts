@@ -23,7 +23,7 @@ const appInclude = {
   terms: true,
   comments: true,
   eventsProfile: true,
-  campaign: { select: { id: true, name: true } },
+  organization: { select: { id: true, name: true } },
   team: { select: { id: true, name: true } },
   creatorCampaign: {
     select: {
@@ -83,32 +83,32 @@ export class PwaManagerRepository {
   async createApp(data: CreateAppDto, scope: ScopeType) {
     const eventsConfig = this.mapEventsToProfile(data.events);
 
-    let campaignId: string;
-    let campaignUserId: string | null = null;
+    let orgId: string;
+    let orgUserId: string | null = null;
     let teamUserId: string | null = null;
     let teamId: string | null = null;
 
     if (scope === ScopeType.TEAM) {
       const teamUser = await this.prisma.teamUser.findUnique({
         where: { userProfileId: data.ownerId },
-        include: { team: { select: { campaignId: true } } },
+        include: { team: { select: { orgId: true } } },
       });
       if (!teamUser) {
         throw new Error("User is not linked to any team");
       }
-      campaignId = teamUser.team.campaignId;
+      orgId = teamUser.team.orgId;
       teamId = teamUser.teamId;
       teamUserId = teamUser.id;
     } else {
-      const campaignUser = await this.prisma.campaignUser.findUnique({
+      const orgUser = await this.prisma.organizationUser.findUnique({
         where: { userProfileId: data.ownerId },
-        select: { campaignId: true, id: true },
+        select: { orgId: true, id: true },
       });
-      if (!campaignUser) {
-        throw new Error("User is not linked to any campaign");
+      if (!orgUser) {
+        throw new Error("User is not linked to any organization");
       }
-      campaignId = campaignUser.campaignId;
-      campaignUserId = campaignUser.id;
+      orgId = orgUser.orgId;
+      orgUserId = orgUser.id;
     }
 
     // Per-locale content. Fall back to legacy single-locale fields if a caller
@@ -166,7 +166,7 @@ export class PwaManagerRepository {
           verified: data.verified ?? false,
 
           ownerId: data.ownerId,
-          campaignId: campaignId,
+          orgId: orgId,
           cloakId: data.cloakId || null,
           pushConfigId: data.pushScenarioId || (data as any).pushConfigId || null,
           commentGenerationN: data.commentGenerationN ?? null,
@@ -174,8 +174,8 @@ export class PwaManagerRepository {
           commentGenerationPrompt: data.commentGenerationPrompt ?? null,
           ...(teamId ? { teamId } : {}),
 
-          ...(campaignUserId
-            ? { createdByCampaignUserId: campaignUserId }
+          ...(orgUserId
+            ? { createdByCampaignUserId: orgUserId }
             : {}),
           ...(teamUserId ? { createdByTeamUserId: teamUserId } : {}),
 
@@ -314,13 +314,13 @@ export class PwaManagerRepository {
       where.status = filters.status as PwaAppStatus.PUBLISHED;
     }
 
-    if (filters?.campaignId && (!user || user.scope === ScopeType.SYSTEM)) {
-      where.campaignId = filters.campaignId;
+    if (filters?.orgId && (!user || user.scope === ScopeType.SYSTEM)) {
+      where.orgId = filters.orgId;
     }
 
-    if (filters?.campaignName) {
-      where.campaign = {
-        name: { contains: filters.campaignName, mode: "insensitive" },
+    if (filters?.orgName) {
+      where.organization = {
+        name: { contains: filters.orgName, mode: "insensitive" },
       };
     }
 

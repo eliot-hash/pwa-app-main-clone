@@ -158,7 +158,7 @@ export class AnalyticsCoreService {
       from: string;
       to: string;
       pwaAppId?: string;
-      campaignId?: string;
+      orgId?: string;
       teamId?: string;
     },
     user: UserPayload,
@@ -170,8 +170,8 @@ export class AnalyticsCoreService {
 
     const scope = await this.repo.resolvePwaStatsScope(user);
 
-    const narrowCampaignId =
-      scope.mode === "all" ? params.campaignId : undefined;
+    const narrowOrganizationId =
+      scope.mode === "all" ? params.orgId : undefined;
     const narrowTeamId = scope.mode === "all" ? params.teamId : undefined;
 
     const { totals, timeline, countries, topApps } =
@@ -181,7 +181,7 @@ export class AnalyticsCoreService {
         granularity,
         scope,
         pwaAppId: params.pwaAppId,
-        campaignId: narrowCampaignId,
+        orgId: narrowOrganizationId,
         teamId: narrowTeamId,
       });
 

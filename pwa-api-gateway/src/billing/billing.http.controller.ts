@@ -59,14 +59,14 @@ export class BillingHttpController {
     return this.billing.getTeamBalance(teamId, buildGrpcMetadata(req));
   }
 
-  @Get("campaign/:campaignId/balance")
+  @Get("organization/:orgId/balance")
   @RequireAccess(ResourceType.BILLING, ResourceAccessLevel.Organization)
-  @ApiOperation({ summary: "Get campaign balance (sum of all teams)" })
-  async getCampaignBalance(
-    @Param("campaignId") campaignId: string,
+  @ApiOperation({ summary: "Get organization balance (sum of all teams)" })
+  async getOrganizationBalance(
+    @Param("orgId") orgId: string,
     @Req() req: any,
   ) {
-    return this.billing.getCampaignBalance(campaignId, buildGrpcMetadata(req));
+    return this.billing.getOrganizationBalance(orgId, buildGrpcMetadata(req));
   }
 
   @Get("team/:teamId/operations")
@@ -185,28 +185,28 @@ export class BillingHttpController {
     );
   }
 
-  // ─── Campaign balance ──────────────────────────────────────────────────────
+  // ─── Organization balance ──────────────────────────────────────────────────────
 
-  @Get("campaign/:campaignId/stored-balance")
+  @Get("organization/:orgId/stored-balance")
   @RequireAccess(ResourceType.BILLING, ResourceAccessLevel.Organization)
   @ApiOperation({
-    summary: "Get campaign stored balance (for domain purchases)",
+    summary: "Get organization stored balance (for domain purchases)",
   })
-  async getCampaignStoredBalance(
-    @Param("campaignId") campaignId: string,
+  async getOrganizationStoredBalance(
+    @Param("orgId") orgId: string,
     @Req() req: any,
   ) {
-    return this.billing.getCampaignStoredBalance(
-      campaignId,
+    return this.billing.getOrganizationStoredBalance(
+      orgId,
       buildGrpcMetadata(req),
     );
   }
 
-  @Get("campaign/:campaignId/operations")
+  @Get("organization/:orgId/operations")
   @RequireAccess(ResourceType.BILLING, ResourceAccessLevel.Organization)
-  @ApiOperation({ summary: "Get campaign balance operations history" })
-  async getCampaignOperationsHistory(
-    @Param("campaignId") campaignId: string,
+  @ApiOperation({ summary: "Get organization balance operations history" })
+  async getOrganizationOperationsHistory(
+    @Param("orgId") orgId: string,
     @Query("limit") limit?: string,
     @Query("offset") offset?: string,
     @Query("type") type?: string,
@@ -214,9 +214,9 @@ export class BillingHttpController {
     @Query("dateTo") dateTo?: string,
     @Req() req?: any,
   ) {
-    return this.billing.getCampaignOperationsHistory(
+    return this.billing.getOrganizationOperationsHistory(
       {
-        campaignId,
+        orgId,
         limit: limit ? parseInt(limit, 10) : 20,
         offset: offset ? parseInt(offset, 10) : 0,
         type,
@@ -227,16 +227,16 @@ export class BillingHttpController {
     );
   }
 
-  @Post("campaign/:campaignId/deposit/create")
+  @Post("organization/:orgId/deposit/create")
   @RequireAccess(ResourceType.BILLING, ResourceAccessLevel.Organization)
-  @ApiOperation({ summary: "Create crypto deposit for campaign balance" })
-  async createCampaignDeposit(
-    @Param("campaignId") campaignId: string,
+  @ApiOperation({ summary: "Create crypto deposit for organization balance" })
+  async createOrganizationDeposit(
+    @Param("orgId") orgId: string,
     @Body() dto: CreateDepositDto,
     @Req() req: any,
   ) {
-    return this.billing.createCampaignCryptoPayment(
-      campaignId,
+    return this.billing.createOrganizationCryptoPayment(
+      orgId,
       dto.amount,
       dto.paymentMethod,
       req.user.username,
@@ -244,43 +244,43 @@ export class BillingHttpController {
     );
   }
 
-  @Get("campaign/:campaignId/deposit/:paymentId/status")
+  @Get("organization/:orgId/deposit/:paymentId/status")
   @RequireAccess(ResourceType.BILLING, ResourceAccessLevel.Organization)
-  @ApiOperation({ summary: "Get campaign deposit payment status" })
-  async getCampaignDepositStatus(
+  @ApiOperation({ summary: "Get organization deposit payment status" })
+  async getOrganizationDepositStatus(
     @Param("paymentId") paymentId: string,
     @Req() req: any,
   ) {
-    return this.billing.getCampaignPaymentStatus(
+    return this.billing.getOrganizationPaymentStatus(
       paymentId,
       buildGrpcMetadata(req),
     );
   }
 
-  @Get("campaign/:campaignId/deposit/pending")
+  @Get("organization/:orgId/deposit/pending")
   @RequireAccess(ResourceType.BILLING, ResourceAccessLevel.Organization)
-  @ApiOperation({ summary: "Get active pending deposit for campaign (if any)" })
-  async getCampaignPendingDeposit(
-    @Param("campaignId") campaignId: string,
+  @ApiOperation({ summary: "Get active pending deposit for organization (if any)" })
+  async getOrganizationPendingDeposit(
+    @Param("orgId") orgId: string,
     @Req() req: any,
   ) {
-    return this.billing.getCampaignPendingPayment(
-      campaignId,
+    return this.billing.getOrganizationPendingPayment(
+      orgId,
       buildGrpcMetadata(req),
     );
   }
 
-  @Post("campaign/:campaignId/manual-credit")
+  @Post("organization/:orgId/manual-credit")
   @UseGuards(SystemScopeGuard)
-  @ApiOperation({ summary: "Manual campaign credit (SYSTEM scope only)" })
-  async manualCampaignCredit(
-    @Param("campaignId") campaignId: string,
+  @ApiOperation({ summary: "Manual organization credit (SYSTEM scope only)" })
+  async manualOrganizationCredit(
+    @Param("orgId") orgId: string,
     @Body() dto: ManualAdjustmentDto,
     @Req() req: any,
   ) {
-    return this.billing.manualCampaignCredit(
+    return this.billing.manualOrganizationCredit(
       {
-        campaignId,
+        orgId,
         amount: dto.amount,
         currency: dto.currency,
         reason: dto.reason,
@@ -293,17 +293,17 @@ export class BillingHttpController {
     );
   }
 
-  @Post("campaign/:campaignId/manual-debit")
+  @Post("organization/:orgId/manual-debit")
   @UseGuards(SystemScopeGuard)
-  @ApiOperation({ summary: "Manual campaign debit (SYSTEM scope only)" })
-  async manualCampaignDebit(
-    @Param("campaignId") campaignId: string,
+  @ApiOperation({ summary: "Manual organization debit (SYSTEM scope only)" })
+  async manualOrganizationDebit(
+    @Param("orgId") orgId: string,
     @Body() dto: ManualAdjustmentDto,
     @Req() req: any,
   ) {
-    return this.billing.manualCampaignDebit(
+    return this.billing.manualOrganizationDebit(
       {
-        campaignId,
+        orgId,
         amount: dto.amount,
         currency: dto.currency,
         reason: dto.reason,

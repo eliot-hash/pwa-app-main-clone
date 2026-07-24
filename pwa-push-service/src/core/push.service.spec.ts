@@ -18,7 +18,7 @@ const mockEventQueue = {
 
 // ─── Seed IDs ─────────────────────────────────────────────────────────────────
 
-const SPEC_CAMPAIGN_ID = 'push-spec-campaign-001';
+const SPEC_CAMPAIGN_ID = 'push-spec-organization-001';
 const SPEC_USER_ID = 'push-spec-user-001';
 const SPEC_PWA_ID = 'push-spec-pwa-001';
 const SPEC_DOMAIN_ID = 'push-spec-domain-001';
@@ -53,15 +53,15 @@ describe('PushService — integration', () => {
   beforeAll(async () => {
     prisma = new PrismaClient();
 
-    // Seed: role, user, campaign, campaignUser, domain, pwaApp
-    await prisma.pixelToken.deleteMany({ where: { campaignId: SPEC_CAMPAIGN_ID } }).catch(() => {});
+    // Seed: role, user, organization, orgUser, domain, pwaApp
+    await prisma.pixelToken.deleteMany({ where: { orgId: SPEC_CAMPAIGN_ID } }).catch(() => {});
     await prisma.pushSubscriber.deleteMany({ where: { pwaAppId: SPEC_PWA_ID } }).catch(() => {});
     await prisma.pwaApp.updateMany({ where: { id: SPEC_PWA_ID }, data: { pushConfigId: null } }).catch(() => {});
     await prisma.pushScenarioSet.deleteMany({ where: { createdBy: SPEC_USER_ID } }).catch(() => {});
     await prisma.pwaApp.deleteMany({ where: { id: SPEC_PWA_ID } }).catch(() => {});
     await prisma.domain.deleteMany({ where: { id: SPEC_DOMAIN_ID } }).catch(() => {});
-    await prisma.campaignUser.deleteMany({ where: { campaignId: SPEC_CAMPAIGN_ID } }).catch(() => {});
-    await prisma.campaign.deleteMany({ where: { id: SPEC_CAMPAIGN_ID } }).catch(() => {});
+    await prisma.organizationUser.deleteMany({ where: { orgId: SPEC_CAMPAIGN_ID } }).catch(() => {});
+    await prisma.organization.deleteMany({ where: { id: SPEC_CAMPAIGN_ID } }).catch(() => {});
     await prisma.userProfile.deleteMany({ where: { id: SPEC_USER_ID } }).catch(() => {});
     await prisma.role.deleteMany({ where: { name: 'Push Spec Owner' } }).catch(() => {});
 
@@ -80,10 +80,10 @@ describe('PushService — integration', () => {
       },
     });
 
-    await prisma.campaign.create({ data: { id: SPEC_CAMPAIGN_ID, name: 'Push Spec Campaign' } });
+    await prisma.organization.create({ data: { id: SPEC_CAMPAIGN_ID, name: 'Push Spec Organization' } });
 
-    await prisma.campaignUser.create({
-      data: { userProfileId: SPEC_USER_ID, campaignId: SPEC_CAMPAIGN_ID, roleId },
+    await prisma.organizationUser.create({
+      data: { userProfileId: SPEC_USER_ID, orgId: SPEC_CAMPAIGN_ID, roleId },
     });
 
     await prisma.domain.create({
@@ -94,7 +94,7 @@ describe('PushService — integration', () => {
       data: {
         id: SPEC_PWA_ID,
         name: 'Push Spec PWA',
-        campaignId: SPEC_CAMPAIGN_ID,
+        orgId: SPEC_CAMPAIGN_ID,
         domainId: SPEC_DOMAIN_ID,
         status: 'published',
         vapidPublicKey: VAPID_PUBLIC,
@@ -124,8 +124,8 @@ describe('PushService — integration', () => {
     await prisma.pushScenarioSet.deleteMany({ where: { createdBy: SPEC_USER_ID } }).catch(() => {});
     await prisma.pwaApp.deleteMany({ where: { id: SPEC_PWA_ID } }).catch(() => {});
     await prisma.domain.deleteMany({ where: { id: SPEC_DOMAIN_ID } }).catch(() => {});
-    await prisma.campaignUser.deleteMany({ where: { campaignId: SPEC_CAMPAIGN_ID } }).catch(() => {});
-    await prisma.campaign.deleteMany({ where: { id: SPEC_CAMPAIGN_ID } }).catch(() => {});
+    await prisma.organizationUser.deleteMany({ where: { orgId: SPEC_CAMPAIGN_ID } }).catch(() => {});
+    await prisma.organization.deleteMany({ where: { id: SPEC_CAMPAIGN_ID } }).catch(() => {});
     await prisma.userProfile.deleteMany({ where: { id: SPEC_USER_ID } }).catch(() => {});
     await prisma.role.deleteMany({ where: { id: roleId } }).catch(() => {});
     await prisma.$disconnect();

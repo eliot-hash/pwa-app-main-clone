@@ -20,16 +20,16 @@ export class CryptoPaymentRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   create = async (data: CreateCryptoPaymentData) => {
-    // Denormalize campaignId from the team for easy campaign-level filtering.
+    // Denormalize orgId from the team for easy organization-level filtering.
     const team = await this.prisma.team.findUnique({
       where: { id: data.teamId },
-      select: { campaignId: true },
+      select: { orgId: true },
     });
 
     return this.prisma.cryptoPayment.create({
       data: {
         teamId: data.teamId,
-        campaignId: team?.campaignId ?? null,
+        orgId: team?.orgId ?? null,
         amount: data.amount.toDecimalPlaces(8),
         providerPaymentId: data.providerPaymentId ?? null,
         walletAddress: data.walletAddress ?? null,
@@ -96,12 +96,12 @@ export class CryptoPaymentRepository {
   createInTx = async (tx: Prisma.TransactionClient, data: CreateCryptoPaymentData) => {
     const team = await tx.team.findUnique({
       where: { id: data.teamId },
-      select: { campaignId: true },
+      select: { orgId: true },
     });
     return tx.cryptoPayment.create({
       data: {
         teamId: data.teamId,
-        campaignId: team?.campaignId ?? null,
+        orgId: team?.orgId ?? null,
         amount: data.amount.toDecimalPlaces(8),
         providerPaymentId: data.providerPaymentId ?? null,
         walletAddress: data.walletAddress ?? null,

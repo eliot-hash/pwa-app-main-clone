@@ -57,7 +57,7 @@ message AccessProfileResponse {
 message RoleFilters {
     optional string search = 1;
     optional string scope = 2;
-    optional string campaign_id = 3;
+    optional string org_id = 3;
     optional string team_id = 4;
 }
 

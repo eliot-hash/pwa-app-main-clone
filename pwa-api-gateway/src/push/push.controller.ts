@@ -62,21 +62,21 @@ export class PushController implements OnModuleInit {
     const ctx = resolveScopeContext(user, ResourceType.PUSHES);
     return {
       level: ctx.level,
-      campaignId: ctx.campaignId,
+      orgId: ctx.orgId,
       teamId: ctx.teamId,
       ownerId: ctx.ownerId,
     };
   }
 
   private createOwnership(user: UserPayload): {
-    campaignId: string | null;
+    orgId: string | null;
     teamId: string | null;
   } {
     if (user.scope === ScopeType.SYSTEM) {
-      return { campaignId: null, teamId: null };
+      return { orgId: null, teamId: null };
     }
     return {
-      campaignId: user.campaignId ?? user.contextId ?? null,
+      orgId: user.orgId ?? user.contextId ?? null,
       teamId: user.scope === ScopeType.TEAM ? (user.contextId ?? null) : null,
     };
   }
@@ -172,9 +172,9 @@ export class PushController implements OnModuleInit {
     @GrpcUser() user: UserPayload,
     @Req() req: any,
   ) {
-    const { campaignId, teamId } = this.createOwnership(user);
+    const { orgId, teamId } = this.createOwnership(user);
     const payload = JSON.parse(
-      JSON.stringify({ ...dto, userId: user.id, campaignId, teamId }),
+      JSON.stringify({ ...dto, userId: user.id, orgId, teamId }),
     );
     return lastValueFrom(
       this.svc.CreateScenario(payload, buildGrpcMetadata(req)),

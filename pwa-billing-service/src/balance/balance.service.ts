@@ -386,14 +386,14 @@ export class BalanceService {
     };
   };
 
-  getCampaignBalance = async (campaignId: string) => {
-    const teamBalances = await this.repo.getCampaignTeamBalances(campaignId);
+  getOrganizationBalance = async (orgId: string) => {
+    const teamBalances = await this.repo.getOrganizationTeamBalances(orgId);
     const total = teamBalances.reduce(
       (sum, tb) => sum.plus(new Decimal(tb.balance.toString())),
       new Decimal(0),
     );
     return {
-      campaignId,
+      orgId,
       totalBalance: total,
       currency: "USD",
       teams: teamBalances.map((tb) => ({

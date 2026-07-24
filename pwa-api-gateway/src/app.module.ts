@@ -34,8 +34,8 @@ import { SplitHttpController } from './pwa-manager/split-manager/split.http.cont
 import { SplitGrpcClient } from './pwa-manager/split-manager/split.grpc.client'
 import { TemplatesHttpController } from './pwa-manager/templates-manager/templates.http.controller'
 import { TemplatesGrpcClient } from './pwa-manager/templates-manager/templates.grpc.client'
-import { CampaignGrpcClient } from './org/campaign/campaign.grpc.client'
-import { CampaignHttpController } from './org/campaign/campaign.http.controller'
+import { OrganizationGrpcClient } from './org/organization/organization.grpc.client'
+import { OrganizationHttpController } from './org/organization/organization.http.controller'
 import { MemberGrpcClient } from './org/member/member.grpc.client'
 import { MemberHttpController } from './org/member/member.http.controller'
 import { RoleGrpcClient } from './org/roles/role.grpc.client'
@@ -83,7 +83,7 @@ import { AssetsGrpcClient } from './assets/assets.grpc.client'
     SplitHttpController,
     TemplatesHttpController,
     MemberHttpController,
-    CampaignHttpController,
+    OrganizationHttpController,
     RoleHttpController,
     TeamHttpController,
     InviteHttpController,
@@ -105,7 +105,7 @@ import { AssetsGrpcClient } from './assets/assets.grpc.client'
     PixelTokenGrpcClient,
     SplitGrpcClient,
     TemplatesGrpcClient,
-    CampaignGrpcClient,
+    OrganizationGrpcClient,
     MemberGrpcClient,
     RoleGrpcClient,
     TeamGrpcClient,

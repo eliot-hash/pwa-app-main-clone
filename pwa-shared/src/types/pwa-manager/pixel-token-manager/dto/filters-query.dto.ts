@@ -18,10 +18,10 @@ export class PixelTokenFiltersQueryDto {
   @IsString()
   ownerUsername?: string;
 
-  @ApiProperty({ required: false, description: "Filter by campaign name" })
+  @ApiProperty({ required: false, description: "Filter by organization name" })
   @IsOptional()
   @IsString()
-  campaignName?: string;
+  orgName?: string;
 
   @ApiProperty({ required: false, description: "Filter by team name" })
   @IsOptional()

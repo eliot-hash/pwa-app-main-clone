@@ -28,7 +28,7 @@ export class AnalyticsController {
       from: string;
       to: string;
       pwaAppId?: string;
-      campaignId?: string;
+      orgId?: string;
       teamId?: string;
     },
     @GrpcUser() user: UserPayload,

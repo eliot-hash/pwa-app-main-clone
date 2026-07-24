@@ -4,38 +4,38 @@ import { lastValueFrom, Observable } from "rxjs";
 import { Metadata } from "@grpc/grpc-js";
 import {
   PaginationQueryDto,
-  UpdateCampaignDto,
-  CreateCampaignDto,
-  CampaignFiltersQueryDto,
+  UpdateOrganizationDto,
+  CreateOrganizationDto,
+  OrganizationFiltersQueryDto,
 } from "../../../../pwa-shared/src";
 
-interface ICampaignGrpcService {
-  Create(data: CreateCampaignDto, md?: Metadata): Observable<any>;
+interface IOrganizationGrpcService {
+  Create(data: CreateOrganizationDto, md?: Metadata): Observable<any>;
   FindOne(data: { id: string }, md?: Metadata): Observable<any>;
   FindAll(
     data: {
       pagination?: PaginationQueryDto;
-      filters?: CampaignFiltersQueryDto;
+      filters?: OrganizationFiltersQueryDto;
     },
     md?: Metadata,
   ): Observable<any>;
-  Update(data: UpdateCampaignDto, md?: Metadata): Observable<any>;
+  Update(data: UpdateOrganizationDto, md?: Metadata): Observable<any>;
   Delete(data: { id: string }, md?: Metadata): Observable<any>;
 }
 
 @Injectable()
-export class CampaignGrpcClient implements OnModuleInit {
-  private svc!: ICampaignGrpcService;
+export class OrganizationGrpcClient implements OnModuleInit {
+  private svc!: IOrganizationGrpcService;
 
   constructor(
     @Inject("ORG_SERVICE_GRPC") private readonly client: ClientGrpc,
   ) {}
 
   onModuleInit() {
-    this.svc = this.client.getService<ICampaignGrpcService>("CampaignService");
+    this.svc = this.client.getService<IOrganizationGrpcService>("OrganizationService");
   }
 
-  async create(data: CreateCampaignDto, metadata?: Metadata) {
+  async create(data: CreateOrganizationDto, metadata?: Metadata) {
     return lastValueFrom(this.svc.Create(data, metadata));
   }
 
@@ -45,7 +45,7 @@ export class CampaignGrpcClient implements OnModuleInit {
 
   async findAll(
     pagination?: PaginationQueryDto,
-    filters?: CampaignFiltersQueryDto,
+    filters?: OrganizationFiltersQueryDto,
     metadata?: Metadata,
   ) {
     return lastValueFrom(this.svc.FindAll({ pagination, filters }, metadata));
@@ -53,11 +53,11 @@ export class CampaignGrpcClient implements OnModuleInit {
 
   async update(
     id: string,
-    data: Partial<UpdateCampaignDto>,
+    data: Partial<UpdateOrganizationDto>,
     metadata?: Metadata,
   ) {
     return lastValueFrom(
-      this.svc.Update({ id, ...data } as UpdateCampaignDto, metadata),
+      this.svc.Update({ id, ...data } as UpdateOrganizationDto, metadata),
     );
   }
 

@@ -28,9 +28,9 @@ export class InviteService {
         message: "Team not found",
       });
     }
-    const campaignId = team.campaignId;
+    const orgId = team.orgId;
 
-    await this.assertCampaignOwner(user, campaignId);
+    await this.assertOrganizationOwner(user, orgId);
 
     const maxUses = dto.maxUses ?? 1;
     if (maxUses < 1 || maxUses > 10) {
@@ -41,7 +41,7 @@ export class InviteService {
     }
 
     const role = await this.repo.findRole(dto.roleId);
-    if (!role || role.campaignId !== campaignId) {
+    if (!role || role.orgId !== orgId) {
       throw new RpcException({
         code: status.NOT_FOUND,
         message: "Role not found",
@@ -52,7 +52,7 @@ export class InviteService {
 
     const invite = await this.repo.create({
       token,
-      campaignId,
+      orgId,
       teamId: dto.teamId,
       roleId: dto.roleId,
       maxUses,
@@ -65,14 +65,14 @@ export class InviteService {
   async findAll(
     user: UserPayload,
   ): Promise<{ invites: InviteResponseDto[]; total: number }> {
-    const campaignId = this.resolveCampaignId(user);
-    if (!campaignId) {
+    const orgId = this.resolveOrganizationId(user);
+    if (!orgId) {
       throw new RpcException({
         code: status.PERMISSION_DENIED,
-        message: "Campaign context required to list invites",
+        message: "Organization context required to list invites",
       });
     }
-    const invites = await this.repo.findAllByCampaign(campaignId);
+    const invites = await this.repo.findAllByOrganization(orgId);
     return {
       invites: invites.map((i) => this.mapToResponse(i)),
       total: invites.length,
@@ -116,7 +116,7 @@ export class InviteService {
       if (existingTeamUser.teamId === invite.teamId) {
         return {
           teamId: invite.teamId,
-          campaignId: invite.campaignId,
+          orgId: invite.orgId,
           roleId: invite.roleId,
         };
       }
@@ -139,9 +139,9 @@ export class InviteService {
       });
     }
 
-    await this.assertCampaignOwner(user, invite.campaignId);
+    await this.assertOrganizationOwner(user, invite.orgId);
 
-    const updated = await this.repo.revoke(id, invite.campaignId);
+    const updated = await this.repo.revoke(id, invite.orgId);
     // Already revoked → return the current state (idempotent).
     return this.mapToResponse(updated ?? invite);
   }
@@ -154,28 +154,28 @@ export class InviteService {
     return !invite.revoked && invite.usedCount < invite.maxUses;
   }
 
-  private resolveCampaignId(user: UserPayload): string | undefined {
+  private resolveOrganizationId(user: UserPayload): string | undefined {
     return user.scope === ScopeType.CAMPAIGN ? user.contextId : undefined;
   }
 
-  private async assertCampaignOwner(user: UserPayload, campaignId: string) {
+  private async assertOrganizationOwner(user: UserPayload, orgId: string) {
     if (user.scope === ScopeType.SYSTEM) return;
 
-    if (user.scope !== ScopeType.CAMPAIGN || user.contextId !== campaignId) {
+    if (user.scope !== ScopeType.CAMPAIGN || user.contextId !== orgId) {
       throw new RpcException({
         code: status.PERMISSION_DENIED,
-        message: "Only the campaign owner can manage invites",
+        message: "Only the organization owner can manage invites",
       });
     }
 
-    const priority = await this.repo.getCampaignRolePriority(
+    const priority = await this.repo.getOrganizationRolePriority(
       user.id,
-      campaignId,
+      orgId,
     );
     if (priority > RolePriority.OWNER) {
       throw new RpcException({
         code: status.PERMISSION_DENIED,
-        message: "Only the campaign owner can manage invites",
+        message: "Only the organization owner can manage invites",
       });
     }
   }
@@ -185,7 +185,7 @@ export class InviteService {
       id: invite.id,
       token: invite.token,
       inviteUrl: `${process.env.PANEL_PUBLIC_URL ?? ""}/register?inviteToken=${invite.token}`,
-      campaignId: invite.campaignId,
+      orgId: invite.orgId,
       teamId: invite.teamId,
       roleId: invite.roleId,
       maxUses: invite.maxUses,

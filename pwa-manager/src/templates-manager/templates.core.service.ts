@@ -134,7 +134,7 @@ export class TemplatesCoreService {
   /**
    * Materializes a PwaApp from a template: the template supplies the listing,
    * the caller supplies only the per-PWA fields. Delegates to
-   * PwaManagerCoreService.createApp so VAPID keys, campaign/team resolution,
+   * PwaManagerCoreService.createApp so VAPID keys, organization/team resolution,
    * child rows and the domain-bind outbox event all work exactly as for a
    * regular create.
    */
@@ -211,7 +211,7 @@ export class TemplatesCoreService {
     scopeWhere(ctx);
     const visible =
       ctx.level === "System" ||
-      (ctx.level === "Organization" && app.campaignId === ctx.campaignId) ||
+      (ctx.level === "Organization" && app.orgId === ctx.orgId) ||
       (ctx.level === "Team" &&
         (app.teamId === ctx.teamId || app.ownerId === ctx.ownerId)) ||
       (ctx.level === "Own" && app.ownerId === ctx.ownerId);
@@ -229,7 +229,7 @@ export class TemplatesCoreService {
       name: t.name,
       status: t.status,
       category: t.category || "",
-      campaignId: t.campaignId,
+      orgId: t.orgId,
       teamId: t.teamId ?? undefined,
       ownerId: t.ownerId || "",
       ownerName:

@@ -52,9 +52,9 @@ export class DomainManagerRepository {
     });
   }
 
-  async findCampaignMemberIds(campaignId: string): Promise<string[]> {
-    const members = await this.prisma.campaignUser.findMany({
-      where: { campaignId },
+  async findOrganizationMemberIds(orgId: string): Promise<string[]> {
+    const members = await this.prisma.organizationUser.findMany({
+      where: { orgId },
       select: { userProfileId: true },
     });
     return members.map((m) => m.userProfileId);

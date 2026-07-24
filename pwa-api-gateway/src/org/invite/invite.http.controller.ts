@@ -22,7 +22,7 @@ export class InviteHttpController {
   @Post()
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
-  @ApiOperation({ summary: "Create an invite link (campaign owner only)" })
+  @ApiOperation({ summary: "Create an invite link (organization owner only)" })
   async create(@Body() dto: CreateInviteDto, @Req() req: any) {
     return this.client.create(dto, buildGrpcMetadata(req));
   }
@@ -30,7 +30,7 @@ export class InviteHttpController {
   @Get()
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
-  @ApiOperation({ summary: "List invite links for the campaign" })
+  @ApiOperation({ summary: "List invite links for the organization" })
   async findAll(@Req() req: any) {
     return this.client.findAll(buildGrpcMetadata(req));
   }
@@ -45,7 +45,7 @@ export class InviteHttpController {
   @Patch(":id/revoke")
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
-  @ApiOperation({ summary: "Revoke an invite link (campaign owner only)" })
+  @ApiOperation({ summary: "Revoke an invite link (organization owner only)" })
   async revoke(@Param("id") id: string, @Req() req: any) {
     return this.client.revoke(id, buildGrpcMetadata(req));
   }

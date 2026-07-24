@@ -6,7 +6,7 @@ import "shared.proto";
 
 service BillingService {
   rpc GetTeamBalance (GetTeamBalanceRequest) returns (TeamBalanceResponse);
-  rpc GetCampaignBalance (GetCampaignBalanceRequest) returns (CampaignBalanceResponse);
+  rpc GetOrganizationBalance (GetOrganizationBalanceRequest) returns (OrganizationBalanceResponse);
   rpc GetOperationsHistory (OperationsHistoryRequest) returns (OperationsHistoryResponse);
   rpc ManualCredit (ManualAdjustmentRequest) returns (OperationResponse);
   rpc ManualDebit (ManualAdjustmentRequest) returns (OperationResponse);
@@ -19,21 +19,21 @@ service BillingService {
   rpc GetEstimate (GetEstimateRequest) returns (EstimateResponse);
   rpc GetPendingPayment (GetPendingPaymentRequest) returns (PendingPaymentResponse);
 
-  // Campaign stored balance
-  rpc GetCampaignStoredBalance (GetCampaignStoredBalanceRequest) returns (CampaignStoredBalanceResponse);
-  rpc GetCampaignOperationsHistory (CampaignOperationsHistoryRequest) returns (OperationsHistoryResponse);
-  rpc ManualCampaignCredit (ManualCampaignAdjustmentRequest) returns (OperationResponse);
-  rpc ManualCampaignDebit (ManualCampaignAdjustmentRequest) returns (OperationResponse);
+  // Organization stored balance
+  rpc GetOrganizationStoredBalance (GetOrganizationStoredBalanceRequest) returns (OrganizationStoredBalanceResponse);
+  rpc GetOrganizationOperationsHistory (OrganizationOperationsHistoryRequest) returns (OperationsHistoryResponse);
+  rpc ManualOrganizationCredit (ManualOrganizationAdjustmentRequest) returns (OperationResponse);
+  rpc ManualOrganizationDebit (ManualOrganizationAdjustmentRequest) returns (OperationResponse);
 
-  // Campaign domain charge
-  rpc ReserveCampaignDomainFunds (ReserveCampaignFundsRequest) returns (ReservationResponse);
-  rpc ConfirmCampaignDomainCharge (ConfirmChargeRequest) returns (OperationResponse);
-  rpc RefundCampaignDomainCharge (RefundRequest) returns (OperationResponse);
+  // Organization domain charge
+  rpc ReserveOrganizationDomainFunds (ReserveOrganizationFundsRequest) returns (ReservationResponse);
+  rpc ConfirmOrganizationDomainCharge (ConfirmChargeRequest) returns (OperationResponse);
+  rpc RefundOrganizationDomainCharge (RefundRequest) returns (OperationResponse);
 
-  // Campaign crypto top-up
-  rpc CreateCampaignCryptoPayment (CreateCampaignCryptoPaymentRequest) returns (CryptoPaymentResponse);
-  rpc GetCampaignPaymentStatus (GetPaymentStatusRequest) returns (PaymentStatusResponse);
-  rpc GetCampaignPendingPayment (GetCampaignPendingPaymentRequest) returns (PendingPaymentResponse);
+  // Organization crypto top-up
+  rpc CreateOrganizationCryptoPayment (CreateOrganizationCryptoPaymentRequest) returns (CryptoPaymentResponse);
+  rpc GetOrganizationPaymentStatus (GetPaymentStatusRequest) returns (PaymentStatusResponse);
+  rpc GetOrganizationPendingPayment (GetOrganizationPendingPaymentRequest) returns (PendingPaymentResponse);
 }
 
 // Balance
@@ -49,8 +49,8 @@ message TeamBalanceResponse {
   string updated_at = 4;
 }
 
-message GetCampaignBalanceRequest {
-  string campaign_id = 1;
+message GetOrganizationBalanceRequest {
+  string org_id = 1;
 }
 
 message TeamBalanceSummary {
@@ -59,8 +59,8 @@ message TeamBalanceSummary {
   string balance = 3;
 }
 
-message CampaignBalanceResponse {
-  string campaign_id = 1;
+message OrganizationBalanceResponse {
+  string org_id = 1;
   string total_balance = 2;
   string currency = 3;
   repeated TeamBalanceSummary teams = 4;
@@ -215,35 +215,35 @@ message PendingPaymentResponse {
   optional string invoice_url = 8;
 }
 
-// Campaign stored balance
+// Organization stored balance
 
-message GetCampaignStoredBalanceRequest {
-  string campaign_id = 1;
+message GetOrganizationStoredBalanceRequest {
+  string org_id = 1;
 }
 
-message CampaignStoredBalanceResponse {
-  string campaign_id = 1;
+message OrganizationStoredBalanceResponse {
+  string org_id = 1;
   string balance = 2;
   string currency = 3;
   string updated_at = 4;
 }
 
-message CampaignOperationsHistoryRequest {
-  string campaign_id = 1;
+message OrganizationOperationsHistoryRequest {
+  string org_id = 1;
   shared.PaginationParams pagination = 2;
   optional string type = 3;
   optional string date_from = 4;
   optional string date_to = 5;
 }
 
-message ReserveCampaignFundsRequest {
-  string campaign_id = 1;
+message ReserveOrganizationFundsRequest {
+  string org_id = 1;
   string amount = 2;
   string reference_id = 3;
 }
 
-message ManualCampaignAdjustmentRequest {
-  string campaign_id = 1;
+message ManualOrganizationAdjustmentRequest {
+  string org_id = 1;
   string amount = 2;
   string currency = 3;
   string reason = 4;
@@ -253,14 +253,14 @@ message ManualCampaignAdjustmentRequest {
   optional string idempotency_key = 8;
 }
 
-message CreateCampaignCryptoPaymentRequest {
-  string campaign_id = 1;
+message CreateOrganizationCryptoPaymentRequest {
+  string org_id = 1;
   string amount = 2;
   string payment_method = 3;
   optional string created_by_name = 4;
 }
 
-message GetCampaignPendingPaymentRequest {
-  string campaign_id = 1;
+message GetOrganizationPendingPaymentRequest {
+  string org_id = 1;
 }
 

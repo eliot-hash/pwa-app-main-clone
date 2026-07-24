@@ -6,7 +6,7 @@ import { ScopeType } from "../../../pwa-shared/src";
 import { RolePriority } from "../../../pwa-shared/src/types/org/roles/enums/role.enums";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 
-const CAMPAIGN_ID = "campaign-1";
+const CAMPAIGN_ID = "organization-1";
 const TEAM_ID = "team-1";
 const ROLE_ID = 42;
 
@@ -19,7 +19,7 @@ const ownerUser = {
 const makeInvite = (overrides: Partial<any> = {}) => ({
   id: "invite-1",
   token: "a".repeat(64),
-  campaignId: CAMPAIGN_ID,
+  orgId: CAMPAIGN_ID,
   teamId: TEAM_ID,
   roleId: ROLE_ID,
   maxUses: 1,
@@ -40,13 +40,13 @@ describe("InviteService", () => {
   beforeEach(() => {
     repo = {
       create: jest.fn(),
-      findAllByCampaign: jest.fn(),
+      findAllByOrganization: jest.fn(),
       findById: jest.fn(),
       findByToken: jest.fn(),
       findTeam: jest.fn(),
       findRole: jest.fn(),
       findTeamUser: jest.fn(),
-      getCampaignRolePriority: jest.fn(),
+      getOrganizationRolePriority: jest.fn(),
       revoke: jest.fn(),
       consumeAtomic: jest.fn(),
     } as unknown as jest.Mocked<InviteRepository>;
@@ -58,20 +58,20 @@ describe("InviteService", () => {
     beforeEach(() => {
       repo.findTeam.mockResolvedValue({
         id: TEAM_ID,
-        campaignId: CAMPAIGN_ID,
+        orgId: CAMPAIGN_ID,
       } as any);
       repo.findRole.mockResolvedValue({
         id: ROLE_ID,
-        campaignId: CAMPAIGN_ID,
+        orgId: CAMPAIGN_ID,
       } as any);
-      repo.getCampaignRolePriority.mockResolvedValue(RolePriority.OWNER);
+      repo.getOrganizationRolePriority.mockResolvedValue(RolePriority.OWNER);
       repo.create.mockImplementation(
         async (data: any) =>
           makeInvite({ token: data.token, maxUses: data.maxUses }) as any,
       );
     });
 
-    it("creates an invite for a campaign owner with a 64-char token", async () => {
+    it("creates an invite for a organization owner with a 64-char token", async () => {
       const res = await service.create(
         { roleId: ROLE_ID, teamId: TEAM_ID },
         ownerUser,
@@ -84,7 +84,7 @@ describe("InviteService", () => {
       expect(res.inviteUrl).toContain(`/register?inviteToken=${res.token}`);
       expect(repo.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          campaignId: CAMPAIGN_ID,
+          orgId: CAMPAIGN_ID,
           teamId: TEAM_ID,
           roleId: ROLE_ID,
           maxUses: 1,
@@ -94,7 +94,7 @@ describe("InviteService", () => {
     });
 
     it("rejects a non-owner with PERMISSION_DENIED", async () => {
-      repo.getCampaignRolePriority.mockResolvedValue(RolePriority.MEMBER);
+      repo.getOrganizationRolePriority.mockResolvedValue(RolePriority.MEMBER);
 
       await expect(
         service.create({ roleId: ROLE_ID, teamId: TEAM_ID }, ownerUser),
@@ -102,17 +102,17 @@ describe("InviteService", () => {
       expect(repo.create).not.toHaveBeenCalled();
     });
 
-    it("rejects a user from another campaign", async () => {
-      const other = { ...ownerUser, contextId: "campaign-2" } as UserPayload;
+    it("rejects a user from another organization", async () => {
+      const other = { ...ownerUser, contextId: "organization-2" } as UserPayload;
       await expect(
         service.create({ roleId: ROLE_ID, teamId: TEAM_ID }, other),
       ).rejects.toBeInstanceOf(RpcException);
     });
 
-    it("rejects when the role belongs to another campaign", async () => {
+    it("rejects when the role belongs to another organization", async () => {
       repo.findRole.mockResolvedValue({
         id: ROLE_ID,
-        campaignId: "campaign-2",
+        orgId: "organization-2",
       } as any);
       await expect(
         service.create({ roleId: ROLE_ID, teamId: TEAM_ID }, ownerUser),
@@ -180,7 +180,7 @@ describe("InviteService", () => {
 
       expect(res).toEqual({
         teamId: TEAM_ID,
-        campaignId: CAMPAIGN_ID,
+        orgId: CAMPAIGN_ID,
         roleId: ROLE_ID,
       });
       expect(repo.consumeAtomic).not.toHaveBeenCalled();
@@ -201,7 +201,7 @@ describe("InviteService", () => {
       repo.findTeamUser.mockResolvedValue(null as any);
       repo.consumeAtomic.mockResolvedValue({
         teamId: TEAM_ID,
-        campaignId: CAMPAIGN_ID,
+        orgId: CAMPAIGN_ID,
         roleId: ROLE_ID,
       });
 
@@ -222,7 +222,7 @@ describe("InviteService", () => {
   describe("revoke", () => {
     it("revokes an active invite for the owner", async () => {
       repo.findById.mockResolvedValue(makeInvite() as any);
-      repo.getCampaignRolePriority.mockResolvedValue(RolePriority.OWNER);
+      repo.getOrganizationRolePriority.mockResolvedValue(RolePriority.OWNER);
       repo.revoke.mockResolvedValue(makeInvite({ revoked: true }) as any);
 
       const res = await service.revoke("invite-1", ownerUser);
@@ -232,7 +232,7 @@ describe("InviteService", () => {
 
     it("rejects a non-owner", async () => {
       repo.findById.mockResolvedValue(makeInvite() as any);
-      repo.getCampaignRolePriority.mockResolvedValue(RolePriority.MEMBER);
+      repo.getOrganizationRolePriority.mockResolvedValue(RolePriority.MEMBER);
 
       await expect(service.revoke("invite-1", ownerUser)).rejects.toMatchObject(
         {

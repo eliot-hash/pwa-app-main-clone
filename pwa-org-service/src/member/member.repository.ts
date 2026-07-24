@@ -23,7 +23,7 @@ export class MemberRepository {
       search,
       roleId,
       teamId,
-      campaignId,
+      orgId,
       userScope,
       userContextId,
       excludeUserId,
@@ -47,7 +47,7 @@ export class MemberRepository {
     if (roleId) {
       andConditions.push({
         OR: [
-          { campaignUser: { roleId: Number(roleId) } },
+          { orgUser: { roleId: Number(roleId) } },
           { teamUser: { roleId: Number(roleId) } },
         ],
       });
@@ -60,19 +60,19 @@ export class MemberRepository {
           teamUser: { teamId: targetTeamId },
         });
       }
-    } else if (campaignId || userScope === ScopeType.CAMPAIGN) {
-      const targetCampaignId = campaignId || userContextId;
-      if (targetCampaignId) {
+    } else if (orgId || userScope === ScopeType.CAMPAIGN) {
+      const targetOrganizationId = orgId || userContextId;
+      if (targetOrganizationId) {
         andConditions.push({
           OR: [
-            { campaignUser: { campaignId: targetCampaignId } },
-            { teamUser: { team: { campaignId: targetCampaignId } } },
+            { orgUser: { orgId: targetOrganizationId } },
+            { teamUser: { team: { orgId: targetOrganizationId } } },
           ],
         });
       }
     } else if (userScope === ScopeType.SYSTEM) {
       andConditions.push({
-        OR: [{ campaignUser: { isNot: null } }, { teamUser: { isNot: null } }],
+        OR: [{ orgUser: { isNot: null } }, { teamUser: { isNot: null } }],
       });
     }
 
@@ -84,10 +84,10 @@ export class MemberRepository {
         skip,
         orderBy: { createdAt: "desc" },
         include: {
-          campaignUser: {
+          orgUser: {
             include: {
               role: true,
-              campaign: { select: { id: true, name: true } },
+              organization: { select: { id: true, name: true } },
             },
           },
           teamUser: {
@@ -95,7 +95,7 @@ export class MemberRepository {
               role: true,
               team: {
                 include: {
-                  campaign: { select: { name: true, id: true } },
+                  organization: { select: { name: true, id: true } },
                 },
               },
             },
@@ -112,10 +112,10 @@ export class MemberRepository {
     return this.prisma.userProfile.findUnique({
       where: { id },
       include: {
-        campaignUser: {
+        orgUser: {
           include: {
             role: true,
-            campaign: { select: { id: true, name: true } },
+            organization: { select: { id: true, name: true } },
           },
         },
         teamUser: {
@@ -123,7 +123,7 @@ export class MemberRepository {
             role: true,
             team: {
               include: {
-                campaign: { select: { name: true, id: true } },
+                organization: { select: { name: true, id: true } },
               },
             },
           },
@@ -142,7 +142,7 @@ export class MemberRepository {
   async deleteUser(userId: string) {
     return this.prisma.$transaction(async (tx) => {
       await tx.systemUser.deleteMany({ where: { userProfileId: userId } });
-      await tx.campaignUser.deleteMany({ where: { userProfileId: userId } });
+      await tx.organizationUser.deleteMany({ where: { userProfileId: userId } });
       await tx.teamUser.deleteMany({ where: { userProfileId: userId } });
       await tx.userProfile.delete({ where: { id: userId } });
     });
@@ -158,12 +158,12 @@ export class MemberRepository {
     });
   }
 
-  async getActorCampaignRolePriority(
+  async getActorOrganizationRolePriority(
     userId: string,
-    campaignId: string,
+    orgId: string,
   ): Promise<number> {
-    const cu = await this.prisma.campaignUser.findFirst({
-      where: { userProfileId: userId, campaignId },
+    const cu = await this.prisma.organizationUser.findFirst({
+      where: { userProfileId: userId, orgId },
       select: { role: { select: { priority: true } } },
     });
     return cu?.role?.priority ?? 999;
@@ -177,35 +177,35 @@ export class MemberRepository {
     return role?.priority ?? 999;
   }
 
-  async findOwnedCampaign(userId: string) {
-    return this.prisma.campaign.findFirst({
+  async findOwnedOrganization(userId: string) {
+    return this.prisma.organization.findFirst({
       where: { legalOwnerId: userId },
       select: { id: true, name: true },
     });
   }
 
-  async findMemberCampaignId(userId: string): Promise<string | null> {
-    const campaignUser = await this.prisma.campaignUser.findFirst({
+  async findMemberOrganizationId(userId: string): Promise<string | null> {
+    const orgUser = await this.prisma.organizationUser.findFirst({
       where: { userProfileId: userId },
-      select: { campaignId: true },
+      select: { orgId: true },
     });
-    if (campaignUser) return campaignUser.campaignId;
+    if (orgUser) return orgUser.orgId;
 
     const teamUser = await this.prisma.teamUser.findFirst({
       where: { userProfileId: userId },
-      select: { team: { select: { campaignId: true } } },
+      select: { team: { select: { orgId: true } } },
     });
-    return teamUser?.team?.campaignId ?? null;
+    return teamUser?.team?.orgId ?? null;
   }
 
-  async updateMemberRole(userId: string, roleId: number, campaignId: string) {
+  async updateMemberRole(userId: string, roleId: number, orgId: string) {
     return this.prisma.$transaction([
-      this.prisma.campaignUser.updateMany({
-        where: { userProfileId: userId, campaignId },
+      this.prisma.organizationUser.updateMany({
+        where: { userProfileId: userId, orgId },
         data: { roleId },
       }),
       this.prisma.teamUser.updateMany({
-        where: { userProfileId: userId, team: { campaignId } },
+        where: { userProfileId: userId, team: { orgId } },
         data: { roleId },
       }),
     ]);

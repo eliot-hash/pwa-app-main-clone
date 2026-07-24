@@ -13,10 +13,10 @@ export class CreateTeamDto {
   name!: string;
 
   @ApiProperty({
-    description: "UUID of the campaign the team will be linked to",
+    description: "UUID of the organization the team will be linked to",
     example: "d290f1ee-6c54-4b01-90e6-d701748f0851",
   })
   @IsString()
   @IsNotEmpty()
-  campaignId!: string;
+  orgId!: string;
 }

@@ -23,19 +23,19 @@ export class SplitRepository {
   findApps(ids: string[]) {
     return this.prisma.pwaApp.findMany({
       where: { id: { in: ids }, isDeleted: false },
-      select: { id: true, campaignId: true },
+      select: { id: true, orgId: true },
     });
   }
 
   create(
     dto: CreateSplitDto,
-    ctx: { campaignId: string; ownerId?: string; teamId?: string | null },
+    ctx: { orgId: string; ownerId?: string; teamId?: string | null },
   ) {
     return this.prisma.pwaSplit.create({
       data: {
         name: dto.name ?? null,
         domainId: dto.domainId,
-        campaignId: ctx.campaignId,
+        orgId: ctx.orgId,
         ownerId: ctx.ownerId ?? null,
         teamId: ctx.teamId ?? null,
         items: {
@@ -49,7 +49,7 @@ export class SplitRepository {
     });
   }
 
-  findAll(where: { campaignId?: string; ownerId?: string }) {
+  findAll(where: { orgId?: string; ownerId?: string }) {
     return this.prisma.pwaSplit.findMany({
       where: { isDeleted: false, ...where },
       include: splitInclude,

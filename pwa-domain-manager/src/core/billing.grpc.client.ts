@@ -18,8 +18,8 @@ interface IBillingGrpcService {
   RefundDomainCharge(data: {
     reservationId: string;
   }): Observable<{ id: string; status: string }>;
-  ReserveCampaignDomainFunds(data: {
-    campaignId: string;
+  ReserveOrganizationDomainFunds(data: {
+    orgId: string;
     amount: string;
     referenceId: string;
   }): Observable<{
@@ -27,10 +27,10 @@ interface IBillingGrpcService {
     balanceBefore: string;
     balanceAfter: string;
   }>;
-  ConfirmCampaignDomainCharge(data: {
+  ConfirmOrganizationDomainCharge(data: {
     reservationId: string;
   }): Observable<{ id: string; status: string }>;
-  RefundCampaignDomainCharge(data: {
+  RefundOrganizationDomainCharge(data: {
     reservationId: string;
   }): Observable<{ id: string; status: string }>;
 }
@@ -66,25 +66,25 @@ export class BillingGrpcClient implements OnModuleInit {
     return lastValueFrom(this.svc.RefundDomainCharge({ reservationId }));
   }
 
-  async reserveCampaignDomainFunds(
-    campaignId: string,
+  async reserveOrganizationDomainFunds(
+    orgId: string,
     amount: string,
     referenceId: string,
   ) {
     return lastValueFrom(
-      this.svc.ReserveCampaignDomainFunds({ campaignId, amount, referenceId }),
+      this.svc.ReserveOrganizationDomainFunds({ orgId, amount, referenceId }),
     );
   }
 
-  async confirmCampaignDomainCharge(reservationId: string) {
+  async confirmOrganizationDomainCharge(reservationId: string) {
     return lastValueFrom(
-      this.svc.ConfirmCampaignDomainCharge({ reservationId }),
+      this.svc.ConfirmOrganizationDomainCharge({ reservationId }),
     );
   }
 
-  async refundCampaignDomainCharge(reservationId: string) {
+  async refundOrganizationDomainCharge(reservationId: string) {
     return lastValueFrom(
-      this.svc.RefundCampaignDomainCharge({ reservationId }),
+      this.svc.RefundOrganizationDomainCharge({ reservationId }),
     );
   }
 }

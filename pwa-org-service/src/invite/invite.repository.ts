@@ -18,9 +18,9 @@ export class InviteRepository {
     return this.prisma.invite.create({ data, include: INVITE_INCLUDE });
   }
 
-  async findAllByCampaign(campaignId: string) {
+  async findAllByOrganization(orgId: string) {
     return this.prisma.invite.findMany({
-      where: { campaignId },
+      where: { orgId },
       include: INVITE_INCLUDE,
       orderBy: { createdAt: "desc" },
     });
@@ -43,20 +43,20 @@ export class InviteRepository {
   async findTeam(teamId: string) {
     return this.prisma.team.findUnique({
       where: { id: teamId },
-      select: { id: true, campaignId: true },
+      select: { id: true, orgId: true },
     });
   }
 
   async findRole(roleId: number) {
     return this.prisma.role.findUnique({
       where: { id: roleId },
-      select: { id: true, campaignId: true },
+      select: { id: true, orgId: true },
     });
   }
 
-  async findCampaignUser(userId: string, campaignId: string) {
-    return this.prisma.campaignUser.findFirst({
-      where: { userProfileId: userId, campaignId },
+  async findOrganizationUser(userId: string, orgId: string) {
+    return this.prisma.organizationUser.findFirst({
+      where: { userProfileId: userId, orgId },
     });
   }
 
@@ -67,13 +67,13 @@ export class InviteRepository {
     });
   }
 
-  /** Actor's campaign role priority (lower = more privilege). */
-  async getCampaignRolePriority(
+  /** Actor's organization role priority (lower = more privilege). */
+  async getOrganizationRolePriority(
     userId: string,
-    campaignId: string,
+    orgId: string,
   ): Promise<number> {
-    const cu = await this.prisma.campaignUser.findFirst({
-      where: { userProfileId: userId, campaignId },
+    const cu = await this.prisma.organizationUser.findFirst({
+      where: { userProfileId: userId, orgId },
       select: { role: { select: { priority: true } } },
     });
     return cu?.role?.priority ?? 999;
@@ -82,11 +82,11 @@ export class InviteRepository {
   /**
    * Revoke is idempotent-guarded: only flips an active invite.
    * Returns the updated invite, or null if it was already revoked / not found
-   * within the campaign.
+   * within the organization.
    */
-  async revoke(id: string, campaignId: string) {
+  async revoke(id: string, orgId: string) {
     const result = await this.prisma.invite.updateMany({
-      where: { id, campaignId, revoked: false },
+      where: { id, orgId, revoked: false },
       data: { revoked: true },
     });
     if (result.count === 0) return null;
@@ -107,12 +107,12 @@ export class InviteRepository {
   ): Promise<ConsumeInviteResultDto> {
     return this.prisma.$transaction(async (tx) => {
       const rows = await tx.$queryRaw<
-        Array<{ campaignId: string; teamId: string; roleId: number }>
+        Array<{ orgId: string; teamId: string; roleId: number }>
       >`
         UPDATE "invites"
         SET "used_count" = "used_count" + 1, "updated_at" = now()
         WHERE id = ${inviteId} AND revoked = false AND "used_count" < "max_uses"
-        RETURNING campaign_id AS "campaignId", team_id AS "teamId", role_id AS "roleId"
+        RETURNING org_id AS "orgId", team_id AS "teamId", role_id AS "roleId"
       `;
 
       if (rows.length === 0) {
@@ -122,9 +122,9 @@ export class InviteRepository {
         });
       }
 
-      const { campaignId, teamId, roleId } = rows[0];
+      const { orgId, teamId, roleId } = rows[0];
 
-      await tx.campaignUser.deleteMany({ where: { userProfileId: userId } });
+      await tx.organizationUser.deleteMany({ where: { userProfileId: userId } });
 
       await tx.teamUser.upsert({
         where: { userProfileId: userId },
@@ -137,7 +137,7 @@ export class InviteRepository {
         data: { scope: ScopeType.TEAM },
       });
 
-      return { teamId, campaignId, roleId };
+      return { teamId, orgId, roleId };
     });
   }
 }

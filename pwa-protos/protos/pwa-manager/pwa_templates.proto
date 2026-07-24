@@ -50,7 +50,7 @@ message CreateTemplateRequest {
     string name = 1;
     string status = 2; // draft|published|archived, defaults to draft
     TemplateConfig config = 3;
-    // campaignId/ownerId are resolved from the JWT metadata server-side.
+    // orgId/ownerId are resolved from the JWT metadata server-side.
 }
 
 message TemplateResponse {
@@ -58,7 +58,7 @@ message TemplateResponse {
     string name = 2;
     string status = 3;
     string category = 4; // lifted from config for list rendering
-    string campaign_id = 5;
+    string org_id = 5;
     optional string team_id = 6;
     string owner_id = 7;
     string owner_name = 8;

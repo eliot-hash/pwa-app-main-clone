@@ -27,9 +27,9 @@ export class MemberFilterQueryDto {
 
   @ApiPropertyOptional({
     example: "123e4567-e89b-12d3-a456-426614174000",
-    description: "Filter by Campaign ID",
+    description: "Filter by Organization ID",
   })
   @IsOptional()
   @IsUUID("4", { message: "Invalid Team ID" })
-  campaignId?: string;
+  orgId?: string;
 }

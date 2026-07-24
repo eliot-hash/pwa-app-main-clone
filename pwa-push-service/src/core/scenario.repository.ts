@@ -48,7 +48,7 @@ export class ScenarioRepository {
         level: scope.level as ResourceAccessLevel,
         ownerId: scope.ownerId,
         teamId: scope.teamId,
-        campaignId: scope.campaignId,
+        orgId: scope.orgId,
         resource: ResourceType.PUSHES,
       },
       { ownerField: "createdBy" },
@@ -72,7 +72,7 @@ export class ScenarioRepository {
       case ResourceAccessLevel.Team:
         return Prisma.sql`JOIN push_scenario_sets s ON s.id = l.scenario_set_id AND (s.team_id = ${scope.teamId} OR s.created_by = ${scope.ownerId})`;
       case ResourceAccessLevel.Organization:
-        return Prisma.sql`JOIN push_scenario_sets s ON s.id = l.scenario_set_id AND s.campaign_id = ${scope.campaignId}`;
+        return Prisma.sql`JOIN push_scenario_sets s ON s.id = l.scenario_set_id AND s.org_id = ${scope.orgId}`;
       default:
         // None or unknown level: match nothing (fail closed).
         return Prisma.sql`JOIN push_scenario_sets s ON s.id = l.scenario_set_id AND FALSE`;
@@ -133,7 +133,7 @@ export class ScenarioRepository {
 
   async getSetById(id: string, scope?: SerializedScope) {
     // findFirst (not findUnique) so the scope WHERE can be ANDed in — an out-of-
-    // scope id reads as "not found" rather than leaking another campaign's set.
+    // scope id reads as "not found" rather than leaking another organization's set.
     const set = await this.prisma.pushScenarioSet.findFirst({
       where: { AND: [{ id }, this.scopeToWhere(scope)] },
       include: SET_INCLUDE,
@@ -145,7 +145,7 @@ export class ScenarioRepository {
   async createSet(
     dto: CreateScenarioSetDto,
     createdBy: string,
-    campaignId: string | null,
+    orgId: string | null,
     teamId: string | null = null,
   ) {
     const set = await this.prisma.pushScenarioSet.create({
@@ -154,7 +154,7 @@ export class ScenarioRepository {
         scheduleEnabled: dto.scheduleEnabled ?? true,
         eventEnabled: dto.eventEnabled ?? false,
         isActive: dto.isActive ?? true,
-        campaignId: campaignId ?? null,
+        orgId: orgId ?? null,
         teamId: teamId ?? null,
         createdBy,
         slots: this.buildSlots(dto.slots),

@@ -9,7 +9,7 @@ import { ResourceAccessLevel } from "../../../pwa-shared/src";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 
 const USER_ID = "tpl-spec-user-001";
-const CAMPAIGN_ID = "tpl-spec-campaign-001";
+const CAMPAIGN_ID = "tpl-spec-organization-001";
 const TEMPLATE_ID = "tpl-spec-template-001";
 const PWA_ID = "tpl-spec-pwa-001";
 const DOMAIN_ID = "tpl-spec-domain-001";
@@ -24,13 +24,13 @@ const access = (level: ResourceAccessLevel): UserPayload["access"] => ({
   templatesAccess: level,
 });
 
-const campaignUser: UserPayload = {
+const orgUser: UserPayload = {
   id: USER_ID,
   email: null,
   username: "tpl-spec",
   scope: ScopeType.CAMPAIGN,
   contextId: CAMPAIGN_ID,
-  campaignId: CAMPAIGN_ID,
+  orgId: CAMPAIGN_ID,
   access: access(ResourceAccessLevel.Organization),
 };
 
@@ -71,7 +71,7 @@ const templateRow = {
   status: "published",
   category: "Casino",
   config: templateConfig,
-  campaignId: CAMPAIGN_ID,
+  orgId: CAMPAIGN_ID,
   teamId: null,
   ownerId: USER_ID,
   isDeleted: false,
@@ -84,7 +84,7 @@ const templateRow = {
 const appRow = {
   id: PWA_ID,
   isDeleted: false,
-  campaignId: CAMPAIGN_ID,
+  orgId: CAMPAIGN_ID,
   teamId: null,
   ownerId: USER_ID,
   mainLocale: "en",
@@ -144,13 +144,13 @@ describe("TemplatesCoreService — unit", () => {
           pushScenarioId: "push-1",
           cloakId: "cloak-1",
         },
-        campaignUser,
+        orgUser,
       );
 
       expect(result).toEqual({ id: "new-pwa" });
       expect(pwaCore.createApp).toHaveBeenCalledTimes(1);
       const [appDto, user] = pwaCore.createApp.mock.calls[0];
-      expect(user).toBe(campaignUser);
+      expect(user).toBe(orgUser);
       // per-PWA fields come from the request
       expect(appDto.domainId).toBe(DOMAIN_ID);
       expect(appDto.destinationUrl).toBe("https://dest.example.com");
@@ -172,7 +172,7 @@ describe("TemplatesCoreService — unit", () => {
 
       await service.createPwaFromTemplate(
         { templateId: TEMPLATE_ID, domainId: DOMAIN_ID, geos: ["BR"] },
-        campaignUser,
+        orgUser,
       );
       expect(pwaCore.createApp.mock.calls[0][0].geos).toEqual(["BR"]);
     });
@@ -182,7 +182,7 @@ describe("TemplatesCoreService — unit", () => {
       await expect(
         service.createPwaFromTemplate(
           { templateId: TEMPLATE_ID, domainId: DOMAIN_ID },
-          campaignUser,
+          orgUser,
         ),
       ).rejects.toBeInstanceOf(RpcException);
       expect(pwaCore.createApp).not.toHaveBeenCalled();
@@ -194,7 +194,7 @@ describe("TemplatesCoreService — unit", () => {
       await expect(
         service.createPwaFromTemplate(
           { templateId: TEMPLATE_ID, domainId: "missing" },
-          campaignUser,
+          orgUser,
         ),
       ).rejects.toBeInstanceOf(RpcException);
       expect(pwaCore.createApp).not.toHaveBeenCalled();
@@ -225,9 +225,9 @@ describe("TemplatesCoreService — unit", () => {
         events: ["reg", "dep"],
       });
       repo.resolveCreatorContext.mockResolvedValue({
-        campaignId: CAMPAIGN_ID,
+        orgId: CAMPAIGN_ID,
         teamId: null,
-        campaignUserId: "cu-1",
+        orgUserId: "cu-1",
         teamUserId: null,
       });
       repo.create.mockImplementation(async (data: any) => ({
@@ -239,7 +239,7 @@ describe("TemplatesCoreService — unit", () => {
     it("strips per-PWA fields and adds category/labels/lang to the snapshot", async () => {
       await service.createFromPwa(
         { pwaAppId: PWA_ID, name: "Quanti — Casino" },
-        campaignUser,
+        orgUser,
       );
 
       expect(repo.create).toHaveBeenCalledTimes(1);
@@ -266,7 +266,7 @@ describe("TemplatesCoreService — unit", () => {
 
     it("hides a foreign PWA from an Own-level team user", async () => {
       const teamUser: UserPayload = {
-        ...campaignUser,
+        ...orgUser,
         id: "another-user",
         scope: ScopeType.TEAM,
         contextId: "team-1",

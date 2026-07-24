@@ -4,11 +4,11 @@ import { ApiPropertyOptional } from "@nestjs/swagger";
 export class RoleFilterQueryDto {
   @ApiPropertyOptional({
     example: "123e4567-e89b-12d3-a456-426614174000",
-    description: "Filter roles by Campaign ID",
+    description: "Filter roles by Organization ID",
   })
   @IsOptional()
-  @IsUUID("4", { message: "Invalid Campaign ID" })
-  campaignId?: string;
+  @IsUUID("4", { message: "Invalid Organization ID" })
+  orgId?: string;
 
   @ApiPropertyOptional({
     example: "987fcdeb-51a2-43c1-b456-426614174000",

@@ -30,20 +30,20 @@ export class PwaAppFiltersQueryDto {
   @IsEnum(PwaAppStatus)
   status?: PwaAppStatus;
 
-  @ApiProperty({ required: false, description: "Filter by campaign ID" })
+  @ApiProperty({ required: false, description: "Filter by organization ID" })
   @IsOptional()
   @IsString()
-  campaignId?: string;
+  orgId?: string;
 
   @ApiProperty({ required: false, description: "Filter by owner name" })
   @IsOptional()
   @IsString()
   ownerName?: string;
 
-  @ApiProperty({ required: false, description: "Filter by campaign name" })
+  @ApiProperty({ required: false, description: "Filter by organization name" })
   @IsOptional()
   @IsString()
-  campaignName?: string;
+  orgName?: string;
 
   @ApiProperty({ required: false, description: "Filter by team name" })
   @IsOptional()

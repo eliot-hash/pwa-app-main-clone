@@ -3,28 +3,28 @@ import { GrpcMethod } from "@nestjs/microservices";
 import { BalanceService } from "../balance/balance.service";
 import { CryptoPaymentService } from "../crypto/crypto-payment.service";
 import { NowPaymentsService } from "../crypto/nowpayments.service";
-import { CampaignBalanceService } from "../campaign-balance/campaign-balance.service";
-import { CampaignCryptoPaymentService } from "../campaign-crypto/campaign-crypto-payment.service";
+import { OrganizationBalanceService } from "../organization-balance/organization-balance.service";
+import { OrganizationCryptoPaymentService } from "../organization-crypto/organization-crypto-payment.service";
 import { BalanceOperationType } from "../../../pwa-prisma/src";
 import {
   GetTeamBalanceRequest,
-  GetCampaignBalanceRequest,
-  GetCampaignStoredBalanceRequest,
+  GetOrganizationBalanceRequest,
+  GetOrganizationStoredBalanceRequest,
   OperationsHistoryRequest,
-  CampaignOperationsHistoryRequest,
+  OrganizationOperationsHistoryRequest,
   ManualAdjustmentRequest,
-  ManualCampaignAdjustmentRequest,
+  ManualOrganizationAdjustmentRequest,
   ReserveFundsRequest,
-  ReserveCampaignFundsRequest,
+  ReserveOrganizationFundsRequest,
   ConfirmChargeRequest,
   RefundRequest,
   CreateCryptoPaymentRequest,
-  CreateCampaignCryptoPaymentRequest,
+  CreateOrganizationCryptoPaymentRequest,
   WebhookPayload,
   GetPaymentStatusRequest,
   GetEstimateRequest,
   GetPendingPaymentRequest,
-  GetCampaignPendingPaymentRequest,
+  GetOrganizationPendingPaymentRequest,
 } from "../../../pwa-shared/src";
 import Decimal from "decimal.js";
 
@@ -44,8 +44,8 @@ export class BillingGrpcController {
     private readonly balanceService: BalanceService,
     private readonly cryptoPaymentService: CryptoPaymentService,
     private readonly nowPayments: NowPaymentsService,
-    private readonly campaignBalanceService: CampaignBalanceService,
-    private readonly campaignCryptoPaymentService: CampaignCryptoPaymentService,
+    private readonly orgBalanceService: OrganizationBalanceService,
+    private readonly organizationCryptoPaymentService: OrganizationCryptoPaymentService,
   ) {}
 
   @GrpcMethod("BillingService", "GetTeamBalance")
@@ -59,13 +59,13 @@ export class BillingGrpcController {
     };
   }
 
-  @GrpcMethod("BillingService", "GetCampaignBalance")
-  async getCampaignBalance(data: GetCampaignBalanceRequest) {
-    const result = await this.balanceService.getCampaignBalance(
-      data.campaignId,
+  @GrpcMethod("BillingService", "GetOrganizationBalance")
+  async getOrganizationBalance(data: GetOrganizationBalanceRequest) {
+    const result = await this.balanceService.getOrganizationBalance(
+      data.orgId,
     );
     return {
-      campaignId: result.campaignId,
+      orgId: result.orgId,
       totalBalance: result.totalBalance.toString(),
       currency: result.currency,
       teams: result.teams.map((t) => ({
@@ -200,10 +200,10 @@ export class BillingGrpcController {
 
   @GrpcMethod("BillingService", "ProcessPaymentWebhook")
   async processPaymentWebhook(data: WebhookPayload) {
-    // Try team payment first, then campaign fallback
+    // Try team payment first, then organization fallback
     const teamResult = await this.cryptoPaymentService.processWebhook(data);
     if (teamResult.processed) return teamResult;
-    return this.campaignCryptoPaymentService.processWebhook(data);
+    return this.organizationCryptoPaymentService.processWebhook(data);
   }
 
   @GrpcMethod("BillingService", "GetPaymentStatus")
@@ -257,25 +257,25 @@ export class BillingGrpcController {
     };
   }
 
-  // ─── Campaign balance ─────────────────────────────────────────────────────
+  // ─── Organization balance ─────────────────────────────────────────────────────
 
-  @GrpcMethod("BillingService", "GetCampaignStoredBalance")
-  async getCampaignStoredBalance(data: GetCampaignStoredBalanceRequest) {
-    const result = await this.campaignBalanceService.getCampaignBalance(
-      data.campaignId,
+  @GrpcMethod("BillingService", "GetOrganizationStoredBalance")
+  async getOrganizationStoredBalance(data: GetOrganizationStoredBalanceRequest) {
+    const result = await this.orgBalanceService.getOrganizationBalance(
+      data.orgId,
     );
     return {
-      campaignId: result.campaignId,
+      orgId: result.orgId,
       balance: result.balance.toString(),
       currency: result.currency,
       updatedAt: result.updatedAt.toISOString(),
     };
   }
 
-  @GrpcMethod("BillingService", "GetCampaignOperationsHistory")
-  async getCampaignOperationsHistory(data: CampaignOperationsHistoryRequest) {
-    const result = await this.campaignBalanceService.getOperationsHistory({
-      campaignId: data.campaignId,
+  @GrpcMethod("BillingService", "GetOrganizationOperationsHistory")
+  async getOrganizationOperationsHistory(data: OrganizationOperationsHistoryRequest) {
+    const result = await this.orgBalanceService.getOperationsHistory({
+      orgId: data.orgId,
       type: data.type as BalanceOperationType | undefined,
       dateFrom: data.dateFrom ? new Date(data.dateFrom) : undefined,
       dateTo: data.dateTo ? new Date(data.dateTo) : undefined,
@@ -304,10 +304,10 @@ export class BillingGrpcController {
     };
   }
 
-  @GrpcMethod("BillingService", "ManualCampaignCredit")
-  async manualCampaignCredit(data: ManualCampaignAdjustmentRequest) {
-    const op = await this.campaignBalanceService.credit({
-      campaignId: data.campaignId,
+  @GrpcMethod("BillingService", "ManualOrganizationCredit")
+  async manualOrganizationCredit(data: ManualOrganizationAdjustmentRequest) {
+    const op = await this.orgBalanceService.credit({
+      orgId: data.orgId,
       amount: new Decimal(data.amount),
       type: BalanceOperationType.manual_credit,
       createdById: data.createdById,
@@ -324,10 +324,10 @@ export class BillingGrpcController {
     return this.mapOperationResponse(op);
   }
 
-  @GrpcMethod("BillingService", "ManualCampaignDebit")
-  async manualCampaignDebit(data: ManualCampaignAdjustmentRequest) {
-    const op = await this.campaignBalanceService.debit({
-      campaignId: data.campaignId,
+  @GrpcMethod("BillingService", "ManualOrganizationDebit")
+  async manualOrganizationDebit(data: ManualOrganizationAdjustmentRequest) {
+    const op = await this.orgBalanceService.debit({
+      orgId: data.orgId,
       amount: new Decimal(data.amount),
       type: BalanceOperationType.manual_debit,
       allowNegative: true,
@@ -345,10 +345,10 @@ export class BillingGrpcController {
     return this.mapOperationResponse(op);
   }
 
-  @GrpcMethod("BillingService", "ReserveCampaignDomainFunds")
-  async reserveCampaignDomainFunds(data: ReserveCampaignFundsRequest) {
-    const result = await this.campaignBalanceService.reserveForDomain(
-      data.campaignId,
+  @GrpcMethod("BillingService", "ReserveOrganizationDomainFunds")
+  async reserveOrganizationDomainFunds(data: ReserveOrganizationFundsRequest) {
+    const result = await this.orgBalanceService.reserveForDomain(
+      data.orgId,
       new Decimal(data.amount),
       data.referenceId,
     );
@@ -359,26 +359,26 @@ export class BillingGrpcController {
     };
   }
 
-  @GrpcMethod("BillingService", "ConfirmCampaignDomainCharge")
-  async confirmCampaignDomainCharge(data: ConfirmChargeRequest) {
-    const op = await this.campaignBalanceService.confirmDomainCharge(
+  @GrpcMethod("BillingService", "ConfirmOrganizationDomainCharge")
+  async confirmOrganizationDomainCharge(data: ConfirmChargeRequest) {
+    const op = await this.orgBalanceService.confirmDomainCharge(
       data.reservationId,
     );
     return this.mapOperationResponse(op);
   }
 
-  @GrpcMethod("BillingService", "RefundCampaignDomainCharge")
-  async refundCampaignDomainCharge(data: RefundRequest) {
-    const op = await this.campaignBalanceService.refundDomainCharge(
+  @GrpcMethod("BillingService", "RefundOrganizationDomainCharge")
+  async refundOrganizationDomainCharge(data: RefundRequest) {
+    const op = await this.orgBalanceService.refundDomainCharge(
       data.reservationId,
     );
     return this.mapOperationResponse(op);
   }
 
-  @GrpcMethod("BillingService", "CreateCampaignCryptoPayment")
-  async createCampaignCryptoPayment(data: CreateCampaignCryptoPaymentRequest) {
-    const result = await this.campaignCryptoPaymentService.createPayment({
-      campaignId: data.campaignId,
+  @GrpcMethod("BillingService", "CreateOrganizationCryptoPayment")
+  async createOrganizationCryptoPayment(data: CreateOrganizationCryptoPaymentRequest) {
+    const result = await this.organizationCryptoPaymentService.createPayment({
+      orgId: data.orgId,
       amount: new Decimal(data.amount),
       paymentMethod: data.paymentMethod as "direct" | "invoice",
       initiatedByName: data.createdByName,
@@ -395,9 +395,9 @@ export class BillingGrpcController {
     };
   }
 
-  @GrpcMethod("BillingService", "GetCampaignPaymentStatus")
-  async getCampaignPaymentStatus(data: GetPaymentStatusRequest) {
-    const result = await this.campaignCryptoPaymentService.getPaymentStatus(
+  @GrpcMethod("BillingService", "GetOrganizationPaymentStatus")
+  async getOrganizationPaymentStatus(data: GetPaymentStatusRequest) {
+    const result = await this.organizationCryptoPaymentService.getPaymentStatus(
       data.paymentId,
     );
     return {
@@ -407,10 +407,10 @@ export class BillingGrpcController {
     };
   }
 
-  @GrpcMethod("BillingService", "GetCampaignPendingPayment")
-  async getCampaignPendingPayment(data: GetCampaignPendingPaymentRequest) {
-    const result = await this.campaignCryptoPaymentService.getPendingPayment(
-      data.campaignId,
+  @GrpcMethod("BillingService", "GetOrganizationPendingPayment")
+  async getOrganizationPendingPayment(data: GetOrganizationPendingPaymentRequest) {
+    const result = await this.organizationCryptoPaymentService.getPendingPayment(
+      data.orgId,
     );
     if (!result) {
       return {

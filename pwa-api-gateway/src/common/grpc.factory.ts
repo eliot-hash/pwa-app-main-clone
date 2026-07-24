@@ -80,7 +80,7 @@ export const orgClient: ClientProviderOptions = {
   transport: Transport.GRPC,
   options: {
     package: [
-      'org.campaign',
+      'org.organization',
       'org.team',
       'org.member',
       'org.role',
@@ -88,7 +88,7 @@ export const orgClient: ClientProviderOptions = {
       'org.common',
     ],
     protoPath: [
-      join(PROTOS_DIR, 'org/campaign.proto'),
+      join(PROTOS_DIR, 'org/organization.proto'),
       join(PROTOS_DIR, 'org/team.proto'),
       join(PROTOS_DIR, 'org/member.proto'),
       join(PROTOS_DIR, 'org/role.proto'),

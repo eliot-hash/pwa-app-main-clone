@@ -21,12 +21,12 @@ export class PurchaseDomainDto {
   autoRenew?: boolean;
 
   @ApiProperty({
-    description: "Campaign ID whose balance will be charged (CAMPAIGN scope)",
+    description: "Organization ID whose balance will be charged (CAMPAIGN scope)",
     required: false,
   })
   @IsString()
   @IsOptional()
-  campaignId?: string;
+  orgId?: string;
 
   @ApiProperty({
     description: "Team ID whose balance will be charged (TEAM scope)",

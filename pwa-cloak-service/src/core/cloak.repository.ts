@@ -18,7 +18,7 @@ export class CloakRepository {
     if (!cloak) return null;
     return {
       ...cloak,
-      campaignId: cloak.campaignId || undefined,
+      orgId: cloak.orgId || undefined,
       teamId: cloak.teamId || undefined,
       ownerId: cloak.ownerId || undefined,
       domainId: cloak.domainId || undefined,
@@ -70,7 +70,7 @@ export class CloakRepository {
     const segments =
       segmentsJson && segmentsJson !== "" ? JSON.parse(segmentsJson) : [];
 
-    let campaignId = data.campaignId ?? data.campaign_id;
+    let orgId = data.orgId ?? data.org_id;
     let teamId = data.teamId ?? data.team_id;
     let ownerId = data.ownerId ?? data.owner_id;
     const domainId = data.domainId ?? data.domain_id;
@@ -78,12 +78,12 @@ export class CloakRepository {
     // Auto-inject from user context if missing
     if (!ownerId && user.id) ownerId = user.id;
 
-    if (user.scope === ScopeType.CAMPAIGN && user.contextId && !campaignId) {
-      campaignId = user.contextId;
+    if (user.scope === ScopeType.CAMPAIGN && user.contextId && !orgId) {
+      orgId = user.contextId;
     } else if (user.scope === ScopeType.TEAM && user.contextId && !teamId) {
       teamId = user.contextId;
-      // Often campaignId is also needed/present in team context in this system?
-      // In many cases team is under campaign.
+      // Often orgId is also needed/present in team context in this system?
+      // In many cases team is under organization.
     }
 
     const createData: any = {
@@ -124,8 +124,8 @@ export class CloakRepository {
       },
     };
 
-    if (campaignId && campaignId !== "")
-      createData.campaign = { connect: { id: campaignId } };
+    if (orgId && orgId !== "")
+      createData.organization = { connect: { id: orgId } };
     if (teamId && teamId !== "") createData.team = { connect: { id: teamId } };
     if (ownerId && ownerId !== "")
       createData.owner = { connect: { id: ownerId } };
@@ -153,7 +153,7 @@ export class CloakRepository {
       }
 
       const domainId = data.domainId || data.domain_id;
-      const campaignId = data.campaignId || data.campaign_id;
+      const orgId = data.orgId || data.org_id;
 
       const updateData: any = {
         name: data.name,
@@ -196,8 +196,8 @@ export class CloakRepository {
         };
       }
 
-      if (campaignId && campaignId !== "") {
-        updateData.campaign = { connect: { id: campaignId } };
+      if (orgId && orgId !== "") {
+        updateData.organization = { connect: { id: orgId } };
       }
 
       const updated = await tx.cloak.update({

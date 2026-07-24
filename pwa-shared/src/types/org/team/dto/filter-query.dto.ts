@@ -11,10 +11,10 @@ export class TeamFilterQueryDto {
   search?: string;
 
   @ApiPropertyOptional({
-    description: "Filter by campaign ID (UUID)",
+    description: "Filter by organization ID (UUID)",
     example: "d290f1ee-6c54-4b01-90e6-d701748f0851",
   })
   @IsOptional()
   @IsUUID("4", { message: "Invalid Team ID" })
-  campaignId?: string;
+  orgId?: string;
 }

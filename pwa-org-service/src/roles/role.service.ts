@@ -81,10 +81,10 @@ export class RoleService implements OnModuleInit {
           );
         }
       } else if (userScope === ScopeType.CAMPAIGN && contextId) {
-        const isOwner = await this.repo.isCampaignOwner(user.id, contextId);
+        const isOwner = await this.repo.isOrganizationOwner(user.id, contextId);
         if (!isOwner) {
           throw new ForbiddenException(
-            "Only the campaign owner can create roles for this campaign",
+            "Only the organization owner can create roles for this organization",
           );
         }
       }
@@ -109,8 +109,8 @@ export class RoleService implements OnModuleInit {
     if (allowProtected && dto.isProtected) roleData.isProtected = true;
 
     if (userScope === ScopeType.CAMPAIGN) {
-      if (!contextId) throw new BadRequestException("Campaign ID required");
-      roleData.campaignId = contextId;
+      if (!contextId) throw new BadRequestException("Organization ID required");
+      roleData.orgId = contextId;
     } else if (userScope === ScopeType.TEAM) {
       if (!contextId) throw new BadRequestException("Team ID required");
       roleData.teamId = contextId;
@@ -237,10 +237,10 @@ export class RoleService implements OnModuleInit {
       if (targetRole.scope === ScopeType.CAMPAIGN) {
         if (
           user.scope !== ScopeType.CAMPAIGN ||
-          user.contextId !== targetRole.campaignId
+          user.contextId !== targetRole.orgId
         ) {
           throw new ForbiddenException(
-            "Cannot assign role from a different campaign",
+            "Cannot assign role from a different organization",
           );
         }
       } else if (targetRole.scope === ScopeType.TEAM) {
@@ -257,15 +257,15 @@ export class RoleService implements OnModuleInit {
 
     let targetContextId: string | undefined;
     if (targetRole.scope === ScopeType.CAMPAIGN)
-      targetContextId = targetRole.campaignId!;
+      targetContextId = targetRole.orgId!;
     if (targetRole.scope === ScopeType.TEAM)
       targetContextId = targetRole.teamId!;
 
     if (targetRole.scope === ScopeType.CAMPAIGN) {
-      const existingCampaignId = await this.repo.findUserCampaignId(dto.userId);
-      if (existingCampaignId && existingCampaignId !== targetContextId) {
+      const existingOrganizationId = await this.repo.findUserOrganizationId(dto.userId);
+      if (existingOrganizationId && existingOrganizationId !== targetContextId) {
         throw new ForbiddenException(
-          "Cannot assign role: user already belongs to a different campaign",
+          "Cannot assign role: user already belongs to a different organization",
         );
       }
     } else if (targetRole.scope === ScopeType.TEAM) {
@@ -276,13 +276,13 @@ export class RoleService implements OnModuleInit {
         );
       }
 
-      const existingCampaignId = await this.repo.findUserCampaignId(dto.userId);
-      const teamCampaignId = await this.repo.findTeamCampaignId(
+      const existingOrganizationId = await this.repo.findUserOrganizationId(dto.userId);
+      const teamOrganizationId = await this.repo.findTeamOrganizationId(
         targetContextId!,
       );
-      if (existingCampaignId && existingCampaignId !== teamCampaignId) {
+      if (existingOrganizationId && existingOrganizationId !== teamOrganizationId) {
         throw new ForbiddenException(
-          "Cannot assign role: user already belongs to a different campaign",
+          "Cannot assign role: user already belongs to a different organization",
         );
       }
     }
@@ -366,25 +366,25 @@ export class RoleService implements OnModuleInit {
   async updateMemberRole(
     userId: string,
     teamId: string,
-    campaignId: string,
+    orgId: string,
     roleId: number,
     scope: ScopeType,
   ) {
     return this.repo.updateMemberRole(
       userId,
       teamId,
-      campaignId,
+      orgId,
       roleId,
       scope,
     );
   }
 
-  async updateCampaignMemberRole(
+  async updateOrganizationMemberRole(
     userId: string,
     roleId: number,
-    campaignId: string,
+    orgId: string,
   ) {
-    return this.repo.updateCampaignMemberRole(userId, roleId, campaignId);
+    return this.repo.updateOrganizationMemberRole(userId, roleId, orgId);
   }
 
   /**
@@ -478,18 +478,18 @@ export class RoleService implements OnModuleInit {
     if (role.scope === ScopeType.CAMPAIGN) {
       if (
         user.scope !== ScopeType.CAMPAIGN ||
-        user.contextId !== role.campaignId
+        user.contextId !== role.orgId
       ) {
-        throw new ForbiddenException("Access to this campaign role is denied");
+        throw new ForbiddenException("Access to this organization role is denied");
       }
     } else if (role.scope === ScopeType.TEAM) {
       const isTeamAdmin =
         user.scope === ScopeType.TEAM && user.contextId === role.teamId;
-      const isCampaignAdminOfTeam =
+      const isOrganizationAdminOfTeam =
         user.scope === ScopeType.CAMPAIGN &&
-        role.team?.campaignId === user.contextId;
+        role.team?.orgId === user.contextId;
 
-      if (!isTeamAdmin && !isCampaignAdminOfTeam) {
+      if (!isTeamAdmin && !isOrganizationAdminOfTeam) {
         throw new ForbiddenException("Access to this team role is denied");
       }
     } else if (action !== "view") {

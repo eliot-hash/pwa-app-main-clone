@@ -7,7 +7,7 @@ import {
 import { ScopeType } from "../../../pwa-shared/src/types/org/roles/enums/scope.enum";
 
 const templateInclude = {
-  campaign: { select: { id: true, name: true } },
+  organization: { select: { id: true, name: true } },
   team: { select: { id: true, name: true } },
   creatorCampaign: {
     select: {
@@ -30,9 +30,9 @@ export type PwaTemplateWithRelations = Prisma.PwaTemplateGetPayload<{
 }>;
 
 export interface TemplateCreatorContext {
-  campaignId: string;
+  orgId: string;
   teamId: string | null;
-  campaignUserId: string | null;
+  orgUserId: string | null;
   teamUserId: string | null;
 }
 
@@ -41,7 +41,7 @@ export class TemplatesRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Resolves the campaign/team the template belongs to from its creator —
+   * Resolves the organization/team the template belongs to from its creator —
    * the same resolution `PwaManagerRepository.createApp` performs for apps.
    */
   async resolveCreatorContext(
@@ -51,30 +51,30 @@ export class TemplatesRepository {
     if (scope === ScopeType.TEAM) {
       const teamUser = await this.prisma.teamUser.findUnique({
         where: { userProfileId },
-        include: { team: { select: { campaignId: true } } },
+        include: { team: { select: { orgId: true } } },
       });
       if (!teamUser) {
         throw new Error("User is not linked to any team");
       }
       return {
-        campaignId: teamUser.team.campaignId,
+        orgId: teamUser.team.orgId,
         teamId: teamUser.teamId,
-        campaignUserId: null,
+        orgUserId: null,
         teamUserId: teamUser.id,
       };
     }
 
-    const campaignUser = await this.prisma.campaignUser.findUnique({
+    const orgUser = await this.prisma.organizationUser.findUnique({
       where: { userProfileId },
-      select: { campaignId: true, id: true },
+      select: { orgId: true, id: true },
     });
-    if (!campaignUser) {
-      throw new Error("User is not linked to any campaign");
+    if (!orgUser) {
+      throw new Error("User is not linked to any organization");
     }
     return {
-      campaignId: campaignUser.campaignId,
+      orgId: orgUser.orgId,
       teamId: null,
-      campaignUserId: campaignUser.id,
+      orgUserId: orgUser.id,
       teamUserId: null,
     };
   }
@@ -96,10 +96,10 @@ export class TemplatesRepository {
         category: data.category ?? null,
         config: data.config,
         ownerId,
-        campaignId: ctx.campaignId,
+        orgId: ctx.orgId,
         ...(ctx.teamId ? { teamId: ctx.teamId } : {}),
-        ...(ctx.campaignUserId
-          ? { createdByCampaignUserId: ctx.campaignUserId }
+        ...(ctx.orgUserId
+          ? { createdByCampaignUserId: ctx.orgUserId }
           : {}),
         ...(ctx.teamUserId ? { createdByTeamUserId: ctx.teamUserId } : {}),
       },

@@ -6,7 +6,7 @@ import { ScopeType } from "../../../pwa-shared/src";
 import { RolePriority } from "../../../pwa-shared/src/types/org/roles/enums/role.enums";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 
-const CAMPAIGN_ID = "campaign-1";
+const CAMPAIGN_ID = "organization-1";
 
 describe("MemberService.updateMemberRole", () => {
   let service: MemberService;
@@ -24,8 +24,8 @@ describe("MemberService.updateMemberRole", () => {
   beforeEach(() => {
     memberRepo = {
       getRolePriorityById: jest.fn(),
-      getActorCampaignRolePriority: jest.fn(),
-      findMemberCampaignId: jest.fn(),
+      getActorOrganizationRolePriority: jest.fn(),
+      findMemberOrganizationId: jest.fn(),
       updateMemberRole: jest
         .fn()
         .mockResolvedValue([{ count: 1 }, { count: 0 }]),
@@ -40,7 +40,7 @@ describe("MemberService.updateMemberRole", () => {
 
   it("updates both memberships and force-logs-out the member", async () => {
     memberRepo.getRolePriorityById.mockResolvedValue(RolePriority.MEMBER);
-    memberRepo.getActorCampaignRolePriority.mockResolvedValue(
+    memberRepo.getActorOrganizationRolePriority.mockResolvedValue(
       RolePriority.OWNER,
     );
 
@@ -61,7 +61,7 @@ describe("MemberService.updateMemberRole", () => {
   it("forbids assigning a role more privileged than the actor's own", async () => {
     // Target priority lower number (OWNER=20) than actor (MEMBER=50) → forbidden.
     memberRepo.getRolePriorityById.mockResolvedValue(RolePriority.OWNER);
-    memberRepo.getActorCampaignRolePriority.mockResolvedValue(
+    memberRepo.getActorOrganizationRolePriority.mockResolvedValue(
       RolePriority.MEMBER,
     );
 
@@ -73,9 +73,9 @@ describe("MemberService.updateMemberRole", () => {
     expect(refreshStore.revoke).not.toHaveBeenCalled();
   });
 
-  it("rejects and does NOT force-logout when the target isn't in the actor's campaign", async () => {
+  it("rejects and does NOT force-logout when the target isn't in the actor's organization", async () => {
     memberRepo.getRolePriorityById.mockResolvedValue(RolePriority.MEMBER);
-    memberRepo.getActorCampaignRolePriority.mockResolvedValue(
+    memberRepo.getActorOrganizationRolePriority.mockResolvedValue(
       RolePriority.OWNER,
     );
     memberRepo.updateMemberRole.mockResolvedValue([{ count: 0 }, { count: 0 }]);
@@ -87,18 +87,18 @@ describe("MemberService.updateMemberRole", () => {
     expect(refreshStore.revoke).not.toHaveBeenCalled();
   });
 
-  it("SYSTEM actor bypasses the priority check and resolves the campaign", async () => {
+  it("SYSTEM actor bypasses the priority check and resolves the organization", async () => {
     const systemUser = { id: "root", scope: ScopeType.SYSTEM } as UserPayload;
     memberRepo.getRolePriorityById.mockResolvedValue(RolePriority.OWNER);
-    memberRepo.findMemberCampaignId.mockResolvedValue(CAMPAIGN_ID);
+    memberRepo.findMemberOrganizationId.mockResolvedValue(CAMPAIGN_ID);
 
     await service.updateMemberRole(
       { userId: "member-1", roleId: 20 },
       systemUser,
     );
 
-    expect(memberRepo.getActorCampaignRolePriority).not.toHaveBeenCalled();
-    expect(memberRepo.findMemberCampaignId).toHaveBeenCalledWith("member-1");
+    expect(memberRepo.getActorOrganizationRolePriority).not.toHaveBeenCalled();
+    expect(memberRepo.findMemberOrganizationId).toHaveBeenCalledWith("member-1");
     expect(memberRepo.updateMemberRole).toHaveBeenCalledWith(
       "member-1",
       20,

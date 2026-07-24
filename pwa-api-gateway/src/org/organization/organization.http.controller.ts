@@ -11,26 +11,26 @@ import {
   Req,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags, ApiOperation } from "@nestjs/swagger";
-import { CampaignGrpcClient } from "./campaign.grpc.client";
+import { OrganizationGrpcClient } from "./organization.grpc.client";
 import { JwtAuthGuard } from "../../common/jwt-auth.guard";
 import {
-  CreateCampaignDto,
+  CreateOrganizationDto,
   PaginationQueryDto,
-  UpdateCampaignDto,
-  CampaignFiltersQueryDto,
+  UpdateOrganizationDto,
+  OrganizationFiltersQueryDto,
 } from "../../../../pwa-shared/src";
 import { buildGrpcMetadata } from "../../common/jwt-to-metadata";
 
-@ApiTags("Campaigns")
+@ApiTags("Organizations")
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
-@Controller("campaigns")
-export class CampaignHttpController {
-  constructor(private readonly client: CampaignGrpcClient) {}
+@Controller("organizations")
+export class OrganizationHttpController {
+  constructor(private readonly client: OrganizationGrpcClient) {}
 
   @Post()
-  @ApiOperation({ summary: "Create new campaign" })
-  async create(@Body() dto: CreateCampaignDto, @Req() req: any) {
+  @ApiOperation({ summary: "Create new organization" })
+  async create(@Body() dto: CreateOrganizationDto, @Req() req: any) {
     return this.client.create(
       {
         ...dto,
@@ -41,33 +41,33 @@ export class CampaignHttpController {
   }
 
   @Get()
-  @ApiOperation({ summary: "List campaigns" })
+  @ApiOperation({ summary: "List organizations" })
   async findAll(
     @Query() pagination: PaginationQueryDto,
-    @Query() filters: CampaignFiltersQueryDto,
+    @Query() filters: OrganizationFiltersQueryDto,
     @Req() req: any,
   ) {
     return this.client.findAll(pagination, filters, buildGrpcMetadata(req));
   }
 
   @Get(":id")
-  @ApiOperation({ summary: "Get campaign details" })
+  @ApiOperation({ summary: "Get organization details" })
   async findOne(@Param("id") id: string, @Req() req: any) {
     return this.client.findOne(id, buildGrpcMetadata(req));
   }
 
   @Patch(":id")
-  @ApiOperation({ summary: "Update campaign" })
+  @ApiOperation({ summary: "Update organization" })
   async update(
     @Param("id") id: string,
-    @Body() dto: UpdateCampaignDto,
+    @Body() dto: UpdateOrganizationDto,
     @Req() req: any,
   ) {
     return this.client.update(id, dto, buildGrpcMetadata(req));
   }
 
   @Delete(":id")
-  @ApiOperation({ summary: "Delete campaign" })
+  @ApiOperation({ summary: "Delete organization" })
   async delete(@Param("id") id: string, @Req() req: any) {
     return this.client.delete(id, buildGrpcMetadata(req));
   }

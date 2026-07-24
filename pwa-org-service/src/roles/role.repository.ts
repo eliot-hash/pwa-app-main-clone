@@ -31,7 +31,7 @@ export class RoleRepository {
       });
       if (user?.role) priority = user.role.priority;
     } else if (scope === ScopeType.CAMPAIGN && contextId) {
-      const user = await this.prisma.campaignUser.findUnique({
+      const user = await this.prisma.organizationUser.findUnique({
         where: { userProfileId: userId },
         select: { role: { select: { priority: true } } },
       });
@@ -61,10 +61,10 @@ export class RoleRepository {
   ) {
     const where: Prisma.RoleWhereInput = { name, scope };
 
-    if (scope === ScopeType.CAMPAIGN && contextId) where.campaignId = contextId;
+    if (scope === ScopeType.CAMPAIGN && contextId) where.orgId = contextId;
     else if (scope === ScopeType.TEAM && contextId) where.teamId = contextId;
     else {
-      where.campaignId = null;
+      where.orgId = null;
       where.teamId = null;
     }
 
@@ -81,10 +81,10 @@ export class RoleRepository {
   ) {
     const where: Prisma.RoleWhereInput = { priority, scope };
 
-    if (scope === ScopeType.CAMPAIGN && contextId) where.campaignId = contextId;
+    if (scope === ScopeType.CAMPAIGN && contextId) where.orgId = contextId;
     else if (scope === ScopeType.TEAM && contextId) where.teamId = contextId;
     else {
-      where.campaignId = null;
+      where.orgId = null;
       where.teamId = null;
     }
 
@@ -105,7 +105,7 @@ export class RoleRepository {
   ) {
     const { limit = 10, offset = 0 } = pagination;
     const {
-      campaignId,
+      orgId,
       teamId,
       search,
       scope,
@@ -121,19 +121,19 @@ export class RoleRepository {
     if (userScope === ScopeType.CAMPAIGN && userContextId) {
       andConditions.push({
         OR: [
-          { campaignId: userContextId },
-          { team: { campaignId: userContextId } },
+          { orgId: userContextId },
+          { team: { orgId: userContextId } },
         ],
       });
     } else if (userScope === ScopeType.TEAM && userContextId) {
       andConditions.push({ teamId: userContextId });
     } else if (scope === ScopeType.CAMPAIGN) {
-      andConditions.push({ campaignId: contextId });
+      andConditions.push({ orgId: contextId });
     } else if (scope === ScopeType.TEAM) {
       andConditions.push({ teamId: contextId });
     }
 
-    if (campaignId) andConditions.push({ campaignId });
+    if (orgId) andConditions.push({ orgId });
     if (teamId) andConditions.push({ teamId });
 
     if (search) {
@@ -250,7 +250,7 @@ export class RoleRepository {
     const [systemCount, campaignCount, teamCount] =
       await this.prisma.$transaction([
         this.prisma.systemUser.count({ where: { roleId } }),
-        this.prisma.campaignUser.count({ where: { roleId } }),
+        this.prisma.organizationUser.count({ where: { roleId } }),
         this.prisma.teamUser.count({ where: { roleId } }),
       ]);
 
@@ -275,18 +275,18 @@ export class RoleRepository {
     });
   }
 
-  async findUserCampaignId(userId: string): Promise<string | null> {
-    const cu = await this.prisma.campaignUser.findUnique({
+  async findUserOrganizationId(userId: string): Promise<string | null> {
+    const cu = await this.prisma.organizationUser.findUnique({
       where: { userProfileId: userId },
-      select: { campaignId: true },
+      select: { orgId: true },
     });
-    if (cu) return cu.campaignId;
+    if (cu) return cu.orgId;
 
     const tu = await this.prisma.teamUser.findUnique({
       where: { userProfileId: userId },
-      select: { team: { select: { campaignId: true } } },
+      select: { team: { select: { orgId: true } } },
     });
-    return tu?.team?.campaignId ?? null;
+    return tu?.team?.orgId ?? null;
   }
 
   async findUserTeamId(userId: string): Promise<string | null> {
@@ -297,12 +297,12 @@ export class RoleRepository {
     return tu?.teamId ?? null;
   }
 
-  async findTeamCampaignId(teamId: string): Promise<string | null> {
+  async findTeamOrganizationId(teamId: string): Promise<string | null> {
     const team = await this.prisma.team.findUnique({
       where: { id: teamId },
-      select: { campaignId: true },
+      select: { orgId: true },
     });
-    return team?.campaignId ?? null;
+    return team?.orgId ?? null;
   }
 
   async assignUserToContext(
@@ -313,10 +313,10 @@ export class RoleRepository {
   ) {
     if (scope === ScopeType.CAMPAIGN) {
       if (!contextId) throw new Error("Context ID required");
-      return this.prisma.campaignUser.upsert({
+      return this.prisma.organizationUser.upsert({
         where: { userProfileId },
-        update: { campaignId: contextId, roleId },
-        create: { userProfileId, campaignId: contextId, roleId },
+        update: { orgId: contextId, roleId },
+        create: { userProfileId, orgId: contextId, roleId },
       });
     } else if (scope === ScopeType.TEAM) {
       if (!contextId) throw new Error("Context ID required");
@@ -337,7 +337,7 @@ export class RoleRepository {
   async updateMemberRole(
     userProfileId: string,
     teamId: string,
-    campaignId: string,
+    orgId: string,
     roleId: number,
     scope: ScopeType,
   ) {
@@ -346,8 +346,8 @@ export class RoleRepository {
         ? await this.prisma.teamUser.findFirst({
             where: { userProfileId, teamId },
           })
-        : await this.prisma.campaignUser.findFirst({
-            where: { userProfileId, campaignId },
+        : await this.prisma.organizationUser.findFirst({
+            where: { userProfileId, orgId },
           });
 
     if (!member) throw new Error("Member not found in team");
@@ -357,29 +357,29 @@ export class RoleRepository {
           where: { id: member.id },
           data: { roleId },
         })
-      : await this.prisma.campaignUser.update({
+      : await this.prisma.organizationUser.update({
           where: { id: member.id },
           data: { roleId },
         });
   }
 
-  async updateCampaignMemberRole(
+  async updateOrganizationMemberRole(
     userProfileId: string,
     roleId: number,
-    campaignId: string,
+    orgId: string,
   ) {
-    return this.prisma.campaignUser.upsert({
+    return this.prisma.organizationUser.upsert({
       where: { userProfileId },
       update: { roleId },
-      create: { userProfileId, campaignId, roleId },
+      create: { userProfileId, orgId, roleId },
     });
   }
 
-  async isCampaignOwner(userId: string, campaignId: string): Promise<boolean> {
-    const membership = await this.prisma.campaignUser.findFirst({
+  async isOrganizationOwner(userId: string, orgId: string): Promise<boolean> {
+    const membership = await this.prisma.organizationUser.findFirst({
       where: {
         userProfileId: userId,
-        campaignId,
+        orgId,
         role: { priority: { lte: 20 } },
       },
     });

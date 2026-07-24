@@ -1,7 +1,7 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { IsNotEmpty, IsString, IsOptional, MinLength } from "class-validator";
 
-export class CreateCampaignDto {
+export class CreateOrganizationDto {
   @ApiProperty()
   @IsNotEmpty()
   @IsString()

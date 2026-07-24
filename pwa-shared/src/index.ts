@@ -51,9 +51,9 @@ export * from "./common/kafka/audit-log.kafka.producer";
 export * from "./common/kafka/audit-log.kafka.module";
 export * from "./types/bullmq/payload/create-app.payload";
 
-export * from "./types/org/campaign/dto/create-campaign.dto";
-export * from "./types/org/campaign/dto/update-campaign.dto";
-export * from "./types/org/campaign/dto/filters-query.dto";
+export * from "./types/org/organization/dto/create-organization.dto";
+export * from "./types/org/organization/dto/update-organization.dto";
+export * from "./types/org/organization/dto/filters-query.dto";
 export * from "./types/pagination-query.dto";
 
 export * from "./types/org/team/dto/create-team.dto";

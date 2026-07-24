@@ -36,7 +36,7 @@ message CreateDomainRequest {
 
 message PurchaseDomainRequest {
     string hostname = 1;
-    string campaign_id = 2;
+    string org_id = 2;
     string team_id = 3;
     bool auto_renew = 4;
 }
@@ -51,7 +51,7 @@ message UpdateDomainRequest {
 message RenewDomainRequest {
     string id = 1;
     optional int32 years = 2;
-    optional string campaign_id = 3;
+    optional string org_id = 3;
     optional string team_id = 4;
 }
 

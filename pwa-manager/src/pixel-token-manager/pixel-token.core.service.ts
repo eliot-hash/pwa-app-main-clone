@@ -26,17 +26,17 @@ export class PixelTokenService {
   async create(dto: CreatePixelTokenDto, user: UserPayload) {
     const membership = await this.repository.findUserMembership(user.id);
 
-    if (!membership.campaignId && !membership.teamId) {
+    if (!membership.orgId && !membership.teamId) {
       throw new RpcException({
         code: 9,
-        message: "User does not belong to any campaign or team",
+        message: "User does not belong to any organization or team",
       });
     }
 
     const created = await this.repository.create({
       ...dto,
       ownerId: user.id,
-      campaignId: membership.campaignId || undefined,
+      orgId: membership.orgId || undefined,
       teamId: membership.teamId || undefined,
     });
     return this.serialize(created);

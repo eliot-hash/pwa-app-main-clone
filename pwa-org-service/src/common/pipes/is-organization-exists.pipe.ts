@@ -4,21 +4,21 @@ import { status } from "@grpc/grpc-js";
 import { PrismaService } from "../../../../pwa-prisma/src";
 
 @Injectable()
-export class IsCampaignExists implements PipeTransform {
+export class IsOrganizationExists implements PipeTransform {
   constructor(private readonly prisma: PrismaService) {}
 
   async transform(value: any, metadata: ArgumentMetadata) {
     if (!value) return value;
 
-    const campaignId = value?.campaignId;
-    if (campaignId) {
-      const campaign = await this.prisma.campaign.findUnique({
-        where: { id: campaignId },
+    const orgId = value?.orgId;
+    if (orgId) {
+      const organization = await this.prisma.organization.findUnique({
+        where: { id: orgId },
       });
-      if (!campaign) {
+      if (!organization) {
         throw new RpcException({
           code: status.NOT_FOUND,
-          message: `Campaign with ID "${campaignId}" not found`,
+          message: `Organization with ID "${orgId}" not found`,
         });
       }
     }

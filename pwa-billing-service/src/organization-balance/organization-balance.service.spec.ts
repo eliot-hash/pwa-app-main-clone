@@ -1,6 +1,6 @@
 import { Test, TestingModule } from "@nestjs/testing";
-import { CampaignBalanceService } from "./campaign-balance.service";
-import { CampaignBalanceRepository } from "./campaign-balance.repository";
+import { OrganizationBalanceService } from "./organization-balance.service";
+import { OrganizationBalanceRepository } from "./organization-balance.repository";
 import { AuditService } from "../audit/audit.service";
 import { BalanceOperationType, OperationStatus } from "../../../pwa-prisma/src";
 import Decimal from "decimal.js";
@@ -8,15 +8,15 @@ import Decimal from "decimal.js";
 const mockTx = {};
 
 const mockRepo = {
-  getOrCreateCampaignBalance: jest.fn(),
-  updateCampaignBalance: jest.fn(),
+  getOrCreateOrganizationBalance: jest.fn(),
+  updateOrganizationBalance: jest.fn(),
   createOperation: jest.fn(),
   findOperationByReference: jest.fn(),
   findOperationByReferenceInTx: jest.fn(),
   findOperationById: jest.fn(),
   updateOperationStatus: jest.fn(),
   updateOperationStatusIf: jest.fn(),
-  getCampaignBalance: jest.fn(),
+  getOrganizationBalance: jest.fn(),
   findOperations: jest.fn(),
   findExpiredReservations: jest.fn(),
   prismaClient: jest.fn().mockReturnValue({
@@ -26,26 +26,26 @@ const mockRepo = {
 
 const mockAudit = { log: jest.fn() };
 
-describe("CampaignBalanceService", () => {
-  let service: CampaignBalanceService;
+describe("OrganizationBalanceService", () => {
+  let service: OrganizationBalanceService;
 
   beforeEach(async () => {
     jest.clearAllMocks();
     const module: TestingModule = await Test.createTestingModule({
       providers: [
-        CampaignBalanceService,
-        { provide: CampaignBalanceRepository, useValue: mockRepo },
+        OrganizationBalanceService,
+        { provide: OrganizationBalanceRepository, useValue: mockRepo },
         { provide: AuditService, useValue: mockAudit },
       ],
     }).compile();
-    service = module.get(CampaignBalanceService);
+    service = module.get(OrganizationBalanceService);
   });
 
   describe("credit", () => {
-    it("should credit campaign balance and create operation", async () => {
+    it("should credit organization balance and create operation", async () => {
       mockRepo.findOperationByReference.mockResolvedValue(null);
-      mockRepo.getOrCreateCampaignBalance.mockResolvedValue({
-        campaignId: "camp-1",
+      mockRepo.getOrCreateOrganizationBalance.mockResolvedValue({
+        orgId: "camp-1",
         balance: new Decimal("100.00"),
       });
       mockRepo.createOperation.mockResolvedValue({
@@ -57,18 +57,18 @@ describe("CampaignBalanceService", () => {
         status: OperationStatus.completed,
         createdAt: new Date(),
       });
-      mockRepo.updateCampaignBalance.mockResolvedValue({});
+      mockRepo.updateOrganizationBalance.mockResolvedValue({});
 
       const result = await service.credit({
-        campaignId: "camp-1",
+        orgId: "camp-1",
         amount: new Decimal("50.00"),
         type: BalanceOperationType.manual_credit,
         createdById: "admin-1",
         reason: "Top-up",
       });
 
-      expect(mockRepo.getOrCreateCampaignBalance).toHaveBeenCalledWith(mockTx, "camp-1");
-      expect(mockRepo.updateCampaignBalance).toHaveBeenCalledWith(
+      expect(mockRepo.getOrCreateOrganizationBalance).toHaveBeenCalledWith(mockTx, "camp-1");
+      expect(mockRepo.updateOrganizationBalance).toHaveBeenCalledWith(
         mockTx,
         "camp-1",
         new Decimal("150.00"),
@@ -80,8 +80,8 @@ describe("CampaignBalanceService", () => {
   describe("reserveForDomain", () => {
     it("should throw Insufficient balance when balance < amount", async () => {
       mockRepo.findOperationByReferenceInTx.mockResolvedValue(null);
-      mockRepo.getOrCreateCampaignBalance.mockResolvedValue({
-        campaignId: "camp-1",
+      mockRepo.getOrCreateOrganizationBalance.mockResolvedValue({
+        orgId: "camp-1",
         balance: new Decimal("5.00"),
       });
 
@@ -92,8 +92,8 @@ describe("CampaignBalanceService", () => {
 
     it("should reserve funds and return reservationId", async () => {
       mockRepo.findOperationByReferenceInTx.mockResolvedValue(null);
-      mockRepo.getOrCreateCampaignBalance.mockResolvedValue({
-        campaignId: "camp-1",
+      mockRepo.getOrCreateOrganizationBalance.mockResolvedValue({
+        orgId: "camp-1",
         balance: new Decimal("100.00"),
       });
       mockRepo.createOperation.mockResolvedValue({
@@ -105,7 +105,7 @@ describe("CampaignBalanceService", () => {
         status: OperationStatus.pending,
         createdAt: new Date(),
       });
-      mockRepo.updateCampaignBalance.mockResolvedValue({});
+      mockRepo.updateOrganizationBalance.mockResolvedValue({});
 
       const result = await service.reserveForDomain("camp-1", new Decimal("12.00"), "domain-id-1");
 
@@ -129,7 +129,7 @@ describe("CampaignBalanceService", () => {
       mockRepo.findOperationByReference.mockResolvedValue(existing);
 
       const result = await service.credit({
-        campaignId: "camp-1",
+        orgId: "camp-1",
         amount: new Decimal("50.00"),
         type: BalanceOperationType.crypto_topup,
         referenceType: "crypto_payment",
@@ -137,15 +137,15 @@ describe("CampaignBalanceService", () => {
       });
 
       expect(result).toEqual(existing);
-      expect(mockRepo.getOrCreateCampaignBalance).not.toHaveBeenCalled();
+      expect(mockRepo.getOrCreateOrganizationBalance).not.toHaveBeenCalled();
     });
   });
 
-  describe("getCampaignBalance", () => {
+  describe("getOrganizationBalance", () => {
     it("should return zero balance when no record exists", async () => {
-      mockRepo.getCampaignBalance.mockResolvedValue(null);
+      mockRepo.getOrganizationBalance.mockResolvedValue(null);
 
-      const result = await service.getCampaignBalance("camp-new");
+      const result = await service.getOrganizationBalance("camp-new");
 
       expect(result.balance.toString()).toBe("0");
       expect(result.currency).toBe("USD");

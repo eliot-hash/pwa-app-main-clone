@@ -202,11 +202,11 @@ export class PushService {
   async createScenario(
     dto: CreateScenarioSetDto,
     userId: string,
-    campaignId: string | null = null,
+    orgId: string | null = null,
     teamId: string | null = null,
   ) {
     try {
-      return await this.repo.createSet(dto, userId, campaignId, teamId);
+      return await this.repo.createSet(dto, userId, orgId, teamId);
     } catch (e) {
       throw this.mapScenarioError(e);
     }

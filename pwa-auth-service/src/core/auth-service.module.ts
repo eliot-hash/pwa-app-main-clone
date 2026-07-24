@@ -35,8 +35,8 @@ const PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
         name: "CAMPAIGN_PACKAGE",
         transport: Transport.GRPC,
         options: {
-          package: "org.campaign",
-          protoPath: join(PROTO_DIR, "org/campaign.proto"),
+          package: "org.organization",
+          protoPath: join(PROTO_DIR, "org/organization.proto"),
           url: process.env.PWA_ORG_SERVICE_GRPC_URL || "localhost:50056",
           loader: {
             includeDirs: [PROTO_DIR],

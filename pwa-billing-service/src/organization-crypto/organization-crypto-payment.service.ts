@@ -9,11 +9,11 @@ import {
 import Decimal from "decimal.js";
 import { WebhookPayload } from "../../../pwa-shared/src";
 import { NowPaymentsService } from "../crypto/nowpayments.service";
-import { CampaignCryptoPaymentRepository } from "./campaign-crypto-payment.repository";
-import { CampaignBalanceService } from "../campaign-balance/campaign-balance.service";
+import { OrganizationCryptoPaymentRepository } from "./organization-crypto-payment.repository";
+import { OrganizationBalanceService } from "../organization-balance/organization-balance.service";
 
-export interface CreateCampaignCryptoPaymentInput {
-  campaignId: string;
+export interface CreateOrganizationCryptoPaymentInput {
+  orgId: string;
   amount: Decimal;
   paymentMethod: "direct" | "invoice";
   initiatedByName?: string;
@@ -31,34 +31,34 @@ const NOW_PAYMENTS_STATUS_MAP: Record<string, CryptoPaymentStatus> = {
 };
 
 @Injectable()
-export class CampaignCryptoPaymentService {
-  private readonly logger = new Logger(CampaignCryptoPaymentService.name);
+export class OrganizationCryptoPaymentService {
+  private readonly logger = new Logger(OrganizationCryptoPaymentService.name);
 
   constructor(
     private readonly nowPayments: NowPaymentsService,
-    private readonly cryptoRepo: CampaignCryptoPaymentRepository,
-    private readonly balanceService: CampaignBalanceService,
+    private readonly cryptoRepo: OrganizationCryptoPaymentRepository,
+    private readonly balanceService: OrganizationBalanceService,
   ) {}
 
-  createPayment = async (params: CreateCampaignCryptoPaymentInput) => {
+  createPayment = async (params: CreateOrganizationCryptoPaymentInput) => {
     const amountNum = params.amount.toNumber();
 
     let providerResult: { providerPaymentId: string; invoiceUrl?: string; walletAddress?: string; qrCode?: string };
 
     if (params.paymentMethod === "invoice") {
-      const invoice = await this.nowPayments.createInvoice({ amount: amountNum, teamId: params.campaignId });
+      const invoice = await this.nowPayments.createInvoice({ amount: amountNum, teamId: params.orgId });
       providerResult = { providerPaymentId: invoice.providerPaymentId, invoiceUrl: invoice.invoiceUrl };
     } else {
-      const result = await this.nowPayments.createPayment({ amount: amountNum, teamId: params.campaignId });
+      const result = await this.nowPayments.createPayment({ amount: amountNum, teamId: params.orgId });
       providerResult = { providerPaymentId: result.providerPaymentId, walletAddress: result.walletAddress, qrCode: result.qrCode };
     }
 
     let payment: Awaited<ReturnType<typeof this.cryptoRepo.createInTx>>;
     try {
       payment = await this.cryptoRepo.prismaClient().$transaction(async (tx) => {
-        await this.cryptoRepo.expireWaitingByCampaignIdInTx(tx, params.campaignId);
+        await this.cryptoRepo.expireWaitingByOrganizationIdInTx(tx, params.orgId);
         return this.cryptoRepo.createInTx(tx, {
-          campaignId: params.campaignId,
+          orgId: params.orgId,
           amount: params.amount,
           providerPaymentId: providerResult.providerPaymentId,
           invoiceUrl: providerResult.invoiceUrl,
@@ -68,7 +68,7 @@ export class CampaignCryptoPaymentService {
       });
     } catch (e: any) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-        throw new RpcException({ code: status.ALREADY_EXISTS, message: 'A payment is already pending for this campaign' });
+        throw new RpcException({ code: status.ALREADY_EXISTS, message: 'A payment is already pending for this organization' });
       }
       throw e;
     }
@@ -92,7 +92,7 @@ export class CampaignCryptoPaymentService {
         });
         payment = { ...payment, providerPaymentId: params.providerPaymentId };
         this.logger.log(
-          `Campaign invoice payment matched via invoice_id=${params.invoiceId}, updated to payment_id=${params.providerPaymentId}`,
+          `Organization invoice payment matched via invoice_id=${params.invoiceId}, updated to payment_id=${params.providerPaymentId}`,
         );
       }
     }
@@ -111,13 +111,13 @@ export class CampaignCryptoPaymentService {
         // Intent log before the financial transaction: if it throws (or the
         // process dies mid-transaction) we still have a trace of what was attempted.
         this.logger.log(
-          `Crediting balance for finished campaign payment=${confirmed.id} campaign=${confirmed.campaignId} amount=${confirmed.amount.toString()}`,
+          `Crediting balance for finished organization payment=${confirmed.id} organization=${confirmed.orgId} amount=${confirmed.amount.toString()}`,
         );
         await this.cryptoRepo.prismaClient().$transaction(
           async (tx) => {
             await this.cryptoRepo.updateWithTx(tx, confirmed.id, updateData);
             await this.balanceService.creditInTransaction(tx, {
-              campaignId: confirmed.campaignId,
+              orgId: confirmed.orgId,
               amount: confirmed.amount,
               type: BalanceOperationType.crypto_topup,
               referenceType: "crypto_payment",
@@ -132,20 +132,20 @@ export class CampaignCryptoPaymentService {
       }
     } catch (err) {
       this.logger.error(
-        `processWebhook failed for campaign payment=${payment.id}`,
+        `processWebhook failed for organization payment=${payment.id}`,
         err,
       );
       throw new RpcException({
         code: status.INTERNAL,
-        message: "Failed to process campaign payment webhook",
+        message: "Failed to process organization payment webhook",
       });
     }
 
     return { processed: true };
   };
 
-  getPendingPayment = async (campaignId: string) => {
-    const payment = await this.cryptoRepo.findPendingByCampaignId(campaignId);
+  getPendingPayment = async (orgId: string) => {
+    const payment = await this.cryptoRepo.findPendingByOrganizationId(orgId);
     if (!payment) return null;
     return {
       paymentId: payment.id,

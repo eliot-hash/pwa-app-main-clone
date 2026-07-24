@@ -46,7 +46,7 @@ interface TelegramGrpcService {
   ): Observable<{ success: boolean; message: string }>;
 }
 
-interface CampaignGrpcService {
+interface OrganizationGrpcService {
   create(
     data: { name: string; ownerId: string; description?: string },
     metadata?: any,
@@ -59,7 +59,7 @@ export class AuthCoreService implements OnModuleInit {
   private privateKey!: CryptoKey;
   private publicJwk!: any;
   private kid!: string;
-  private campaignService!: CampaignGrpcService;
+  private campaignService!: OrganizationGrpcService;
   private telegramService!: TelegramGrpcService;
   private readonly googleOAuth2Client = new OAuth2Client();
 
@@ -85,7 +85,7 @@ export class AuthCoreService implements OnModuleInit {
     }
 
     this.campaignService =
-      this.campaignClient.getService<CampaignGrpcService>("CampaignService");
+      this.campaignClient.getService<OrganizationGrpcService>("OrganizationService");
     this.telegramService =
       this.telegramClient.getService<TelegramGrpcService>("TelegramService");
 
@@ -138,7 +138,7 @@ export class AuthCoreService implements OnModuleInit {
 
     let contextUser: any = null;
     if (user.scope === ScopeType.SYSTEM) contextUser = user.systemUser;
-    else if (user.scope === ScopeType.CAMPAIGN) contextUser = user.campaignUser;
+    else if (user.scope === ScopeType.CAMPAIGN) contextUser = user.orgUser;
     else if (user.scope === ScopeType.TEAM) contextUser = user.teamUser;
 
     return this.mapUserToPayload(user, contextUser);
@@ -159,7 +159,7 @@ export class AuthCoreService implements OnModuleInit {
         username: user.username,
         scope: user.scope,
         contextId: user.contextId,
-        campaignId: user.campaignId,
+        orgId: user.orgId,
         access: user.access,
       })
         .setProtectedHeader({ alg: "RS256", kid: this.kid, typ: "JWT" })
@@ -227,7 +227,7 @@ export class AuthCoreService implements OnModuleInit {
       let contextUser: any = null;
       if (dbUser.scope === ScopeType.SYSTEM) contextUser = dbUser.systemUser;
       else if (dbUser.scope === ScopeType.CAMPAIGN)
-        contextUser = dbUser.campaignUser;
+        contextUser = dbUser.orgUser;
       else if (dbUser.scope === ScopeType.TEAM) contextUser = dbUser.teamUser;
 
       return this.issueTokens(this.mapUserToPayload(dbUser, contextUser));
@@ -332,17 +332,17 @@ export class AuthCoreService implements OnModuleInit {
       const campaignResponse = await firstValueFrom(
         this.campaignService.create(
           {
-            name: `${username}'s Campaign`,
+            name: `${username}'s Organization`,
             ownerId: profile.id,
           },
           metadata,
         ),
       );
       tempPayload.contextId = campaignResponse.id;
-      campaignResponse.campaignUser = tempPayload;
+      campaignResponse.orgUser = tempPayload;
       await this.sendConfirmationEmail(email, profile.id);
       return this.issueTokens(
-        this.mapUserToPayload(profile, campaignResponse.campaignUser),
+        this.mapUserToPayload(profile, campaignResponse.orgUser),
       );
     } catch (e) {
       console.error(e);
@@ -364,7 +364,7 @@ export class AuthCoreService implements OnModuleInit {
    * Invite-flow registration via email. Validates the invite (fail-fast,
    * light-leak), creates a usernameless active profile, then consumes the
    * invite in org-service (which atomically increments usedCount and creates
-   * the Campaign/Team memberships). If consume fails the freshly-created
+   * the Organization/Team memberships). If consume fails the freshly-created
    * profile is compensated (deleted) so a failed attempt leaves no orphan.
    */
   async completeInviteRegistration(dto: CompleteInviteRegistrationDto) {
@@ -545,7 +545,7 @@ export class AuthCoreService implements OnModuleInit {
 
     let contextUser: any = null;
     if (user.scope === ScopeType.SYSTEM) contextUser = user.systemUser;
-    else if (user.scope === ScopeType.CAMPAIGN) contextUser = user.campaignUser;
+    else if (user.scope === ScopeType.CAMPAIGN) contextUser = user.orgUser;
     else if (user.scope === ScopeType.TEAM) contextUser = user.teamUser;
 
     return this.issueTokens(this.mapUserToPayload(user, contextUser));
@@ -596,7 +596,7 @@ export class AuthCoreService implements OnModuleInit {
       if (refreshedUser.scope === ScopeType.SYSTEM)
         contextUser = refreshedUser.systemUser;
       else if (refreshedUser.scope === ScopeType.CAMPAIGN)
-        contextUser = refreshedUser.campaignUser;
+        contextUser = refreshedUser.orgUser;
       else if (refreshedUser.scope === ScopeType.TEAM)
         contextUser = refreshedUser.teamUser;
     } else {
@@ -648,7 +648,7 @@ export class AuthCoreService implements OnModuleInit {
       let contextUser: any = null;
       if (user.scope === ScopeType.SYSTEM) contextUser = user.systemUser;
       else if (user.scope === ScopeType.CAMPAIGN)
-        contextUser = user.campaignUser;
+        contextUser = user.orgUser;
       else if (user.scope === ScopeType.TEAM) contextUser = user.teamUser;
 
       return this.mapUserToPayload(user, contextUser);
@@ -685,7 +685,7 @@ export class AuthCoreService implements OnModuleInit {
       let contextUser: any = null;
       if (user.scope === ScopeType.SYSTEM) contextUser = user.systemUser;
       else if (user.scope === ScopeType.CAMPAIGN)
-        contextUser = user.campaignUser;
+        contextUser = user.orgUser;
       else if (user.scope === ScopeType.TEAM) contextUser = user.teamUser;
 
       this.loginSuccessCounter.labels("telegram").inc();
@@ -787,14 +787,14 @@ export class AuthCoreService implements OnModuleInit {
           await firstValueFrom(
             this.campaignService.create(
               {
-                name: `${profile.username}'s Campaign`,
+                name: `${profile.username}'s Organization`,
                 ownerId: profile.id,
               },
               metadata,
             ),
           );
         } catch (campaignErr) {
-          // Rollback orphan profile if Campaign.create failed
+          // Rollback orphan profile if Organization.create failed
           await this.repo.deleteUser(profile.id);
           throw campaignErr;
         }
@@ -821,7 +821,7 @@ export class AuthCoreService implements OnModuleInit {
       let contextUser: any = null;
       if (dbUser.scope === ScopeType.SYSTEM) contextUser = dbUser.systemUser;
       else if (dbUser.scope === ScopeType.CAMPAIGN)
-        contextUser = dbUser.campaignUser;
+        contextUser = dbUser.orgUser;
       else if (dbUser.scope === ScopeType.TEAM) contextUser = dbUser.teamUser;
 
       // 5. ISSUE TOKENS
@@ -862,7 +862,7 @@ export class AuthCoreService implements OnModuleInit {
       let contextUser: any = null;
       if (user.scope === ScopeType.SYSTEM) contextUser = user.systemUser;
       else if (user.scope === ScopeType.CAMPAIGN)
-        contextUser = user.campaignUser;
+        contextUser = user.orgUser;
       else if (user.scope === ScopeType.TEAM) contextUser = user.teamUser;
 
       return this.issueTokens(this.mapUserToPayload(user, contextUser));
@@ -895,7 +895,7 @@ export class AuthCoreService implements OnModuleInit {
 
     let contextUser: any = null;
     if (user.scope === ScopeType.SYSTEM) contextUser = user.systemUser;
-    else if (user.scope === ScopeType.CAMPAIGN) contextUser = user.campaignUser;
+    else if (user.scope === ScopeType.CAMPAIGN) contextUser = user.orgUser;
     else if (user.scope === ScopeType.TEAM) contextUser = user.teamUser;
 
     return this.issueTokens(this.mapUserToPayload(user, contextUser));
@@ -971,7 +971,7 @@ export class AuthCoreService implements OnModuleInit {
 
     let contextUser: any = null;
     if (user.scope === ScopeType.SYSTEM) contextUser = user.systemUser;
-    else if (user.scope === ScopeType.CAMPAIGN) contextUser = user.campaignUser;
+    else if (user.scope === ScopeType.CAMPAIGN) contextUser = user.orgUser;
     else if (user.scope === ScopeType.TEAM) contextUser = user.teamUser;
 
     return this.issueTokens(this.mapUserToPayload(user, contextUser));
@@ -1008,7 +1008,7 @@ export class AuthCoreService implements OnModuleInit {
 
     let contextUser: any = null;
     if (user.scope === ScopeType.SYSTEM) contextUser = user.systemUser;
-    else if (user.scope === ScopeType.CAMPAIGN) contextUser = user.campaignUser;
+    else if (user.scope === ScopeType.CAMPAIGN) contextUser = user.orgUser;
     else if (user.scope === ScopeType.TEAM) contextUser = user.teamUser;
 
     return this.issueTokens(this.mapUserToPayload(user, contextUser));
@@ -1052,7 +1052,7 @@ export class AuthCoreService implements OnModuleInit {
 
     let contextUser: any = null;
     if (user.scope === ScopeType.SYSTEM) contextUser = user.systemUser;
-    else if (user.scope === ScopeType.CAMPAIGN) contextUser = user.campaignUser;
+    else if (user.scope === ScopeType.CAMPAIGN) contextUser = user.orgUser;
     else if (user.scope === ScopeType.TEAM) contextUser = user.teamUser;
 
     return this.issueTokens(this.mapUserToPayload(user, contextUser));
@@ -1078,15 +1078,15 @@ export class AuthCoreService implements OnModuleInit {
       username: profile.username,
       scope: profile.scope,
       contextId:
-        contextUser?.campaignId ||
+        contextUser?.orgId ||
         contextUser?.teamId ||
         contextUser?.contextId ||
         undefined,
-      // Always the actual campaign id, unlike contextId (which is the team id
-      // for TEAM scope) — resource scope filters need the real campaign to
+      // Always the actual organization id, unlike contextId (which is the team id
+      // for TEAM scope) — resource scope filters need the real organization to
       // resolve Organization-level access correctly for team members.
-      campaignId:
-        contextUser?.campaignId || contextUser?.team?.campaignId || undefined,
+      orgId:
+        contextUser?.orgId || contextUser?.team?.orgId || undefined,
       tgId: profile.tgId ? String(profile.tgId) : null,
       googleId: profile.googleId ?? null,
       hasPassword: !!profile.passwordHash,
@@ -1155,7 +1155,7 @@ export class AuthCoreService implements OnModuleInit {
       });
     let contextUser: any = null;
     if (user.scope === ScopeType.SYSTEM) contextUser = user.systemUser;
-    else if (user.scope === ScopeType.CAMPAIGN) contextUser = user.campaignUser;
+    else if (user.scope === ScopeType.CAMPAIGN) contextUser = user.orgUser;
     else if (user.scope === ScopeType.TEAM) contextUser = user.teamUser;
     return this.mapUserToPayload(user, contextUser);
   }

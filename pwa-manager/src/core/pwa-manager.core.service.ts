@@ -284,8 +284,8 @@ export class PwaManagerCoreService {
         ? `https://${hostname}?utm_source=facebook&sub1=<your-sub>&offer_id=<your-offer-id>`
         : "",
       config: this.mapToConfig(app),
-      campaignId: app.campaign?.id || "",
-      campaignName: app.campaign?.name || "",
+      orgId: app.organization?.id || "",
+      orgName: app.organization?.name || "",
       teamId: app.team?.id,
       teamName: app.team?.name,
       destinationUrl: app.destinationUrl || "",

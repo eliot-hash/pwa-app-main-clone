@@ -12,7 +12,7 @@ export class CloakFiltersQueryDto {
 
   @IsOptional()
   @IsString()
-  campaignId?: string;
+  orgId?: string;
 
   @IsOptional()
   @IsString()

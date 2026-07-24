@@ -1,19 +1,19 @@
 import { Injectable } from "@nestjs/common";
 import {
-  CreateCampaignDto,
+  CreateOrganizationDto,
   PaginationQueryDto,
-  UpdateCampaignDto,
+  UpdateOrganizationDto,
 } from "../../../pwa-shared/src";
 import { PrismaService } from "../../../pwa-prisma/src";
-import { CampaignFiltersQueryDto } from "../../../pwa-shared/src/types/org/campaign/dto/filters-query.dto";
+import { OrganizationFiltersQueryDto } from "../../../pwa-shared/src/types/org/organization/dto/filters-query.dto";
 import { Prisma } from "../../../pwa-prisma/src";
 
 @Injectable()
-export class CampaignRepository {
+export class OrganizationRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(data: CreateCampaignDto) {
-    return this.prisma.campaign.create({
+  async create(data: CreateOrganizationDto) {
+    return this.prisma.organization.create({
       data: {
         name: data.name,
         owner: {
@@ -26,16 +26,16 @@ export class CampaignRepository {
   }
 
   async findOne(id: string) {
-    return this.prisma.campaign.findUnique({
+    return this.prisma.organization.findUnique({
       where: { id },
     });
   }
 
   async findAll(
     pagination?: PaginationQueryDto,
-    filters?: CampaignFiltersQueryDto,
+    filters?: OrganizationFiltersQueryDto,
   ) {
-    const where: Prisma.CampaignWhereInput = filters
+    const where: Prisma.OrganizationWhereInput = filters
       ? {
           ...(filters.ownerUsername
             ? {
@@ -56,7 +56,7 @@ export class CampaignRepository {
       : {};
 
     const [items, total] = await Promise.all([
-      this.prisma.campaign.findMany({
+      this.prisma.organization.findMany({
         where,
         take: pagination?.limit || 10,
         skip: pagination?.offset || 0,
@@ -65,16 +65,16 @@ export class CampaignRepository {
           owner: true,
         },
       }),
-      this.prisma.campaign.count({ where }),
+      this.prisma.organization.count({ where }),
     ]);
 
     return { items, total };
   }
 
-  async update(data: UpdateCampaignDto) {
+  async update(data: UpdateOrganizationDto) {
     const id = data.id;
     delete data.id;
-    return this.prisma.campaign.update({
+    return this.prisma.organization.update({
       where: { id: id },
       data,
     });
@@ -83,29 +83,29 @@ export class CampaignRepository {
   async delete(id: string) {
     return this.prisma.$transaction(async (tx) => {
       await tx.team.deleteMany({
-        where: { campaignId: id },
+        where: { orgId: id },
       });
 
-      await tx.campaignUser.deleteMany({
-        where: { campaignId: id },
+      await tx.organizationUser.deleteMany({
+        where: { orgId: id },
       });
 
       await tx.role.deleteMany({
-        where: { campaignId: id },
+        where: { orgId: id },
       });
 
-      return tx.campaign.delete({
+      return tx.organization.delete({
         where: { id },
       });
     });
   }
 
-  async upsertMember(userId: string, campaignId: string, roleId: number) {
-    return this.prisma.campaignUser.upsert({
+  async upsertMember(userId: string, orgId: string, roleId: number) {
+    return this.prisma.organizationUser.upsert({
       where: { userProfileId: userId },
       create: {
         userProfileId: userId,
-        campaignId: campaignId,
+        orgId: orgId,
         roleId: roleId,
       },
       update: { roleId },

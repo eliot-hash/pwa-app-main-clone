@@ -3,14 +3,14 @@ import { BillingGrpcController } from "./billing.grpc.controller";
 import { BalanceService } from "../balance/balance.service";
 import { CryptoPaymentService } from "../crypto/crypto-payment.service";
 import { NowPaymentsService } from "../crypto/nowpayments.service";
-import { CampaignBalanceService } from "../campaign-balance/campaign-balance.service";
-import { CampaignCryptoPaymentService } from "../campaign-crypto/campaign-crypto-payment.service";
+import { OrganizationBalanceService } from "../organization-balance/organization-balance.service";
+import { OrganizationCryptoPaymentService } from "../organization-crypto/organization-crypto-payment.service";
 import Decimal from "decimal.js";
 import { BalanceOperationType, OperationStatus } from "../../../pwa-prisma/src";
 
 const mockBalanceService = {
   getTeamBalance: jest.fn(),
-  getCampaignBalance: jest.fn(),
+  getOrganizationBalance: jest.fn(),
   getOperationsHistory: jest.fn(),
   credit: jest.fn(),
   debit: jest.fn(),
@@ -27,17 +27,17 @@ const mockCryptoPaymentService = {
 
 const mockNowPaymentsService = {};
 
-const mockCampaignBalanceService = {
+const mockOrganizationBalanceService = {
   reserveForDomain: jest.fn(),
   confirmDomainCharge: jest.fn(),
   refundDomainCharge: jest.fn(),
   credit: jest.fn(),
   debit: jest.fn(),
-  getCampaignBalance: jest.fn(),
+  getOrganizationBalance: jest.fn(),
   getOperationsHistory: jest.fn(),
 };
 
-const mockCampaignCryptoPaymentService = {
+const mockOrganizationCryptoPaymentService = {
   createPayment: jest.fn(),
   processWebhook: jest.fn(),
   getPaymentStatus: jest.fn(),
@@ -55,8 +55,8 @@ describe("BillingGrpcController", () => {
         { provide: BalanceService, useValue: mockBalanceService },
         { provide: CryptoPaymentService, useValue: mockCryptoPaymentService },
         { provide: NowPaymentsService, useValue: mockNowPaymentsService },
-        { provide: CampaignBalanceService, useValue: mockCampaignBalanceService },
-        { provide: CampaignCryptoPaymentService, useValue: mockCampaignCryptoPaymentService },
+        { provide: OrganizationBalanceService, useValue: mockOrganizationBalanceService },
+        { provide: OrganizationCryptoPaymentService, useValue: mockOrganizationCryptoPaymentService },
       ],
     }).compile();
 

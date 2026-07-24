@@ -18,8 +18,8 @@ model UserProfile {
   googleId       String?       @unique @map("google_id")
   createdAt      DateTime      @default(now()) @map("created_at")
   auditLogs      AuditLog[]
-  campaignUser   CampaignUser?
-  campaignsOwned Campaign[]    @relation("LegalCampaignOwner")
+  orgUser   OrganizationUser?
+  orgsOwned Organization[]    @relation("LegalOrgOwner")
   invitesCreated Invite[]      @relation("InviteCreator")
   cloaksOwned    Cloak[]       @relation("CloakOwner")
   domainsOwned   Domain[]      @relation("DomainOwner")
@@ -43,22 +43,22 @@ model Role {
   priority        Int                @default(100)
   description     String?
   scope           ScopeType
-  campaignId      String?            @map("campaign_id")
+  orgId      String?            @map("org_id")
   teamId          String?            @map("team_id")
   isProtected     Boolean            @default(false) @map("is_protected")
   accessProfileId String?            @map("access_profile_id")
   createdAt       DateTime           @default(now()) @map("created_at")
-  campaignUsers   CampaignUser[]
+  orgUsers   OrganizationUser[]
   invites         Invite[]
   accessProfile   RoleAccessProfile? @relation(fields: [accessProfileId], references: [id])
-  campaign        Campaign?          @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  organization        Organization?          @relation(fields: [orgId], references: [id], onDelete: Cascade)
   team            Team?              @relation(fields: [teamId], references: [id], onDelete: Cascade)
   systemUsers     SystemUser[]
   teamUsers       TeamUser[]
 
   // Uniqueness is enforced by partial indexes (Prisma can't express WHERE on
   // @@unique), see migration 20260619000000_role_name_unique_per_campaign:
-  //   UNIQUE(name, campaign_id) WHERE team_id IS NULL   -- campaign + system roles
+  //   UNIQUE(name, org_id) WHERE team_id IS NULL   -- organization + system roles
   //   UNIQUE(name, team_id)     WHERE team_id IS NOT NULL -- team roles per team
   @@map("roles")
 }
@@ -90,20 +90,20 @@ model SystemUser {
   @@map("system_users")
 }
 
-model CampaignUser {
+model OrganizationUser {
   id             String      @id @default(uuid())
-  campaignId     String      @map("campaign_id")
+  orgId     String      @map("org_id")
   roleId         Int         @map("role_id")
   createdAt      DateTime    @default(now()) @map("created_at")
   userProfileId  String      @unique @map("user_profile_id")
-  campaign       Campaign    @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  organization       Organization    @relation(fields: [orgId], references: [id], onDelete: Cascade)
   role           Role        @relation(fields: [roleId], references: [id])
   profile        UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
   cloaksCreated  Cloak[]     @relation("CloakCreator")
   pwaAppsCreated PwaApp[]    @relation("PwaCreator")
   pwaTemplatesCreated PwaTemplate[] @relation("PwaTemplateCreator")
 
-  @@map("campaign_users")
+  @@map("organization_users")
 }
 
 model TeamUser {
@@ -131,7 +131,7 @@ model Admin {
   @@map("admin")
 }
 
-model Campaign {
+model Organization {
   id                        String                     @id @default(uuid())
   name                      String                     @unique
   createdAt                 DateTime                   @default(now()) @map("created_at")
@@ -139,8 +139,8 @@ model Campaign {
   alerts                    Alert[]
   invites                   Invite[]
   pushScenarios             PushScenarioSet[]
-  members                   CampaignUser[]
-  owner                     UserProfile?               @relation("LegalCampaignOwner", fields: [legalOwnerId], references: [id])
+  members                   OrganizationUser[]
+  owner                     UserProfile?               @relation("LegalOrgOwner", fields: [legalOwnerId], references: [id])
   cloaks                    Cloak[]
   eventLogs                 EventLog[]
   financials                Financial[]
@@ -152,19 +152,19 @@ model Campaign {
   roles                     Role[]
   tasks                     Task[]
   teams                     Team[]
-  campaignBalance           CampaignBalance?
-  campaignBalanceOperations CampaignBalanceOperation[]
-  campaignCryptoPayments    CampaignCryptoPayment[]
+  orgBalance           OrganizationBalance?
+  orgBalanceOperations OrganizationBalanceOperation[]
+  orgCryptoPayments    OrganizationCryptoPayment[]
   teamBalanceOperations     BalanceOperation[]
   teamCryptoPayments        CryptoPayment[]
 
-  @@map("campaigns")
+  @@map("organizations")
 }
 
 model Team {
   id                 String             @id @default(uuid())
   name               String
-  campaignId         String             @map("campaign_id")
+  orgId         String             @map("org_id")
   sharePwaWithinTeam Boolean            @default(false) @map("share_pwa_within_team")
   createdAt          DateTime           @default(now()) @map("created_at")
   cloaks             Cloak[]
@@ -177,20 +177,20 @@ model Team {
   pwaSessions        PwaSession[]
   roles              Role[]
   members            TeamUser[]
-  campaign           Campaign           @relation(fields: [campaignId], references: [id])
+  organization           Organization           @relation(fields: [orgId], references: [id])
   domains            Domain[]
   teamBalance        TeamBalance?
   balanceOperations  BalanceOperation[]
   cryptoPayments     CryptoPayment[]
 
-  @@unique([name, campaignId])
+  @@unique([name, orgId])
   @@map("teams")
 }
 
 model Invite {
   id          String      @id @default(cuid())
   token       String      @unique
-  campaignId  String      @map("campaign_id")
+  orgId  String      @map("org_id")
   teamId      String      @map("team_id")
   roleId      Int         @map("role_id")
   maxUses     Int         @default(1) @map("max_uses")
@@ -199,7 +199,7 @@ model Invite {
   createdById String      @map("created_by_id")
   createdAt   DateTime    @default(now()) @map("created_at")
   updatedAt   DateTime    @updatedAt @map("updated_at")
-  campaign    Campaign    @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  organization    Organization    @relation(fields: [orgId], references: [id], onDelete: Cascade)
   team        Team        @relation(fields: [teamId], references: [id], onDelete: Cascade)
   role        Role        @relation(fields: [roleId], references: [id])
   createdBy   UserProfile @relation("InviteCreator", fields: [createdById], references: [id])
@@ -235,14 +235,14 @@ model PwaSplit {
   id         String         @id @default(uuid())
   name       String?
   domainId   String         @unique @map("domain_id")
-  campaignId String         @map("campaign_id")
+  orgId String         @map("org_id")
   teamId     String?        @map("team_id")
   ownerId    String?        @map("owner_id")
   isDeleted  Boolean        @default(false) @map("is_deleted")
   createdAt  DateTime       @default(now()) @map("created_at")
   updatedAt  DateTime       @updatedAt @map("updated_at")
   domain     Domain         @relation(fields: [domainId], references: [id])
-  campaign   Campaign       @relation(fields: [campaignId], references: [id])
+  organization   Organization       @relation(fields: [orgId], references: [id])
   items      PwaSplitItem[]
 
   @@map("pwa_splits")
@@ -276,9 +276,9 @@ model PixelToken {
   lastErrorAt DateTime?    @map("last_error_at")
   createdAt   DateTime?    @default(now()) @map("created_at")
   updatedAt   DateTime?    @updatedAt @map("updated_at")
-  campaignId  String?      @map("campaign_id")
+  orgId  String?      @map("org_id")
   teamId      String?      @map("team_id")
-  campaign    Campaign?    @relation(fields: [campaignId], references: [id])
+  organization    Organization?    @relation(fields: [orgId], references: [id])
   owner       UserProfile? @relation(fields: [ownerId], references: [id])
   team        Team?        @relation(fields: [teamId], references: [id])
   pwaPixels   PwaPixel[]
@@ -325,7 +325,7 @@ model PwaApp {
   name                    String
   createdAt               DateTime?         @default(now()) @map("created_at")
   updatedAt               DateTime?         @updatedAt @map("updated_at")
-  campaignId              String            @map("campaign_id")
+  orgId              String            @map("org_id")
   domainId                String            @map("domain_id")
   isDeleted               Boolean           @default(false) @map("is_deleted")
   teamId                  String?           @map("team_id")
@@ -357,9 +357,9 @@ model PwaApp {
   cloaks                  Cloak[]           @relation("CloakTargetPwa")
   domains                 Domain[]
   eventLogs               EventLog[]
-  campaign                Campaign          @relation(fields: [campaignId], references: [id])
+  organization                Organization          @relation(fields: [orgId], references: [id])
   selectedCloak           Cloak?            @relation("SelectedCloakForApp", fields: [cloakId], references: [id])
-  creatorCampaign         CampaignUser?     @relation("PwaCreator", fields: [createdByCampaignUserId], references: [id])
+  creatorCampaign         OrganizationUser?     @relation("PwaCreator", fields: [createdByCampaignUserId], references: [id])
   creatorTeam             TeamUser?         @relation("TeamPwaCreator", fields: [createdByTeamUserId], references: [id])
   owner                   UserProfile?      @relation("PwaAppOwner", fields: [ownerId], references: [id])
   team                    Team?             @relation(fields: [teamId], references: [id])
@@ -393,7 +393,7 @@ model PwaTemplate {
   status                  TemplateStatus @default(draft)
   category                String?
   config                  Json
-  campaignId              String         @map("campaign_id")
+  orgId              String         @map("org_id")
   teamId                  String?        @map("team_id")
   ownerId                 String?        @map("owner_id")
   createdByCampaignUserId String?        @map("created_by_campaign_user_id")
@@ -401,13 +401,13 @@ model PwaTemplate {
   isDeleted               Boolean        @default(false) @map("is_deleted")
   createdAt               DateTime       @default(now()) @map("created_at")
   updatedAt               DateTime       @updatedAt @map("updated_at")
-  campaign                Campaign       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  organization                Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
   team                    Team?          @relation(fields: [teamId], references: [id])
   owner                   UserProfile?   @relation("PwaTemplateOwner", fields: [ownerId], references: [id])
-  creatorCampaign         CampaignUser?  @relation("PwaTemplateCreator", fields: [createdByCampaignUserId], references: [id])
+  creatorCampaign         OrganizationUser?  @relation("PwaTemplateCreator", fields: [createdByCampaignUserId], references: [id])
   creatorTeam             TeamUser?      @relation("TeamPwaTemplateCreator", fields: [createdByTeamUserId], references: [id])
 
-  @@index([campaignId, teamId])
+  @@index([orgId, teamId])
   @@map("pwa_templates")
 }
 
@@ -513,7 +513,7 @@ model PwaVersion {
 model Cloak {
   id                      String         @id @default(uuid())
   name                    String
-  campaignId              String?        @map("campaign_id")
+  orgId              String?        @map("org_id")
   teamId                  String?        @map("team_id")
   ownerId                 String?        @map("owner_id")
   domainId                String?        @map("domain_id")
@@ -523,8 +523,8 @@ model Cloak {
   createdAt               DateTime       @default(now()) @map("created_at")
   updatedAt               DateTime       @updatedAt @map("updated_at")
   segments                CloakSegment[]
-  campaign                Campaign?      @relation(fields: [campaignId], references: [id])
-  creatorCampaign         CampaignUser?  @relation("CloakCreator", fields: [createdByCampaignUserId], references: [id])
+  organization                Organization?      @relation(fields: [orgId], references: [id])
+  creatorCampaign         OrganizationUser?  @relation("CloakCreator", fields: [createdByCampaignUserId], references: [id])
   creatorTeam             TeamUser?      @relation("TeamCloakCreator", fields: [createdByTeamUserId], references: [id])
   owner                   UserProfile?   @relation("CloakOwner", fields: [ownerId], references: [id])
   pwaApp                  PwaApp?        @relation("CloakTargetPwa", fields: [pwaAppId], references: [id])
@@ -532,7 +532,7 @@ model Cloak {
   eventLogs               EventLog[]
   pwaAppsUsingThisCloak   PwaApp[]       @relation("SelectedCloakForApp")
 
-  @@index([campaignId, teamId])
+  @@index([orgId, teamId])
   @@map("cloaks")
 }
 
@@ -575,7 +575,7 @@ model PwaSession {
   // still record the session/events and link them to the PWA — only the
   // Facebook CAPI send is skipped when there is no pixel.
   pixelId            String?      @map("pixel_id")
-  campaignId         String?      @map("campaign_id")
+  orgId         String?      @map("org_id")
   firstDepEventLogId String?      @unique @map("first_dep_event_log_id")
   leadEventLogId     String?      @unique @map("lead_event_log_id")
   ownerUserId        String?      @map("owner_user_id")
@@ -586,7 +586,7 @@ model PwaSession {
   viewContentLogId   String?      @unique @map("view_content_log_id")
   errorLogs          ErrorLog[]
   allLogs            EventLog[]   @relation("SessionLogs")
-  campaign           Campaign?    @relation(fields: [campaignId], references: [id])
+  organization           Organization?    @relation(fields: [orgId], references: [id])
   firstDepLog        EventLog?    @relation("SessionFirstDep", fields: [firstDepEventLogId], references: [id])
   leadLog            EventLog?    @relation("SessionLead", fields: [leadEventLogId], references: [id])
   owner              UserProfile? @relation(fields: [ownerUserId], references: [id])
@@ -621,7 +621,7 @@ model EventLog {
   userAgent         String?          @map("user_agent")
   sessionId         String?          @map("session_id")
   browser           String?
-  campaignId        String?          @map("campaign_id")
+  orgId        String?          @map("org_id")
   deviceType        DeviceType?      @map("device_type")
   domainId          String?          @map("domain_id")
   fbclid            String?
@@ -636,7 +636,7 @@ model EventLog {
   teamId            String?          @map("team_id")
   countryId         String?          @map("country_id")
   cloakId           String?          @map("cloak_id")
-  campaign          Campaign?        @relation(fields: [campaignId], references: [id])
+  organization          Organization?        @relation(fields: [orgId], references: [id])
   cloak             Cloak?           @relation(fields: [cloakId], references: [id])
   country           Country?         @relation(fields: [countryId], references: [id])
   domain            Domain?          @relation(fields: [domainId], references: [id])
@@ -652,7 +652,7 @@ model EventLog {
   deposits          SessionDeposit[]
   eventPixels       EventPixel[]
 
-  @@index([campaignId, createdAt])
+  @@index([orgId, createdAt])
   @@index([eventType, createdAt])
   @@index([regionId, createdAt])
   @@map("event_logs")
@@ -698,14 +698,14 @@ model AuditLog {
 
 model Task {
   id         String       @id @default(uuid())
-  campaignId String?      @map("campaign_id")
+  orgId String?      @map("org_id")
   userId     String?      @map("user_id")
   title      String?
   status     TaskStatus?
   priority   String?
   dueDate    DateTime?    @map("due_date")
   createdAt  DateTime?    @default(now()) @map("created_at")
-  campaign   Campaign?    @relation(fields: [campaignId], references: [id])
+  organization   Organization?    @relation(fields: [orgId], references: [id])
   user       UserProfile? @relation(fields: [userId], references: [id])
 
   @@map("tasks")
@@ -728,26 +728,26 @@ model ErrorLog {
 
 model Financial {
   id              String   @id @default(uuid())
-  campaignId      String   @map("campaign_id")
+  orgId      String   @map("org_id")
   spend           Decimal  @default(0.00) @db.Decimal(10, 2)
   payouts         Decimal  @default(0.00) @db.Decimal(10, 2)
   profit          Decimal  @default(0.00) @db.Decimal(10, 2)
   transactionDate DateTime @map("transaction_date") @db.Date
-  campaign        Campaign @relation(fields: [campaignId], references: [id])
+  organization        Organization @relation(fields: [orgId], references: [id])
 
-  @@index([campaignId, transactionDate])
+  @@index([orgId, transactionDate])
   @@map("financials")
 }
 
 model Alert {
   id         String      @id @default(uuid())
-  campaignId String?     @map("campaign_id")
+  orgId String?     @map("org_id")
   type       AlertType?
   message    String?
   severity   ErrorLevel?
   isResolved Boolean     @default(false) @map("is_resolved")
   createdAt  DateTime?   @default(now()) @map("created_at")
-  campaign   Campaign?   @relation(fields: [campaignId], references: [id])
+  organization   Organization?   @relation(fields: [orgId], references: [id])
 
   @@map("alerts")
 }
@@ -915,20 +915,20 @@ model PushScenarioSet {
   scheduleEnabled Boolean  @default(true) @map("schedule_enabled")
   eventEnabled    Boolean  @default(false) @map("event_enabled")
   isActive        Boolean  @default(true) @map("is_active")
-  campaignId      String?  @map("campaign_id")
+  orgId      String?  @map("org_id")
   teamId          String?  @map("team_id")
   createdBy       String   @map("created_by")
   updatedBy       String?  @map("updated_by")
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
 
-  campaign Campaign?             @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  organization Organization?             @relation(fields: [orgId], references: [id], onDelete: Cascade)
   team     Team?                 @relation(fields: [teamId], references: [id])
   slots    PushScenarioSlot[]
   triggers PushScenarioTrigger[]
   pwaApps  PwaApp[]              @relation("PwaPushConfig")
 
-  @@index([campaignId, isActive])
+  @@index([orgId, isActive])
   @@index([teamId])
   @@index([scheduleEnabled, isActive])
   @@index([eventEnabled, isActive])
@@ -1094,7 +1094,7 @@ model TeamBalance {
 model BalanceOperation {
   id              String               @id @default(uuid())
   teamId          String               @map("team_id")
-  campaignId      String?              @map("campaign_id")
+  orgId      String?              @map("org_id")
   type            BalanceOperationType
   amount          Decimal              @db.Decimal(18, 8)
   currency        String               @default("USD")
@@ -1110,10 +1110,10 @@ model BalanceOperation {
   comment         String?
   createdAt       DateTime             @default(now()) @map("created_at")
   team            Team                 @relation(fields: [teamId], references: [id])
-  campaign        Campaign?            @relation(fields: [campaignId], references: [id])
+  organization        Organization?            @relation(fields: [orgId], references: [id])
 
   @@index([teamId, createdAt])
-  @@index([campaignId, createdAt])
+  @@index([orgId, createdAt])
   @@index([referenceType, referenceId])
   @@map("balance_operations")
 }
@@ -1121,7 +1121,7 @@ model BalanceOperation {
 model CryptoPayment {
   id                String              @id @default(uuid())
   teamId            String              @map("team_id")
-  campaignId        String?             @map("campaign_id")
+  orgId        String?             @map("org_id")
   provider          String              @default("nowpayments")
   network           String              @default("TRC20")
   currency          String              @default("USDT")
@@ -1136,27 +1136,27 @@ model CryptoPayment {
   updatedAt         DateTime            @updatedAt @map("updated_at")
   confirmedAt       DateTime?           @map("confirmed_at")
   team              Team                @relation(fields: [teamId], references: [id])
-  campaign          Campaign?           @relation(fields: [campaignId], references: [id])
+  organization          Organization?           @relation(fields: [orgId], references: [id])
 
   @@index([teamId, status])
-  @@index([campaignId, status])
+  @@index([orgId, status])
   @@map("crypto_payments")
 }
 
-model CampaignBalance {
+model OrganizationBalance {
   id         String   @id @default(uuid())
-  campaignId String   @unique @map("campaign_id")
+  orgId String   @unique @map("org_id")
   balance    Decimal  @default(0) @db.Decimal(18, 8)
   currency   String   @default("USD")
   updatedAt  DateTime @updatedAt @map("updated_at")
-  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
 
-  @@map("campaign_balances")
+  @@map("organization_balances")
 }
 
-model CampaignBalanceOperation {
+model OrganizationBalanceOperation {
   id              String               @id @default(uuid())
-  campaignId      String               @map("campaign_id")
+  orgId      String               @map("org_id")
   type            BalanceOperationType
   amount          Decimal              @db.Decimal(18, 8)
   currency        String               @default("USD")
@@ -1171,16 +1171,16 @@ model CampaignBalanceOperation {
   reason          String?
   comment         String?
   createdAt       DateTime             @default(now()) @map("created_at")
-  campaign        Campaign             @relation(fields: [campaignId], references: [id])
+  organization        Organization             @relation(fields: [orgId], references: [id])
 
-  @@index([campaignId, createdAt])
+  @@index([orgId, createdAt])
   @@index([referenceType, referenceId])
-  @@map("campaign_balance_operations")
+  @@map("organization_balance_operations")
 }
 
-model CampaignCryptoPayment {
+model OrganizationCryptoPayment {
   id                String              @id @default(uuid())
-  campaignId        String              @map("campaign_id")
+  orgId        String              @map("org_id")
   provider          String              @default("nowpayments")
   network           String              @default("TRC20")
   currency          String              @default("USDT")
@@ -1194,10 +1194,10 @@ model CampaignCryptoPayment {
   createdAt         DateTime            @default(now()) @map("created_at")
   updatedAt         DateTime            @updatedAt @map("updated_at")
   confirmedAt       DateTime?           @map("confirmed_at")
-  campaign          Campaign            @relation(fields: [campaignId], references: [id])
+  organization          Organization            @relation(fields: [orgId], references: [id])
 
-  @@index([campaignId, status])
-  @@map("campaign_crypto_payments")
+  @@index([orgId, status])
+  @@map("organization_crypto_payments")
 }
 
 model BillingAuditLog {

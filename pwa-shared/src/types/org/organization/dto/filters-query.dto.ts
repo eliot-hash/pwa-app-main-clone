@@ -1,7 +1,7 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { IsString, IsOptional } from "class-validator";
 
-export class CampaignFiltersQueryDto {
+export class OrganizationFiltersQueryDto {
   @ApiProperty({ required: false })
   @IsOptional()
   @IsString()

@@ -25,9 +25,9 @@ import { buildGrpcMetadata } from "./jwt-to-metadata";
  *  - Level: the user's `billingAccess` must meet the level declared via
  *    `@RequireAccess`. SYSTEM is unrestricted; CAMPAIGN always holds
  *    Organization.
- *  - Ownership: balances are addressed by `:teamId`/`:campaignId` in the path,
+ *  - Ownership: balances are addressed by `:teamId`/`:orgId` in the path,
  *    which the level check cannot see. A Team-level user may only touch their
- *    own team; an Organization-level user may touch any team/campaign within
+ *    own team; an Organization-level user may touch any team/organization within
  *    their own organization.
  *
  * Endpoints without `@RequireAccess` (the SYSTEM-only manual adjustments) are
@@ -75,29 +75,29 @@ export class BillingAccessGuard implements CanActivate {
     }
 
     const teamId: string | undefined = req.params?.teamId;
-    const campaignId: string | undefined = req.params?.campaignId;
+    const orgId: string | undefined = req.params?.orgId;
     const metadata = buildGrpcMetadata(req);
 
-    if (campaignId) {
-      const userCampaignId = await this.resolveUserCampaignId(user, metadata);
-      if (!userCampaignId || campaignId !== userCampaignId) {
+    if (orgId) {
+      const userOrganizationId = await this.resolveUserOrganizationId(user, metadata);
+      if (!userOrganizationId || orgId !== userOrganizationId) {
         throw new ForbiddenException(
-          "Campaign does not belong to your organization",
+          "Organization does not belong to your organization",
         );
       }
     }
 
     if (teamId) {
       if (hasOrganization) {
-        const userCampaignId = await this.resolveUserCampaignId(user, metadata);
-        const targetCampaignId = await this.resolveTeamCampaignId(
+        const userOrganizationId = await this.resolveUserOrganizationId(user, metadata);
+        const targetOrganizationId = await this.resolveTeamOrganizationId(
           teamId,
           metadata,
         );
         if (
-          !userCampaignId ||
-          !targetCampaignId ||
-          targetCampaignId !== userCampaignId
+          !userOrganizationId ||
+          !targetOrganizationId ||
+          targetOrganizationId !== userOrganizationId
         ) {
           throw new ForbiddenException(
             "Team does not belong to your organization",
@@ -113,7 +113,7 @@ export class BillingAccessGuard implements CanActivate {
     return true;
   }
 
-  private async resolveUserCampaignId(
+  private async resolveUserOrganizationId(
     user: UserPayload,
     metadata: ReturnType<typeof buildGrpcMetadata>,
   ): Promise<string | undefined> {
@@ -123,16 +123,16 @@ export class BillingAccessGuard implements CanActivate {
     if (!user.contextId) {
       return undefined;
     }
-    return this.resolveTeamCampaignId(user.contextId, metadata);
+    return this.resolveTeamOrganizationId(user.contextId, metadata);
   }
 
-  private async resolveTeamCampaignId(
+  private async resolveTeamOrganizationId(
     teamId: string,
     metadata: ReturnType<typeof buildGrpcMetadata>,
   ): Promise<string | undefined> {
     try {
       const team = await this.teamClient.findOne(teamId, metadata);
-      return team?.campaignId;
+      return team?.orgId;
     } catch {
       // A team that cannot be read (missing or out of reach) is treated as not
       // belonging to the user — fail closed.

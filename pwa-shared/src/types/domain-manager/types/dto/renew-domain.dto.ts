@@ -24,7 +24,7 @@ export class RenewDomainRequestDto extends RenewDomainDto {
   @ApiProperty({ required: false })
   @IsString()
   @IsOptional()
-  campaignId?: string;
+  orgId?: string;
 
   @ApiProperty({ required: false })
   @IsString()

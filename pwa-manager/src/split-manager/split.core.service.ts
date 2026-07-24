@@ -39,14 +39,14 @@ export class SplitCoreService {
     return domain;
   }
 
-  // Validates the variants (exist, no dups, all in ONE campaign) and returns
-  // that campaign id. The split's campaign is derived from its member PWAs — the
-  // client never sends campaignId. When `expectCampaignId` is given (e.g. a
-  // CAMPAIGN-scope caller, or an existing split's campaign on update) the
+  // Validates the variants (exist, no dups, all in ONE organization) and returns
+  // that organization id. The split's organization is derived from its member PWAs — the
+  // client never sends orgId. When `expectOrganizationId` is given (e.g. a
+  // CAMPAIGN-scope caller, or an existing split's organization on update) the
   // variants must belong to it.
-  private async resolveVariantsCampaign(
+  private async resolveVariantsOrganization(
     variants: { pwaId: string; weight: number }[],
-    expectCampaignId?: string,
+    expectOrganizationId?: string,
   ): Promise<string> {
     const ids = variants.map((v) => v.pwaId);
     if (new Set(ids).size !== ids.length) {
@@ -64,36 +64,36 @@ export class SplitCoreService {
         message: `PWA(s) not found: ${missing.join(", ")}`,
       });
     }
-    const campaigns = [...new Set(apps.map((a) => a.campaignId))];
-    if (campaigns.length !== 1) {
+    const organizations = [...new Set(apps.map((a) => a.orgId))];
+    if (organizations.length !== 1) {
       throw new RpcException({
         code: status.INVALID_ARGUMENT,
-        message: "All split PWAs must belong to the same campaign",
+        message: "All split PWAs must belong to the same organization",
       });
     }
-    const campaignId = campaigns[0];
-    if (expectCampaignId && campaignId !== expectCampaignId) {
+    const orgId = organizations[0];
+    if (expectOrganizationId && orgId !== expectOrganizationId) {
       throw new RpcException({
         code: status.PERMISSION_DENIED,
-        message: "PWA(s) belong to another campaign",
+        message: "PWA(s) belong to another organization",
       });
     }
-    return campaignId;
+    return orgId;
   }
 
   async create(dto: CreateSplitDto & { ownerId?: string }, user?: UserPayload) {
     await this.assertDomainFree(dto.domainId);
-    // campaignId is derived from the member PWAs — never sent by the client.
-    // CAMPAIGN-scope callers are confined to their own campaign; SYSTEM is not.
-    const scopeCampaign =
-      user && user.scope !== ScopeType.SYSTEM ? user.campaignId : undefined;
-    const campaignId = await this.resolveVariantsCampaign(
+    // orgId is derived from the member PWAs — never sent by the client.
+    // CAMPAIGN-scope callers are confined to their own organization; SYSTEM is not.
+    const scopeOrganization =
+      user && user.scope !== ScopeType.SYSTEM ? user.orgId : undefined;
+    const orgId = await this.resolveVariantsOrganization(
       dto.variants,
-      scopeCampaign,
+      scopeOrganization,
     );
 
     const split = await this.repo.create(dto, {
-      campaignId,
+      orgId,
       ownerId: dto.ownerId || user?.id,
     });
     this.logger.log(
@@ -102,14 +102,14 @@ export class SplitCoreService {
     return this.map(split);
   }
 
-  async findAll(filter: { campaignId?: string; ownerId?: string }, user?: UserPayload) {
-    // Non-SYSTEM callers are always scoped to their campaign.
-    const campaignId =
+  async findAll(filter: { orgId?: string; ownerId?: string }, user?: UserPayload) {
+    // Non-SYSTEM callers are always scoped to their organization.
+    const orgId =
       user && user.scope !== ScopeType.SYSTEM
-        ? user.campaignId
-        : filter.campaignId || undefined;
+        ? user.orgId
+        : filter.orgId || undefined;
     const items = await this.repo.findAll({
-      ...(campaignId ? { campaignId } : {}),
+      ...(orgId ? { orgId } : {}),
       ...(filter.ownerId ? { ownerId: filter.ownerId } : {}),
     });
     return { items: items.map((s) => this.map(s)), total: items.length };
@@ -138,8 +138,8 @@ export class SplitCoreService {
       await this.assertDomainFree(dto.domainId, id);
     }
     if (dto.variants?.length) {
-      // New variants must stay within the split's existing campaign.
-      await this.resolveVariantsCampaign(dto.variants, existing.campaignId);
+      // New variants must stay within the split's existing organization.
+      await this.resolveVariantsOrganization(dto.variants, existing.orgId);
     }
     return this.map(await this.repo.update(id, dto));
   }
@@ -162,7 +162,7 @@ export class SplitCoreService {
       name: s.name || "",
       domainId: s.domainId,
       domain: s.domain?.hostname || "",
-      campaignId: s.campaignId,
+      orgId: s.orgId,
       ownerId: s.ownerId || "",
       variants: (s.items ?? []).map((i: any) => ({
         pwaId: i.pwaAppId,

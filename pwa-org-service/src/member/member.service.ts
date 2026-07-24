@@ -46,7 +46,7 @@ export class MemberService implements OnModuleInit {
     if (!profile) throw new BadRequestException("Profile not found");
 
     const isTeamUser = !!profile.teamUser;
-    const contextSource = isTeamUser ? profile.teamUser : profile.campaignUser;
+    const contextSource = isTeamUser ? profile.teamUser : profile.orgUser;
 
     return {
       id: profile.id,
@@ -57,11 +57,11 @@ export class MemberService implements OnModuleInit {
       scope: profile.scope,
       teamId: profile.teamUser?.teamId || null,
       teamName: profile.teamUser?.team?.name || null,
-      campaignId:
-        profile.campaignUser?.campaignId ||
-        profile.teamUser?.team?.campaignId ||
+      orgId:
+        profile.orgUser?.orgId ||
+        profile.teamUser?.team?.orgId ||
         null,
-      campaignName: profile.campaignUser?.campaign?.name || null,
+      orgName: profile.orgUser?.organization?.name || null,
     };
   }
 
@@ -86,7 +86,7 @@ export class MemberService implements OnModuleInit {
       const isTeamUser = !!profile.teamUser;
       const contextSource = isTeamUser
         ? profile.teamUser
-        : profile.campaignUser;
+        : profile.orgUser;
 
       return {
         id: profile.id,
@@ -98,11 +98,11 @@ export class MemberService implements OnModuleInit {
         scope: profile.scope,
         teamId: profile.teamUser?.teamId || null,
         teamName: profile.teamUser?.team?.name || null,
-        campaignId:
-          profile.campaignUser?.campaignId ||
-          profile.teamUser?.team?.campaignId ||
+        orgId:
+          profile.orgUser?.orgId ||
+          profile.teamUser?.team?.orgId ||
           null,
-        campaignName: profile.campaignUser?.campaign?.name || null,
+        orgName: profile.orgUser?.organization?.name || null,
       };
     });
 
@@ -114,10 +114,10 @@ export class MemberService implements OnModuleInit {
       throw new BadRequestException("You cannot delete your own account");
     }
 
-    const ownedCampaign = await this.memberRepo.findOwnedCampaign(userId);
-    if (ownedCampaign) {
+    const ownedOrganization = await this.memberRepo.findOwnedOrganization(userId);
+    if (ownedOrganization) {
       throw new BadRequestException(
-        `Cannot delete user: they are the owner of campaign "${ownedCampaign.name}". Transfer ownership first.`,
+        `Cannot delete user: they are the owner of organization "${ownedOrganization.name}". Transfer ownership first.`,
       );
     }
 
@@ -153,7 +153,7 @@ export class MemberService implements OnModuleInit {
     );
 
     if (user.scope !== ScopeType.SYSTEM) {
-      const actorPriority = await this.memberRepo.getActorCampaignRolePriority(
+      const actorPriority = await this.memberRepo.getActorOrganizationRolePriority(
         user.id,
         user.contextId!,
       );
@@ -164,23 +164,23 @@ export class MemberService implements OnModuleInit {
       }
     }
 
-    const campaignId =
+    const orgId =
       user.scope === ScopeType.SYSTEM
-        ? await this.memberRepo.findMemberCampaignId(dto.userId)
+        ? await this.memberRepo.findMemberOrganizationId(dto.userId)
         : user.contextId;
 
-    if (!campaignId) {
-      throw new BadRequestException("Member does not belong to any campaign");
+    if (!orgId) {
+      throw new BadRequestException("Member does not belong to any organization");
     }
 
     const [campaignUpdate, teamUpdate] = await this.memberRepo.updateMemberRole(
       dto.userId,
       dto.roleId,
-      campaignId,
+      orgId,
     );
 
     if (campaignUpdate.count === 0 && teamUpdate.count === 0) {
-      throw new BadRequestException("Member does not belong to this campaign");
+      throw new BadRequestException("Member does not belong to this organization");
     }
 
     // Force logout: drop the member's refresh token so the stale-scope/role JWT

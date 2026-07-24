@@ -2,9 +2,9 @@ import { Module } from "@nestjs/common";
 import { GrpcAuthModule } from "../../../pwa-shared/src/modules/auth/grpc-auth.module";
 import { ClientsModule, Transport } from "@nestjs/microservices";
 import { join } from "path";
-import { CampaignGrpcController } from "./campaign.grpc.controller";
-import { CampaignService } from "./campaign.service";
-import { CampaignRepository } from "./campaign.repository";
+import { OrganizationGrpcController } from "./organization.grpc.controller";
+import { OrganizationService } from "./organization.service";
+import { OrganizationRepository } from "./organization.repository";
 import { PrismaModule } from "../../../pwa-prisma/src";
 import { RoleModule } from "../roles/role.module";
 
@@ -34,8 +34,8 @@ const AUTH_PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), "protos");
       },
     ]),
   ],
-  controllers: [CampaignGrpcController],
-  providers: [CampaignService, CampaignRepository],
-  exports: [CampaignService, CampaignRepository],
+  controllers: [OrganizationGrpcController],
+  providers: [OrganizationService, OrganizationRepository],
+  exports: [OrganizationService, OrganizationRepository],
 })
-export class CampaignModule {}
+export class OrganizationModule {}

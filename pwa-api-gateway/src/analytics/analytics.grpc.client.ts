@@ -5,7 +5,7 @@ import { lastValueFrom, Observable } from "rxjs";
 
 interface AnalyticsService {
   GetGlobalAnalytics(
-    data: { from: string; to: string; pwaAppId?: string; campaignId?: string; teamId?: string },
+    data: { from: string; to: string; pwaAppId?: string; orgId?: string; teamId?: string },
     md?: Metadata,
   ): Observable<any>;
   GetBatchAnalytics(
@@ -29,7 +29,7 @@ export class AnalyticsGrpcClient implements OnModuleInit {
   }
 
   async getGlobalAnalytics(
-    dto: { from: string; to: string; pwaAppId?: string; campaignId?: string; teamId?: string },
+    dto: { from: string; to: string; pwaAppId?: string; orgId?: string; teamId?: string },
     metadata?: Metadata,
   ) {
     return await lastValueFrom(this.svc.GetGlobalAnalytics(dto, metadata));

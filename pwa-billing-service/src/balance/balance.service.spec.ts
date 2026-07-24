@@ -15,7 +15,7 @@ const mockRepo = {
   findOperationById: jest.fn(),
   updateOperationStatus: jest.fn(),
   getTeamBalance: jest.fn(),
-  getCampaignTeamBalances: jest.fn(),
+  getOrganizationTeamBalances: jest.fn(),
   findOperations: jest.fn(),
   prismaClient: jest.fn().mockReturnValue({
     $transaction: jest.fn((fn) => fn(mockTx)),

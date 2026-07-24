@@ -10,7 +10,7 @@ import { Observable } from "rxjs";
 import { PrismaService } from "../../../../pwa-prisma/src";
 
 @Injectable()
-export class IsRoleBelongsToCampaignInterceptor implements NestInterceptor {
+export class IsRoleBelongsToOrganizationInterceptor implements NestInterceptor {
   constructor(private readonly prisma: PrismaService) {}
 
   async intercept(
@@ -21,19 +21,19 @@ export class IsRoleBelongsToCampaignInterceptor implements NestInterceptor {
     const data = rpcContext.getData();
 
     const roleId = data?.roleId;
-    const campaignId = data?.campaignId;
+    const orgId = data?.orgId;
 
-    if (roleId !== undefined && roleId !== null && campaignId) {
+    if (roleId !== undefined && roleId !== null && orgId) {
       const id = typeof roleId === "string" ? parseInt(roleId) : roleId;
       const role = await this.prisma.role.findUnique({
         where: { id },
-        select: { campaignId: true },
+        select: { orgId: true },
       });
 
-      if (role && role.campaignId && role.campaignId !== campaignId) {
+      if (role && role.orgId && role.orgId !== orgId) {
         throw new RpcException({
           code: status.FAILED_PRECONDITION,
-          message: `Role "${roleId}" does not belong to campaign "${campaignId}"`,
+          message: `Role "${roleId}" does not belong to organization "${orgId}"`,
         });
       }
     }

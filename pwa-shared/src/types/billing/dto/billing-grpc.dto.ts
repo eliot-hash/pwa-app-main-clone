@@ -7,12 +7,12 @@ export interface GetTeamBalanceRequest {
   teamId: string;
 }
 
-export interface GetCampaignBalanceRequest {
-  campaignId: string;
+export interface GetOrganizationBalanceRequest {
+  orgId: string;
 }
 
-export interface GetCampaignStoredBalanceRequest {
-  campaignId: string;
+export interface GetOrganizationStoredBalanceRequest {
+  orgId: string;
 }
 
 export interface OperationsHistoryRequest {
@@ -23,8 +23,8 @@ export interface OperationsHistoryRequest {
   dateTo?: string;
 }
 
-export interface CampaignOperationsHistoryRequest {
-  campaignId: string;
+export interface OrganizationOperationsHistoryRequest {
+  orgId: string;
   pagination?: BillingPaginationParams;
   type?: string;
   dateFrom?: string;
@@ -42,8 +42,8 @@ export interface ManualAdjustmentRequest {
   idempotencyKey?: string;
 }
 
-export interface ManualCampaignAdjustmentRequest {
-  campaignId: string;
+export interface ManualOrganizationAdjustmentRequest {
+  orgId: string;
   amount: string;
   currency: string;
   reason: string;
@@ -59,8 +59,8 @@ export interface ReserveFundsRequest {
   referenceId: string;
 }
 
-export interface ReserveCampaignFundsRequest {
-  campaignId: string;
+export interface ReserveOrganizationFundsRequest {
+  orgId: string;
   amount: string;
   referenceId: string;
 }
@@ -80,8 +80,8 @@ export interface CreateCryptoPaymentRequest {
   createdByName?: string;
 }
 
-export interface CreateCampaignCryptoPaymentRequest {
-  campaignId: string;
+export interface CreateOrganizationCryptoPaymentRequest {
+  orgId: string;
   amount: string;
   paymentMethod: string;
   createdByName?: string;
@@ -108,6 +108,6 @@ export interface GetPendingPaymentRequest {
   teamId: string;
 }
 
-export interface GetCampaignPendingPaymentRequest {
-  campaignId: string;
+export interface GetOrganizationPendingPaymentRequest {
+  orgId: string;
 }

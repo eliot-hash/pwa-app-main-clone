@@ -24,20 +24,20 @@ export class TeamService {
   ) {}
 
   async create(dto: CreateTeamDto, user: UserPayload) {
-    const duplicate = await this.repo.findByNameInCampaign(
+    const duplicate = await this.repo.findByNameInOrganization(
       dto.name,
-      dto.campaignId,
+      dto.orgId,
     );
     if (duplicate) {
       throw new RpcException({
         code: status.ALREADY_EXISTS,
-        message: `Team with name "${dto.name}" already exists in this campaign`,
+        message: `Team with name "${dto.name}" already exists in this organization`,
       });
     }
 
     const team = await this.repo.createTeamTransaction({
       name: dto.name,
-      campaignId: dto.campaignId,
+      orgId: dto.orgId,
     });
 
     const full = await this.repo.findById(team.id);
@@ -50,7 +50,7 @@ export class TeamService {
 
     if (
       user.scope === ScopeType.CAMPAIGN &&
-      user.contextId !== team.campaignId
+      user.contextId !== team.orgId
     ) {
       throw new RpcException({
         code: 5,
@@ -73,7 +73,7 @@ export class TeamService {
 
     if (
       user.scope === ScopeType.CAMPAIGN &&
-      user.contextId !== team.campaignId
+      user.contextId !== team.orgId
     ) {
       throw new RpcException({
         code: 5,
@@ -89,15 +89,15 @@ export class TeamService {
 
     const updateData: Prisma.TeamUncheckedUpdateInput = {};
     if (dto.name && dto.name.trim() !== "" && dto.name !== team.name) {
-      const duplicate = await this.repo.findByNameInCampaign(
+      const duplicate = await this.repo.findByNameInOrganization(
         dto.name,
-        team.campaignId,
+        team.orgId,
         team.id,
       );
       if (duplicate) {
         throw new RpcException({
           code: status.ALREADY_EXISTS,
-          message: `Team with name "${dto.name}" already exists in this campaign`,
+          message: `Team with name "${dto.name}" already exists in this organization`,
         });
       }
       updateData.name = dto.name;
@@ -115,7 +115,7 @@ export class TeamService {
 
     if (
       user.scope === ScopeType.CAMPAIGN &&
-      user.contextId !== team.campaignId
+      user.contextId !== team.orgId
     ) {
       throw new RpcException({
         code: 5,
@@ -129,7 +129,7 @@ export class TeamService {
       });
     }
 
-    await this.repo.delete(id, team.campaignId);
+    await this.repo.delete(id, team.orgId);
     return {};
   }
 
@@ -141,12 +141,12 @@ export class TeamService {
     const where: Prisma.TeamWhereInput = {};
 
     if (user.scope === ScopeType.CAMPAIGN) {
-      where.campaignId = user.contextId;
+      where.orgId = user.contextId;
     } else if (user.scope === ScopeType.TEAM) {
       where.id = user.contextId;
     } else if (user.scope === ScopeType.SYSTEM) {
-      if (filters.campaignId) {
-        where.campaignId = filters.campaignId;
+      if (filters.orgId) {
+        where.orgId = filters.orgId;
       }
     }
 
@@ -177,7 +177,7 @@ export class TeamService {
 
     if (
       user.scope === ScopeType.CAMPAIGN &&
-      user.contextId !== team.campaignId
+      user.contextId !== team.orgId
     ) {
       throw new RpcException({
         code: 5,
@@ -199,7 +199,7 @@ export class TeamService {
       const role = await this.roleService.findByPriorityAndContext(
         RolePriority.MEMBER,
         ScopeType.CAMPAIGN,
-        team.campaignId,
+        team.orgId,
       );
       if (!role)
         throw new BadRequestException("Default Media Buyer role not found");
@@ -229,7 +229,7 @@ export class TeamService {
 
     if (
       user.scope === ScopeType.CAMPAIGN &&
-      user.contextId !== team.campaignId
+      user.contextId !== team.orgId
     ) {
       throw new RpcException({
         code: 5,
@@ -254,7 +254,7 @@ export class TeamService {
     return {
       id: team.id,
       name: team.name,
-      campaignId: team.campaignId,
+      orgId: team.orgId,
       createdAt: team.createdAt?.toISOString(),
       members: team.members
         ? team.members.map((m: any) => ({
@@ -263,7 +263,7 @@ export class TeamService {
             role: m.role?.name,
             scope: m.profile.scope,
             teamId: m.teamId,
-            campaignId: team.campaignId,
+            orgId: team.orgId,
             username: m.profile.username,
           }))
         : [],

@@ -48,7 +48,7 @@ message GetGlobalAnalyticsRequest {
   string from                 = 1;
   string to                   = 2;
   optional string pwa_app_id  = 3;
-  optional string campaign_id = 4;
+  optional string org_id = 4;
   optional string team_id     = 5;
 }
 

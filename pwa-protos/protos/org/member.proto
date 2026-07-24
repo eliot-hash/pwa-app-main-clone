@@ -19,7 +19,7 @@ message MemberResponse {
     optional string role = 3;
     string scope = 4;
     optional string team_id = 5;
-    optional string campaign_id = 6;
+    optional string org_id = 6;
     string username = 7;
     optional int32 role_id = 8;
     optional string team_name = 9;
@@ -30,7 +30,7 @@ message MemberFilters {
     optional string search = 1;
     optional int32 role_id = 2;
     optional string team_id = 3;
-    optional string campaign_id = 4;
+    optional string org_id = 4;
 }
 
 message ListMembersRequest {

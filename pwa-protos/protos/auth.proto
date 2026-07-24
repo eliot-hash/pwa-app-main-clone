@@ -41,7 +41,7 @@ message User {
   string tg_id        = 7;
   bool   has_password = 8;
   string google_id    = 9;
-  string campaign_id  = 10;
+  string org_id  = 10;
 }
 
 message ValidateTokenRequest {

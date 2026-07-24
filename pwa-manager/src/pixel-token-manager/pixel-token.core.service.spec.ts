@@ -5,7 +5,7 @@ import { PrismaService } from '../../../pwa-prisma/src';
 import { ScopeType } from '../../../pwa-shared/src/types/org/roles/enums/scope.enum';
 
 const USER_ID = 'pt-spec-user-001';
-const CAMPAIGN_ID = 'pt-spec-campaign-001';
+const CAMPAIGN_ID = 'pt-spec-organization-001';
 
 // `id` is now an internal uuid; the Facebook Pixel ID lives in `pixelId`
 // (BigInt in the DB, numeric string over the wire).
@@ -29,7 +29,7 @@ const dbToken = (overrides: Partial<Record<string, unknown>> = {}) => ({
   description: 'Test token',
   ownerId: USER_ID,
   status: 'active',
-  campaignId: CAMPAIGN_ID,
+  orgId: CAMPAIGN_ID,
   teamId: null,
   createdAt: new Date('2026-01-01T00:00:00Z'),
   updatedAt: new Date('2026-01-01T00:00:00Z'),
@@ -47,7 +47,7 @@ describe('PixelTokenService', () => {
       update: jest.Mock;
       delete: jest.Mock;
     };
-    campaignUser: { findFirst: jest.Mock };
+    orgUser: { findFirst: jest.Mock };
     teamUser: { findFirst: jest.Mock };
     eventPixel: { count: jest.Mock };
     pwaSession: { count: jest.Mock };
@@ -65,7 +65,7 @@ describe('PixelTokenService', () => {
         update: jest.fn(),
         delete: jest.fn(),
       },
-      campaignUser: { findFirst: jest.fn() },
+      orgUser: { findFirst: jest.fn() },
       teamUser: { findFirst: jest.fn() },
       eventPixel: { count: jest.fn() },
       pwaSession: { count: jest.fn() },
@@ -92,8 +92,8 @@ describe('PixelTokenService', () => {
   // ─── create ───────────────────────────────────────────────────────────────
 
   describe('create', () => {
-    it('creates a pixel token linked to campaign', async () => {
-      prisma.campaignUser.findFirst.mockResolvedValue({ campaignId: CAMPAIGN_ID });
+    it('creates a pixel token linked to organization', async () => {
+      prisma.organizationUser.findFirst.mockResolvedValue({ orgId: CAMPAIGN_ID });
       prisma.teamUser.findFirst.mockResolvedValue(null);
       prisma.pixelToken.create.mockResolvedValue(dbToken());
 
@@ -113,17 +113,17 @@ describe('PixelTokenService', () => {
           pixelId: PIXEL_ID_BIG,
           token: TOKEN_VALUE,
           ownerId: USER_ID,
-          campaignId: CAMPAIGN_ID,
+          orgId: CAMPAIGN_ID,
         }),
       });
       expect(result.id).toBe(TOKEN_UUID);
       expect(result.pixelId).toBe(PIXEL_ID_STR);
       expect(result.token).toBe(TOKEN_VALUE);
-      expect(result.campaignId).toBe(CAMPAIGN_ID);
+      expect(result.orgId).toBe(CAMPAIGN_ID);
     });
 
-    it('throws when user has no campaign or team membership', async () => {
-      prisma.campaignUser.findFirst.mockResolvedValue(null);
+    it('throws when user has no organization or team membership', async () => {
+      prisma.organizationUser.findFirst.mockResolvedValue(null);
       prisma.teamUser.findFirst.mockResolvedValue(null);
 
       await expect(
@@ -144,7 +144,7 @@ describe('PixelTokenService', () => {
   // ─── findAll ──────────────────────────────────────────────────────────────
 
   describe('findAll', () => {
-    it('returns tokens scoped to campaign with pixelId serialized to string', async () => {
+    it('returns tokens scoped to organization with pixelId serialized to string', async () => {
       prisma.pixelToken.findMany.mockResolvedValue([dbToken()]);
       prisma.pixelToken.count.mockResolvedValue(1);
 
@@ -155,7 +155,7 @@ describe('PixelTokenService', () => {
       );
 
       expect(result.total).toBe(1);
-      expect(result.pixelTokens.every((t: any) => t.campaignId === CAMPAIGN_ID)).toBe(true);
+      expect(result.pixelTokens.every((t: any) => t.orgId === CAMPAIGN_ID)).toBe(true);
       expect(result.pixelTokens[0].pixelId).toBe(PIXEL_ID_STR);
     });
 

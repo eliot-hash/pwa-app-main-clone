@@ -7,7 +7,7 @@ import { CreateSplitDto, UpdateSplitDto } from "../../../../pwa-shared/src";
 interface PwaSplitService {
   Create(data: CreateSplitDto, md?: Metadata): Observable<any>;
   FindAll(
-    data: { campaignId?: string; ownerId?: string },
+    data: { orgId?: string; ownerId?: string },
     md?: Metadata,
   ): Observable<any>;
   FindOne(data: { id: string }, md?: Metadata): Observable<any>;
@@ -30,7 +30,7 @@ export class SplitGrpcClient implements OnModuleInit {
   }
 
   async findAll(
-    filter: { campaignId?: string; ownerId?: string },
+    filter: { orgId?: string; ownerId?: string },
     metadata?: Metadata,
   ) {
     return await lastValueFrom(this.svc.FindAll(filter, metadata));

@@ -24,7 +24,7 @@ message InviteResponse {
     string id = 1;
     string token = 2;
     string invite_url = 3;
-    string campaign_id = 4;
+    string org_id = 4;
     string team_id = 5;
     int32 role_id = 6;
     int32 max_uses = 7;
@@ -66,7 +66,7 @@ message ConsumeInviteRequest {
 
 message ConsumeInviteResponse {
     string team_id = 1;
-    string campaign_id = 2;
+    string org_id = 2;
     int32 role_id = 3;
 }
 

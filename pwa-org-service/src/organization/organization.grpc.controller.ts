@@ -1,40 +1,40 @@
 import { Controller, UseInterceptors } from "@nestjs/common";
 import { GrpcMethod, Payload } from "@nestjs/microservices";
 import {
-  CreateCampaignDto,
+  CreateOrganizationDto,
   GrpcAuthInterceptor,
   PaginationQueryDto,
   Audit,
 } from "../../../pwa-shared/src";
-import { CampaignService } from "./campaign.service";
+import { OrganizationService } from "./organization.service";
 import { ScopeInterceptor } from "../../../pwa-shared/src/common/interceptors/scope.interceptor";
 import { AllowedScopes } from "../../../pwa-shared/src/common/decorators/check-scope.decorator";
-import { ScopeType, CampaignFiltersQueryDto } from "../../../pwa-shared/src";
+import { ScopeType, OrganizationFiltersQueryDto } from "../../../pwa-shared/src";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 import { GrpcUser } from "../../../pwa-shared/src/modules/auth/decorators/grpc-user.decorator";
 
 @Controller()
 @UseInterceptors(GrpcAuthInterceptor, ScopeInterceptor)
-export class CampaignGrpcController {
-  constructor(private readonly service: CampaignService) {}
+export class OrganizationGrpcController {
+  constructor(private readonly service: OrganizationService) {}
 
-  @GrpcMethod("CampaignService", "Create")
+  @GrpcMethod("OrganizationService", "Create")
   @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN)
-  @Audit({ action: "campaign.create", entityType: "Campaign" })
+  @Audit({ action: "organization.create", entityType: "Organization" })
   async create(
-    @Payload() dto: CreateCampaignDto,
+    @Payload() dto: CreateOrganizationDto,
     @GrpcUser() user: UserPayload,
   ) {
     return this.service.create(dto, user.id);
   }
 
   @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN)
-  @GrpcMethod("CampaignService", "FindOne")
+  @GrpcMethod("OrganizationService", "FindOne")
   async findOne(@Payload() dto: { id: string }, @GrpcUser() user: UserPayload) {
     return this.service.findOne(dto.id, user);
   }
 
-  @GrpcMethod("CampaignService", "FindAll")
+  @GrpcMethod("OrganizationService", "FindAll")
   @AllowedScopes(ScopeType.SYSTEM)
   async findAll(
     @Payload()
@@ -43,7 +43,7 @@ export class CampaignGrpcController {
       filters,
     }: {
       pagination: PaginationQueryDto;
-      filters: CampaignFiltersQueryDto;
+      filters: OrganizationFiltersQueryDto;
     },
   ) {
     return this.service.findAll(pagination, filters);
@@ -54,8 +54,8 @@ export class CampaignGrpcController {
   }
 
   @AllowedScopes(ScopeType.SYSTEM, ScopeType.CAMPAIGN)
-  @GrpcMethod("CampaignService", "Delete")
-  @Audit({ action: "campaign.delete", entityType: "Campaign", entityIdFrom: "arg" })
+  @GrpcMethod("OrganizationService", "Delete")
+  @Audit({ action: "organization.delete", entityType: "Organization", entityIdFrom: "arg" })
   async delete(@Payload() data: { id: string }, @GrpcUser() user: UserPayload) {
     return this.service.delete(data.id, user);
   }

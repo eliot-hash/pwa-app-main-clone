@@ -23,6 +23,6 @@ export class CreatePixelTokenDto {
   description?: string;
 
   ownerId!: string;
-  campaignId?: string;
+  orgId?: string;
   teamId?: string;
 }

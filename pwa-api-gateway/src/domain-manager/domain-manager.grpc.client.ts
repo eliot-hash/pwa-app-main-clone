@@ -25,7 +25,7 @@ interface IDomainGrpcService {
   PurchaseDomain(
     data: {
       hostname: string;
-      campaignId?: string;
+      orgId?: string;
       teamId?: string;
       autoRenew?: boolean;
     },
@@ -35,7 +35,7 @@ interface IDomainGrpcService {
     data: {
       id: string;
       years?: number;
-      campaignId?: string;
+      orgId?: string;
       teamId?: string;
     },
     metadata?: Metadata,
@@ -65,13 +65,13 @@ export class DomainGrpcClient implements OnModuleInit {
   async purchase(
     hostname: string,
     metadata?: Metadata,
-    campaignId?: string,
+    orgId?: string,
     teamId?: string,
     autoRenew?: boolean,
   ) {
     return await lastValueFrom(
       this.svc.PurchaseDomain(
-        { hostname, campaignId, teamId, autoRenew },
+        { hostname, orgId, teamId, autoRenew },
         metadata,
       ),
     );
@@ -81,11 +81,11 @@ export class DomainGrpcClient implements OnModuleInit {
     id: string,
     metadata?: Metadata,
     years?: number,
-    campaignId?: string,
+    orgId?: string,
     teamId?: string,
   ) {
     return await lastValueFrom(
-      this.svc.RenewDomain({ id, years, campaignId, teamId }, metadata),
+      this.svc.RenewDomain({ id, years, orgId, teamId }, metadata),
     );
   }
 

@@ -1,13 +1,13 @@
 import { Test } from "@nestjs/testing";
 import { InstallChargeConsumer } from "./install-charge.consumer";
 import { BalanceService } from "../balance/balance.service";
-import { CampaignBalanceService } from "../campaign-balance/campaign-balance.service";
+import { OrganizationBalanceService } from "../organization-balance/organization-balance.service";
 import { InstallCostService } from "../install-cost/install-cost.service";
 import Decimal from "decimal.js";
 import { BalanceOperationType } from "../../../pwa-prisma/src";
 
 const mockBalanceService = { debit: jest.fn() };
-const mockCampaignBalanceService = { debit: jest.fn() };
+const mockOrganizationBalanceService = { debit: jest.fn() };
 const mockInstallCostService = { getInstallCost: jest.fn() };
 
 describe("InstallChargeConsumer", () => {
@@ -20,8 +20,8 @@ describe("InstallChargeConsumer", () => {
         InstallChargeConsumer,
         { provide: BalanceService, useValue: mockBalanceService },
         {
-          provide: CampaignBalanceService,
-          useValue: mockCampaignBalanceService,
+          provide: OrganizationBalanceService,
+          useValue: mockOrganizationBalanceService,
         },
         { provide: InstallCostService, useValue: mockInstallCostService },
       ],
@@ -37,7 +37,7 @@ describe("InstallChargeConsumer", () => {
     await consumer.handleInstallCharge({
       sessionId: "sess-1",
       teamId: "team-1",
-      campaignId: "camp-1",
+      orgId: "camp-1",
       pwaAppId: "pwa-1",
       leadEventLogId: "lead-1",
     });
@@ -50,23 +50,23 @@ describe("InstallChargeConsumer", () => {
       referenceType: "lead_event_log",
       referenceId: "lead-1",
     });
-    expect(mockCampaignBalanceService.debit).not.toHaveBeenCalled();
+    expect(mockOrganizationBalanceService.debit).not.toHaveBeenCalled();
   });
 
-  it("should debit campaign balance when PWA has no team (org-owned)", async () => {
+  it("should debit organization balance when PWA has no team (org-owned)", async () => {
     mockInstallCostService.getInstallCost.mockResolvedValueOnce(new Decimal("0.05"));
-    mockCampaignBalanceService.debit.mockResolvedValueOnce({ id: "op-c1" });
+    mockOrganizationBalanceService.debit.mockResolvedValueOnce({ id: "op-c1" });
 
     await consumer.handleInstallCharge({
       sessionId: "sess-org",
       teamId: null,
-      campaignId: "camp-1",
+      orgId: "camp-1",
       pwaAppId: "pwa-1",
       leadEventLogId: "lead-org",
     });
 
-    expect(mockCampaignBalanceService.debit).toHaveBeenCalledWith({
-      campaignId: "camp-1",
+    expect(mockOrganizationBalanceService.debit).toHaveBeenCalledWith({
+      orgId: "camp-1",
       amount: new Decimal("0.05"),
       type: BalanceOperationType.install_charge,
       allowNegative: true,
@@ -83,7 +83,7 @@ describe("InstallChargeConsumer", () => {
     await consumer.handleInstallCharge({
       sessionId: "sess-2",
       teamId: "team-2",
-      campaignId: "camp-1",
+      orgId: "camp-1",
       pwaAppId: "pwa-1",
       leadEventLogId: "lead-2",
     });
@@ -105,7 +105,7 @@ describe("InstallChargeConsumer", () => {
       consumer.handleInstallCharge({
         sessionId: "sess-3",
         teamId: "team-3",
-        campaignId: "camp-1",
+        orgId: "camp-1",
         pwaAppId: "pwa-1",
         leadEventLogId: "lead-3",
       }),

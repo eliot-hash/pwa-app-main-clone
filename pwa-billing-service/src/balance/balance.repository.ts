@@ -9,7 +9,7 @@ import Decimal from "decimal.js";
 
 export interface CreateOperationParams {
   teamId: string;
-  campaignId?: string;
+  orgId?: string;
   type: BalanceOperationType;
   amount: Decimal;
   balanceBefore: Decimal;
@@ -64,13 +64,13 @@ export class BalanceRepository {
     tx: Prisma.TransactionClient,
     params: CreateOperationParams,
   ) => {
-    const campaignId =
-      params.campaignId ?? (await this.findTeamCampaignId(tx, params.teamId));
+    const orgId =
+      params.orgId ?? (await this.findTeamOrganizationId(tx, params.teamId));
 
     return tx.balanceOperation.create({
       data: {
         teamId: params.teamId,
-        campaignId,
+        orgId,
         type: params.type,
         amount: params.amount,
         balanceBefore: params.balanceBefore,
@@ -88,15 +88,15 @@ export class BalanceRepository {
     });
   };
 
-  findTeamCampaignId = async (
+  findTeamOrganizationId = async (
     tx: Prisma.TransactionClient,
     teamId: string,
   ): Promise<string | null> => {
     const team = await tx.team.findUnique({
       where: { id: teamId },
-      select: { campaignId: true },
+      select: { orgId: true },
     });
-    return team?.campaignId ?? null;
+    return team?.orgId ?? null;
   };
 
   findOperationByReference = async (
@@ -176,9 +176,9 @@ export class BalanceRepository {
     return this.prisma.teamBalance.findUnique({ where: { teamId } });
   };
 
-  getCampaignTeamBalances = async (campaignId: string) => {
+  getOrganizationTeamBalances = async (orgId: string) => {
     return this.prisma.teamBalance.findMany({
-      where: { team: { campaignId } },
+      where: { team: { orgId } },
       include: { team: { select: { id: true, name: true } } },
     });
   };

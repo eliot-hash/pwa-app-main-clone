@@ -318,10 +318,10 @@ export class AnalyticsRepository {
     granularity: "hour" | "day";
     scope: PwaStatsScope;
     pwaAppId?: string;
-    campaignId?: string;
+    orgId?: string;
     teamId?: string;
   }) {
-    const { from, to, granularity, scope, pwaAppId, campaignId, teamId } =
+    const { from, to, granularity, scope, pwaAppId, orgId, teamId } =
       params;
 
     const truncUnit =
@@ -336,7 +336,7 @@ export class AnalyticsRepository {
       Prisma.sql`created_at <= ${to}`,
     ];
     if (pwaAppId) conditions.push(Prisma.sql`pwa_app_id = ${pwaAppId}`);
-    if (campaignId) conditions.push(Prisma.sql`campaign_id = ${campaignId}`);
+    if (orgId) conditions.push(Prisma.sql`org_id = ${orgId}`);
     if (teamId) conditions.push(Prisma.sql`team_id = ${teamId}`);
     if (scopeSql) conditions.push(scopeSql);
     const whereClause = Prisma.join(conditions, " AND ");
@@ -346,8 +346,8 @@ export class AnalyticsRepository {
       Prisma.sql`el.created_at <= ${to}`,
     ];
     if (pwaAppId) joinConditions.push(Prisma.sql`el.pwa_app_id = ${pwaAppId}`);
-    if (campaignId)
-      joinConditions.push(Prisma.sql`el.campaign_id = ${campaignId}`);
+    if (orgId)
+      joinConditions.push(Prisma.sql`el.org_id = ${orgId}`);
     if (teamId) joinConditions.push(Prisma.sql`el.team_id = ${teamId}`);
     if (scopeJoinSql) joinConditions.push(scopeJoinSql);
     const joinWhereClause = Prisma.join(joinConditions, " AND ");
