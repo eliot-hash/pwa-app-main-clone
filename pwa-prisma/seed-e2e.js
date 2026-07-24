@@ -17,20 +17,20 @@ const main = async () => {
   console.log('[seed-e2e] Starting teardown of previous run data...');
 
   // Collect the e2e role's access profile before cascade delete
-  // (Role → RoleAccessProfile; roles are cascaded away by the campaign delete).
+  // (Role → RoleAccessProfile; roles are cascaded away by the organization delete).
   const oldRoles = await prisma.role.findMany({
-    where: { campaignId: E2E_CAMPAIGN },
+    where: { orgId: E2E_CAMPAIGN },
     select: { accessProfileId: true },
   }).catch(() => []);
   const oldProfileIds = oldRoles.map(r => r.accessProfileId).filter(Boolean);
 
-  // PwaApp has no onDelete:Cascade on campaign — must delete before campaign
-  await prisma.pwaApp.deleteMany({ where: { campaignId: E2E_CAMPAIGN } }).catch(() => {});
+  // PwaApp has no onDelete:Cascade on organization — must delete before organization
+  await prisma.pwaApp.deleteMany({ where: { orgId: E2E_CAMPAIGN } }).catch(() => {});
   await prisma.domain.deleteMany({ where: { id: E2E_DOMAIN_ID } }).catch(() => {});
-  // campaignUser cascades from campaign, but delete explicitly first for clarity
-  await prisma.campaignUser.deleteMany({ where: { userProfileId: E2E_USER_ID } }).catch(() => {});
-  // campaign cascades to roles
-  await prisma.campaign.deleteMany({ where: { id: E2E_CAMPAIGN } }).catch(() => {});
+  // orgUser cascades from organization, but delete explicitly first for clarity
+  await prisma.organizationUser.deleteMany({ where: { userProfileId: E2E_USER_ID } }).catch(() => {});
+  // organization cascades to roles
+  await prisma.organization.deleteMany({ where: { id: E2E_CAMPAIGN } }).catch(() => {});
   await prisma.userProfile.deleteMany({ where: { id: E2E_USER_ID } }).catch(() => {});
 
   // Roles are gone (cascade); delete their now-orphaned access profiles
@@ -54,18 +54,18 @@ const main = async () => {
     },
   });
 
-  // 2. Campaign (before Role because Role.campaignId references it)
-  await prisma.campaign.create({
-    data: { id: E2E_CAMPAIGN, name: 'E2E Campaign' },
+  // 2. Organization (before Role because Role.orgId references it)
+  await prisma.organization.create({
+    data: { id: E2E_CAMPAIGN, name: 'E2E Organization' },
   });
 
   // 3. Role — owns its access profile (Role.accessProfileId → RoleAccessProfile)
   const role = await prisma.role.create({
     data: {
-      name:            'E2E Campaign Owner',
+      name:            'E2E Organization Owner',
       scope:           'CAMPAIGN',
       priority:        20,
-      campaignId:      E2E_CAMPAIGN,
+      orgId:      E2E_CAMPAIGN,
       accessProfileId: accessProfile.id,
     },
   });
@@ -82,11 +82,11 @@ const main = async () => {
     },
   });
 
-  // 7. CampaignUser — links user to campaign with the owner role
-  await prisma.campaignUser.create({
+  // 7. OrganizationUser — links user to organization with the owner role
+  await prisma.organizationUser.create({
     data: {
       userProfileId: E2E_USER_ID,
-      campaignId:    E2E_CAMPAIGN,
+      orgId:    E2E_CAMPAIGN,
       roleId:        role.id,
     },
   });
