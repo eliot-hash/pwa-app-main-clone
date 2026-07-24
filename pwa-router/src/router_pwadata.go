@@ -212,7 +212,7 @@ const pwaDataSelect = "SELECT p.id, d.id, p.status::text, COALESCE(p.main_locale
 	"COALESCE(p.age_limit,0), COALESCE(p.age_limit_label,''), " +
   "COALESCE(p.verified,false), " +
 	"COALESCE(p.vapid_public_key,''), array_to_json(p.geos), p.cloak_id, c.id, " +
-	"p.bonus_preset_id, c.bonus "
+	"p.bonus_preset_id "
 
 func queryPwaData(ctx context.Context, db *sql.DB, q string, args ...any) (PwaData, bool, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
@@ -223,7 +223,6 @@ func queryPwaData(ctx context.Context, db *sql.DB, q string, args ...any) (PwaDa
 	var cloakID sql.NullString
 	var contentID sql.NullString
 	var bonusPresetID sql.NullString
-	var bonusContentJSON []byte
 	err := db.QueryRowContext(ctx, q, args...).Scan(
 		&d.PwaAppID, &d.DomainID, &d.Status, &d.Lang,
 		&d.DestinationURL, &d.ProductURL, &d.Name, &d.Description,
@@ -235,7 +234,7 @@ func queryPwaData(ctx context.Context, db *sql.DB, q string, args ...any) (PwaDa
 		&d.AgeLimit, &d.AgeLimitLabel,
 		&d.Verified,
 		&d.VapidPublicKey, &geosJSON, &cloakID, &contentID,
-		&bonusPresetID, &bonusContentJSON,
+		&bonusPresetID,
 	)
 	if err == sql.ErrNoRows {
 		return PwaData{}, false, nil
@@ -277,7 +276,8 @@ func queryPwaData(ctx context.Context, db *sql.DB, q string, args ...any) (PwaDa
 		}
 	}
 	if bonusPresetID.Valid && bonusPresetID.String != "" {
-		if err := loadBonus(ctx, db, bonusPresetID.String, d.PwaAppID, bonusContentJSON, &d); err != nil {
+		lang, _ := args[1].(string)
+		if err := loadBonus(ctx, db, bonusPresetID.String, lang, &d); err != nil {
 			return PwaData{}, false, err
 		}
 	}
@@ -414,12 +414,21 @@ func loadCloak(ctx context.Context, db *sql.DB, cloakID string, d *PwaData) erro
 	return nil
 }
 
-func loadBonus(ctx context.Context, db *sql.DB, bonusPresetID, pwaAppID string, contentBonusJSON []byte, d *PwaData) error {
+const bonusPresetContentLateral = "LEFT JOIN LATERAL (SELECT bc.* FROM bonus_preset_contents bc " +
+	"WHERE bc.bonus_preset_id = bp.id " +
+	"ORDER BY (bc.locale = $2) DESC, bc.is_default DESC, (bc.locale = bp.main_locale) DESC " +
+	"LIMIT 1) bc ON true "
+
+func loadBonus(ctx context.Context, db *sql.DB, bonusPresetID, lang string, d *PwaData) error {
+	q := "SELECT bp.game_type, bp.asset_slots, bp.config, bc.bonus " +
+		"FROM bonus_presets bp " +
+		bonusPresetContentLateral +
+		"WHERE bp.id = $1 AND bp.is_deleted = false"
+
 	var gameType string
-	var assetSlotsJSON []byte
-	err := db.QueryRowContext(ctx,
-		"SELECT game_type, asset_slots FROM bonus_presets WHERE id = $1 AND is_deleted = false", bonusPresetID).
-		Scan(&gameType, &assetSlotsJSON)
+	var assetSlotsJSON, mechanicsJSON, contentJSON []byte
+	err := db.QueryRowContext(ctx, q, bonusPresetID, lang).
+		Scan(&gameType, &assetSlotsJSON, &mechanicsJSON, &contentJSON)
 	if err == sql.ErrNoRows {
 		return nil // dangling id or soft-deleted preset — no bonus rendered
 	}
@@ -427,74 +436,19 @@ func loadBonus(ctx context.Context, db *sql.DB, bonusPresetID, pwaAppID string, 
 		return err
 	}
 
-	var presetAssetSlots map[string]*string
+	var assets map[string]*string
 	if len(assetSlotsJSON) > 0 {
-		if err := json.Unmarshal(assetSlotsJSON, &presetAssetSlots); err != nil {
+		if err := json.Unmarshal(assetSlotsJSON, &assets); err != nil {
 			return err
 		}
-	}
-
-	var mechanicsJSON, overridesJSON []byte
-	err = db.QueryRowContext(ctx,
-		"SELECT config, asset_overrides FROM pwa_bonuses WHERE pwa_app_id = $1", pwaAppID).
-		Scan(&mechanicsJSON, &overridesJSON)
-	if err != nil && err != sql.ErrNoRows {
-		return err
-	}
-	// sql.ErrNoRows (PwaBonus not upserted yet) leaves mechanics/overrides nil —
-	// the frontend game component applies its own defaults; Go never guesses a
-	// gameType-specific value here.
-
-	var overrides map[string]struct {
-		Source   string `json:"source"`
-		URL      string `json:"url"`
-		PresetID string `json:"presetId"`
-	}
-	if len(overridesJSON) > 0 {
-		if err := json.Unmarshal(overridesJSON, &overrides); err != nil {
-			return err
-		}
-	}
-
-	assets := make(map[string]*string, len(presetAssetSlots))
-	for slot, effective := range presetAssetSlots {
-		ov, hasOverride := overrides[slot]
-		if !hasOverride {
-			assets[slot] = effective
-			continue
-		}
-		switch ov.Source {
-		case "custom":
-			if ov.URL != "" {
-				url := ov.URL
-				effective = &url
-			}
-		case "preset":
-			if ov.PresetID != "" {
-				var otherGameType string
-				var otherSlotsJSON []byte
-				serr := db.QueryRowContext(ctx,
-					"SELECT game_type, asset_slots FROM bonus_presets WHERE id = $1 AND is_deleted = false", ov.PresetID).
-					Scan(&otherGameType, &otherSlotsJSON)
-				if serr == nil && otherGameType == gameType && len(otherSlotsJSON) > 0 {
-					var otherSlots map[string]*string
-					if json.Unmarshal(otherSlotsJSON, &otherSlots) == nil {
-						if v, ok := otherSlots[slot]; ok {
-							effective = v
-						}
-					}
-				}
-			}
-		}
-		assets[slot] = effective
 	}
 
 	bonus := PwaBonusData{GameType: gameType, Assets: assets}
 	if len(mechanicsJSON) > 0 {
 		bonus.Mechanics = json.RawMessage(mechanicsJSON)
 	}
-	if len(contentBonusJSON) > 0 {
-		bonus.Content = json.RawMessage(contentBonusJSON)
+	if len(contentJSON) > 0 {
+		bonus.Content = json.RawMessage(contentJSON)
 	}
 	d.Bonus = &bonus
 	return nil
