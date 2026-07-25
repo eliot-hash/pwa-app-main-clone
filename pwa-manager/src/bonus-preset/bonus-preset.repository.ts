@@ -80,7 +80,15 @@ export class BonusPresetRepository {
 
   findAll(where: Prisma.BonusPresetWhereInput) {
     return this.prisma.bonusPreset.findMany({
-      where: { isDeleted: false, ...where },
+      where: { isDeleted: false, isTemplate: false, ...where },
+      include: { contents: true },
+      orderBy: { createdAt: "desc" },
+    });
+  }
+
+  findCatalog() {
+    return this.prisma.bonusPreset.findMany({
+      where: { isTemplate: true, isDeleted: false },
       include: { contents: true },
       orderBy: { createdAt: "desc" },
     });

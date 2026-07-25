@@ -561,6 +561,28 @@ services:
           cpus: "0.2"
           memory: "0.4g"
 
+  bonus-catalog-seed:
+    build:
+      context: .
+      dockerfile: pwa-prisma/Dockerfile
+    container_name: bonus-catalog-seed
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+    command: ["node", "seed-bonus-templates.js"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      prisma-migrator:
+        condition: service_completed_successfully
+    restart: "no"
+    networks:
+      - pwa-network
+    deploy:
+      resources:
+        limits:
+          cpus: "0.2"
+          memory: "0.4g"
+
   prisma-studio:
     build:
       context: .

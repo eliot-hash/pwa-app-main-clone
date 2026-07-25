@@ -12,6 +12,8 @@ COPY ./pwa-prisma/prisma ./prisma
 
 RUN npx prisma generate --schema=/app/pwa-prisma/prisma/schema.prisma
 
+COPY ./pwa-prisma/seed-bonus-templates.js ./
+
 ENV PRISMA_IGNORE_ENV_FILES=1
 ENV PRISMA_SCHEMA=/app/pwa-prisma/prisma/schema.prisma
 

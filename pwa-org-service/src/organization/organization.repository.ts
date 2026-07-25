@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import {
+  BONUS_TEMPLATE_CAMPAIGN_NAME,
   CreateOrganizationDto,
   PaginationQueryDto,
   UpdateOrganizationDto,
@@ -35,25 +36,28 @@ export class OrganizationRepository {
     pagination?: PaginationQueryDto,
     filters?: OrganizationFiltersQueryDto,
   ) {
-    const where: Prisma.OrganizationWhereInput = filters
-      ? {
-          ...(filters.ownerUsername
-            ? {
-                owner: {
-                  username: {
-                    contains: filters.ownerUsername,
+    const where: Prisma.OrganizationWhereInput = {
+      AND: [{ name: { not: BONUS_TEMPLATE_CAMPAIGN_NAME } }],
+      ...(filters
+        ? {
+            ...(filters.ownerUsername
+              ? {
+                  owner: {
+                    username: {
+                      contains: filters.ownerUsername,
                     mode: "insensitive",
                   },
                 },
-              }
-            : {}),
-          ...(filters.search
-            ? {
-                name: { contains: filters.search, mode: "insensitive" },
-              }
-            : {}),
-        }
-      : {};
+                }
+              : {}),
+            ...(filters.search
+              ? {
+                  name: { contains: filters.search, mode: "insensitive" },
+                }
+              : {}),
+          }
+        : {}),
+    };
 
     const [items, total] = await Promise.all([
       this.prisma.organization.findMany({

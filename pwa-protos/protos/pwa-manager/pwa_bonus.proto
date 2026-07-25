@@ -10,6 +10,7 @@ service BonusPresetService {
     rpc Remove (RemoveBonusPresetRequest) returns (RemoveBonusPresetResponse);
     rpc Duplicate (DuplicateBonusPresetRequest) returns (BonusPreset);
     rpc CountBoundApps (FindOneBonusPresetRequest) returns (CountBoundAppsResponse);
+    rpc FindCatalog (FindAllBonusPresetsRequest) returns (FindAllBonusPresetsResponse);
 }
 
 message BonusPreset {

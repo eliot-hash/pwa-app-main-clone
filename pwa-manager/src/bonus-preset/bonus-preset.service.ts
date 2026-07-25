@@ -139,6 +139,11 @@ export class BonusPresetService {
     return { items: items.map((p) => this.map(p)), total: items.length };
   }
 
+  async findCatalog() {
+    const items = await this.repo.findCatalog();
+    return { items: items.map((p) => this.map(p)), total: items.length };
+  }
+
   async findOne(id: string, user: UserPayload) {
     const preset = await this.repo.findOne(
       id,

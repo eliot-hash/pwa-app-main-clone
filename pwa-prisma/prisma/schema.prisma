@@ -439,6 +439,7 @@ model BonusPreset {
   teamId     String?              @map("team_id")
   ownerId    String?              @map("owner_id")
   isDeleted  Boolean              @default(false) @map("is_deleted")
+  isTemplate Boolean              @default(false) @map("is_template")
   assetSlots Json                 @map("asset_slots")
   config     Json?                @map("config")
   mainLocale String?              @map("main_locale")

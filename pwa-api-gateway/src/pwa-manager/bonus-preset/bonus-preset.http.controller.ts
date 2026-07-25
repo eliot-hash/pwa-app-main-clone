@@ -175,6 +175,16 @@ export class BonusPresetHttpController {
     return this.client.findAll({}, buildGrpcMetadata(req));
   }
 
+  @Get("catalog")
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      "List the seeded, read-only template catalog — same rows for every campaign",
+  })
+  async findCatalog(@Req() req: any) {
+    return this.client.findCatalog(buildGrpcMetadata(req));
+  }
+
   @Get(":id")
   @HttpCode(200)
   @ApiOperation({ summary: "Get a bonus preset by id" })

@@ -55,6 +55,12 @@ export class BonusPresetController {
     return this.service.findAll(filter ?? {}, user);
   }
 
+  @GrpcMethod("BonusPresetService", "FindCatalog")
+  @RequireAccess(ResourceType.PWA, ResourceAccessLevel.Own)
+  findCatalog() {
+    return this.service.findCatalog();
+  }
+
   @GrpcMethod("BonusPresetService", "FindOne")
   @RequireAccess(ResourceType.PWA, ResourceAccessLevel.Own)
   findOne(@Payload() dto: { id: string }, @GrpcUser() user: UserPayload) {

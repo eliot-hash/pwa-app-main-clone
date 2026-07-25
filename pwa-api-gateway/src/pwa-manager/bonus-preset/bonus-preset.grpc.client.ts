@@ -13,6 +13,10 @@ interface BonusPresetService {
     data: { campaignId?: string; ownerId?: string },
     md?: Metadata,
   ): Observable<any>;
+  FindCatalog(
+    data: { campaignId?: string; ownerId?: string },
+    md?: Metadata,
+  ): Observable<any>;
   FindOne(data: { id: string }, md?: Metadata): Observable<any>;
   Update(
     data: UpdateBonusPresetDto & { id: string },
@@ -42,6 +46,10 @@ export class BonusPresetGrpcClient implements OnModuleInit {
     metadata?: Metadata,
   ) {
     return await lastValueFrom(this.svc.FindAll(filter, metadata));
+  }
+
+  async findCatalog(metadata?: Metadata) {
+    return await lastValueFrom(this.svc.FindCatalog({}, metadata));
   }
 
   async findOne(id: string, metadata?: Metadata) {
