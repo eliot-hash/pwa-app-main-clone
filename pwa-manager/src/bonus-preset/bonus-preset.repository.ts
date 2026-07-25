@@ -194,7 +194,6 @@ export class BonusPresetRepository {
     });
   }
 
-  /** Hostnames of every PwaApp bound to this preset — for cache invalidation (TODO #2, §5). */
   async findBoundHostnames(presetId: string): Promise<string[]> {
     const apps = await this.prisma.pwaApp.findMany({
       where: { bonusPresetId: presetId, isDeleted: false },

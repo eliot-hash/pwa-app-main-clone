@@ -43,7 +43,7 @@ message TranslationContent {
     string icon_url = 7;
     repeated string gallery_urls = 8;
     repeated PwaComment comments = 9;
-    optional string bonus = 10;
+    reserved 10;
 }
 
 // --- Requests ---
@@ -81,9 +81,9 @@ message CreateAppRequest {
     double comment_generation_rating = 33;
     string comment_generation_prompt = 34;
     bool verified = 35;
-
     // Advanced → Tracking Events: PixelToken ids (uuid) this PWA fires to.
     repeated string pixel_ids = 36;
+    optional string bonus_preset_id = 37;
 }
 
 // Full copy of an existing PWA onto a new (free) domain. The clone starts as
@@ -161,7 +161,8 @@ message UpdateAppRequest {
     // Advanced → Tracking Events: replaces the PWA's pixel set when present.
     repeated string pixel_ids = 36;
 
-    optional string bonus = 37;
+    reserved 37;
+    optional string bonus_preset_id = 38;
 }
 
 message DeleteAppRequest {
@@ -191,7 +192,7 @@ message PwaConfig {
     int32 age_limit = 17;
     int32 app_size = 18;
     optional string bonus_preset_id = 19;
-    optional string bonus = 20; // JSON-encoded UpsertPwaBonusDto
+    reserved 20;
 }
 
 message PwaAppResponse {

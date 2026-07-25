@@ -108,7 +108,7 @@ type PwaData struct {
 	EventsProfile     *PwaEventsProfile `json:"eventsProfile,omitempty"`
 	Details           *PwaDetails       `json:"details,omitempty"`
 	Cloak             *PwaCloak         `json:"cloak,omitempty"`
-	Bonus             *PwaBonusData     `json:"bonus,omitempty"`
+	Bonus             *BonusData     `json:"bonus,omitempty"`
 }
 
 // PwaDetails are the install/manifest details (pwa_details).
@@ -152,7 +152,7 @@ type PwaCloakSegment struct {
 	Geo  string `json:"geo"`
 }
 
-type PwaBonusData struct {
+type BonusData struct {
 	GameType  string             `json:"gameType"`
 	Mechanics json.RawMessage    `json:"mechanics,omitempty"`
 	Content   json.RawMessage    `json:"content,omitempty"`
@@ -443,7 +443,7 @@ func loadBonus(ctx context.Context, db *sql.DB, bonusPresetID, lang string, d *P
 		}
 	}
 
-	bonus := PwaBonusData{GameType: gameType, Assets: assets}
+	bonus := BonusData{GameType: gameType, Assets: assets}
 	if len(mechanicsJSON) > 0 {
 		bonus.Mechanics = json.RawMessage(mechanicsJSON)
 	}

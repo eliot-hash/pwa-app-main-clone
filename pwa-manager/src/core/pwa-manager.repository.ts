@@ -233,8 +233,10 @@ export class PwaManagerRepository {
           ownerId: data.ownerId,
           orgId: orgId,
           cloakId: data.cloakId || null,
-  cloakConfigId: data.cloakConfigId || null,
-  pushConfigId: data.pushScenarioId || (data as any).pushConfigId || null,
+          bonusPresetId: data.bonusPresetId || null,
+          cloakConfigId: data.cloakConfigId || null,
+          pushConfigId:
+            data.pushScenarioId || (data as any).pushConfigId || null,
           commentGenerationN: data.commentGenerationN ?? null,
           commentGenerationRating: data.commentGenerationRating ?? null,
           commentGenerationPrompt: data.commentGenerationPrompt ?? null,

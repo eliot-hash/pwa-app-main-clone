@@ -226,7 +226,16 @@ export class BonusPresetService {
       });
     }
 
+    const hostnames = new Set(await this.repo.findBoundHostnames(id));
+
     await this.repo.delete(id);
+
+    await Promise.all(
+      [...hostnames].map((hostname) =>
+        this.routerCache.invalidateHost(hostname),
+      ),
+    );
+
     return { success: true };
   }
 

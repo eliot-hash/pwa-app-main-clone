@@ -174,6 +174,16 @@ export class CreateAppDto {
   @IsString()
   pushScenarioId?: string;
 
+  @ApiProperty({
+    required: false,
+    description:
+      "BonusPreset to attach (must belong to the actor's own campaign). " +
+      "Empty string explicitly unbinds the preset (mirrors cloakId's `|| null` convention).",
+  })
+  @IsOptional()
+  @IsString()
+  bonusPresetId?: string;
+
   ownerId!: string;
 
   // ── Comment generation config (stored; generation not run here) ──────────────

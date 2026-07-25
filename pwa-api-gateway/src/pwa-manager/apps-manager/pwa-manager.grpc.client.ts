@@ -220,18 +220,6 @@ export class PwaManagerGrpcClient implements OnModuleInit {
       }
     }
 
-    // bonus is an object (PwaBonus upsert payload), not an array — parsed
-    // separately from jsonFields above so a bad/missing value falls back to
-    // undefined (field omitted) instead of jsonFields' array default [].
-    if (typeof dto.bonus === "string") {
-      try {
-        dto.bonus = JSON.parse(dto.bonus);
-      } catch (e: any) {
-        console.log(`Failed to parse JSON for bonus:`, e.message);
-        dto.bonus = undefined;
-      }
-    }
-
     const coerceComments = (comments: any) =>
       Array.isArray(comments)
         ? comments.map((c: any) => ({
@@ -406,14 +394,6 @@ export class PwaManagerGrpcClient implements OnModuleInit {
 
   async updateApp(id: string, dto: UpdateAppDto, metadata?: Metadata) {
     const payload: any = { id, ...dto };
-    if (payload.bonus !== undefined) {
-      payload.bonus = JSON.stringify(payload.bonus);
-    }
-    if (Array.isArray(payload.translations)) {
-      payload.translations = payload.translations.map((t: any) =>
-        t?.bonus !== undefined ? { ...t, bonus: JSON.stringify(t.bonus) } : t,
-      );
-    }
     return await lastValueFrom(this.svc.UpdateApp(payload, metadata));
   }
 

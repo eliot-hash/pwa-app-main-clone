@@ -39,6 +39,10 @@ export class PwaManagerCoreService {
       });
     }
 
+    if (data.bonusPresetId !== undefined && data.bonusPresetId !== "") {
+      await this.assertBonusPresetAssignable(data.bonusPresetId, user);
+    }
+
     this.logger.log(`Creating PWA app record: ${data.name}`);
 
     const vapidKeys = webpush.generateVAPIDKeys();
