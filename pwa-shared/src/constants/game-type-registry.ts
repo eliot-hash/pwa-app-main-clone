@@ -19,15 +19,15 @@ export interface GameTypeDefinition {
 export const WHEEL_ASSET_SLOTS = [
   "background",
   "character",
-  "image1",
-  "image2",
-  "image3",
-  "modal",
-  "wheelOuter",
-  "wheelInner",
-  "wheelButton",
-  "wheelIcon",
-  "wheelArrow",
+  "leftLogo",
+  "rightLogo",
+  "decoration",
+  "modalFrame",
+  "wheelRim",
+  "wheelFace",
+  "spinLabelBackground",
+  "wheelHub",
+  "wheelPointer",
 ] as const;
 
 const WHEEL_SECTION_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8];
