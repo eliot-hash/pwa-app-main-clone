@@ -41,6 +41,7 @@ export * from "./types/pwa-manager/templates-manager/dto/templates-filters-query
 export * from "./types/pwa-manager/bonus-preset/dto/bonus-preset.dto";
 export * from "./constants/game-type-registry";
 export * from "./constants/bonus-catalog";
+export * from "./constants/wheel-theme";
 export * from "./utils/buildZodSchemaFromFieldDefs";
 export * from "./types/cloak-manager";
 export * from "./types/pwa-manager/pixel-token-manager/dto/create-pixel-token.dto";

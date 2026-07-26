@@ -43,11 +43,11 @@ export class BonusPresetService {
     }
   }
 
-  /** `config` = mechanics, validated against GAME_TYPE_REGISTRY[gameType].specificSchema. */
   private assertConfigValid(gameTypeDef: GameTypeDefinition, config: unknown) {
-    const result = buildZodSchemaFromFieldDefs(
-      gameTypeDef.specificSchema,
-    ).safeParse(config);
+    const result = buildZodSchemaFromFieldDefs([
+      ...gameTypeDef.specificSchema,
+      ...gameTypeDef.specificThemeSchema,
+    ]).safeParse(config);
     if (!result.success) {
       throw new RpcException({
         code: status.INVALID_ARGUMENT,

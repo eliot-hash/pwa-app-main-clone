@@ -1,4 +1,6 @@
-export type FieldType = "select" | "number" | "text" | "pair";
+import { WHEEL_PALETTE_NAMES } from "./wheel-theme";
+
+export type FieldType = "select" | "number" | "text" | "pair" | "color";
 
 export interface FieldDef {
   name: string;
@@ -13,6 +15,7 @@ export interface GameTypeDefinition {
   label: string;
   assetSlots: string[];
   specificSchema: FieldDef[];
+  specificThemeSchema: FieldDef[];
   specificContentSchema: FieldDef[];
 }
 
@@ -49,6 +52,29 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
         type: "select",
         label: "Winning section — spin 2",
         options: WHEEL_SECTION_OPTIONS,
+      },
+    ],
+    specificThemeSchema: [
+      {
+        name: "palette",
+        type: "select",
+        label: "Colour palette",
+        options: WHEEL_PALETTE_NAMES,
+      },
+      { name: "sectorColorA", type: "color", label: "Sector colour A" },
+      { name: "sectorColorB", type: "color", label: "Sector colour B" },
+      { name: "accentColor", type: "color", label: "Accent colour" },
+      {
+        name: "rimStyle",
+        type: "select",
+        label: "Rim style",
+        options: ["Solid", "Dashed", "Candy stripe", "Bulbs", "Neon glow"],
+      },
+      {
+        name: "sectorStyle",
+        type: "select",
+        label: "Sector style",
+        options: ["Flat", "Gradient", "Glass"],
       },
     ],
     specificContentSchema: [
