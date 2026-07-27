@@ -65,9 +65,7 @@ export class PwaManagerCoreService {
       ...base,
       domainId: domain?.id || data.domainId || "",
       domain: domain?.hostname || "",
-      buildUrl: domain?.hostname
-        ? `https://${domain.hostname}?utm_source=facebook&sub1=<your-sub>&offer_id=<your-offer-id>`
-        : "",
+      buildUrl: this.buildPwaUrl(domain?.hostname || "", pwaApp),
     };
   }
 
@@ -270,6 +268,26 @@ export class PwaManagerCoreService {
     };
   }
 
+  // Numeric Facebook pixel ids (not the internal uuids) of the pixels bound to
+  // this PWA, in binding order. These go into the copyable link as `pixel_ids`.
+  private numericPixelIds(app: any): string[] {
+    return (app.pixels ?? [])
+      .map((p: any) => p.pixelToken?.pixelId)
+      .filter((id: any) => id != null)
+      .map((id: any) => id.toString());
+  }
+
+  // The copyable PWA link. Carries `pixel_ids` (comma-separated numeric pixel
+  // ids) when the PWA has pixels bound, so a buyer can paste it as-is.
+  private buildPwaUrl(hostname: string, app: any): string {
+    if (!hostname) return "";
+    const pixelIds = this.numericPixelIds(app);
+    const pixelParam = pixelIds.length
+      ? `pixel_ids=${pixelIds.join(",")}&`
+      : "";
+    return `https://${hostname}?${pixelParam}utm_source=facebook&sub1=<your-sub>&offer_id=<your-offer-id>`;
+  }
+
   private mapToResponse(app: any) {
     const domainObj = app.domains?.[0];
     const hostname = domainObj?.hostname || "";
@@ -280,9 +298,7 @@ export class PwaManagerCoreService {
       name: app.name,
       domain: hostname,
       domainId,
-      buildUrl: hostname
-        ? `https://${hostname}?utm_source=facebook&sub1=<your-sub>&offer_id=<your-offer-id>`
-        : "",
+      buildUrl: this.buildPwaUrl(hostname, app),
       config: this.mapToConfig(app),
       orgId: app.organization?.id || "",
       orgName: app.organization?.name || "",
