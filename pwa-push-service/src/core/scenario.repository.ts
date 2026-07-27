@@ -278,6 +278,33 @@ export class ScenarioRepository {
     return set;
   }
 
+  // Loads a specific scenario set by id (used when a subscriber was assigned a
+  // set via the PWA's push split). Same shape/mode gating as getPwaScenarioSet.
+  async getScenarioSetById(scenarioSetId: string, mode: "schedule" | "event") {
+    const set = await this.prisma.pushScenarioSet.findUnique({
+      where: { id: scenarioSetId },
+      include: {
+        slots: {
+          where: { isActive: true },
+          include: {
+            rules: {
+              where: { isActive: true },
+              include: { translations: true },
+            },
+          },
+        },
+        triggers: {
+          where: { isActive: true },
+          include: { translations: true },
+        },
+      },
+    });
+    const modeDisabled =
+      mode === "schedule" ? !set?.scheduleEnabled : !set?.eventEnabled;
+    if (!set || !set.isActive || modeDisabled) return null;
+    return set;
+  }
+
   async createSendLog(data: {
     subscriberId: string;
     pwaAppId: string;

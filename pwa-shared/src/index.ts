@@ -30,6 +30,8 @@ export * from "./types/pwa-manager/apps-manager/dto/update-app.dto";
 export * from "./types/pwa-manager/apps-manager/dto/filters-query.dto";
 export * from "./types/pwa-manager/apps-manager/enum/pwa-status.enum";
 export * from "./types/pwa-manager/split-manager/dto/split.dto";
+export * from "./types/pwa-manager/push-split/dto/push-split.dto";
+export * from "./common/weighted-split";
 export * from "./types/pwa-manager/templates-manager/enums/template-status.enum";
 export * from "./types/pwa-manager/templates-manager/dto/template-config.dto";
 export * from "./types/pwa-manager/templates-manager/dto/create-template.dto";

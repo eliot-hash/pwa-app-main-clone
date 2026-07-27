@@ -9,4 +9,6 @@ export class RegisterSubscriberDto {
   @ApiPropertyOptional({ example: 'pt' }) @IsString() @IsOptional() lang?: string;
   @ApiPropertyOptional({ example: 'America/Sao_Paulo' }) @IsString() @IsOptional() timezone?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() clientIp?: string;
+  @ApiPropertyOptional({ description: 'Visitor session id — used as the stable identifier for split-push scenario assignment (falls back to endpoint).' })
+  @IsString() @IsOptional() sessionId?: string;
 }

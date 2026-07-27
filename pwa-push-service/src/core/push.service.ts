@@ -17,6 +17,7 @@ import {
   UpsertScenarioDto,
   PushEventJobPayload,
   SerializedScope,
+  pickWeighted,
 } from "../../../pwa-shared/src";
 
 @Injectable()
@@ -46,7 +47,7 @@ export class PushService {
         data.geo ||
         (data.clientIp ? (geoip.lookup(data.clientIp)?.country ?? null) : null);
 
-      await this.prisma.pushSubscriber.upsert({
+      const subscriber = await this.prisma.pushSubscriber.upsert({
         where: { endpoint: data.endpoint },
         update: {
           pwaAppId,
@@ -62,6 +63,7 @@ export class PushService {
         },
         create: {
           pwaAppId,
+          sessionId: data.sessionId ?? null,
           endpoint: data.endpoint,
           p256dh: data.p256dh,
           authKey: data.authKey,
@@ -70,11 +72,57 @@ export class PushService {
           timezone: data.timezone,
           hasInstall: true,
         },
+        select: { id: true, assignedScenarioSetId: true },
       });
+
+      // Split Pushes: if the PWA has a push split, assign this subscriber ONE
+      // scenario set deterministically by weight (same math as the router's PWA
+      // split). Assigned once and kept sticky across re-subscribes.
+      if (!subscriber.assignedScenarioSetId) {
+        await this.assignSplitScenario(
+          subscriber.id,
+          pwaAppId,
+          data.sessionId ?? data.endpoint,
+        );
+      }
       return { success: true };
     } catch (e) {
       this.logger.error("Failed to register subscriber:", e);
       return { success: false };
+    }
+  }
+
+  // Picks one scenario set from the PWA's push split by weighted deterministic
+  // math (mirrors the router) and binds it to the subscriber. No-op when the
+  // PWA has no split. Stable order (ORDER BY id) matches the router.
+  private async assignSplitScenario(
+    subscriberId: string,
+    pwaAppId: string,
+    identifier: string,
+  ) {
+    try {
+      const split = await this.prisma.pushSplit.findFirst({
+        where: { pwaAppId, isDeleted: false },
+        include: { items: { orderBy: { id: "asc" } } },
+      });
+      if (!split || !split.items.length) return;
+
+      const picked = pickWeighted(
+        identifier,
+        split.items.map((i) => ({
+          scenarioSetId: i.scenarioSetId,
+          weight: i.weight,
+        })),
+      );
+      if (!picked) return;
+
+      await this.prisma.pushSubscriber.update({
+        where: { id: subscriberId },
+        data: { assignedScenarioSetId: picked.scenarioSetId },
+      });
+    } catch (e) {
+      // Assignment must never break subscription.
+      this.logger.error("Failed to assign split-push scenario", e);
     }
   }
 
@@ -91,6 +139,18 @@ export class PushService {
 
     await this.scheduleEventTriggers(data.pwaAppId);
     return { success: true };
+  }
+
+  // Auto-detect locale change: the active-session subscriber calls this when the
+  // device language changed, so its future pushes switch localization. Keyed by
+  // the (unique) subscription endpoint.
+  async updateSubscriberLocale(endpoint: string, lang: string) {
+    if (!endpoint || !lang) return { success: false };
+    const res = await this.prisma.pushSubscriber.updateMany({
+      where: { endpoint },
+      data: { lang, lastSeenAt: new Date() },
+    });
+    return { success: res.count > 0 };
   }
 
   /**

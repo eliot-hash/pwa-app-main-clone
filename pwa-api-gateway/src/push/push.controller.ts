@@ -37,6 +37,7 @@ interface PushServiceClient {
   GetPushConfig(data: any): Observable<any>;
   RegisterSubscriber(data: any): Observable<any>;
   UpdateSubscriberState(data: any): Observable<any>;
+  UpdateSubscriberLocale(data: any): Observable<any>;
   TrackPushEvent(data: any): Observable<any>;
   TestBroadcast(data: any): Observable<any>;
   GetScenarios(data: any): Observable<any>;
@@ -107,6 +108,20 @@ export class PushController implements OnModuleInit {
       body.lang || acceptLang.split(",")[0]?.split(";")[0]?.trim() || undefined;
     return lastValueFrom(
       this.svc.RegisterSubscriber({ ...body, pwaAppId, clientIp, lang }),
+    );
+  }
+
+  @Post("locale")
+  @ApiOperation({
+    summary:
+      "Update a subscriber's push localization (public). Called by the active-session subscriber when the device language changed; falls back to Accept-Language.",
+  })
+  updateLocale(@Body() body: { endpoint: string; lang?: string }, @Req() req: any) {
+    const acceptLang = (req.headers["accept-language"] as string) || "";
+    const lang =
+      body.lang || acceptLang.split(",")[0]?.split(";")[0]?.trim() || "";
+    return lastValueFrom(
+      this.svc.UpdateSubscriberLocale({ endpoint: body.endpoint, lang }),
     );
   }
 

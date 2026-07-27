@@ -33,6 +33,11 @@ export class PushGrpcController {
     return this.pushService.updateSubscriberState(data);
   }
 
+  @GrpcMethod("PushService", "UpdateSubscriberLocale")
+  updateSubscriberLocale(data: { endpoint: string; lang: string }) {
+    return this.pushService.updateSubscriberLocale(data.endpoint, data.lang);
+  }
+
   @GrpcMethod("PushService", "TrackPushEvent")
   trackPushEvent(data: TrackPushEventDto) {
     return this.pushService.trackPushEvent(data);

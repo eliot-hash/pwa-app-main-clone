@@ -39,11 +39,15 @@ export class DispatchWorker extends WorkerHost {
     );
     if (count >= DAILY_PUSH_LIMIT) return;
 
-    // Resolve the PWA's daily-scheduled push config (no more geo/global scoping).
-    const set = await this.repo.getPwaScenarioSet(
-      subscriber.pwaAppId,
-      "schedule",
-    );
+    // Resolve the scheduled push config. If a push split assigned this
+    // subscriber a specific scenario set, use it; otherwise fall back to the
+    // PWA's default pushConfig.
+    const set = subscriber.assignedScenarioSetId
+      ? await this.repo.getScenarioSetById(
+          subscriber.assignedScenarioSetId,
+          "schedule",
+        )
+      : await this.repo.getPwaScenarioSet(subscriber.pwaAppId, "schedule");
     if (!set) return;
 
     const slot = set.slots.find((s: any) => s.dayOfWeek === dayOfWeek);

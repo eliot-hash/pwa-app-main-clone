@@ -33,6 +33,7 @@ export class SchedulerService {
         hasInstall: true,
         hasRegistration: true,
         hasDeposit: true,
+        assignedScenarioSetId: true,
       },
     });
 
@@ -53,6 +54,7 @@ export class SchedulerService {
           hasInstall: sub.hasInstall,
           hasRegistration: sub.hasRegistration,
           hasDeposit: sub.hasDeposit,
+          assignedScenarioSetId: sub.assignedScenarioSetId,
         },
         scheduledForUtc: now.toISOString(),
         dayOfWeek,

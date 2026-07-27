@@ -10,6 +10,7 @@ import {
   eventHandlerClient,
   pixelTokenManager,
   pwaSplitManager,
+  pwaPushSplitManager,
   pwaTemplatesManager,
   domainManager,
   cloakClient,
@@ -32,6 +33,8 @@ import { PixelTokenHttpController } from './pwa-manager/pixel-token-manager/pixe
 import { PixelTokenGrpcClient } from './pwa-manager/pixel-token-manager/pixel-token.grpc.client'
 import { SplitHttpController } from './pwa-manager/split-manager/split.http.controller'
 import { SplitGrpcClient } from './pwa-manager/split-manager/split.grpc.client'
+import { PushSplitHttpController } from './pwa-manager/push-split-manager/push-split.http.controller'
+import { PushSplitGrpcClient } from './pwa-manager/push-split-manager/push-split.grpc.client'
 import { TemplatesHttpController } from './pwa-manager/templates-manager/templates.http.controller'
 import { TemplatesGrpcClient } from './pwa-manager/templates-manager/templates.grpc.client'
 import { OrganizationGrpcClient } from './org/organization/organization.grpc.client'
@@ -64,6 +67,7 @@ import { AssetsGrpcClient } from './assets/assets.grpc.client'
       appsManager,
       pixelTokenManager,
       pwaSplitManager,
+      pwaPushSplitManager,
       pwaTemplatesManager,
       orgClient,
       domainManager,
@@ -81,6 +85,7 @@ import { AssetsGrpcClient } from './assets/assets.grpc.client'
     PwaManagerHttpController,
     PixelTokenHttpController,
     SplitHttpController,
+    PushSplitHttpController,
     TemplatesHttpController,
     MemberHttpController,
     OrganizationHttpController,
@@ -104,6 +109,7 @@ import { AssetsGrpcClient } from './assets/assets.grpc.client'
     PwaManagerGrpcClient,
     PixelTokenGrpcClient,
     SplitGrpcClient,
+    PushSplitGrpcClient,
     TemplatesGrpcClient,
     OrganizationGrpcClient,
     MemberGrpcClient,

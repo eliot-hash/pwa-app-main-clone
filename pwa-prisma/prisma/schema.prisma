@@ -148,6 +148,7 @@ model Organization {
   pwaApps                   PwaApp[]
   pwaTemplates              PwaTemplate[]
   pwaSplits                 PwaSplit[]
+  pushSplits                PushSplit[]
   pwaSessions               PwaSession[]
   roles                     Role[]
   tasks                     Task[]
@@ -258,6 +259,38 @@ model PwaSplitItem {
 
   @@unique([splitId, pwaAppId])
   @@map("pwa_split_items")
+}
+
+// Split Pushes: one PWA fans out to several push scenario sets by weight. A
+// subscriber is assigned ONE set deterministically at subscribe time (same
+// weighted math as the router's PWA split), and receives that set's pushes.
+model PushSplit {
+  id           String          @id @default(uuid())
+  name         String?
+  pwaAppId     String          @unique @map("pwa_app_id")
+  orgId        String          @map("org_id")
+  teamId       String?         @map("team_id")
+  ownerId      String?         @map("owner_id")
+  isDeleted    Boolean         @default(false) @map("is_deleted")
+  createdAt    DateTime        @default(now()) @map("created_at")
+  updatedAt    DateTime        @updatedAt @map("updated_at")
+  pwaApp       PwaApp          @relation(fields: [pwaAppId], references: [id], onDelete: Cascade)
+  organization Organization    @relation(fields: [orgId], references: [id])
+  items        PushSplitItem[]
+
+  @@map("push_splits")
+}
+
+model PushSplitItem {
+  id            String          @id @default(uuid())
+  splitId       String          @map("split_id")
+  scenarioSetId String          @map("scenario_set_id")
+  weight        Int             @default(1)
+  split         PushSplit       @relation(fields: [splitId], references: [id], onDelete: Cascade)
+  scenarioSet   PushScenarioSet @relation(fields: [scenarioSetId], references: [id])
+
+  @@unique([splitId, scenarioSetId])
+  @@map("push_split_items")
 }
 
 model PixelToken {
@@ -380,6 +413,7 @@ model PwaApp {
   pushSubscribers         PushSubscriber[]
   pushConfigId            String?           @map("push_config_id")
   pushConfig              PushScenarioSet?  @relation("PwaPushConfig", fields: [pushConfigId], references: [id])
+  pushSplit               PushSplit?
   commentGenerationN      Int?              @map("comment_generation_n")
   commentGenerationRating Float?            @map("comment_generation_rating")
   commentGenerationPrompt String?           @map("comment_generation_prompt")
@@ -888,7 +922,9 @@ model PushSubscriber {
   lastEventAt     DateTime?     @map("last_event_at")
   createdAt       DateTime      @default(now()) @map("created_at")
   updatedAt       DateTime      @updatedAt @map("updated_at")
+  assignedScenarioSetId String?     @map("assigned_scenario_set_id")
   pwaApp          PwaApp        @relation(fields: [pwaAppId], references: [id], onDelete: Cascade)
+  assignedScenarioSet PushScenarioSet? @relation("SubscriberAssignedScenario", fields: [assignedScenarioSetId], references: [id])
   sendLogs        PushSendLog[]
 
   @@index([pwaAppId, isActive])
@@ -927,6 +963,8 @@ model PushScenarioSet {
   slots    PushScenarioSlot[]
   triggers PushScenarioTrigger[]
   pwaApps  PwaApp[]              @relation("PwaPushConfig")
+  splitItems          PushSplitItem[]
+  assignedSubscribers PushSubscriber[] @relation("SubscriberAssignedScenario")
 
   @@index([orgId, isActive])
   @@index([teamId])
