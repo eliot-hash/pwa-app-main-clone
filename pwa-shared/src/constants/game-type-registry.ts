@@ -1,7 +1,10 @@
 import {
+  DEFAULT_BUTTON_FILL_OPACITY,
+  FILL_OPACITY_OPTIONS,
   WHEEL_BORDER_STYLES,
   WHEEL_CORNER_STYLES,
   WHEEL_PALETTE_NAMES,
+  WHEEL_PANEL_CORNER_STYLES,
   WHEEL_SHAPE_PRESET_NAMES,
 } from "./wheel-theme";
 
@@ -19,6 +22,7 @@ export interface FieldDef {
   label: string;
   options?: (string | number)[];
   repeat?: number;
+  defaultValue?: string | number | boolean;
 }
 
 /**
@@ -100,6 +104,12 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
       { name: "backgroundFill", type: "color", label: "Fill" },
 
       { name: "rimFill", type: "color", label: "Fill" },
+      {
+        name: "rimFillOpacity",
+        type: "select",
+        label: "Fill opacity",
+        options: FILL_OPACITY_OPTIONS,
+      },
       { name: "rimBorderColor", type: "color", label: "Border" },
       { name: "rimGlow", type: "boolean", label: "Glow" },
       {
@@ -111,6 +121,12 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
 
       { name: "sectorFillA", type: "color", label: "Fill — odd sections" },
       { name: "sectorFillB", type: "color", label: "Fill — even sections" },
+      {
+        name: "sectorFillOpacity",
+        type: "select",
+        label: "Fill opacity",
+        options: FILL_OPACITY_OPTIONS,
+      },
       { name: "sectorBorderColor", type: "color", label: "Divider" },
       { name: "sectorGlow", type: "boolean", label: "Glow" },
       {
@@ -121,6 +137,12 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
       },
 
       { name: "hubFill", type: "color", label: "Fill" },
+      {
+        name: "hubFillOpacity",
+        type: "select",
+        label: "Fill opacity",
+        options: FILL_OPACITY_OPTIONS,
+      },
       { name: "hubBorderColor", type: "color", label: "Border" },
       { name: "hubGlow", type: "boolean", label: "Glow" },
       {
@@ -141,6 +163,13 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
       },
 
       { name: "spinLabelFill", type: "color", label: "Fill" },
+      {
+        name: "spinLabelFillOpacity",
+        type: "select",
+        label: "Fill opacity",
+        options: FILL_OPACITY_OPTIONS,
+        defaultValue: DEFAULT_BUTTON_FILL_OPACITY,
+      },
       { name: "spinLabelBorderColor", type: "color", label: "Border" },
       { name: "spinLabelGlow", type: "boolean", label: "Glow" },
       {
@@ -151,6 +180,13 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
       },
 
       { name: "claimFill", type: "color", label: "Fill" },
+      {
+        name: "claimFillOpacity",
+        type: "select",
+        label: "Fill opacity",
+        options: FILL_OPACITY_OPTIONS,
+        defaultValue: DEFAULT_BUTTON_FILL_OPACITY,
+      },
       { name: "claimBorderColor", type: "color", label: "Border" },
       { name: "claimGlow", type: "boolean", label: "Glow" },
       {
@@ -161,14 +197,22 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
       },
 
       { name: "modalFill", type: "color", label: "Fill" },
+      {
+        name: "modalFillOpacity",
+        type: "select",
+        label: "Fill opacity",
+        options: FILL_OPACITY_OPTIONS,
+      },
       { name: "modalBorderColor", type: "color", label: "Border" },
       { name: "modalGlow", type: "boolean", label: "Glow" },
       {
         name: "modalShape",
         type: "select",
         label: "Corners",
-        options: WHEEL_CORNER_STYLES,
+        options: WHEEL_PANEL_CORNER_STYLES,
       },
+
+      { name: "decorationVisible", type: "boolean", label: "Show", defaultValue: true },
     ],
     specificThemeGroups: [
       {
@@ -182,17 +226,24 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
         key: "rim",
         label: "Wheel rim",
         assetSlot: "wheelRim",
-        assetReplaces: ["rimFill"],
-        fields: ["rimFill", "rimBorderColor", "rimGlow", "rimShape"],
+        assetReplaces: ["rimFill", "rimFillOpacity"],
+        fields: [
+          "rimFill",
+          "rimFillOpacity",
+          "rimBorderColor",
+          "rimGlow",
+          "rimShape",
+        ],
       },
       {
         key: "sectors",
         label: "Sections",
         assetSlot: "wheelFace",
-        assetReplaces: ["sectorFillA", "sectorFillB"],
+        assetReplaces: ["sectorFillA", "sectorFillB", "sectorFillOpacity"],
         fields: [
           "sectorFillA",
           "sectorFillB",
+          "sectorFillOpacity",
           "sectorBorderColor",
           "sectorGlow",
           "sectorShape",
@@ -201,7 +252,13 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
       {
         key: "hub",
         label: "Centre hub",
-        fields: ["hubFill", "hubBorderColor", "hubGlow", "hubShape"],
+        fields: [
+          "hubFill",
+          "hubFillOpacity",
+          "hubBorderColor",
+          "hubGlow",
+          "hubShape",
+        ],
       },
       {
         key: "pointer",
@@ -222,6 +279,7 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
         assetReplaces: ["spinLabelFill"],
         fields: [
           "spinLabelFill",
+          "spinLabelFillOpacity",
           "spinLabelBorderColor",
           "spinLabelGlow",
           "spinLabelShape",
@@ -231,15 +289,28 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
       {
         key: "claim",
         label: "Claim button",
-        fields: ["claimFill", "claimBorderColor", "claimGlow", "claimShape"],
+        fields: [
+          "claimFill",
+          "claimFillOpacity",
+          "claimBorderColor",
+          "claimGlow",
+          "claimShape",
+        ],
       },
       {
         key: "modal",
         label: "Win modal",
         assetSlot: "modalFrame",
         assetReplaces: "all",
-        fields: ["modalFill", "modalBorderColor", "modalGlow", "modalShape"],
+        fields: [
+          "modalFill",
+          "modalFillOpacity",
+          "modalBorderColor",
+          "modalGlow",
+          "modalShape",
+        ],
       },
+      { key: "decoration", label: "Decoration", fields: ["decorationVisible"] },
     ],
     specificContentSchema: [
       {

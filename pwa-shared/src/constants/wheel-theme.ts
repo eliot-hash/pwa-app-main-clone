@@ -70,6 +70,12 @@ export const WHEEL_BORDER_STYLES = [
 
 export const WHEEL_CORNER_STYLES = ["Square", "Rounded", "Pill", "Cut corners"];
 
+export const WHEEL_PANEL_CORNER_STYLES = ["Square", "Rounded", "Cut corners"];
+
+export const FILL_OPACITY_OPTIONS = [100, 90, 80, 70, 60, 50, 40, 0];
+
+export const DEFAULT_BUTTON_FILL_OPACITY = 80;
+
 export interface WheelShapePreset {
   round: string;
   rect: string;
@@ -130,7 +136,9 @@ export const wheelShapePresetToThemeValues = (
   pointerShape: preset.round,
   spinLabelShape: preset.rect,
   claimShape: preset.rect,
-  modalShape: preset.rect,
+  modalShape: WHEEL_PANEL_CORNER_STYLES.includes(preset.rect)
+    ? preset.rect
+    : "Rounded",
   ...Object.fromEntries(
     WHEEL_GLOW_FIELDS.map((field) => [field, preset.glow.includes(field)]),
   ),
