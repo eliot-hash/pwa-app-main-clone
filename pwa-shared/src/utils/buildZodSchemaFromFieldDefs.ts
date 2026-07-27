@@ -55,6 +55,15 @@ export const buildZodSchemaFromFieldDefs = (fields: FieldDef[]) => ({
             errors.push({ path: field.name, message: "Expected a number" });
           }
           break;
+        case "boolean": {
+          if (typeof raw !== "boolean") {
+            errors.push({
+              path: field.name,
+              message: "Expected true or false",
+            });
+          }
+          break;
+        }
         case "color": {
           if (typeof raw !== "string" || !/^#[0-9a-f]{6}$/.test(raw)) {
             errors.push({

@@ -1,6 +1,17 @@
-import { WHEEL_PALETTE_NAMES } from "./wheel-theme";
+import {
+  WHEEL_BORDER_STYLES,
+  WHEEL_CORNER_STYLES,
+  WHEEL_PALETTE_NAMES,
+  WHEEL_SHAPE_PRESET_NAMES,
+} from "./wheel-theme";
 
-export type FieldType = "select" | "number" | "text" | "pair" | "color";
+export type FieldType =
+  | "select"
+  | "number"
+  | "text"
+  | "pair"
+  | "color"
+  | "boolean";
 
 export interface FieldDef {
   name: string;
@@ -10,12 +21,30 @@ export interface FieldDef {
   repeat?: number;
 }
 
+/**
+ * Groups theme fields by the element they style, so the form can render one block
+ * per element and grey out what an upload into that element's slot takes over.
+ *
+ * `assetReplaces` is what artwork actually covers: usually just the fill, since a
+ * border is drawn over the image and stays useful. "all" is for elements the
+ * artwork replaces outright — a pointer image has no interior to fill, and a modal
+ * frame defines the window's own geometry, so a CSS border would fight it.
+ */
+export interface ThemeGroup {
+  key: string;
+  label: string;
+  assetSlot?: string;
+  assetReplaces?: "all" | string[];
+  fields: string[];
+}
+
 export interface GameTypeDefinition {
   gameType: string;
   label: string;
   assetSlots: string[];
   specificSchema: FieldDef[];
   specificThemeSchema: FieldDef[];
+  specificThemeGroups: ThemeGroup[];
   specificContentSchema: FieldDef[];
 }
 
@@ -61,20 +90,157 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
         label: "Colour palette",
         options: WHEEL_PALETTE_NAMES,
       },
-      { name: "sectorColorA", type: "color", label: "Sector colour A" },
-      { name: "sectorColorB", type: "color", label: "Sector colour B" },
-      { name: "accentColor", type: "color", label: "Accent colour" },
       {
-        name: "rimStyle",
+        name: "shapePreset",
         type: "select",
-        label: "Rim style",
-        options: ["Solid", "Dashed", "Candy stripe", "Bulbs", "Neon glow"],
+        label: "Shape preset",
+        options: WHEEL_SHAPE_PRESET_NAMES,
+      },
+
+      { name: "backgroundFill", type: "color", label: "Fill" },
+
+      { name: "rimFill", type: "color", label: "Fill" },
+      { name: "rimBorderColor", type: "color", label: "Border" },
+      { name: "rimGlow", type: "boolean", label: "Glow" },
+      {
+        name: "rimShape",
+        type: "select",
+        label: "Border style",
+        options: WHEEL_BORDER_STYLES,
+      },
+
+      { name: "sectorFillA", type: "color", label: "Fill — odd sections" },
+      { name: "sectorFillB", type: "color", label: "Fill — even sections" },
+      { name: "sectorBorderColor", type: "color", label: "Divider" },
+      { name: "sectorGlow", type: "boolean", label: "Glow" },
+      {
+        name: "sectorShape",
+        type: "select",
+        label: "Border style",
+        options: WHEEL_BORDER_STYLES,
+      },
+
+      { name: "hubFill", type: "color", label: "Fill" },
+      { name: "hubBorderColor", type: "color", label: "Border" },
+      { name: "hubGlow", type: "boolean", label: "Glow" },
+      {
+        name: "hubShape",
+        type: "select",
+        label: "Border style",
+        options: WHEEL_BORDER_STYLES,
+      },
+
+      { name: "pointerFill", type: "color", label: "Fill" },
+      { name: "pointerBorderColor", type: "color", label: "Border" },
+      { name: "pointerGlow", type: "boolean", label: "Glow" },
+      {
+        name: "pointerShape",
+        type: "select",
+        label: "Border style",
+        options: WHEEL_BORDER_STYLES,
+      },
+
+      { name: "spinLabelFill", type: "color", label: "Fill" },
+      { name: "spinLabelBorderColor", type: "color", label: "Border" },
+      { name: "spinLabelGlow", type: "boolean", label: "Glow" },
+      {
+        name: "spinLabelShape",
+        type: "select",
+        label: "Corners",
+        options: WHEEL_CORNER_STYLES,
+      },
+
+      { name: "claimFill", type: "color", label: "Fill" },
+      { name: "claimBorderColor", type: "color", label: "Border" },
+      { name: "claimGlow", type: "boolean", label: "Glow" },
+      {
+        name: "claimShape",
+        type: "select",
+        label: "Corners",
+        options: WHEEL_CORNER_STYLES,
+      },
+
+      { name: "modalFill", type: "color", label: "Fill" },
+      { name: "modalBorderColor", type: "color", label: "Border" },
+      { name: "modalGlow", type: "boolean", label: "Glow" },
+      {
+        name: "modalShape",
+        type: "select",
+        label: "Corners",
+        options: WHEEL_CORNER_STYLES,
+      },
+    ],
+    specificThemeGroups: [
+      {
+        key: "background",
+        label: "Background",
+        assetSlot: "background",
+        assetReplaces: "all",
+        fields: ["backgroundFill"],
       },
       {
-        name: "sectorStyle",
-        type: "select",
-        label: "Sector style",
-        options: ["Flat", "Gradient", "Glass"],
+        key: "rim",
+        label: "Wheel rim",
+        assetSlot: "wheelRim",
+        assetReplaces: ["rimFill"],
+        fields: ["rimFill", "rimBorderColor", "rimGlow", "rimShape"],
+      },
+      {
+        key: "sectors",
+        label: "Sections",
+        assetSlot: "wheelFace",
+        assetReplaces: ["sectorFillA", "sectorFillB"],
+        fields: [
+          "sectorFillA",
+          "sectorFillB",
+          "sectorBorderColor",
+          "sectorGlow",
+          "sectorShape",
+        ],
+      },
+      {
+        key: "hub",
+        label: "Centre hub",
+        assetSlot: "wheelHub",
+        assetReplaces: ["hubFill"],
+        fields: ["hubFill", "hubBorderColor", "hubGlow", "hubShape"],
+      },
+      {
+        key: "pointer",
+        label: "Pointer",
+        assetSlot: "wheelPointer",
+        assetReplaces: "all",
+        fields: [
+          "pointerFill",
+          "pointerBorderColor",
+          "pointerGlow",
+          "pointerShape",
+        ],
+      },
+      {
+        key: "spinLabel",
+        label: "Spin labels",
+        assetSlot: "spinLabelBackground",
+        assetReplaces: ["spinLabelFill"],
+        fields: [
+          "spinLabelFill",
+          "spinLabelBorderColor",
+          "spinLabelGlow",
+          "spinLabelShape",
+        ],
+      },
+      // The claim button has no asset slot, so its styling is never overridden.
+      {
+        key: "claim",
+        label: "Claim button",
+        fields: ["claimFill", "claimBorderColor", "claimGlow", "claimShape"],
+      },
+      {
+        key: "modal",
+        label: "Win modal",
+        assetSlot: "modalFrame",
+        assetReplaces: "all",
+        fields: ["modalFill", "modalBorderColor", "modalGlow", "modalShape"],
       },
     ],
     specificContentSchema: [

@@ -29,3 +29,33 @@ describe("buildZodSchemaFromFieldDefs — color fields", () => {
     );
   });
 });
+
+describe("buildZodSchemaFromFieldDefs — boolean fields", () => {
+  const fields: FieldDef[] = [
+    { name: "rimGlow", type: "boolean", label: "Glow" },
+  ];
+
+  it.each([true, false])("accepts %s", (value) => {
+    expect(
+      buildZodSchemaFromFieldDefs(fields).safeParse({ rimGlow: value }),
+    ).toEqual({
+      success: true,
+      errors: [],
+    });
+  });
+
+  it("rejects a string that merely looks boolean", () => {
+    const result = buildZodSchemaFromFieldDefs(fields).safeParse({
+      rimGlow: "true",
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.errors[0].path).toBe("rimGlow");
+  });
+
+  it("rejects a missing value", () => {
+    expect(buildZodSchemaFromFieldDefs(fields).safeParse({}).success).toBe(
+      false,
+    );
+  });
+});
