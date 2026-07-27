@@ -201,8 +201,6 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
       {
         key: "hub",
         label: "Centre hub",
-        assetSlot: "wheelHub",
-        assetReplaces: ["hubFill"],
         fields: ["hubFill", "hubBorderColor", "hubGlow", "hubShape"],
       },
       {
