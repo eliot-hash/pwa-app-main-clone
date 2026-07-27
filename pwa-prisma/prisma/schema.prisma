@@ -149,6 +149,7 @@ model Organization {
   pwaTemplates              PwaTemplate[]
   pwaSplits                 PwaSplit[]
   pushSplits                PushSplit[]
+  cloakConfigs              CloakConfig[]
   pwaSessions               PwaSession[]
   roles                     Role[]
   tasks                     Task[]
@@ -387,6 +388,8 @@ model PwaApp {
   installCount            Int?              @map("install_count")
   ownerId                 String?           @map("owner_id")
   cloakId                 String?           @map("cloak_id")
+  cloakConfigId           String?           @map("cloak_config_id")
+  cloakConfig             CloakConfig?      @relation(fields: [cloakConfigId], references: [id])
   cloaks                  Cloak[]           @relation("CloakTargetPwa")
   domains                 Domain[]
   eventLogs               EventLog[]
@@ -598,6 +601,26 @@ model CloakBranch {
   segment        CloakSegment      @relation(fields: [segmentId], references: [id], onDelete: Cascade)
 
   @@map("cloak_branches")
+}
+
+// Simple geo cloaking config surfaced in the panel: a named set of allowed
+// geolocations. Separate from the richer Cloak/segments/branches engine; a PWA
+// references one via PwaApp.cloakConfigId.
+model CloakConfig {
+  id           String        @id @default(uuid())
+  name         String
+  allowedGeos  String[]      @map("allowed_geos")
+  orgId        String?       @map("org_id")
+  teamId       String?       @map("team_id")
+  ownerId      String?       @map("owner_id")
+  isDeleted    Boolean       @default(false) @map("is_deleted")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+  organization Organization? @relation(fields: [orgId], references: [id])
+  pwaApps      PwaApp[]
+
+  @@index([orgId])
+  @@map("cloak_configs")
 }
 
 model PwaSession {

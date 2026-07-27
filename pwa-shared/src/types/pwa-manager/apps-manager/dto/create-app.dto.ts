@@ -159,6 +159,15 @@ export class CreateAppDto {
 
   @ApiProperty({
     required: false,
+    description:
+      "Cloak config (geo cloaking) statically selected for this PWA at create time.",
+  })
+  @IsOptional()
+  @IsString()
+  cloakConfigId?: string;
+
+  @ApiProperty({
+    required: false,
     description: "Push scenario set this PWA uses (maps to pushConfigId)",
   })
   @IsOptional()

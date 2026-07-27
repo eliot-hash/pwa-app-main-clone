@@ -14,6 +14,7 @@ import {
   pwaTemplatesManager,
   domainManager,
   cloakClient,
+  cloakConfigClient,
   telegramClient,
   pushClient,
   analyticsClient,
@@ -22,6 +23,8 @@ import {
 } from './common/grpc.factory'
 import { CloakHttpController } from './cloak/cloak.http.controller'
 import { CloakGrpcClient } from './cloak/cloak.grpc.client'
+import { CloakConfigHttpController } from './cloak/cloak-config.http.controller'
+import { CloakConfigGrpcClient } from './cloak/cloak-config.grpc.client'
 import { AuthHttpController } from './auth/auth.http.controller'
 import { AuthGrpcClient } from './auth/auth.grpc.client'
 import { ClientIpMiddleware } from './common/middlewares/client-ip.middleware'
@@ -72,6 +75,7 @@ import { AssetsGrpcClient } from './assets/assets.grpc.client'
       orgClient,
       domainManager,
       cloakClient,
+      cloakConfigClient,
       telegramClient,
       pushClient,
       analyticsClient,
@@ -94,6 +98,7 @@ import { AssetsGrpcClient } from './assets/assets.grpc.client'
     InviteHttpController,
     DomainHttpController,
     CloakHttpController,
+    CloakConfigHttpController,
     TelegramHttpController,
     PushController,
     AnalyticsHttpController,
@@ -118,6 +123,7 @@ import { AssetsGrpcClient } from './assets/assets.grpc.client'
     InviteGrpcClient,
     DomainGrpcClient,
     CloakGrpcClient,
+    CloakConfigGrpcClient,
     TelegramGrpcClient,
     AnalyticsGrpcClient,
     BillingGrpcClient,

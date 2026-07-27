@@ -1,0 +1,57 @@
+syntax = "proto3";
+
+package cloak_config.v1;
+
+// Simple geo cloaking config: a named set of allowed geolocations. Separate
+// from the richer cloak.v1 engine. A PWA references one by id.
+service CloakConfigService {
+    rpc Create  (CreateCloakConfigRequest)  returns (CloakConfig);
+    rpc FindAll (FindAllCloakConfigsRequest) returns (FindAllCloakConfigsResponse);
+    rpc FindOne (FindOneCloakConfigRequest)  returns (CloakConfig);
+    rpc Update  (UpdateCloakConfigRequest)   returns (CloakConfig);
+    rpc Remove  (RemoveCloakConfigRequest)   returns (RemoveCloakConfigResponse);
+}
+
+message CloakConfig {
+    string id          = 1;
+    string name        = 2;
+    repeated string allowed_geos = 3;
+    string org_id      = 4;
+    string owner_id    = 5;
+    string created_at  = 6;
+    string updated_at  = 7;
+}
+
+message CreateCloakConfigRequest {
+    string name = 1;
+    repeated string allowed_geos = 2;
+    // orgId/ownerId resolved from JWT metadata server-side.
+}
+
+message FindAllCloakConfigsRequest {
+    optional string org_id   = 1;
+    optional string owner_id = 2;
+}
+
+message FindAllCloakConfigsResponse {
+    repeated CloakConfig items = 1;
+    int32 total = 2;
+}
+
+message FindOneCloakConfigRequest {
+    string id = 1;
+}
+
+message UpdateCloakConfigRequest {
+    string id = 1;
+    optional string name = 2;
+    repeated string allowed_geos = 3; // full replace when non-empty
+}
+
+message RemoveCloakConfigRequest {
+    string id = 1;
+}
+
+message RemoveCloakConfigResponse {
+    bool success = 1;
+}

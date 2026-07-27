@@ -4,6 +4,9 @@ import { ConfigModule } from "@nestjs/config";
 import { CloakController } from "./cloak.controller";
 import { CloakService } from "./cloak.service";
 import { CloakRepository } from "./cloak.repository";
+import { CloakConfigController } from "./cloak-config.controller";
+import { CloakConfigService } from "./cloak-config.service";
+import { CloakConfigRepository } from "./cloak-config.repository";
 import { PrismaModule } from "@pwa/prisma";
 import { GrpcAuthModule, AuditInterceptor, AuditLogKafkaModule } from "@pwa/shared";
 import { ClientsModule, Transport } from "@nestjs/microservices";
@@ -41,10 +44,12 @@ const INCLUDE_DIR = join(BASE_DIR, "protos");
       },
     ]),
   ],
-  controllers: [CloakController],
+  controllers: [CloakController, CloakConfigController],
   providers: [
     CloakService,
     CloakRepository,
+    CloakConfigService,
+    CloakConfigRepository,
     { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
   ],
   exports: [CloakService],

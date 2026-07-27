@@ -143,6 +143,26 @@ export const cloakClient: ClientProviderOptions = {
   },
 }
 
+// Simple geo cloak configs live in the cloak-service (cloak_config.v1), served
+// on the same gRPC url as the cloak engine.
+export const cloakConfigClient: ClientProviderOptions = {
+  name: 'CLOAK_CONFIG_GRPC',
+  transport: Transport.GRPC,
+  options: {
+    package: 'cloak_config.v1',
+    protoPath: join(PROTOS_DIR, 'cloak_config.proto'),
+    url: process.env.CLOAK_SERVICE_GRPC_URL || 'localhost:50058',
+    loader: {
+      includeDirs: [PROTOS_DIR],
+      keepCase: false,
+      longs: String,
+      enums: String,
+      defaults: true,
+      oneofs: true,
+    },
+  },
+}
+
 export const telegramClient: ClientProviderOptions = {
   name: 'TELEGRAM_GRPC',
   transport: Transport.GRPC,

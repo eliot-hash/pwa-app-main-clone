@@ -168,6 +168,7 @@ export class PwaManagerRepository {
           ownerId: data.ownerId,
           orgId: orgId,
           cloakId: data.cloakId || null,
+          cloakConfigId: data.cloakConfigId || null,
           pushConfigId: data.pushScenarioId || (data as any).pushConfigId || null,
           commentGenerationN: data.commentGenerationN ?? null,
           commentGenerationRating: data.commentGenerationRating ?? null,
@@ -449,6 +450,9 @@ export class PwaManagerRepository {
         ...(defined(galleryUrls) && { galleryUrls }),
         ...(defined(data.geos) && { geos: data.geos }),
         ...(data.cloakId !== undefined && { cloakId: data.cloakId || null }),
+        ...(data.cloakConfigId !== undefined && {
+          cloakConfigId: data.cloakConfigId || null,
+        }),
         ...(data.pushScenarioId !== undefined && {
           pushConfigId: data.pushScenarioId || null,
         }),
