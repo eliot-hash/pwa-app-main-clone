@@ -1,4 +1,5 @@
 import { Injectable, Logger, OnModuleInit, Inject } from "@nestjs/common";
+import { createHash, randomBytes } from "crypto";
 import axios, { AxiosError } from "axios";
 import { EventType, LogStatus, Status } from "@prisma/client";
 import { EventHandlerRepository } from "./event-handler.repository";
@@ -46,7 +47,7 @@ const eventMap = new Map<FbEventEnum, EventType>([
 @Injectable()
 export class EventHandlerCoreService implements OnModuleInit {
   private readonly log = new Logger(EventHandlerCoreService.name);
-  private readonly graphVersion = process.env.FB_GRAPH_VERSION ?? "v21.0";
+  private readonly graphVersion = process.env.FB_GRAPH_VERSION ?? "v25.0";
   private readonly baseGraphUrl =
     process.env.BASE_GRAPH_URL || "https://graph.facebook.com";
 
@@ -88,7 +89,7 @@ export class EventHandlerCoreService implements OnModuleInit {
 
   async viewContent(event: ViewContentDto) {
     this.log.debug({ tag: "viewContent:input", event });
-    const { fbclid, offerId, utmSource, clientIp } = event._meta;
+    const { fbclid, offerId, utmSource, clientIp, userAgent } = event._meta;
 
     const { session } = await this.repo.upsertSession({
       pwaDomain: event.pwaDomain,
@@ -108,6 +109,7 @@ export class EventHandlerCoreService implements OnModuleInit {
       offerId,
       utmSource,
       clientIp,
+      userAgent,
       sessionId,
     });
     this.log.debug({ tag: "viewContent:payload", payload });
@@ -158,6 +160,7 @@ export class EventHandlerCoreService implements OnModuleInit {
       eventName,
       sourceUrl,
       clientIp: event._meta.clientIp,
+      userAgent: event._meta.userAgent,
       sessionId,
     });
 
@@ -317,6 +320,7 @@ export class EventHandlerCoreService implements OnModuleInit {
       eventName,
       sourceUrl,
       clientIp: event._meta.clientIp,
+      userAgent: event._meta.userAgent,
       sessionId,
     });
     this.log.debug({ tag: "completeRegistration:payload", payload });
@@ -338,6 +342,7 @@ export class EventHandlerCoreService implements OnModuleInit {
       value: event.value,
       currency: event.currency,
       clientIp: event._meta.clientIp,
+      userAgent: event._meta.userAgent,
       sessionId,
     });
     this.log.debug({ tag: "purchase:payload", payload });
@@ -359,6 +364,7 @@ export class EventHandlerCoreService implements OnModuleInit {
       value: event.value,
       currency: event.currency,
       clientIp: event._meta.clientIp,
+      userAgent: event._meta.userAgent,
       sessionId,
     });
     this.log.debug({ tag: "subscribe:payload", payload });
@@ -553,43 +559,86 @@ export class EventHandlerCoreService implements OnModuleInit {
     return { pixelTokenId: pixel.id, status: logStatus, responseData };
   }
 
+  private sha256(value: string): string {
+    return createHash("sha256").update(value, "utf8").digest("hex");
+  }
+
+  private randHex(len: number): string {
+    return randomBytes(Math.ceil(len / 2))
+      .toString("hex")
+      .slice(0, len);
+  }
+
+  // Builds the Graph API CAPI event body. user_data carries the full set of FB
+  // advanced-matching keys as SHA-256 hex — the ones we don't collect (email,
+  // phone, name, gender, dob, zip, and usually city/state) hash the empty
+  // string, matching the agreed reference format. Country comes from the client
+  // IP; US traffic gets Limited Data Use (LDU) flags.
   private payloadFbBuilder(input: FBPayload) {
     const ts = Number.isFinite(input.eventTime)
       ? Number(input.eventTime)
       : Math.floor(Date.now() / 1000);
-    const id = input.eventId ?? Math.random().toString(36).slice(2, 12);
+    const id = input.eventId ?? this.randHex(10);
     const fbc = input.fbclid ? `fb.1.${ts}.${input.fbclid}` : undefined;
     const fbp = input.fbp ?? `fb.1.${ts}.${Math.floor(Math.random() * 1e12)}`;
 
-    const customBase = {
+    const geoData = input.clientIp ? geo.lookup(input.clientIp) : null;
+    const country = (geoData?.country || "").toUpperCase();
+    const city = "";
+    const state = "";
+
+    const emptyHash = this.sha256("");
+    const value =
+      typeof (input as any).value === "number" ? (input as any).value : 0;
+    const currency = (input as any).currency || "USD";
+
+    const user_data: Record<string, unknown> = {
+      em: emptyHash,
+      ph: emptyHash,
+      fn: emptyHash,
+      ln: emptyHash,
+      ge: emptyHash,
+      db: emptyHash,
+      ct: city ? this.sha256(city) : emptyHash,
+      st: state ? this.sha256(state) : emptyHash,
+      zp: emptyHash,
+      country: this.sha256(country),
+      // Stable per-session external_id (hashed), not a throwaway random.
+      external_id: this.sha256(input.sessionId ?? this.randHex(20)),
+      client_ip_address: input.clientIp,
+      client_user_agent: input.userAgent || "",
+      fbc,
+      fbp,
+      subscription_id: this.randHex(24),
+    };
+
+    const custom_data: Record<string, unknown> = {
       content_ids: input.offerId ? [input.offerId] : undefined,
       content_type: input.offerId ? "product" : undefined,
       content_category: input.utmSource || undefined,
+      currency,
+      value,
     };
 
-    const monetary =
-      "value" in input || "currency" in input
-        ? {
-            value: (input as any).value,
-            currency: (input as any).currency,
-          }
-        : undefined;
-
-    const event = {
+    // v25.0 server-event schema: value/currency are custom_data-only — there is
+    // no top-level value/currency field, and Graph API drops unknown top-level
+    // keys, so the conversion value must live inside custom_data.
+    const event: Record<string, unknown> = {
       event_name: (input as any).eventName,
       event_time: ts,
       event_id: id,
-      action_source: "website",
       event_source_url: input.sourceUrl,
-      user_data: {
-        external_id: input.sessionId,
-        client_ip_address: input.clientIp,
-        client_user_agent: input.userAgent,
-        fbc,
-        fbp,
-      },
-      custom_data: { ...customBase, ...(monetary ?? {}) },
+      action_source: "website",
+      user_data,
+      custom_data,
+      opt_out: false,
+      data_processing_options: country === "US" ? ["LDU"] : [],
     };
+
+    if (country === "US") {
+      event.data_processing_options_country = 0;
+      event.data_processing_options_state = 0;
+    }
 
     return { data: [event] };
   }
