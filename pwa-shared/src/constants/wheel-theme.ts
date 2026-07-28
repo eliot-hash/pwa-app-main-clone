@@ -60,13 +60,7 @@ export const WHEEL_PALETTE_NAMES = Object.keys(WHEEL_PALETTES);
 // on a button. Glow is deliberately absent from both: it is an effect on the
 // border colour, not a pattern, so it lives in its own per-element toggle and
 // can be combined with any of these.
-export const WHEEL_BORDER_STYLES = [
-  "None",
-  "Solid",
-  "Dashed",
-  "Candy stripe",
-  "Bulbs",
-];
+export const WHEEL_BORDER_STYLES = ["None", "Solid", "Dashed", "Bulbs"];
 
 export const WHEEL_CORNER_STYLES = ["Square", "Rounded", "Pill", "Cut corners"];
 
@@ -119,8 +113,10 @@ export const wheelPaletteToThemeValues = (
   pointerFill: palette.accent,
   pointerBorderColor: palette.base,
   spinLabelFill: palette.contrast,
+  spinLabelTextColor: palette.base,
   spinLabelBorderColor: palette.accent,
   claimFill: palette.contrast,
+  claimTextColor: palette.base,
   claimBorderColor: palette.accent,
   modalFill: palette.alt,
   modalBorderColor: palette.accent,
@@ -133,7 +129,6 @@ export const wheelShapePresetToThemeValues = (
   rimShape: preset.round,
   sectorShape: preset.round,
   hubShape: preset.round,
-  pointerShape: preset.round,
   spinLabelShape: preset.rect,
   claimShape: preset.rect,
   modalShape: WHEEL_PANEL_CORNER_STYLES.includes(preset.rect)

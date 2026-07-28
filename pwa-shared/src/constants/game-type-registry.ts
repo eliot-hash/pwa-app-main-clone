@@ -39,6 +39,7 @@ export interface ThemeGroup {
   label: string;
   assetSlot?: string;
   assetReplaces?: "all" | string[];
+  requiresAsset?: boolean;
   fields: string[];
 }
 
@@ -153,16 +154,11 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
       },
 
       { name: "pointerFill", type: "color", label: "Fill" },
-      { name: "pointerBorderColor", type: "color", label: "Border" },
+      { name: "pointerBorderColor", type: "color", label: "Outline" },
       { name: "pointerGlow", type: "boolean", label: "Glow" },
-      {
-        name: "pointerShape",
-        type: "select",
-        label: "Border style",
-        options: WHEEL_BORDER_STYLES,
-      },
 
       { name: "spinLabelFill", type: "color", label: "Fill" },
+      { name: "spinLabelTextColor", type: "color", label: "Text" },
       {
         name: "spinLabelFillOpacity",
         type: "select",
@@ -180,6 +176,7 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
       },
 
       { name: "claimFill", type: "color", label: "Fill" },
+      { name: "claimTextColor", type: "color", label: "Text" },
       {
         name: "claimFillOpacity",
         type: "select",
@@ -212,7 +209,12 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
         options: WHEEL_PANEL_CORNER_STYLES,
       },
 
-      { name: "decorationVisible", type: "boolean", label: "Show", defaultValue: true },
+      {
+        name: "decorationVisible",
+        type: "boolean",
+        label: "Show above the spin buttons",
+        defaultValue: true,
+      },
     ],
     specificThemeGroups: [
       {
@@ -265,12 +267,7 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
         label: "Pointer",
         assetSlot: "wheelPointer",
         assetReplaces: "all",
-        fields: [
-          "pointerFill",
-          "pointerBorderColor",
-          "pointerGlow",
-          "pointerShape",
-        ],
+        fields: ["pointerFill", "pointerBorderColor", "pointerGlow"],
       },
       {
         key: "spinLabel",
@@ -280,6 +277,7 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
         fields: [
           "spinLabelFill",
           "spinLabelFillOpacity",
+          "spinLabelTextColor",
           "spinLabelBorderColor",
           "spinLabelGlow",
           "spinLabelShape",
@@ -292,6 +290,7 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
         fields: [
           "claimFill",
           "claimFillOpacity",
+          "claimTextColor",
           "claimBorderColor",
           "claimGlow",
           "claimShape",
@@ -310,7 +309,13 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
           "modalShape",
         ],
       },
-      { key: "decoration", label: "Decoration", fields: ["decorationVisible"] },
+      {
+        key: "decoration",
+        label: "Decoration",
+        assetSlot: "decoration",
+        requiresAsset: true,
+        fields: ["decorationVisible"],
+      },
     ],
     specificContentSchema: [
       {
