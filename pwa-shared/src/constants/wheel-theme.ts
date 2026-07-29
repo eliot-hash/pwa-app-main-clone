@@ -14,41 +14,41 @@ export interface WheelPalette {
 // drawn as white text over them; accent is their warm or cold opposite so a
 // border reads against both.
 export const WHEEL_PALETTES: Record<string, WheelPalette> = {
-  "Casino Royale": {
+  "Book of Dead": {
+    base: "#7a4a1e",
+    alt: "#4a2c10",
+    accent: "#d9a441",
+    contrast: "#f6e3b4",
+  },
+  Joker: {
     base: "#7a0d2b",
     alt: "#4a061a",
     accent: "#f2c14e",
     contrast: "#f2c14e",
   },
-  "Neon Arcade": {
-    base: "#1b1040",
-    alt: "#2d1a63",
-    accent: "#22d3ee",
+  "Gates of Olympus": {
+    base: "#5b1a8c",
+    alt: "#2e0a42",
+    accent: "#f2c14e",
     contrast: "#f472b6",
   },
-  "Tropical Punch": {
-    base: "#0f766e",
-    alt: "#115e59",
-    accent: "#fbbf24",
-    contrast: "#fb7185",
-  },
-  "Golden Emerald": {
-    base: "#064e3b",
-    alt: "#065f46",
-    accent: "#fcd34d",
-    contrast: "#fcd34d",
-  },
-  "Candy Pop": {
-    base: "#be185d",
-    alt: "#831843",
-    accent: "#fde047",
+  "Big Bass": {
+    base: "#0b4f7a",
+    alt: "#052e47",
+    accent: "#facc15",
     contrast: "#34d399",
   },
-  "Midnight Gold": {
-    base: "#111827",
-    alt: "#1f2937",
-    accent: "#d4af37",
-    contrast: "#d4af37",
+  "Tiger Fortune (Red)": {
+    base: "#8c1c1c",
+    alt: "#4a0d0d",
+    accent: "#f2c14e",
+    contrast: "#f2c14e",
+  },
+  "Tiger Fortune (Jade)": {
+    base: "#8c1c1c",
+    alt: "#0f4d3a",
+    accent: "#f2c14e",
+    contrast: "#f2c14e",
   },
 };
 
@@ -98,6 +98,11 @@ export const WHEEL_GLOW_FIELDS = [
 
 export const WHEEL_SHAPE_PRESET_NAMES = Object.keys(WHEEL_SHAPE_PRESETS);
 
+// Spin labels are black in every reference game regardless of theme, so their
+// fill/text are fixed rather than pulled from the palette's contrast role.
+const WHEEL_SPIN_LABEL_FILL = "#12100f";
+const WHEEL_SPIN_LABEL_TEXT = "#f5f0e6";
+
 /** Spreads a palette's four roles across every element's colour fields. */
 export const wheelPaletteToThemeValues = (
   palette: WheelPalette,
@@ -112,8 +117,8 @@ export const wheelPaletteToThemeValues = (
   hubBorderColor: palette.accent,
   pointerFill: palette.accent,
   pointerBorderColor: palette.base,
-  spinLabelFill: palette.contrast,
-  spinLabelTextColor: palette.base,
+  spinLabelFill: WHEEL_SPIN_LABEL_FILL,
+  spinLabelTextColor: WHEEL_SPIN_LABEL_TEXT,
   spinLabelBorderColor: palette.accent,
   claimFill: palette.contrast,
   claimTextColor: palette.base,
