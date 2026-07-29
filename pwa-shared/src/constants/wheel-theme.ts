@@ -15,9 +15,9 @@ export interface WheelPalette {
 // border reads against both.
 export const WHEEL_PALETTES: Record<string, WheelPalette> = {
   "Book of Dead": {
-    base: "#7a4a1e",
-    alt: "#4a2c10",
-    accent: "#d9a441",
+    base: "#8a2416",
+    alt: "#dba762",
+    accent: "#e0b04a",
     contrast: "#f6e3b4",
   },
   Joker: {
@@ -33,10 +33,10 @@ export const WHEEL_PALETTES: Record<string, WheelPalette> = {
     contrast: "#f472b6",
   },
   "Big Bass": {
-    base: "#0b4f7a",
-    alt: "#052e47",
-    accent: "#facc15",
-    contrast: "#34d399",
+    base: "#f4b400",
+    alt: "#1596d1",
+    accent: "#c9822c",
+    contrast: "#e63946",
   },
   "Tiger Fortune (Red)": {
     base: "#8c1c1c",
