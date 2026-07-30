@@ -126,7 +126,8 @@ const wheelTheme = (paletteName, shapeName, overrides = {}) => {
 
 const CATALOG = [
   {
-    name: 'Classic Fortune Wheel',
+    name: 'Book of Dead',
+    legacyNames: ['Classic Fortune Wheel'],
     gameType: 'WHEEL',
     config: {
       winningSectionSpin1: 3,
@@ -173,7 +174,8 @@ const CATALOG = [
     ],
   },
   {
-    name: 'Golden Jackpot Wheel',
+    name: 'Joker',
+    legacyNames: ['Golden Jackpot Wheel'],
     gameType: 'WHEEL',
     config: {
       winningSectionSpin1: 5,
@@ -223,7 +225,8 @@ const CATALOG = [
     ],
   },
   {
-    name: 'Neon Spin Wheel',
+    name: 'Gates of Olympus',
+    legacyNames: ['Neon Spin Wheel'],
     gameType: 'WHEEL',
     config: {
       winningSectionSpin1: 8,
@@ -390,8 +393,9 @@ const upsertTemplateActor = async (campaignId, roleId) => {
 // same idempotency guarantee.
 const upsertCatalogPreset = async (entry, campaignId, ownerId) => {
   const mainLocale = (entry.contents.find((c) => c.isDefault) || entry.contents[0]).locale;
+  const knownNames = [entry.name, ...(entry.legacyNames || [])];
   const existing = await prisma.bonusPreset.findFirst({
-    where: { campaignId, name: entry.name },
+    where: { campaignId, name: { in: knownNames } },
   });
 
   const data = {
