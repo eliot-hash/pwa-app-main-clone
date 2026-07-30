@@ -15,6 +15,7 @@ const ASSETS_GRPC_URL =
 
 // Image bytes ride the gRPC `bytes` field — same limit the api-gateway uses.
 const MAX_MESSAGE_BYTES = 16 * 1024 * 1024;
+const CATALOG_ONLY_ASSET_SLOTS = ["thumbnail"] as const;
 
 interface AssetsClient extends grpc.Client {
   Upload(
@@ -53,6 +54,13 @@ const upload = (client: AssetsClient, file: Buffer, filename: string) =>
     );
   });
 
+const waitForReady = (client: AssetsClient) =>
+  new Promise<void>((resolve, reject) => {
+    client.waitForReady(Date.now() + 30_000, (error) =>
+      error ? reject(error) : resolve(),
+    );
+  });
+
 // "Classic Fortune Wheel" -> "classic-fortune-wheel"
 const toSlug = (name: string) =>
   name
@@ -85,12 +93,22 @@ const provisionPreset = async (
   preset: { id: string; name: string; gameType: string; assetSlots: unknown },
   client: AssetsClient,
 ): Promise<number> => {
-  const allowedSlots = GAME_TYPE_REGISTRY[preset.gameType]?.assetSlots ?? [];
+  const allowedSlots = [
+    ...(GAME_TYPE_REGISTRY[preset.gameType]?.assetSlots ?? []),
+    ...CATALOG_ONLY_ASSET_SLOTS,
+  ];
   const slots: Record<string, string> = {
     ...((preset.assetSlots ?? {}) as Record<string, string>),
   };
   const slotFiles = readSlotFiles(preset.name, allowedSlots);
-  const pending = Object.keys(slotFiles).filter((slot) => !slots[slot]);
+  // `thumbnail` was introduced with the packaged catalog artwork. If it is
+  // absent, refresh every packaged slot once so legacy template rows replace
+  // their old background/character instead of retaining a mixed theme. Once the
+  // thumbnail exists, later idempotent runs upload only genuinely missing slots.
+  const isLegacyArtwork = Boolean(slotFiles.thumbnail) && !slots.thumbnail;
+  const pending = Object.keys(slotFiles).filter(
+    (slot) => isLegacyArtwork || !slots[slot],
+  );
 
   if (!Object.keys(slotFiles).length) {
     console.log(
@@ -143,15 +161,20 @@ const main = async () => {
   }
 
   const client = createAssetsClient();
+  try {
+    await waitForReady(client);
 
-  let uploaded = 0;
-  for (const preset of presets) {
-    uploaded += await provisionPreset(preset, client);
+    let uploaded = 0;
+    for (const preset of presets) {
+      uploaded += await provisionPreset(preset, client);
+    }
+
+    console.log(
+      `[bonus-catalog-assets] Done. ${uploaded} file(s) uploaded across ${presets.length} preset(s).`,
+    );
+  } finally {
+    client.close();
   }
-
-  console.log(
-    `[bonus-catalog-assets] Done. ${uploaded} file(s) uploaded across ${presets.length} preset(s).`,
-  );
 };
 
 main()

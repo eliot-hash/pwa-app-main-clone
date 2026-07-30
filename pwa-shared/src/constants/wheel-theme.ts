@@ -32,6 +32,12 @@ export const WHEEL_PALETTES: Record<string, WheelPalette> = {
     accent: "#f2c14e",
     contrast: "#f472b6",
   },
+  "Fantasy Fortune": {
+    base: "#781f32",
+    alt: "#2a0810",
+    accent: "#e7ad43",
+    contrast: "#f4d58d",
+  },
   "Big Bass": {
     base: "#f4b400",
     alt: "#1596d1",

@@ -53,5 +53,6 @@ RUN npm install --omit=dev --legacy-peer-deps
 COPY --from=build /workspace/node_modules/.prisma ./node_modules/.prisma
 COPY --from=build /workspace/pwa-manager/dist           ./dist
 COPY --from=build /workspace/pwa-manager/protos ./protos
+COPY --from=build /workspace/pwa-manager/bonus-catalog-assets ./bonus-catalog-assets
 
 CMD ["node", "dist/pwa-manager/src/main.js"]

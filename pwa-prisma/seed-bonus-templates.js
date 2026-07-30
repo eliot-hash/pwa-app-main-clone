@@ -45,11 +45,94 @@ const DEFAULT_GAME_TYPE = 'WHEEL';
 // ready to use — "Create from catalog" without edits must yield a working bonus.
 const sections = (values) => values.map((valueRaw) => ({ valueRaw }));
 
+const WHEEL_PALETTES = {
+  'Book of Dead': {
+    base: '#8a2416',
+    alt: '#dba762',
+    accent: '#e0b04a',
+    contrast: '#f6e3b4',
+  },
+  Joker: {
+    base: '#7a0d2b',
+    alt: '#4a061a',
+    accent: '#f2c14e',
+    contrast: '#f2c14e',
+  },
+  'Gates of Olympus': {
+    base: '#5b1a8c',
+    alt: '#2e0a42',
+    accent: '#f2c14e',
+    contrast: '#f472b6',
+  },
+  'Fantasy Fortune': {
+    base: '#781f32',
+    alt: '#2a0810',
+    accent: '#e7ad43',
+    contrast: '#f4d58d',
+  },
+};
+
+const WHEEL_SHAPES = {
+  Classic: { round: 'Solid', rect: 'Rounded', glow: [] },
+  Neon: { round: 'Solid', rect: 'Pill', glow: ['rimGlow', 'pointerGlow'] },
+  Carnival: { round: 'Bulbs', rect: 'Pill', glow: [] },
+};
+
+const wheelTheme = (paletteName, shapeName, overrides = {}) => {
+  const palette = WHEEL_PALETTES[paletteName];
+  const shape = WHEEL_SHAPES[shapeName];
+  const glowFields = [
+    'rimGlow',
+    'sectorGlow',
+    'hubGlow',
+    'pointerGlow',
+    'spinLabelGlow',
+    'claimGlow',
+    'modalGlow',
+  ];
+
+  return {
+    palette: paletteName,
+    shapePreset: shapeName,
+    backgroundFill: palette.alt,
+    rimFill: palette.base,
+    rimBorderColor: palette.accent,
+    sectorFillA: palette.base,
+    sectorFillB: palette.alt,
+    sectorTextColor: '#ffffff',
+    sectorBorderColor: palette.accent,
+    hubFill: palette.base,
+    hubBorderColor: palette.accent,
+    pointerFill: palette.accent,
+    pointerBorderColor: palette.base,
+    spinLabelFill: '#12100f',
+    spinLabelTextColor: '#f5f0e6',
+    spinLabelBorderColor: palette.accent,
+    claimFill: palette.contrast,
+    claimTextColor: palette.base,
+    claimBorderColor: palette.accent,
+    modalFill: palette.alt,
+    modalBorderColor: palette.accent,
+    rimShape: shape.round,
+    sectorShape: shape.round,
+    hubShape: shape.round,
+    spinLabelShape: shape.rect,
+    claimShape: shape.rect,
+    modalShape: shape.rect === 'Pill' ? 'Rounded' : shape.rect,
+    ...Object.fromEntries(glowFields.map((field) => [field, shape.glow.includes(field)])),
+    ...overrides,
+  };
+};
+
 const CATALOG = [
   {
     name: 'Classic Fortune Wheel',
     gameType: 'WHEEL',
-    config: { winningSectionSpin1: 3, winningSectionSpin2: 7 },
+    config: {
+      winningSectionSpin1: 3,
+      winningSectionSpin2: 7,
+      ...wheelTheme('Book of Dead', 'Carnival'),
+    },
     contents: [
       {
         locale: 'en',
@@ -92,7 +175,14 @@ const CATALOG = [
   {
     name: 'Golden Jackpot Wheel',
     gameType: 'WHEEL',
-    config: { winningSectionSpin1: 5, winningSectionSpin2: 2 },
+    config: {
+      winningSectionSpin1: 5,
+      winningSectionSpin2: 2,
+      ...wheelTheme('Joker', 'Carnival', {
+        rimGlow: true,
+        pointerGlow: true,
+      }),
+    },
     contents: [
       {
         locale: 'en',
@@ -135,7 +225,14 @@ const CATALOG = [
   {
     name: 'Neon Spin Wheel',
     gameType: 'WHEEL',
-    config: { winningSectionSpin1: 8, winningSectionSpin2: 4 },
+    config: {
+      winningSectionSpin1: 8,
+      winningSectionSpin2: 4,
+      ...wheelTheme('Gates of Olympus', 'Classic', {
+        rimGlow: true,
+        sectorGlow: true,
+      }),
+    },
     contents: [
       {
         locale: 'en',
@@ -171,6 +268,55 @@ const CATALOG = [
           spin2ButtonText: 'GIRO #2',
           modalText: 'As suas rodadas grátis estão à sua espera.',
           modalButtonText: 'OBTER RODADAS',
+        },
+      },
+    ],
+  },
+  {
+    name: 'Fantasy Fortune',
+    gameType: 'WHEEL',
+    config: {
+      winningSectionSpin1: 4,
+      winningSectionSpin2: 7,
+      ...wheelTheme('Fantasy Fortune', 'Carnival', {
+        rimGlow: true,
+      }),
+    },
+    contents: [
+      {
+        locale: 'en',
+        isDefault: true,
+        bonus: {
+          sections: sections(['25;50', '50;100', '75;150', '10;25', '100;250', '30;75', '150;300', '40;90']),
+          sectionsTextRaw: 'FS;USD',
+          spin1ButtonText: 'SPIN FOR FORTUNE',
+          spin2ButtonText: 'SPIN AGAIN',
+          modalText: 'The empress has revealed your royal reward.',
+          modalButtonText: 'CLAIM REWARD',
+        },
+      },
+      {
+        locale: 'es',
+        isDefault: false,
+        bonus: {
+          sections: sections(['25;50', '50;100', '75;150', '10;25', '100;250', '30;75', '150;300', '40;90']),
+          sectionsTextRaw: 'GT;USD',
+          spin1ButtonText: 'GIRA POR FORTUNA',
+          spin2ButtonText: 'GIRA DE NUEVO',
+          modalText: 'La emperatriz ha revelado tu recompensa real.',
+          modalButtonText: 'RECIBIR PREMIO',
+        },
+      },
+      {
+        locale: 'pt',
+        isDefault: false,
+        bonus: {
+          sections: sections(['25;50', '50;100', '75;150', '10;25', '100;250', '30;75', '150;300', '40;90']),
+          sectionsTextRaw: 'GR;USD',
+          spin1ButtonText: 'GIRE PELA FORTUNA',
+          spin2ButtonText: 'GIRE NOVAMENTE',
+          modalText: 'A imperatriz revelou a sua recompensa real.',
+          modalButtonText: 'RECEBER PRÉMIO',
         },
       },
     ],
