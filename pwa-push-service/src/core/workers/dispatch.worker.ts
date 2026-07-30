@@ -15,6 +15,7 @@ import {
 } from "../../../../pwa-shared/src";
 import { ScenarioRepository } from "../scenario.repository";
 import { pickTranslation } from "../i18n";
+import { pickWeighted } from "../../../../pwa-shared/src";
 
 @Processor(QUEUE_SCENARIO_DISPATCH)
 @Injectable()
@@ -61,8 +62,13 @@ export class DispatchWorker extends WorkerHost {
     );
     if (!rule) return;
 
+    // Split push: deterministic weighted branch per subscriber (same math as
+    // the PWA push split, keyed by endpoint) — one variant is a plain push.
+    const variant = pickWeighted(subscriber.endpoint, rule.variants ?? []);
+    if (!variant) return;
+
     // Backend picks the localization: subscriber language, else the default.
-    const translation = pickTranslation(rule.translations, subscriber.lang);
+    const translation = pickTranslation(variant.translations, subscriber.lang);
     if (!translation) return;
     const lang = translation.language;
 
@@ -89,6 +95,7 @@ export class DispatchWorker extends WorkerHost {
       scenarioSetId: set.id,
       slotId: slot.id,
       ruleId: rule.id,
+      ruleVariantId: variant.id,
       pwaAppId: subscriber.pwaAppId,
       geo: subscriber.geo,
       language: lang,
@@ -105,6 +112,7 @@ export class DispatchWorker extends WorkerHost {
       scenarioSetId: set.id,
       slotId: slot.id,
       ruleId: rule.id,
+      ruleVariantId: variant.id,
       conditionType: condition,
       title: resolvedTitle,
       body: resolvedBody,

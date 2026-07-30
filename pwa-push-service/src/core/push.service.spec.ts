@@ -231,8 +231,47 @@ describe('PushService — integration', () => {
       expect(result.slots).toHaveLength(1);
       expect(result.slots[0].rules).toHaveLength(2);
       const firstRule = result.slots[0].rules[0];
-      expect(firstRule.translations).toHaveLength(2);
-      expect(firstRule.translations.some((t: any) => t.isDefault)).toBe(true);
+      // Legacy `translations` input becomes a single weight-100 variant.
+      expect(firstRule.variants).toHaveLength(1);
+      expect(firstRule.variants[0].weight).toBe(100);
+      expect(firstRule.variants[0].translations).toHaveLength(2);
+      expect(
+        firstRule.variants[0].translations.some((t: any) => t.isDefault),
+      ).toBe(true);
+    });
+
+    it('creates a split-push rule from several weighted variants', async () => {
+      const result = await service.createScenario(
+        {
+          name: 'Split Spec Scenario',
+          scheduleEnabled: true,
+          eventEnabled: false,
+          isActive: true,
+          slots: [
+            {
+              dayOfWeek: 0,
+              isActive: true,
+              rules: [
+                {
+                  conditionType: 'install_no_reg',
+                  timeLocal: '17:50',
+                  isActive: true,
+                  variants: [
+                    { weight: 43, translations: [tr('en', true)] },
+                    { weight: 57, translations: [tr('en', true)] },
+                  ],
+                },
+              ],
+            },
+          ],
+        } as any,
+        SPEC_USER_ID,
+      );
+
+      const rule = result.slots[0].rules[0];
+      expect(rule.variants).toHaveLength(2);
+      expect(rule.variants.map((v: any) => v.weight).sort()).toEqual([43, 57]);
+      expect(rule.variants[0].translations).toHaveLength(1);
     });
 
     it('defaults the first translation when none is flagged', async () => {
@@ -261,7 +300,9 @@ describe('PushService — integration', () => {
       );
 
       const rule = result.slots[0].rules[0];
-      const defaults = rule.translations.filter((t: any) => t.isDefault);
+      const defaults = rule.variants[0].translations.filter(
+        (t: any) => t.isDefault,
+      );
       expect(defaults).toHaveLength(1);
       expect(defaults[0].language).toBe('en');
     });
@@ -293,7 +334,8 @@ describe('PushService — integration', () => {
       expect(result.eventEnabled).toBe(true);
       expect(result.triggers).toHaveLength(1);
       expect(result.triggers[0].delayMinutes).toBe(5);
-      expect(result.triggers[0].translations).toHaveLength(2);
+      expect(result.triggers[0].variants).toHaveLength(1);
+      expect(result.triggers[0].variants[0].translations).toHaveLength(2);
     });
   });
 

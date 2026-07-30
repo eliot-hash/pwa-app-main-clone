@@ -1017,25 +1017,40 @@ model PushScenarioRule {
   conditionType PushConditionType @map("condition_type")
   isActive      Boolean           @default(true) @map("is_active")
 
-  slot         PushScenarioSlot       @relation(fields: [slotId], references: [id], onDelete: Cascade)
-  translations PushRuleTranslation[]
-  sendLogs     PushSendLog[]
+  slot     PushScenarioSlot  @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  variants PushRuleVariant[]
+  sendLogs PushSendLog[]
 
   @@unique([slotId, timeLocal, conditionType])
   @@map("push_scenario_rules")
 }
 
+// A/B branch of a rule. Every rule has ≥1 variant; a single variant (weight
+// 100) is a plain push, several variants make the rule a split push.
+model PushRuleVariant {
+  id     String @id @default(uuid())
+  ruleId String @map("rule_id")
+  weight Int    @default(100)
+
+  rule         PushScenarioRule      @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  translations PushRuleTranslation[]
+  sendLogs     PushSendLog[]         @relation("SendLogRuleVariant")
+
+  @@index([ruleId])
+  @@map("push_rule_variants")
+}
+
 model PushRuleTranslation {
   id            String  @id @default(uuid())
-  ruleId        String  @map("rule_id")
+  variantId     String  @map("variant_id")
   language      String
   titleTemplate String  @map("title_template")
   bodyTemplate  String  @map("body_template")
   isDefault     Boolean @default(false) @map("is_default")
 
-  rule PushScenarioRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  variant PushRuleVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
 
-  @@unique([ruleId, language])
+  @@unique([variantId, language])
   @@map("push_rule_translations")
 }
 
@@ -1046,9 +1061,9 @@ model PushScenarioTrigger {
   delayMinutes  Int               @default(5) @map("delay_minutes")
   isActive      Boolean           @default(true) @map("is_active")
 
-  scenarioSet  PushScenarioSet          @relation(fields: [scenarioSetId], references: [id], onDelete: Cascade)
-  translations PushTriggerTranslation[]
-  sendLogs     PushSendLog[]
+  scenarioSet PushScenarioSet      @relation(fields: [scenarioSetId], references: [id], onDelete: Cascade)
+  variants    PushTriggerVariant[]
+  sendLogs    PushSendLog[]
 
   // Same condition may have several triggers as long as the delay differs
   // (e.g. reg_no_dep after 30m AND after 60m); only a same-condition+same-delay
@@ -1057,17 +1072,31 @@ model PushScenarioTrigger {
   @@map("push_scenario_triggers")
 }
 
+// A/B branch of a trigger — same semantics as PushRuleVariant.
+model PushTriggerVariant {
+  id        String @id @default(uuid())
+  triggerId String @map("trigger_id")
+  weight    Int    @default(100)
+
+  trigger      PushScenarioTrigger      @relation(fields: [triggerId], references: [id], onDelete: Cascade)
+  translations PushTriggerTranslation[]
+  sendLogs     PushSendLog[]            @relation("SendLogTriggerVariant")
+
+  @@index([triggerId])
+  @@map("push_trigger_variants")
+}
+
 model PushTriggerTranslation {
   id            String  @id @default(uuid())
-  triggerId     String  @map("trigger_id")
+  variantId     String  @map("variant_id")
   language      String
   titleTemplate String  @map("title_template")
   bodyTemplate  String  @map("body_template")
   isDefault     Boolean @default(false) @map("is_default")
 
-  trigger PushScenarioTrigger @relation(fields: [triggerId], references: [id], onDelete: Cascade)
+  variant PushTriggerVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
 
-  @@unique([triggerId, language])
+  @@unique([variantId, language])
   @@map("push_trigger_translations")
 }
 
@@ -1077,7 +1106,9 @@ model PushSendLog {
   scenarioSetId   String?            @map("scenario_set_id")
   slotId          String?            @map("slot_id")
   ruleId          String?            @map("rule_id")
+  ruleVariantId   String?            @map("rule_variant_id")
   triggerId       String?            @map("trigger_id")
+  triggerVariantId String?           @map("trigger_variant_id")
   pwaAppId        String             @map("pwa_app_id")
   geo             String?
   language        String?
@@ -1092,10 +1123,12 @@ model PushSendLog {
   conversionType  String?            @map("conversion_type")
   conversionAt    DateTime?          @map("conversion_at")
 
-  subscriber PushSubscriber       @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
-  slot       PushScenarioSlot?    @relation(fields: [slotId], references: [id])
-  rule       PushScenarioRule?    @relation(fields: [ruleId], references: [id])
-  trigger    PushScenarioTrigger? @relation(fields: [triggerId], references: [id])
+  subscriber     PushSubscriber       @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
+  slot           PushScenarioSlot?    @relation(fields: [slotId], references: [id])
+  rule           PushScenarioRule?    @relation(fields: [ruleId], references: [id])
+  ruleVariant    PushRuleVariant?     @relation("SendLogRuleVariant", fields: [ruleVariantId], references: [id])
+  trigger        PushScenarioTrigger? @relation(fields: [triggerId], references: [id])
+  triggerVariant PushTriggerVariant?  @relation("SendLogTriggerVariant", fields: [triggerVariantId], references: [id])
 
   @@index([pwaAppId, scheduledForUtc])
   @@index([subscriberId, scheduledForUtc])

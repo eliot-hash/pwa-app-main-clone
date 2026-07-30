@@ -5,26 +5,37 @@ import {
   UpdateScenarioSetDto,
   UpsertScenarioDto,
   CreateScenarioSlotDto,
+  CreateScenarioRuleDto,
   CreateScenarioTriggerDto,
   PushTranslationDto,
+  PushVariantDto,
   scopeWhere,
   ResourceType,
   ResourceAccessLevel,
   SerializedScope,
 } from "../../../pwa-shared/src";
 
+// Variants in stable order (ORDER BY id) — pickWeighted's determinism depends
+// on a stable walk order, same convention as push-split items.
+const VARIANTS_INCLUDE = {
+  variants: {
+    include: { translations: true },
+    orderBy: { id: "asc" as const },
+  },
+} as const;
+
 const SET_INCLUDE = {
   slots: {
     include: {
       rules: {
-        include: { translations: true },
+        include: VARIANTS_INCLUDE,
         orderBy: { timeLocal: "asc" as const },
       },
     },
     orderBy: { dayOfWeek: "asc" as const },
   },
   triggers: {
-    include: { translations: true },
+    include: VARIANTS_INCLUDE,
     orderBy: { delayMinutes: "asc" as const },
   },
 } satisfies Prisma.PushScenarioSetInclude;
@@ -259,13 +270,13 @@ export class ScenarioRepository {
               include: {
                 rules: {
                   where: { isActive: true },
-                  include: { translations: true },
+                  include: VARIANTS_INCLUDE,
                 },
               },
             },
             triggers: {
               where: { isActive: true },
-              include: { translations: true },
+              include: VARIANTS_INCLUDE,
             },
           },
         },
@@ -289,13 +300,13 @@ export class ScenarioRepository {
           include: {
             rules: {
               where: { isActive: true },
-              include: { translations: true },
+              include: VARIANTS_INCLUDE,
             },
           },
         },
         triggers: {
           where: { isActive: true },
-          include: { translations: true },
+          include: VARIANTS_INCLUDE,
         },
       },
     });
@@ -312,7 +323,9 @@ export class ScenarioRepository {
     scenarioSetId?: string;
     slotId?: string;
     ruleId?: string;
+    ruleVariantId?: string;
     triggerId?: string;
+    triggerVariantId?: string;
     geo?: string;
     language?: string;
     conditionType?: string;
@@ -355,7 +368,7 @@ export class ScenarioRepository {
           conditionType: r.conditionType as any,
           timeLocal: r.timeLocal,
           isActive: r.isActive ?? true,
-          translations: { create: this.translationData(r.translations) },
+          variants: { create: this.variantData(r) },
         })),
       },
     };
@@ -371,8 +384,32 @@ export class ScenarioRepository {
       conditionType: trigger.conditionType as any,
       delayMinutes: Number(trigger.delayMinutes),
       isActive: trigger.isActive ?? true,
-      translations: { create: this.translationData(trigger.translations) },
+      variants: { create: this.variantData(trigger) },
     };
+  }
+
+  /**
+   * Branches of a rule/trigger. The panel always sends `variants` (one branch =
+   * plain push, several = split push); the legacy `translations` shape is
+   * accepted as a single weight-100 branch. A rule with neither is rejected —
+   * it could never send anything.
+   */
+  private variantData(entity: {
+    variants?: PushVariantDto[];
+    translations?: PushTranslationDto[];
+  }) {
+    const variants = entity.variants?.length
+      ? entity.variants
+      : entity.translations?.length
+        ? [{ weight: 100, translations: entity.translations }]
+        : null;
+    if (!variants) {
+      throw new Error("Each rule/trigger needs at least one variant");
+    }
+    return variants.map((v) => ({
+      weight: Math.max(1, Math.round(Number(v.weight) || 100)),
+      translations: { create: this.translationData(v.translations) },
+    }));
   }
 
   /** Guarantees exactly one default translation (first, if none flagged). */

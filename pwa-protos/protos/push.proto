@@ -101,12 +101,22 @@ message PushTranslationProto {
   bool   isDefault     = 5;
 }
 
+// Split-push branch: a rule/trigger always carries >=1 variant; a single
+// variant (weight 100) is a plain push, several variants split the audience.
+message ScenarioVariantProto {
+  string id     = 1;
+  int32  weight = 2;
+  repeated PushTranslationProto translations = 3;
+}
+
 message ScenarioRuleProto {
   string id            = 1;
   string conditionType = 2;
   string timeLocal     = 3;
   bool   isActive      = 4;
+  // Deprecated: legacy single-branch shape; treated as one variant, weight 100.
   repeated PushTranslationProto translations = 5;
+  repeated ScenarioVariantProto variants     = 6;
 }
 
 message ScenarioSlotProto {
@@ -121,7 +131,9 @@ message ScenarioTriggerProto {
   string conditionType = 2;
   int32  delayMinutes  = 3;
   bool   isActive      = 4;
+  // Deprecated: legacy single-branch shape; treated as one variant, weight 100.
   repeated PushTranslationProto translations = 5;
+  repeated ScenarioVariantProto variants     = 6;
 }
 
 // Serialized scope context (from resolveScopeContext on the gateway) that lets

@@ -23,7 +23,9 @@ export interface ScenarioDeliveryPayload {
   scenarioSetId?: string;
   slotId?: string;
   ruleId?: string;
+  ruleVariantId?: string;
   triggerId?: string;
+  triggerVariantId?: string;
   conditionType: string;
   title: string;
   body: string;

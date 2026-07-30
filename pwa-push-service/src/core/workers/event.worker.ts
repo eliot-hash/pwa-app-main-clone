@@ -8,6 +8,7 @@ import { QUEUE_PUSH_EVENT, QUEUE_PUSH_DELIVERY, DAILY_PUSH_LIMIT } from '../cons
 import { PushEventJobPayload, ScenarioDeliveryPayload } from '../../../../pwa-shared/src';
 import { ScenarioRepository } from '../scenario.repository';
 import { pickTranslation } from '../i18n';
+import { pickWeighted } from '../../../../pwa-shared/src';
 
 /**
  * Fires one event trigger after its delay: fans out to every active subscriber
@@ -32,7 +33,13 @@ export class EventWorker extends WorkerHost {
 
     const trigger = await this.prisma.pushScenarioTrigger.findUnique({
       where: { id: triggerId },
-      include: { translations: true, scenarioSet: { select: { id: true, isActive: true } } },
+      include: {
+        variants: {
+          include: { translations: true },
+          orderBy: { id: 'asc' },
+        },
+        scenarioSet: { select: { id: true, isActive: true } },
+      },
     });
     if (!trigger || !trigger.isActive || !trigger.scenarioSet?.isActive) return;
     if (trigger.conditionType !== conditionType) return;
@@ -54,7 +61,12 @@ export class EventWorker extends WorkerHost {
       const count = await this.repo.getDailyLogCount(sub.id, now);
       if (count >= DAILY_PUSH_LIMIT) continue;
 
-      const translation = pickTranslation(trigger.translations, sub.lang);
+      // Split push: deterministic weighted branch per subscriber (same math as
+      // the PWA push split, keyed by endpoint).
+      const variant = pickWeighted(sub.endpoint, trigger.variants);
+      if (!variant) continue;
+
+      const translation = pickTranslation(variant.translations, sub.lang);
       if (!translation) continue;
 
       const title = translation.titleTemplate.replace(/{pwa_name}/g, pwaApp?.name || '');
@@ -67,6 +79,7 @@ export class EventWorker extends WorkerHost {
         subscriberId: sub.id,
         scenarioSetId: trigger.scenarioSetId,
         triggerId: trigger.id,
+        triggerVariantId: variant.id,
         pwaAppId,
         geo: sub.geo ?? undefined,
         language: translation.language,
@@ -82,6 +95,7 @@ export class EventWorker extends WorkerHost {
         authKey: sub.authKey,
         scenarioSetId: trigger.scenarioSetId,
         triggerId: trigger.id,
+        triggerVariantId: variant.id,
         conditionType,
         title,
         body,

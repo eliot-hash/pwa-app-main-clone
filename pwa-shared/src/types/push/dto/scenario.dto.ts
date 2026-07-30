@@ -49,6 +49,27 @@ export class PushTranslationDto {
   isDefault?: boolean;
 }
 
+// ── Split-push variants (branches) ───────────────────────────────────────────────
+
+export class PushVariantDto {
+  @ApiProperty({
+    example: 50,
+    description:
+      'Relative weight of this branch. A single variant is a plain push (weight 100); several variants make the rule/trigger a split push.',
+  })
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  weight!: number;
+
+  @ApiProperty({ type: () => [PushTranslationDto] })
+  @IsArray()
+  @ArrayNotEmpty()
+  @ValidateNested({ each: true })
+  @Type(() => PushTranslationDto)
+  translations!: PushTranslationDto[];
+}
+
 // ── Daily schedule (slots → rules) ───────────────────────────────────────────────
 
 export class CreateScenarioRuleDto {
@@ -65,12 +86,26 @@ export class CreateScenarioRuleDto {
   @IsOptional()
   isActive?: boolean;
 
-  @ApiProperty({ type: () => [PushTranslationDto] })
+  @ApiProperty({
+    type: () => [PushVariantDto],
+    description: 'Always at least one branch; 2+ branches = split push.',
+  })
   @IsArray()
-  @ArrayNotEmpty()
+  @ValidateNested({ each: true })
+  @Type(() => PushVariantDto)
+  @IsOptional()
+  variants?: PushVariantDto[];
+
+  @ApiPropertyOptional({
+    type: () => [PushTranslationDto],
+    deprecated: true,
+    description: 'Legacy shape — treated as a single variant with weight 100.',
+  })
+  @IsArray()
   @ValidateNested({ each: true })
   @Type(() => PushTranslationDto)
-  translations!: PushTranslationDto[];
+  @IsOptional()
+  translations?: PushTranslationDto[];
 }
 
 export class CreateScenarioSlotDto {
@@ -110,12 +145,26 @@ export class CreateScenarioTriggerDto {
   @IsOptional()
   isActive?: boolean;
 
-  @ApiProperty({ type: () => [PushTranslationDto] })
+  @ApiProperty({
+    type: () => [PushVariantDto],
+    description: 'Always at least one branch; 2+ branches = split push.',
+  })
   @IsArray()
-  @ArrayNotEmpty()
+  @ValidateNested({ each: true })
+  @Type(() => PushVariantDto)
+  @IsOptional()
+  variants?: PushVariantDto[];
+
+  @ApiPropertyOptional({
+    type: () => [PushTranslationDto],
+    deprecated: true,
+    description: 'Legacy shape — treated as a single variant with weight 100.',
+  })
+  @IsArray()
   @ValidateNested({ each: true })
   @Type(() => PushTranslationDto)
-  translations!: PushTranslationDto[];
+  @IsOptional()
+  translations?: PushTranslationDto[];
 }
 
 // ── Scenario set ─────────────────────────────────────────────────────────────────
@@ -201,12 +250,18 @@ export class PushTranslationResponse {
   @ApiProperty() isDefault!: boolean;
 }
 
+export class ScenarioVariantResponse {
+  @ApiProperty() id!: string;
+  @ApiProperty() weight!: number;
+  @ApiProperty({ type: () => [PushTranslationResponse] }) translations!: PushTranslationResponse[];
+}
+
 export class ScenarioRuleResponse {
   @ApiProperty() id!: string;
   @ApiProperty({ enum: PushConditionType }) conditionType!: PushConditionType;
   @ApiProperty() timeLocal!: string;
   @ApiProperty() isActive!: boolean;
-  @ApiProperty({ type: () => [PushTranslationResponse] }) translations!: PushTranslationResponse[];
+  @ApiProperty({ type: () => [ScenarioVariantResponse] }) variants!: ScenarioVariantResponse[];
 }
 
 export class ScenarioSlotResponse {
@@ -221,7 +276,7 @@ export class ScenarioTriggerResponse {
   @ApiProperty({ enum: PushConditionType }) conditionType!: PushConditionType;
   @ApiProperty() delayMinutes!: number;
   @ApiProperty() isActive!: boolean;
-  @ApiProperty({ type: () => [PushTranslationResponse] }) translations!: PushTranslationResponse[];
+  @ApiProperty({ type: () => [ScenarioVariantResponse] }) variants!: ScenarioVariantResponse[];
 }
 
 export class ScenarioSetResponse {
