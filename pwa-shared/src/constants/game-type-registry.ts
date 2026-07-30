@@ -57,6 +57,7 @@ export interface GameTypeDefinition {
 
 export const WHEEL_ASSET_SLOTS = [
   "background",
+  "character",
   "leftLogo",
   "rightLogo",
   "decoration",
