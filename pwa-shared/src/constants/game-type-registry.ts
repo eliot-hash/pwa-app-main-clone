@@ -39,6 +39,8 @@ export interface ThemeGroup {
   label: string;
   assetSlot?: string;
   assetReplaces?: "all" | string[];
+  assetOverrides?: Record<string, string | number | boolean>;
+  assetDisables?: Record<string, string[]>;
   requiresAsset?: boolean;
   fields: string[];
 }
@@ -55,7 +57,6 @@ export interface GameTypeDefinition {
 
 export const WHEEL_ASSET_SLOTS = [
   "background",
-  "character",
   "leftLogo",
   "rightLogo",
   "decoration",
@@ -122,6 +123,12 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
 
       { name: "sectorFillA", type: "color", label: "Fill — odd sections" },
       { name: "sectorFillB", type: "color", label: "Fill — even sections" },
+      {
+        name: "sectorTextColor",
+        type: "color",
+        label: "Text colour",
+        defaultValue: "#ffffff",
+      },
       {
         name: "sectorFillOpacity",
         type: "select",
@@ -228,7 +235,8 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
         key: "rim",
         label: "Wheel rim",
         assetSlot: "wheelRim",
-        assetReplaces: ["rimFill", "rimFillOpacity"],
+        assetReplaces: "all",
+        assetOverrides: { sectorShape: "None" },
         fields: [
           "rimFill",
           "rimFillOpacity",
@@ -241,11 +249,21 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
         key: "sectors",
         label: "Sections",
         assetSlot: "wheelFace",
-        assetReplaces: ["sectorFillA", "sectorFillB", "sectorFillOpacity"],
+        assetReplaces: [
+          "sectorFillA",
+          "sectorFillB",
+          "sectorFillOpacity",
+          "sectorBorderColor",
+          "sectorGlow",
+          "sectorShape",
+        ],
+        assetOverrides: { sectorShape: "None" },
+        assetDisables: { wheelRim: ["sectorShape"] },
         fields: [
           "sectorFillA",
           "sectorFillB",
           "sectorFillOpacity",
+          "sectorTextColor",
           "sectorBorderColor",
           "sectorGlow",
           "sectorShape",
@@ -254,6 +272,15 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
       {
         key: "hub",
         label: "Centre hub",
+        assetSlot: "wheelHub",
+        assetReplaces: [
+          "hubFill",
+          "hubFillOpacity",
+          "hubBorderColor",
+          "hubGlow",
+          "hubShape",
+        ],
+        assetOverrides: { hubShape: "None" },
         fields: [
           "hubFill",
           "hubFillOpacity",
