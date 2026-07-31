@@ -103,6 +103,38 @@ export class PwaManagerHttpController {
     return this.client.createApp(finalDto, buildGrpcMetadata(req));
   }
 
+  @Post("app/:id/clone")
+  @HttpCode(200)
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @ApiBody({
+    schema: {
+      type: "object",
+      properties: {
+        domainId: {
+          type: "string",
+          description: "Target domain id — must be free (not bound to a PWA)",
+        },
+        name: {
+          type: "string",
+          description: "Optional name for the clone; defaults to the source name",
+        },
+      },
+      required: ["domainId"],
+    },
+  })
+  @ApiOperation({
+    summary:
+      "Clone a PWA: full copy (content, tags, terms, events, pixels, cloak/push refs) onto a new domain. The clone starts as DRAFT with fresh VAPID keys and goes through the regular domain-bind flow.",
+  })
+  async cloneApp(
+    @Param("id") id: string,
+    @Req() req: any,
+  ) {
+    const { domainId, name } = req.body ?? {};
+    return this.client.cloneApp(id, domainId, name, buildGrpcMetadata(req));
+  }
+
   @Put("app/:id")
   @HttpCode(200)
   @ApiBearerAuth()

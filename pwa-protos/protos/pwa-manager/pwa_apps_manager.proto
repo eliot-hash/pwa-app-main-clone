@@ -6,6 +6,7 @@ import "shared.proto";
 
 service PwaAppsManagerService {
     rpc CreateApp (CreateAppRequest) returns (PwaAppResponse);
+    rpc CloneApp (CloneAppRequest) returns (PwaAppResponse);
     rpc FindOne (FindOneRequest) returns (PwaAppResponse);
     rpc FindAll (ListAppsRequest) returns (ListAppsResponse);
     rpc UpdateApp (UpdateAppRequest) returns (PwaAppResponse);
@@ -82,6 +83,15 @@ message CreateAppRequest {
 
     // Advanced → Tracking Events: PixelToken ids (uuid) this PWA fires to.
     repeated string pixel_ids = 36;
+}
+
+// Full copy of an existing PWA onto a new (free) domain. The clone starts as
+// DRAFT, gets fresh VAPID keys, and goes through the same domain-bind saga as
+// a regular create. The caller becomes the owner.
+message CloneAppRequest {
+    string id        = 1; // source PWA id
+    string domain_id = 2; // target domain (must be free)
+    string name      = 3; // optional new name; defaults to the source name
 }
 
 message FindOneRequest {

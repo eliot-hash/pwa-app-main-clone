@@ -13,6 +13,10 @@ import { AssetsGrpcClient } from "../../assets/assets.grpc.client";
 
 interface PwaAppsManagerService {
   CreateApp(data: CreateAppDto, md?: Metadata): Observable<any>;
+  CloneApp(
+    data: { id: string; domainId: string; name?: string },
+    md?: Metadata,
+  ): Observable<any>;
   FindOne(data: { appId: string }, md?: Metadata): Observable<any>;
   FindAll(
     data: { pagination: PaginationQueryDto; filters?: PwaAppFiltersQueryDto },
@@ -330,6 +334,17 @@ export class PwaManagerGrpcClient implements OnModuleInit {
       )}`,
     );
     return await lastValueFrom(this.svc.CreateApp(payload, metadata));
+  }
+
+  async cloneApp(
+    id: string,
+    domainId: string,
+    name: string | undefined,
+    metadata?: Metadata,
+  ) {
+    return await lastValueFrom(
+      this.svc.CloneApp({ id, domainId, ...(name ? { name } : {}) }, metadata),
+    );
   }
 
   async findOne(id: string, metadata?: Metadata) {

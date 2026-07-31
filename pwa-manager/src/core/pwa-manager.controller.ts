@@ -32,6 +32,20 @@ export class PwaManagerController {
     return this.coreService.createApp(data, user);
   }
 
+  @GrpcMethod("PwaAppsManagerService", "CloneApp")
+  @RequireAccess(ResourceType.PWA, ResourceAccessLevel.Own)
+  @Audit({
+    action: "pwa-app.clone",
+    entityType: "PwaApp",
+    entityIdFrom: "arg",
+  })
+  async cloneApp(
+    @Payload() data: { id: string; domainId: string; name?: string },
+    @GrpcUser() user: UserPayload,
+  ) {
+    return this.coreService.cloneApp(data, user);
+  }
+
   @GrpcMethod("PwaAppsManagerService", "FindOne")
   @RequireAccess(ResourceType.PWA, ResourceAccessLevel.Own)
   async findOne(@Payload() data: { appId: string }) {

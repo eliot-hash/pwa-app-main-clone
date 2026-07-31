@@ -69,6 +69,107 @@ export class PwaManagerCoreService {
     };
   }
 
+  /**
+   * Full copy of an existing PWA onto a new domain. Reuses createApp so the
+   * clone gets everything a regular create gets: fresh VAPID keys, DRAFT
+   * status, org/team resolution for the caller, and the domain-bind saga via
+   * the outbox event. Copies content (all locales + comments), tags, terms,
+   * events profile, pixel bindings, cloak/push config references, and the
+   * store-card fields. NOT copied (by design): sessions, event logs, push
+   * subscribers, versions — those belong to the source app's life.
+   */
+  async cloneApp(
+    data: { id: string; domainId: string; name?: string },
+    user: UserPayload,
+  ) {
+    if (!data.domainId?.trim()) {
+      throw new RpcException({
+        code: status.INVALID_ARGUMENT,
+        message: "domainId is required",
+      });
+    }
+
+    const source = await this.repo.findOne(data.id);
+    if (!source) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `App with ID ${data.id} not found`,
+      });
+    }
+
+    const targetDomain = await this.repo.findDomainById(data.domainId);
+    if (!targetDomain) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `Domain with ID "${data.domainId}" not found`,
+      });
+    }
+    if (targetDomain.pwaAppId) {
+      throw new RpcException({
+        code: status.ALREADY_EXISTS,
+        message: "Domain is already bound to another app",
+      });
+    }
+
+    // Per-locale content straight from the source rows (keeps comment dates,
+    // which mapContentsToTranslations drops for the panel round-trip).
+    const translations = (source.contents ?? []).map((c: any) => ({
+      language: c.locale || "",
+      isDefault: !!c.isDefault,
+      name: c.title || "",
+      description: c.description || undefined,
+      author: c.author || undefined,
+      adsText: c.adsText || undefined,
+      iconUrl: c.iconUrl || undefined,
+      galleryUrls: c.galleryUrls || [],
+      comments: (c.comments ?? []).map((m: any, i: number) => ({
+        author: m.author,
+        text: m.text,
+        rating: m.rating != null ? Number(m.rating) : undefined,
+        date: m.date ?? undefined,
+        order: m.order ?? i,
+      })),
+    }));
+
+    const cloneDto = {
+      name: data.name?.trim() || source.name,
+      lang: source.mainLocale || "en",
+      domainId: data.domainId,
+      destinationUrl: source.destinationUrl || "",
+      productUrl: source.productUrl || undefined,
+      translations,
+      rating: source.rating != null ? Number(source.rating) : undefined,
+      category: source.category ?? undefined,
+      categorySubtitle: source.categorySubtitle ?? undefined,
+      installCount: source.installCount ?? undefined,
+      installCountLabel: source.installCountLabel ?? undefined,
+      reviewsCount: source.reviewsCount ?? undefined,
+      reviewsCountLabel: source.reviewsCountLabel ?? undefined,
+      appSize: source.appSize ?? undefined,
+      appSizeLabel: source.appSizeLabel ?? undefined,
+      ageLimit: source.ageLimit ?? undefined,
+      ageLimitLabel: source.ageLimitLabel ?? undefined,
+      verified: source.verified ?? false,
+      geos: source.geos || [],
+      tags: (source.tags ?? []).map((t: any) => ({ text: t.text })),
+      terms: (source.terms ?? []).map((t: any) => ({ text: t.text })),
+      events: this.mapProfileToEvents(source.eventsProfile),
+      cloakId: source.cloakId || undefined,
+      cloakConfigId: source.cloakConfigId || undefined,
+      pushScenarioId: source.pushConfigId || undefined,
+      commentGenerationN: source.commentGenerationN ?? undefined,
+      commentGenerationRating: source.commentGenerationRating ?? undefined,
+      commentGenerationPrompt: source.commentGenerationPrompt ?? undefined,
+      // Internal pixel-token uuids resolve as-is in resolvePixelTokenIds.
+      pixelIds: (source.pixels ?? []).map((p: any) => p.pixelTokenId),
+    } as unknown as CreateAppDto;
+
+    this.logger.log(
+      `Cloning PWA ${data.id} → domain ${data.domainId} (${targetDomain.hostname})`,
+    );
+    return this.createApp(cloneDto, user);
+  }
+
   async findOne(id: string) {
     const app = await this.repo.findOne(id);
     if (!app) throw new NotFoundException(`App with ID ${id} not found`);

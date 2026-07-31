@@ -1,4 +1,6 @@
 import { Injectable } from "@nestjs/common";
+import { RpcException } from "@nestjs/microservices";
+import { status } from "@grpc/grpc-js";
 import {
   PrismaService,
   Prisma,
@@ -78,6 +80,66 @@ export class PwaManagerRepository {
         .map(({ img }) => img.url);
     }
     return data.galleryUrls;
+  }
+
+  /**
+   * Resolves the `pixelIds` a client sends (Advanced → Tracking Events) to real
+   * PixelToken uuids for the pwa_pixels M2M. Accepts BOTH the token uuid `id`
+   * and the numeric Facebook `pixelId` (the panel shows the latter as "ID"), so
+   * either form works. Resolution is scoped to the PWA's organization. Throws a
+   * clean INVALID_ARGUMENT listing anything that doesn't resolve — otherwise the
+   * raw Prisma FK error (pwa_pixels_pixel_token_id_fkey) rolls back the whole
+   * create/update.
+   */
+  private async resolvePixelTokenIds(
+    tx: Prisma.TransactionClient,
+    entries: string[],
+    orgId: string,
+  ): Promise<string[]> {
+    const wanted = [
+      ...new Set(entries.map((e) => String(e).trim()).filter(Boolean)),
+    ];
+    if (!wanted.length) return [];
+
+    const uuids = wanted.filter((e) =>
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(e),
+    );
+    const numerics = wanted.filter((e) => /^[0-9]{1,18}$/.test(e));
+
+    const tokens = await tx.pixelToken.findMany({
+      where: {
+        orgId,
+        OR: [
+          ...(uuids.length ? [{ id: { in: uuids } }] : []),
+          ...(numerics.length
+            ? [{ pixelId: { in: numerics.map((n) => BigInt(n)) } }]
+            : []),
+        ],
+      },
+      select: { id: true, pixelId: true },
+    });
+
+    const byId = new Map(tokens.map((t) => [t.id, t.id]));
+    const byPixel = new Map(
+      tokens
+        .filter((t) => t.pixelId != null)
+        .map((t) => [t.pixelId!.toString(), t.id]),
+    );
+
+    const resolved: string[] = [];
+    const unknown: string[] = [];
+    for (const e of wanted) {
+      const id = byId.get(e) ?? byPixel.get(e);
+      if (id) resolved.push(id);
+      else unknown.push(e);
+    }
+    if (unknown.length) {
+      throw new RpcException({
+        code: status.INVALID_ARGUMENT,
+        message: `Unknown pixel token(s) for this organization: ${unknown.join(", ")}`,
+      });
+    }
+    return [...new Set(resolved)];
   }
 
   async createApp(data: CreateAppDto, scope: ScopeType) {
@@ -233,13 +295,20 @@ export class PwaManagerRepository {
       // Advanced → Tracking Events: the pixels this PWA fires CAPI events to
       // (M2M). Every tracked event fans out to all of them.
       if (data.pixelIds?.length) {
-        await tx.pwaPixel.createMany({
-          data: data.pixelIds.map((pixelTokenId) => ({
-            pwaAppId: pwaApp.id,
-            pixelTokenId,
-          })),
-          skipDuplicates: true,
-        });
+        const pixelTokenIds = await this.resolvePixelTokenIds(
+          tx,
+          data.pixelIds,
+          orgId,
+        );
+        if (pixelTokenIds.length) {
+          await tx.pwaPixel.createMany({
+            data: pixelTokenIds.map((pixelTokenId) => ({
+              pwaAppId: pwaApp.id,
+              pixelTokenId,
+            })),
+            skipDuplicates: true,
+          });
+        }
       }
 
       // Write the Kafka intent atomically with the pwaApp record.
@@ -493,13 +562,24 @@ export class PwaManagerRepository {
       if (data.pixelIds !== undefined) {
         await tx.pwaPixel.deleteMany({ where: { pwaAppId: id } });
         if (data.pixelIds.length) {
-          await tx.pwaPixel.createMany({
-            data: data.pixelIds.map((pixelTokenId) => ({
-              pwaAppId: id,
-              pixelTokenId,
-            })),
-            skipDuplicates: true,
+          const app = await tx.pwaApp.findUniqueOrThrow({
+            where: { id },
+            select: { orgId: true },
           });
+          const pixelTokenIds = await this.resolvePixelTokenIds(
+            tx,
+            data.pixelIds,
+            app.orgId,
+          );
+          if (pixelTokenIds.length) {
+            await tx.pwaPixel.createMany({
+              data: pixelTokenIds.map((pixelTokenId) => ({
+                pwaAppId: id,
+                pixelTokenId,
+              })),
+              skipDuplicates: true,
+            });
+          }
         }
       }
 
