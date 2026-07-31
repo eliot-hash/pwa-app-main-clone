@@ -130,7 +130,9 @@ const CATALOG = [
     legacyNames: ['Classic Fortune Wheel'],
     gameType: 'WHEEL',
     config: {
-      winningSectionSpin1: 3,
+      spinCount: 2,
+      firstSpinResultType: 'free_spin',
+      winningSectionSpin1: 4,
       winningSectionSpin2: 7,
       ...wheelTheme('Book of Dead', 'Carnival'),
     },
@@ -141,8 +143,7 @@ const CATALOG = [
         bonus: {
           sections: sections(['10;20', '25;50', '50;100', '5;15', '100;200', '15;30', '75;150', '30;60']),
           sectionsTextRaw: 'FS;USD',
-          spin1ButtonText: 'SPIN',
-          spin2ButtonText: 'SPIN AGAIN',
+          spinButtonText: 'SPIN',
           modalText: 'Congratulations! Your bonus is ready.',
           modalButtonText: 'CLAIM BONUS',
         },
@@ -153,8 +154,7 @@ const CATALOG = [
         bonus: {
           sections: sections(['10;20', '25;50', '50;100', '5;15', '100;200', '15;30', '75;150', '30;60']),
           sectionsTextRaw: 'GT;USD',
-          spin1ButtonText: 'GIRAR',
-          spin2ButtonText: 'GIRAR DE NUEVO',
+          spinButtonText: 'GIRAR',
           modalText: '¡Felicidades! Tu bono está listo.',
           modalButtonText: 'RECIBIR BONO',
         },
@@ -165,8 +165,7 @@ const CATALOG = [
         bonus: {
           sections: sections(['10;20', '25;50', '50;100', '5;15', '100;200', '15;30', '75;150', '30;60']),
           sectionsTextRaw: 'GR;USD',
-          spin1ButtonText: 'GIRAR',
-          spin2ButtonText: 'GIRAR NOVAMENTE',
+          spinButtonText: 'GIRAR',
           modalText: 'Parabéns! O seu bónus está pronto.',
           modalButtonText: 'RECEBER BÓNUS',
         },
@@ -178,7 +177,9 @@ const CATALOG = [
     legacyNames: ['Golden Jackpot Wheel'],
     gameType: 'WHEEL',
     config: {
-      winningSectionSpin1: 5,
+      spinCount: 2,
+      firstSpinResultType: 'free_spin',
+      winningSectionSpin1: 4,
       winningSectionSpin2: 2,
       ...wheelTheme('Joker', 'Carnival', {
         rimGlow: true,
@@ -192,8 +193,7 @@ const CATALOG = [
         bonus: {
           sections: sections(['50;100', '150;300', '200;400', '20;40', '500;1000', '80;160', '250;500', '120;240']),
           sectionsTextRaw: 'FS;USD',
-          spin1ButtonText: 'SPIN TO WIN',
-          spin2ButtonText: 'ONE MORE SPIN',
+          spinButtonText: 'SPIN TO WIN',
           modalText: 'Jackpot! Collect your reward now.',
           modalButtonText: 'COLLECT',
         },
@@ -204,8 +204,7 @@ const CATALOG = [
         bonus: {
           sections: sections(['50;100', '150;300', '200;400', '20;40', '500;1000', '80;160', '250;500', '120;240']),
           sectionsTextRaw: 'GT;USD',
-          spin1ButtonText: 'GIRA Y GANA',
-          spin2ButtonText: 'UN GIRO MÁS',
+          spinButtonText: 'GIRA Y GANA',
           modalText: '¡Jackpot! Recoge tu premio ahora.',
           modalButtonText: 'RECOGER',
         },
@@ -216,8 +215,7 @@ const CATALOG = [
         bonus: {
           sections: sections(['50;100', '150;300', '200;400', '20;40', '500;1000', '80;160', '250;500', '120;240']),
           sectionsTextRaw: 'GR;USD',
-          spin1ButtonText: 'GIRE E GANHE',
-          spin2ButtonText: 'MAIS UM GIRO',
+          spinButtonText: 'GIRE E GANHE',
           modalText: 'Jackpot! Recolha a sua recompensa agora.',
           modalButtonText: 'RECOLHER',
         },
@@ -229,6 +227,8 @@ const CATALOG = [
     legacyNames: ['Neon Spin Wheel'],
     gameType: 'WHEEL',
     config: {
+      spinCount: 2,
+      firstSpinResultType: 'regular',
       winningSectionSpin1: 8,
       winningSectionSpin2: 4,
       ...wheelTheme('Gates of Olympus', 'Classic', {
@@ -243,8 +243,7 @@ const CATALOG = [
         bonus: {
           sections: sections(['5;10', '15;25', '30;45', '10;20', '60;90', '20;35', '45;70', '25;40']),
           sectionsTextRaw: 'FS;FS',
-          spin1ButtonText: 'TAP TO SPIN',
-          spin2ButtonText: 'SPIN #2',
+          spinButtonText: 'TAP TO SPIN',
           modalText: 'Your free spins are waiting for you.',
           modalButtonText: 'GET FREE SPINS',
         },
@@ -255,8 +254,7 @@ const CATALOG = [
         bonus: {
           sections: sections(['5;10', '15;25', '30;45', '10;20', '60;90', '20;35', '45;70', '25;40']),
           sectionsTextRaw: 'GT;GT',
-          spin1ButtonText: 'TOCA PARA GIRAR',
-          spin2ButtonText: 'GIRO #2',
+          spinButtonText: 'TOCA PARA GIRAR',
           modalText: 'Tus giros gratis te están esperando.',
           modalButtonText: 'OBTENER GIROS',
         },
@@ -267,8 +265,7 @@ const CATALOG = [
         bonus: {
           sections: sections(['5;10', '15;25', '30;45', '10;20', '60;90', '20;35', '45;70', '25;40']),
           sectionsTextRaw: 'GR;GR',
-          spin1ButtonText: 'TOQUE PARA GIRAR',
-          spin2ButtonText: 'GIRO #2',
+          spinButtonText: 'TOQUE PARA GIRAR',
           modalText: 'As suas rodadas grátis estão à sua espera.',
           modalButtonText: 'OBTER RODADAS',
         },
@@ -279,6 +276,8 @@ const CATALOG = [
     name: 'Fantasy Fortune',
     gameType: 'WHEEL',
     config: {
+      spinCount: 2,
+      firstSpinResultType: 'free_spin',
       winningSectionSpin1: 4,
       winningSectionSpin2: 7,
       ...wheelTheme('Fantasy Fortune', 'Carnival', {
@@ -292,8 +291,7 @@ const CATALOG = [
         bonus: {
           sections: sections(['25;50', '50;100', '75;150', '10;25', '100;250', '30;75', '150;300', '40;90']),
           sectionsTextRaw: 'FS;USD',
-          spin1ButtonText: 'SPIN FOR FORTUNE',
-          spin2ButtonText: 'SPIN AGAIN',
+          spinButtonText: 'SPIN FOR FORTUNE',
           modalText: 'The empress has revealed your royal reward.',
           modalButtonText: 'CLAIM REWARD',
         },
@@ -304,8 +302,7 @@ const CATALOG = [
         bonus: {
           sections: sections(['25;50', '50;100', '75;150', '10;25', '100;250', '30;75', '150;300', '40;90']),
           sectionsTextRaw: 'GT;USD',
-          spin1ButtonText: 'GIRA POR FORTUNA',
-          spin2ButtonText: 'GIRA DE NUEVO',
+          spinButtonText: 'GIRA POR FORTUNA',
           modalText: 'La emperatriz ha revelado tu recompensa real.',
           modalButtonText: 'RECIBIR PREMIO',
         },
@@ -316,8 +313,7 @@ const CATALOG = [
         bonus: {
           sections: sections(['25;50', '50;100', '75;150', '10;25', '100;250', '30;75', '150;300', '40;90']),
           sectionsTextRaw: 'GR;USD',
-          spin1ButtonText: 'GIRE PELA FORTUNA',
-          spin2ButtonText: 'GIRE NOVAMENTE',
+          spinButtonText: 'GIRE PELA FORTUNA',
           modalText: 'A imperatriz revelou a sua recompensa real.',
           modalButtonText: 'RECEBER PRÉMIO',
         },

@@ -21,8 +21,18 @@ export interface FieldDef {
   type: FieldType;
   label: string;
   options?: (string | number)[];
+  optionLabels?: Record<string, string>;
   repeat?: number;
   defaultValue?: string | number | boolean;
+  legacyDefaultValue?: string | number | boolean;
+  visibleWhen?: {
+    field: string;
+    equals: string | number | boolean;
+  };
+  hiddenWhen?: {
+    field: string;
+    equals: string | number | boolean;
+  };
 }
 
 /**
@@ -70,6 +80,7 @@ export const WHEEL_ASSET_SLOTS = [
 ] as const;
 
 const WHEEL_SECTION_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8];
+export const WHEEL_FREE_SPIN_SECTION_INDICES = [4, 8] as const;
 
 export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
   WHEEL: {
@@ -77,6 +88,26 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
     label: "Wheel of Fortune",
     assetSlots: [...WHEEL_ASSET_SLOTS],
     specificSchema: [
+      {
+        name: "spinCount",
+        type: "select",
+        label: "Number of spins",
+        options: [1, 2],
+        defaultValue: 1,
+        legacyDefaultValue: 2,
+      },
+      {
+        name: "firstSpinResultType",
+        type: "select",
+        label: "First spin result",
+        options: ["regular", "free_spin"],
+        optionLabels: {
+          regular: "Regular win",
+          free_spin: "Free Spin",
+        },
+        defaultValue: "regular",
+        visibleWhen: { field: "spinCount", equals: 2 },
+      },
       {
         name: "winningSectionSpin1",
         type: "select",
@@ -88,6 +119,7 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
         type: "select",
         label: "Winning section — spin 2",
         options: WHEEL_SECTION_OPTIONS,
+        visibleWhen: { field: "spinCount", equals: 2 },
       },
     ],
     specificThemeSchema: [
@@ -220,7 +252,7 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
       {
         name: "decorationVisible",
         type: "boolean",
-        label: "Show above the spin buttons",
+        label: "Show above the spin button",
         defaultValue: true,
       },
     ],
@@ -299,7 +331,7 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
       },
       {
         key: "spinLabel",
-        label: "Spin labels",
+        label: "Spin button",
         assetSlot: "spinLabelBackground",
         assetReplaces: ["spinLabelFill"],
         fields: [
@@ -349,16 +381,15 @@ export const GAME_TYPE_REGISTRY: Record<string, GameTypeDefinition> = {
       {
         name: "sections",
         type: "pair",
-        label: 'Section values (per section, "10" or "10;20")',
+        label: "Section rewards",
         repeat: 8,
       },
       {
         name: "sectionsTextRaw",
         type: "pair",
-        label: 'Spin result text, e.g. "FS;USD"',
+        label: "Reward unit",
       },
-      { name: "spin1ButtonText", type: "text", label: "Spin 1 button text" },
-      { name: "spin2ButtonText", type: "text", label: "Spin 2 button text" },
+      { name: "spinButtonText", type: "text", label: "Spin button text" },
       { name: "modalText", type: "text", label: "Modal text" },
       {
         name: "modalButtonText",
