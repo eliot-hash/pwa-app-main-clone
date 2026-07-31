@@ -177,7 +177,7 @@ export class CreateAppDto {
   @ApiProperty({
     required: false,
     description:
-      "BonusPreset to attach (must belong to the actor's own campaign). " +
+      "BonusPreset to attach (must belong to the actor's own organization). " +
       "Empty string explicitly unbinds the preset (mirrors cloakId's `|| null` convention).",
   })
   @IsOptional()

@@ -49,7 +49,7 @@ export class BonusPresetController {
 
   @GrpcMethod("BonusPresetService", "FindAll")
   findAll(
-    @Payload() filter: { campaignId?: string; ownerId?: string },
+    @Payload() filter: { orgId?: string; ownerId?: string },
     @GrpcUser() user: UserPayload,
   ) {
     return this.service.findAll(filter ?? {}, user);

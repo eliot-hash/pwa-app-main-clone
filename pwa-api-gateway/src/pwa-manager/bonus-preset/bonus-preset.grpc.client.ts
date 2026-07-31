@@ -10,11 +10,11 @@ import {
 interface BonusPresetService {
   Create(data: CreateBonusPresetDto, md?: Metadata): Observable<any>;
   FindAll(
-    data: { campaignId?: string; ownerId?: string },
+    data: { orgId?: string; ownerId?: string },
     md?: Metadata,
   ): Observable<any>;
   FindCatalog(
-    data: { campaignId?: string; ownerId?: string },
+    data: { orgId?: string; ownerId?: string },
     md?: Metadata,
   ): Observable<any>;
   FindOne(data: { id: string }, md?: Metadata): Observable<any>;
@@ -42,7 +42,7 @@ export class BonusPresetGrpcClient implements OnModuleInit {
   }
 
   async findAll(
-    filter: { campaignId?: string; ownerId?: string },
+    filter: { orgId?: string; ownerId?: string },
     metadata?: Metadata,
   ) {
     return await lastValueFrom(this.svc.FindAll(filter, metadata));

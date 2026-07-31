@@ -432,22 +432,22 @@ model PwaDetails {
 }
 
 model BonusPreset {
-  id         String               @id @default(uuid())
-  name       String
-  gameType   String               @map("game_type")
-  campaignId String               @map("campaign_id")
-  teamId     String?              @map("team_id")
-  ownerId    String?              @map("owner_id")
-  isDeleted  Boolean              @default(false) @map("is_deleted")
-  isTemplate Boolean              @default(false) @map("is_template")
-  assetSlots Json                 @map("asset_slots")
-  config     Json?                @map("config")
-  mainLocale String?              @map("main_locale")
-  createdAt  DateTime             @default(now()) @map("created_at")
-  updatedAt  DateTime             @updatedAt @map("updated_at")
-  campaign   Campaign             @relation(fields: [campaignId], references: [id])
-  pwaApps    PwaApp[]
-  contents   BonusPresetContent[]
+  id           String               @id @default(uuid())
+  name         String
+  gameType     String               @map("game_type")
+  orgId        String               @map("org_id")
+  teamId       String?              @map("team_id")
+  ownerId      String?              @map("owner_id")
+  isDeleted    Boolean              @default(false) @map("is_deleted")
+  isTemplate   Boolean              @default(false) @map("is_template")
+  assetSlots   Json                 @map("asset_slots")
+  config       Json?                @map("config")
+  mainLocale   String?              @map("main_locale")
+  createdAt    DateTime             @default(now()) @map("created_at")
+  updatedAt    DateTime             @updatedAt @map("updated_at")
+  organization Organization         @relation(fields: [orgId], references: [id])
+  pwaApps      PwaApp[]
+  contents     BonusPresetContent[]
 
   @@map("bonus_presets")
 }

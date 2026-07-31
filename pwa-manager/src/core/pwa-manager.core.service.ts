@@ -271,11 +271,11 @@ export class PwaManagerCoreService {
       });
     }
     if (user.scope !== ScopeType.SYSTEM) {
-      const actorCampaignId = user.campaignId ?? user.contextId;
-      if (preset.campaignId !== actorCampaignId) {
+      const actorOrgId = user.contextId;
+      if (preset.orgId !== actorOrgId) {
         throw new RpcException({
           code: status.PERMISSION_DENIED,
-          message: "BonusPreset belongs to another campaign",
+          message: "BonusPreset belongs to another organization",
         });
       }
     }

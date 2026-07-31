@@ -17,7 +17,7 @@ message BonusPreset {
     string id = 1;
     string name = 2;
     string game_type = 3;
-    string campaign_id = 4;
+    string org_id = 4;
     optional string team_id = 5;
     optional string owner_id = 6;
     map<string, string> asset_slots = 7;
@@ -42,7 +42,7 @@ message CreateBonusPresetRequest {
 }
 
 message FindAllBonusPresetsRequest {
-    optional string campaign_id = 1;
+    optional string org_id = 1;
     optional string owner_id = 2;
 }
 

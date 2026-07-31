@@ -170,7 +170,7 @@ export class BonusPresetHttpController {
 
   @Get()
   @HttpCode(200)
-  @ApiOperation({ summary: "List bonus presets of the caller's campaign" })
+  @ApiOperation({ summary: "List bonus presets of the caller's organization" })
   async findAll(@Req() req: any) {
     return this.client.findAll({}, buildGrpcMetadata(req));
   }
@@ -179,7 +179,7 @@ export class BonusPresetHttpController {
   @HttpCode(200)
   @ApiOperation({
     summary:
-      "List the seeded, read-only template catalog — same rows for every campaign",
+      "List the seeded, read-only template catalog — same rows for every organization",
   })
   async findCatalog(@Req() req: any) {
     return this.client.findCatalog(buildGrpcMetadata(req));

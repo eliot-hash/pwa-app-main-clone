@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import {
-  BONUS_TEMPLATE_CAMPAIGN_NAME,
+  BONUS_TEMPLATE_ORGANIZATION_NAME,
   CreateOrganizationDto,
   PaginationQueryDto,
   UpdateOrganizationDto,
@@ -37,7 +37,7 @@ export class OrganizationRepository {
     filters?: OrganizationFiltersQueryDto,
   ) {
     const where: Prisma.OrganizationWhereInput = {
-      AND: [{ name: { not: BONUS_TEMPLATE_CAMPAIGN_NAME } }],
+      AND: [{ name: { not: BONUS_TEMPLATE_ORGANIZATION_NAME } }],
       ...(filters
         ? {
             ...(filters.ownerUsername

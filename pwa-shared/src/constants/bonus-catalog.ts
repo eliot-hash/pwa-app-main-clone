@@ -1,11 +1,11 @@
 /**
- * Reserved campaign that owns the seeded bonus-preset catalog rows.
+ * Reserved organization that owns the seeded bonus-preset catalog rows.
  *
- * BonusPreset.campaignId is not nullable, so the catalog needs an owning
- * campaign — but it is infrastructure, not a customer campaign, and must stay
- * out of every "all campaigns" listing.
+ * BonusPreset.orgId is not nullable, so the catalog needs an owning
+ * organization — but it is infrastructure, not a customer organization, and
+ * must stay out of every "all organizations" listing.
  *
  * Kept in sync by hand with pwa-prisma/seed-bonus-templates.js (plain CommonJS,
  * it cannot import this module).
  */
-export const BONUS_TEMPLATE_CAMPAIGN_NAME = "__bonus_template_library__";
+export const BONUS_TEMPLATE_ORGANIZATION_NAME = "__bonus_template_library__";

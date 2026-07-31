@@ -3,7 +3,7 @@ import { Prisma, PrismaService } from "../../../pwa-prisma/src";
 import { ScopeType } from "../../../pwa-shared/src/types/org/roles/enums/scope.enum";
 
 export interface BonusPresetCreatorContext {
-  campaignId: string;
+  orgId: string;
   teamId: string | null;
 }
 
@@ -18,22 +18,22 @@ export class BonusPresetRepository {
     if (scope === ScopeType.TEAM) {
       const teamUser = await this.prisma.teamUser.findUnique({
         where: { userProfileId },
-        include: { team: { select: { campaignId: true } } },
+        include: { team: { select: { orgId: true } } },
       });
       if (!teamUser) {
         throw new Error("User is not linked to any team");
       }
-      return { campaignId: teamUser.team.campaignId, teamId: teamUser.teamId };
+      return { orgId: teamUser.team.orgId, teamId: teamUser.teamId };
     }
 
-    const campaignUser = await this.prisma.campaignUser.findUnique({
+    const organizationUser = await this.prisma.organizationUser.findUnique({
       where: { userProfileId },
-      select: { campaignId: true },
+      select: { orgId: true },
     });
-    if (!campaignUser) {
-      throw new Error("User is not linked to any campaign");
+    if (!organizationUser) {
+      throw new Error("User is not linked to any organization");
     }
-    return { campaignId: campaignUser.campaignId, teamId: null };
+    return { orgId: organizationUser.orgId, teamId: null };
   }
 
   create(
@@ -45,7 +45,7 @@ export class BonusPresetRepository {
       mainLocale?: string;
     },
     ownerId: string,
-    ctx: { campaignId: string; teamId?: string | null },
+    ctx: { orgId: string; teamId?: string | null },
     contents?: { locale: string; isDefault?: boolean; bonus?: unknown }[],
   ) {
     return this.prisma.$transaction(async (tx) => {
@@ -57,7 +57,7 @@ export class BonusPresetRepository {
           config: (data.config ?? null) as Prisma.InputJsonValue,
           mainLocale: data.mainLocale ?? null,
           ownerId,
-          campaignId: ctx.campaignId,
+          orgId: ctx.orgId,
           ...(ctx.teamId ? { teamId: ctx.teamId } : {}),
         },
       });
@@ -169,7 +169,7 @@ export class BonusPresetRepository {
     },
     name: string,
     ownerId: string,
-    ctx: { campaignId: string; teamId?: string | null },
+    ctx: { orgId: string; teamId?: string | null },
     contents: { locale: string; isDefault: boolean; bonus: Prisma.JsonValue }[],
   ) {
     return this.prisma.$transaction(async (tx) => {
@@ -181,7 +181,7 @@ export class BonusPresetRepository {
           config: original.config as Prisma.InputJsonValue,
           mainLocale: original.mainLocale,
           ownerId,
-          campaignId: ctx.campaignId,
+          orgId: ctx.orgId,
           ...(ctx.teamId ? { teamId: ctx.teamId } : {}),
         },
       });

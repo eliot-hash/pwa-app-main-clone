@@ -121,16 +121,16 @@ export class BonusPresetService {
   }
 
   async findAll(
-    filter: { campaignId?: string; ownerId?: string },
+    filter: { orgId?: string; ownerId?: string },
     user: UserPayload,
   ) {
     const where: Record<string, unknown> = {
       ...buildScopeFilter(user, ResourceType.PWA),
     };
     // SYSTEM scope's buildScopeFilter is unconstrained ({}) — an explicit
-    // campaignId query param still narrows it, same as PwaManagerRepository.findAll.
-    if (filter.campaignId && user.scope === ScopeType.SYSTEM) {
-      where.campaignId = filter.campaignId;
+    // orgId query param still narrows it, same as PwaManagerRepository.findAll.
+    if (filter.orgId && user.scope === ScopeType.SYSTEM) {
+      where.orgId = filter.orgId;
     }
     if (filter.ownerId) {
       where.ownerId = filter.ownerId;
@@ -191,7 +191,7 @@ export class BonusPresetService {
       contents: dto.contents,
     });
 
-    // A preset can be shared by N PwaApp within the campaign — updating it
+    // A preset can be shared by N PwaApp within the organization — updating it
     // (mechanics/content/design, all edited together here) must refresh the
     // router cache for every hostname bound to it, not just the actor's own.
     const hostnames = new Set(await this.repo.findBoundHostnames(id));
@@ -267,7 +267,7 @@ export class BonusPresetService {
       },
       `${original.name} (Copy)`,
       user.id,
-      { campaignId: ctx.campaignId, teamId },
+      { orgId: ctx.orgId, teamId },
       (original.contents ?? []).map((c: any) => ({
         locale: c.locale,
         isDefault: !!c.isDefault,
@@ -288,7 +288,7 @@ export class BonusPresetService {
       id: p.id,
       name: p.name,
       gameType: p.gameType,
-      campaignId: p.campaignId,
+      orgId: p.orgId,
       teamId: p.teamId ?? undefined,
       ownerId: p.ownerId ?? undefined,
       assetSlots,

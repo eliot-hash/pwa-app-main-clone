@@ -19,14 +19,14 @@ const { PrismaClient } = require('@prisma/client');
 
 const prisma = new PrismaClient();
 
-// Catalog rows need an owning campaign (BonusPreset.campaignId is NOT nullable),
-// but must not belong to any real customer campaign. This reserved one exists
-// only to satisfy that FK and is filtered out of campaign listings — keep the
-// name in sync with BONUS_TEMPLATE_CAMPAIGN_NAME
+// Catalog rows need an owning organization (BonusPreset.orgId is NOT nullable),
+// but must not belong to any real customer organization. This reserved one exists
+// only to satisfy that FK and is filtered out of organization listings — keep the
+// name in sync with BONUS_TEMPLATE_ORGANIZATION_NAME
 // (pwa-shared/src/constants/bonus-catalog.ts); this file is plain CommonJS and
 // cannot import it.
-const TEMPLATE_CAMPAIGN_ID = 'b0000000-0000-0000-0000-00000000c001';
-const TEMPLATE_CAMPAIGN_NAME = '__bonus_template_library__';
+const TEMPLATE_ORGANIZATION_ID = 'b0000000-0000-0000-0000-00000000c001';
+const TEMPLATE_ORGANIZATION_NAME = '__bonus_template_library__';
 
 const TEMPLATE_ROLE_NAME = 'Bonus Template Library Service';
 
@@ -322,20 +322,20 @@ const CATALOG = [
   },
 ];
 
-const upsertTemplateCampaign = async () => {
-  const campaign = await prisma.campaign.upsert({
-    where: { name: TEMPLATE_CAMPAIGN_NAME },
-    create: { id: TEMPLATE_CAMPAIGN_ID, name: TEMPLATE_CAMPAIGN_NAME },
+const upsertTemplateOrganization = async () => {
+  const organization = await prisma.organization.upsert({
+    where: { name: TEMPLATE_ORGANIZATION_NAME },
+    create: { id: TEMPLATE_ORGANIZATION_ID, name: TEMPLATE_ORGANIZATION_NAME },
     update: {},
   });
-  return campaign.id;
+  return organization.id;
 };
 
 // Role.id is an autoincrement Int and its name-uniqueness lives in partial DB
 // indexes Prisma cannot express, so this is a find-then-create rather than upsert.
-const upsertTemplateRole = async (campaignId) => {
+const upsertTemplateRole = async (orgId) => {
   const existing = await prisma.role.findFirst({
-    where: { name: TEMPLATE_ROLE_NAME, campaignId },
+    where: { name: TEMPLATE_ROLE_NAME, orgId },
   });
   if (existing) return existing.id;
 
@@ -355,7 +355,7 @@ const upsertTemplateRole = async (campaignId) => {
       name: TEMPLATE_ROLE_NAME,
       scope: 'CAMPAIGN',
       priority: 20,
-      campaignId,
+      orgId,
       accessProfileId: accessProfile.id,
     },
   });
@@ -364,7 +364,7 @@ const upsertTemplateRole = async (campaignId) => {
 
 // The actual access lever is UserProfile.scope = CAMPAIGN — a CAMPAIGN-scope actor
 // is treated as Organization on every resource regardless of its role profile.
-const upsertTemplateActor = async (campaignId, roleId) => {
+const upsertTemplateActor = async (orgId, roleId) => {
   const user = await prisma.userProfile.upsert({
     where: { username: TEMPLATE_USERNAME },
     create: {
@@ -376,28 +376,28 @@ const upsertTemplateActor = async (campaignId, roleId) => {
     update: {},
   });
 
-  await prisma.campaignUser.upsert({
+  await prisma.organizationUser.upsert({
     where: { userProfileId: user.id },
-    create: { userProfileId: user.id, campaignId, roleId },
+    create: { userProfileId: user.id, orgId, roleId },
     update: {},
   });
 
   return user.id;
 };
 
-// BonusPreset has no unique constraint on (campaignId, name) — find-then-write,
+// BonusPreset has no unique constraint on (orgId, name) — find-then-write,
 // same idempotency guarantee.
-const upsertCatalogPreset = async (entry, campaignId, ownerId) => {
+const upsertCatalogPreset = async (entry, orgId, ownerId) => {
   const mainLocale = (entry.contents.find((c) => c.isDefault) || entry.contents[0]).locale;
   const knownNames = [entry.name, ...(entry.legacyNames || [])];
   const existing = await prisma.bonusPreset.findFirst({
-    where: { campaignId, name: { in: knownNames } },
+    where: { orgId, name: { in: knownNames } },
   });
 
   const data = {
     name: entry.name,
     gameType: entry.gameType || DEFAULT_GAME_TYPE,
-    campaignId,
+    orgId,
     ownerId,
     isTemplate: true,
     isDeleted: false,
@@ -436,13 +436,13 @@ const upsertCatalogPreset = async (entry, campaignId, ownerId) => {
 const main = async () => {
   console.log('[seed-bonus-templates] Seeding bonus preset catalog...');
 
-  const campaignId = await upsertTemplateCampaign();
-  const roleId = await upsertTemplateRole(campaignId);
-  const ownerId = await upsertTemplateActor(campaignId, roleId);
+  const orgId = await upsertTemplateOrganization();
+  const roleId = await upsertTemplateRole(orgId);
+  const ownerId = await upsertTemplateActor(orgId, roleId);
 
   let created = 0;
   for (const entry of CATALOG) {
-    const result = await upsertCatalogPreset(entry, campaignId, ownerId);
+    const result = await upsertCatalogPreset(entry, orgId, ownerId);
     created += result.created ? 1 : 0;
     console.log(`  ${result.created ? 'created' : 'updated'}: ${entry.name} (${result.id})`);
   }
