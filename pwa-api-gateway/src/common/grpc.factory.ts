@@ -292,22 +292,3 @@ export const pwaSplitManager: ClientProviderOptions = {
   },
 }
 
-// Push splits live in the push-service (they bind scenario sets), so this
-// client targets PUSH_SERVICE_GRPC_URL with the pwa_push_split.v1 package.
-export const pwaPushSplitManager: ClientProviderOptions = {
-  name: 'PWA_PUSH_SPLIT_GRPC',
-  transport: Transport.GRPC,
-  options: {
-    package: 'pwa_push_split.v1',
-    protoPath: join(PROTOS_DIR, 'pwa-manager', 'pwa_push_split.proto'),
-    url: process.env.PUSH_SERVICE_GRPC_URL || 'localhost:50054',
-    loader: {
-      includeDirs: [PROTOS_DIR],
-      keepCase: false,
-      longs: String,
-      enums: String,
-      defaults: true,
-      oneofs: true,
-    },
-  },
-}

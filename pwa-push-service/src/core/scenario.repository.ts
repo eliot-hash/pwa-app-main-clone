@@ -16,7 +16,7 @@ import {
 } from "../../../pwa-shared/src";
 
 // Variants in stable order (ORDER BY id) — pickWeighted's determinism depends
-// on a stable walk order, same convention as push-split items.
+// on a stable walk order, same convention as the router's PWA split.
 const VARIANTS_INCLUDE = {
   variants: {
     include: { translations: true },
@@ -283,33 +283,6 @@ export class ScenarioRepository {
       },
     });
     const set = app?.pushConfig;
-    const modeDisabled =
-      mode === "schedule" ? !set?.scheduleEnabled : !set?.eventEnabled;
-    if (!set || !set.isActive || modeDisabled) return null;
-    return set;
-  }
-
-  // Loads a specific scenario set by id (used when a subscriber was assigned a
-  // set via the PWA's push split). Same shape/mode gating as getPwaScenarioSet.
-  async getScenarioSetById(scenarioSetId: string, mode: "schedule" | "event") {
-    const set = await this.prisma.pushScenarioSet.findUnique({
-      where: { id: scenarioSetId },
-      include: {
-        slots: {
-          where: { isActive: true },
-          include: {
-            rules: {
-              where: { isActive: true },
-              include: VARIANTS_INCLUDE,
-            },
-          },
-        },
-        triggers: {
-          where: { isActive: true },
-          include: VARIANTS_INCLUDE,
-        },
-      },
-    });
     const modeDisabled =
       mode === "schedule" ? !set?.scheduleEnabled : !set?.eventEnabled;
     if (!set || !set.isActive || modeDisabled) return null;

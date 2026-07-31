@@ -8,15 +8,9 @@ async function bootstrap() {
   app.connectMicroservice<MicroserviceOptions>({
     transport: Transport.GRPC,
     options: {
-      package: ["push.v1", "pwa_push_split.v1"],
+      package: ["push.v1"],
       protoPath: [
         join(process.env.PROTO_DIR || process.cwd(), "protos", "push.proto"),
-        join(
-          process.env.PROTO_DIR || process.cwd(),
-          "protos",
-          "pwa-manager",
-          "pwa_push_split.proto",
-        ),
       ],
       url: process.env.PUSH_SERVICE_GRPC_URL || "0.0.0.0:50054",
       loader: {

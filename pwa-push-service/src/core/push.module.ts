@@ -5,10 +5,7 @@ import { ClientsModule, Transport } from '@nestjs/microservices';
 import { join } from 'path';
 import { GrpcAuthModule } from '../../../pwa-shared/src/modules/auth/grpc-auth.module';
 import { PushGrpcController } from './push.grpc.controller';
-import { PushSplitController } from './push-split.controller';
 import { PushService } from './push.service';
-import { PushSplitService } from './push-split.service';
-import { PushSplitRepository } from './push-split.repository';
 import { WebPushService } from './web-push.service';
 import { ScenarioRepository } from './scenario.repository';
 import { SchedulerService } from './workers/scheduler.service';
@@ -52,11 +49,9 @@ const PROTO_DIR = join(process.env.PROTO_DIR || process.cwd(), 'protos');
       { name: QUEUE_PUSH_EVENT },
     ),
   ],
-  controllers: [PushGrpcController, PushSplitController],
+  controllers: [PushGrpcController],
   providers: [
     PushService,
-    PushSplitService,
-    PushSplitRepository,
     WebPushService,
     ScenarioRepository,
     SchedulerService,

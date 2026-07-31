@@ -9,9 +9,6 @@ export interface PushSubscriptionRecord {
   hasInstall: boolean;
   hasRegistration: boolean;
   hasDeposit: boolean;
-  // Scenario set assigned to this subscriber via the PWA's push split; when set
-  // it overrides the PWA's default pushConfig for scheduled pushes.
-  assignedScenarioSetId?: string | null;
 }
 
 export interface ScenarioDeliveryPayload {

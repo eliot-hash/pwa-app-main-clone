@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Put,
+  Patch,
   Delete,
   Body,
   Param,
@@ -111,12 +112,15 @@ export class PushController implements OnModuleInit {
     );
   }
 
-  @Post("locale")
+  @Patch("locale")
   @ApiOperation({
     summary:
       "Update a subscriber's push localization (public). Called by the active-session subscriber when the device language changed; falls back to Accept-Language.",
   })
-  updateLocale(@Body() body: { endpoint: string; lang?: string }, @Req() req: any) {
+  updateLocale(
+    @Body() body: { endpoint: string; lang?: string },
+    @Req() req: any,
+  ) {
     const acceptLang = (req.headers["accept-language"] as string) || "";
     const lang =
       body.lang || acceptLang.split(",")[0]?.split(";")[0]?.trim() || "";
