@@ -27,25 +27,46 @@ export class SplitRepository {
     });
   }
 
+  // domain_id is hard-@unique while deletes are soft, so a deleted split keeps
+  // holding its domain forever. Creating on such a domain must therefore REVIVE
+  // the dead row (full overwrite: meta + items) instead of inserting — a plain
+  // create would die on the unique constraint. An ACTIVE split on the domain is
+  // rejected earlier by assertDomainFree.
   create(
     dto: CreateSplitDto,
     ctx: { orgId: string; ownerId?: string; teamId?: string | null },
   ) {
-    return this.prisma.pwaSplit.create({
-      data: {
-        name: dto.name ?? null,
-        domainId: dto.domainId,
-        orgId: ctx.orgId,
-        ownerId: ctx.ownerId ?? null,
-        teamId: ctx.teamId ?? null,
-        items: {
-          create: dto.variants.map((v) => ({
-            pwaAppId: v.pwaId,
-            weight: v.weight,
-          })),
-        },
+    const data = {
+      name: dto.name ?? null,
+      orgId: ctx.orgId,
+      ownerId: ctx.ownerId ?? null,
+      teamId: ctx.teamId ?? null,
+      isDeleted: false,
+      items: {
+        create: dto.variants.map((v) => ({
+          pwaAppId: v.pwaId,
+          weight: v.weight,
+        })),
       },
-      include: splitInclude,
+    };
+
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.pwaSplit.findUnique({
+        where: { domainId: dto.domainId },
+        select: { id: true },
+      });
+      if (existing) {
+        await tx.pwaSplitItem.deleteMany({ where: { splitId: existing.id } });
+        return tx.pwaSplit.update({
+          where: { id: existing.id },
+          data,
+          include: splitInclude,
+        });
+      }
+      return tx.pwaSplit.create({
+        data: { ...data, domainId: dto.domainId },
+        include: splitInclude,
+      });
     });
   }
 
@@ -66,6 +87,21 @@ export class SplitRepository {
 
   async update(id: string, dto: UpdateSplitDto) {
     return this.prisma.$transaction(async (tx) => {
+      // Moving the split onto a domain whose previous split was soft-deleted:
+      // the dead row still owns domain_id (hard @unique), so clear it out of
+      // the way. An ACTIVE occupant is rejected earlier by assertDomainFree.
+      if (dto.domainId) {
+        const occupying = await tx.pwaSplit.findUnique({
+          where: { domainId: dto.domainId },
+          select: { id: true, isDeleted: true },
+        });
+        if (occupying && occupying.id !== id && occupying.isDeleted) {
+          await tx.pwaSplitItem.deleteMany({
+            where: { splitId: occupying.id },
+          });
+          await tx.pwaSplit.delete({ where: { id: occupying.id } });
+        }
+      }
       if (dto.variants?.length) {
         // Full replace of the membership set.
         await tx.pwaSplitItem.deleteMany({ where: { splitId: id } });

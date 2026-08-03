@@ -1,6 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { RpcException } from "@nestjs/microservices";
 import { status } from "@grpc/grpc-js";
+import { Prisma } from "../../../pwa-prisma/src";
 import { SplitRepository } from "./split.repository";
 import { CreateSplitDto, UpdateSplitDto } from "../../../pwa-shared/src";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
@@ -92,10 +93,26 @@ export class SplitCoreService {
       scopeOrganization,
     );
 
-    const split = await this.repo.create(dto, {
-      orgId,
-      ownerId: dto.ownerId || user?.id,
-    });
+    // Safety net for a create/create race on the same domain: both pass
+    // assertDomainFree, the loser hits the domain_id unique — surface it as a
+    // clean conflict instead of leaking the raw Prisma error to the client.
+    const split = await this.repo
+      .create(dto, {
+        orgId,
+        ownerId: dto.ownerId || user?.id,
+      })
+      .catch((e) => {
+        if (
+          e instanceof Prisma.PrismaClientKnownRequestError &&
+          e.code === "P2002"
+        ) {
+          throw new RpcException({
+            code: status.ALREADY_EXISTS,
+            message: "Domain is already used by another split",
+          });
+        }
+        throw e;
+      });
     this.logger.log(
       `Split ${split.id} created on domain ${split.domain.hostname} with ${split.items.length} variants`,
     );
