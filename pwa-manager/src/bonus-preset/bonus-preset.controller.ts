@@ -40,9 +40,6 @@ export class BonusPresetController {
     return parsed;
   }
 
-  // proto3 gives map/repeated fields no presence, so an omitted assetSlots
-  // arrives as {} and an omitted contents as [] — on a partial update that
-  // means "not sent", never "clear it".
   private dropAbsentCollections(
     dto: UpdateBonusPresetDto,
   ): UpdateBonusPresetDto {

@@ -118,9 +118,6 @@ export class BonusPresetRepository {
     },
   ) {
     return this.prisma.$transaction(async (tx) => {
-      // Length-checked, not just !== undefined: an empty list is what an
-      // omitted field looks like on the wire, and wiping every locale must
-      // never be something a caller can trigger by accident.
       if (data.contents?.length) {
         await tx.bonusPresetContent.deleteMany({
           where: { bonusPresetId: id },
