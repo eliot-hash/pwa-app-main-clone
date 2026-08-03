@@ -79,8 +79,8 @@ export class TemplatesCoreService {
     const updated = await this.repo.update(id, {
       name: dto.name,
       status: dto.status,
-      ...(dto.config !== undefined
-        ? { config: dto.config as any, category: dto.config?.category ?? null }
+      ...(dto.config != null
+        ? { config: dto.config as any, category: dto.config.category ?? null }
         : {}),
     });
     return this.map(updated);

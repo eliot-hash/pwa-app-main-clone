@@ -278,4 +278,55 @@ describe("TemplatesCoreService — unit", () => {
       expect(repo.create).not.toHaveBeenCalled();
     });
   });
+
+  describe("update", () => {
+    const updatedData = () => repo.update.mock.calls[0][1];
+
+    beforeEach(() => {
+      repo.findOne.mockResolvedValue(templateRow);
+      repo.update.mockResolvedValue(templateRow);
+    });
+
+    it("leaves the stored config alone when the request carries none", async () => {
+      await service.update(TEMPLATE_ID, { name: "renamed" }, orgUser);
+
+      expect(updatedData()).not.toHaveProperty("config");
+      expect(updatedData()).not.toHaveProperty("category");
+      expect(updatedData().name).toBe("renamed");
+    });
+
+    it("treats an absent proto message as no config, not as an empty one", async () => {
+      await service.update(
+        TEMPLATE_ID,
+        { name: "renamed", config: null } as never,
+        orgUser,
+      );
+
+      expect(updatedData()).not.toHaveProperty("config");
+      expect(updatedData()).not.toHaveProperty("category");
+    });
+
+    it("replaces the config when one is sent", async () => {
+      await service.update(
+        TEMPLATE_ID,
+        { config: { ...templateConfig, category: "Sport" } } as never,
+        orgUser,
+      );
+
+      expect(updatedData().config).toMatchObject({ category: "Sport" });
+      expect(updatedData().category).toBe("Sport");
+    });
+
+    it("clears the category when the new config has none", async () => {
+      const { category: _category, ...withoutCategory } = templateConfig;
+
+      await service.update(
+        TEMPLATE_ID,
+        { config: withoutCategory } as never,
+        orgUser,
+      );
+
+      expect(updatedData().category).toBeNull();
+    });
+  });
 });

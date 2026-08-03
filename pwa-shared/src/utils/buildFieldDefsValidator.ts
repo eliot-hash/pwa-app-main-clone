@@ -92,15 +92,3 @@ export const buildFieldDefsValidator = (fields: FieldDef[]) => ({
     return { success: errors.length === 0, errors };
   },
 });
-
-/** Validates `assetSlots`/`assetOverrides` keys against a game type's allowed slot set. */
-export const validateAssetSlotKeys = (
-  keys: string[],
-  allowedSlots: string[],
-): FieldDefValidationResult => {
-  const allowed = new Set(allowedSlots);
-  const errors: FieldDefValidationIssue[] = keys
-    .filter((key) => !allowed.has(key))
-    .map((key) => ({ path: key, message: `Unknown asset slot "${key}"` }));
-  return { success: errors.length === 0, errors };
-};

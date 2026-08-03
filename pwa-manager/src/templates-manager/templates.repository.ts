@@ -165,7 +165,7 @@ export class TemplatesRepository {
         ...(data.name !== undefined && { name: data.name }),
         ...(data.status !== undefined && { status: data.status as any }),
         ...(data.category !== undefined && { category: data.category }),
-        ...(data.config !== undefined && { config: data.config }),
+        ...(data.config != null && { config: data.config }),
       },
       include: templateInclude,
     });
