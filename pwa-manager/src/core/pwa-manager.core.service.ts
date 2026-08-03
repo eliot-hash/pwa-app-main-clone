@@ -271,7 +271,7 @@ export class PwaManagerCoreService {
       });
     }
     if (user.scope !== ScopeType.SYSTEM) {
-      const actorOrgId = user.contextId;
+      const actorOrgId = user.orgId ?? user.contextId;
       if (preset.orgId !== actorOrgId) {
         throw new RpcException({
           code: status.PERMISSION_DENIED,
