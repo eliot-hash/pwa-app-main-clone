@@ -117,11 +117,11 @@ export class PwaManagerGrpcClient implements OnModuleInit {
     for (const { fieldname, filename, buffer } of fileParts) {
       try {
         const url = await this.assetsClient.upload(buffer, filename);
-        const m = idxRe.exec(fieldname);
-        if (m) {
-          const i = Number(m[1]);
+        const translationMatch = fieldname.match(idxRe);
+        if (translationMatch) {
+          const i = Number(translationMatch[1]);
           translationFiles[i] ??= { galleryUrls: [] };
-          if (m[2] === "icon") translationFiles[i].iconUrl = url;
+          if (translationMatch[2] === "icon") translationFiles[i].iconUrl = url;
           else translationFiles[i].galleryUrls.push(url);
         } else if (fieldname === "icon") {
           dto.iconUrl = url;
@@ -393,7 +393,8 @@ export class PwaManagerGrpcClient implements OnModuleInit {
   }
 
   async updateApp(id: string, dto: UpdateAppDto, metadata?: Metadata) {
-    return await lastValueFrom(this.svc.UpdateApp({ id, ...dto }, metadata));
+    const payload: any = { id, ...dto };
+    return await lastValueFrom(this.svc.UpdateApp(payload, metadata));
   }
 
   async deleteApp(id: string, metadata?: Metadata) {

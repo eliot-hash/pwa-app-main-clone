@@ -561,6 +561,55 @@ services:
           cpus: "0.2"
           memory: "0.4g"
 
+  bonus-catalog-seed:
+    build:
+      context: .
+      dockerfile: pwa-prisma/Dockerfile
+    container_name: bonus-catalog-seed
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+    command: ["node", "seed-bonus-templates.js"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      prisma-migrator:
+        condition: service_completed_successfully
+    restart: "no"
+    networks:
+      - pwa-network
+    deploy:
+      resources:
+        limits:
+          cpus: "0.2"
+          memory: "0.4g"
+
+  bonus-catalog-assets:
+    build:
+      context: .
+      dockerfile: pwa-manager/Dockerfile
+    container_name: bonus-catalog-assets
+    env_file:
+      - ./.env
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+      - ASSETS_SERVICE_GRPC_URL=pwa-assets:50062
+      - PROTO_DIR=/workspace/pwa-manager
+      - CATALOG_ASSETS_DIR=/workspace/pwa-manager/bonus-catalog-assets
+    command: ["node", "dist/pwa-manager/src/scripts/provision-bonus-catalog-assets.js"]
+    depends_on:
+      bonus-catalog-seed:
+        condition: service_completed_successfully
+      pwa-assets:
+        condition: service_started
+    restart: "no"
+    networks:
+      - pwa-network
+    deploy:
+      resources:
+        limits:
+          cpus: "0.2"
+          memory: "0.4g"
+
   prisma-studio:
     build:
       context: .

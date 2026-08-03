@@ -311,6 +311,37 @@ jobs:
               sleep 1
             done
 
+            echo "Check bonus catalog seed and assets"
+            wait_for_bonus_catalog_job() {
+              SERVICE="$1"
+              MAX_ATTEMPTS="$2"
+
+              for i in $(seq 1 "$MAX_ATTEMPTS"); do
+                STATUS=$(docker inspect "$SERVICE" --format='{{.State.Status}}' 2>/dev/null || echo "missing")
+
+                if [ "$STATUS" = "exited" ]; then
+                  EXIT_CODE=$(docker inspect "$SERVICE" --format='{{.State.ExitCode}}')
+                  if [ "$EXIT_CODE" -eq 0 ]; then
+                    echo "$SERVICE completed successfully"
+                    return 0
+                  fi
+
+                  echo "$SERVICE failed: $EXIT_CODE"
+                  docker compose logs "$SERVICE"
+                  return 1
+                fi
+
+                sleep 1
+              done
+
+              echo "$SERVICE timeout"
+              docker compose logs "$SERVICE"
+              return 1
+            }
+
+            wait_for_bonus_catalog_job bonus-catalog-seed 120
+            wait_for_bonus_catalog_job bonus-catalog-assets 300
+
             echo "Checking services status..."
             MAX_TRIES=30
             COUNT=0

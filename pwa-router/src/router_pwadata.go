@@ -108,6 +108,7 @@ type PwaData struct {
 	EventsProfile     *PwaEventsProfile `json:"eventsProfile,omitempty"`
 	Details           *PwaDetails       `json:"details,omitempty"`
 	Cloak             *PwaCloak         `json:"cloak,omitempty"`
+	Bonus             *BonusData     `json:"bonus,omitempty"`
 }
 
 // PwaDetails are the install/manifest details (pwa_details).
@@ -149,6 +150,13 @@ type PwaCloak struct {
 type PwaCloakSegment struct {
 	Name string `json:"name"`
 	Geo  string `json:"geo"`
+}
+
+type BonusData struct {
+	GameType  string             `json:"gameType"`
+	Mechanics json.RawMessage    `json:"mechanics,omitempty"`
+	Content   json.RawMessage    `json:"content,omitempty"`
+	Assets    map[string]*string `json:"assets"`
 }
 
 // eventTypeToName maps the DB EventType enum to the string events the frontend
@@ -203,7 +211,8 @@ const pwaDataSelect = "SELECT p.id, d.id, p.status::text, COALESCE(p.main_locale
 	"COALESCE(p.install_count,0), COALESCE(p.install_count_label,''), " +
 	"COALESCE(p.age_limit,0), COALESCE(p.age_limit_label,''), " +
   "COALESCE(p.verified,false), " +
-	"COALESCE(p.vapid_public_key,''), array_to_json(p.geos), p.cloak_id, c.id "
+	"COALESCE(p.vapid_public_key,''), array_to_json(p.geos), p.cloak_id, c.id, " +
+	"p.bonus_preset_id "
 
 func queryPwaData(ctx context.Context, db *sql.DB, q string, args ...any) (PwaData, bool, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
@@ -213,6 +222,7 @@ func queryPwaData(ctx context.Context, db *sql.DB, q string, args ...any) (PwaDa
 	var galleryJSON, geosJSON []byte
 	var cloakID sql.NullString
 	var contentID sql.NullString
+	var bonusPresetID sql.NullString
 	err := db.QueryRowContext(ctx, q, args...).Scan(
 		&d.PwaAppID, &d.DomainID, &d.Status, &d.Lang,
 		&d.DestinationURL, &d.ProductURL, &d.Name, &d.Description,
@@ -224,6 +234,7 @@ func queryPwaData(ctx context.Context, db *sql.DB, q string, args ...any) (PwaDa
 		&d.AgeLimit, &d.AgeLimitLabel,
 		&d.Verified,
 		&d.VapidPublicKey, &geosJSON, &cloakID, &contentID,
+		&bonusPresetID,
 	)
 	if err == sql.ErrNoRows {
 		return PwaData{}, false, nil
@@ -261,6 +272,12 @@ func queryPwaData(ctx context.Context, db *sql.DB, q string, args ...any) (PwaDa
 	}
 	if cloakID.Valid && cloakID.String != "" {
 		if err := loadCloak(ctx, db, cloakID.String, &d); err != nil {
+			return PwaData{}, false, err
+		}
+	}
+	if bonusPresetID.Valid && bonusPresetID.String != "" {
+		lang, _ := args[1].(string)
+		if err := loadBonus(ctx, db, bonusPresetID.String, lang, &d); err != nil {
 			return PwaData{}, false, err
 		}
 	}
@@ -394,5 +411,45 @@ func loadCloak(ctx context.Context, db *sql.DB, cloakID string, d *PwaData) erro
 	}
 
 	d.Cloak = &c
+	return nil
+}
+
+const bonusPresetContentLateral = "LEFT JOIN LATERAL (SELECT bc.* FROM bonus_preset_contents bc " +
+	"WHERE bc.bonus_preset_id = bp.id " +
+	"ORDER BY (bc.locale = $2) DESC, bc.is_default DESC, (bc.locale = bp.main_locale) DESC " +
+	"LIMIT 1) bc ON true "
+
+func loadBonus(ctx context.Context, db *sql.DB, bonusPresetID, lang string, d *PwaData) error {
+	q := "SELECT bp.game_type, bp.asset_slots, bp.config, bc.bonus " +
+		"FROM bonus_presets bp " +
+		bonusPresetContentLateral +
+		"WHERE bp.id = $1 AND bp.is_deleted = false"
+
+	var gameType string
+	var assetSlotsJSON, mechanicsJSON, contentJSON []byte
+	err := db.QueryRowContext(ctx, q, bonusPresetID, lang).
+		Scan(&gameType, &assetSlotsJSON, &mechanicsJSON, &contentJSON)
+	if err == sql.ErrNoRows {
+		return nil // dangling id or soft-deleted preset — no bonus rendered
+	}
+	if err != nil {
+		return err
+	}
+
+	var assets map[string]*string
+	if len(assetSlotsJSON) > 0 {
+		if err := json.Unmarshal(assetSlotsJSON, &assets); err != nil {
+			return err
+		}
+	}
+
+	bonus := BonusData{GameType: gameType, Assets: assets}
+	if len(mechanicsJSON) > 0 {
+		bonus.Mechanics = json.RawMessage(mechanicsJSON)
+	}
+	if len(contentJSON) > 0 {
+		bonus.Content = json.RawMessage(contentJSON)
+	}
+	d.Bonus = &bonus
 	return nil
 }

@@ -70,7 +70,13 @@ export class AssetsService {
     let contentType = mimeFromExt(ext);
     let key: string;
 
-    if (isImage) {
+    if (ext === ".webp") {
+      // Catalog artwork is already resized and carefully encoded. Preserve its
+      // bytes instead of applying a second lossy WebP pass.
+      body = buffer;
+      contentType = "image/webp";
+      key = `${KEY_PREFIX}/${randomUUID()}.webp`;
+    } else if (isImage) {
       try {
         body = await sharp(buffer).webp({ quality: 80 }).toBuffer();
         contentType = "image/webp";

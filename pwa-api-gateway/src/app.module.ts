@@ -11,6 +11,7 @@ import {
   pixelTokenManager,
   pwaSplitManager,
   pwaTemplatesManager,
+  pwaBonusManager,
   domainManager,
   cloakClient,
   cloakConfigClient,
@@ -37,6 +38,8 @@ import { SplitHttpController } from './pwa-manager/split-manager/split.http.cont
 import { SplitGrpcClient } from './pwa-manager/split-manager/split.grpc.client'
 import { TemplatesHttpController } from './pwa-manager/templates-manager/templates.http.controller'
 import { TemplatesGrpcClient } from './pwa-manager/templates-manager/templates.grpc.client'
+import { BonusPresetHttpController } from './pwa-manager/bonus-preset/bonus-preset.http.controller'
+import { BonusPresetGrpcClient } from './pwa-manager/bonus-preset/bonus-preset.grpc.client'
 import { OrganizationGrpcClient } from './org/organization/organization.grpc.client'
 import { OrganizationHttpController } from './org/organization/organization.http.controller'
 import { MemberGrpcClient } from './org/member/member.grpc.client'
@@ -68,6 +71,7 @@ import { AssetsGrpcClient } from './assets/assets.grpc.client'
       pixelTokenManager,
       pwaSplitManager,
       pwaTemplatesManager,
+      pwaBonusManager,
       orgClient,
       domainManager,
       cloakClient,
@@ -86,6 +90,7 @@ import { AssetsGrpcClient } from './assets/assets.grpc.client'
     PixelTokenHttpController,
     SplitHttpController,
     TemplatesHttpController,
+    BonusPresetHttpController,
     MemberHttpController,
     OrganizationHttpController,
     RoleHttpController,
@@ -110,6 +115,7 @@ import { AssetsGrpcClient } from './assets/assets.grpc.client'
     PixelTokenGrpcClient,
     SplitGrpcClient,
     TemplatesGrpcClient,
+    BonusPresetGrpcClient,
     OrganizationGrpcClient,
     MemberGrpcClient,
     RoleGrpcClient,

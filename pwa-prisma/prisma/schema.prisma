@@ -149,6 +149,7 @@ model Organization {
   pwaTemplates              PwaTemplate[]
   pwaSplits                 PwaSplit[]
   cloakConfigs              CloakConfig[]
+  bonusPresets              BonusPreset[]
   pwaSessions               PwaSession[]
   roles                     Role[]
   tasks                     Task[]
@@ -387,6 +388,8 @@ model PwaApp {
   commentGenerationN      Int?              @map("comment_generation_n")
   commentGenerationRating Float?            @map("comment_generation_rating")
   commentGenerationPrompt String?           @map("comment_generation_prompt")
+  bonusPresetId           String?           @map("bonus_preset_id")
+  bonusPreset             BonusPreset?      @relation(fields: [bonusPresetId], references: [id], onDelete: SetNull)
 
   @@map("pwa_apps")
 }
@@ -426,6 +429,39 @@ model PwaDetails {
   pwaApp      PwaApp  @relation(fields: [pwaAppId], references: [id])
 
   @@map("pwa_details")
+}
+
+model BonusPreset {
+  id           String               @id @default(uuid())
+  name         String
+  gameType     String               @map("game_type")
+  orgId        String               @map("org_id")
+  teamId       String?              @map("team_id")
+  ownerId      String?              @map("owner_id")
+  isDeleted    Boolean              @default(false) @map("is_deleted")
+  isTemplate   Boolean              @default(false) @map("is_template")
+  assetSlots   Json                 @map("asset_slots")
+  config       Json?                @map("config")
+  mainLocale   String?              @map("main_locale")
+  createdAt    DateTime             @default(now()) @map("created_at")
+  updatedAt    DateTime             @updatedAt @map("updated_at")
+  organization Organization         @relation(fields: [orgId], references: [id])
+  pwaApps      PwaApp[]
+  contents     BonusPresetContent[]
+
+  @@map("bonus_presets")
+}
+
+model BonusPresetContent {
+  id            String      @id @default(uuid())
+  bonusPresetId String      @map("bonus_preset_id")
+  locale        String
+  isDefault     Boolean     @default(false) @map("is_default")
+  bonus         Json?
+  bonusPreset   BonusPreset @relation(fields: [bonusPresetId], references: [id], onDelete: Cascade)
+
+  @@unique([bonusPresetId, locale])
+  @@map("bonus_preset_contents")
 }
 
 model PwaContent {

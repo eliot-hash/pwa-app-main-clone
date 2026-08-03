@@ -1,13 +1,16 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
-import { RpcException } from '@nestjs/microservices';
-import { status } from '@grpc/grpc-js';
-import { PwaManagerCoreService } from './pwa-manager.core.service';
-import { PwaManagerRepository } from './pwa-manager.repository';
-import { PwaSagaOrchestrator } from './pwa-saga.orchestrator';
-import { RouterCacheInvalidator } from './router-cache.invalidator';
-import { PrismaService, ScopeType as PrismaScopeType } from '../../../pwa-prisma/src';
-import { ScopeType } from '../../../pwa-shared/src/types/org/roles/enums/scope.enum';
+import { Test, TestingModule } from "@nestjs/testing";
+import { NotFoundException } from "@nestjs/common";
+import { RpcException } from "@nestjs/microservices";
+import { status } from "@grpc/grpc-js";
+import { PwaManagerCoreService } from "./pwa-manager.core.service";
+import { PwaManagerRepository } from "./pwa-manager.repository";
+import { PwaSagaOrchestrator } from "./pwa-saga.orchestrator";
+import { RouterCacheInvalidator } from "./router-cache.invalidator";
+import {
+  PrismaService,
+  ScopeType as PrismaScopeType,
+} from "../../../pwa-prisma/src";
+import { ScopeType } from "../../../pwa-shared/src/types/org/roles/enums/scope.enum";
 
 const mockSaga = {
   startPwaCreationSaga: jest.fn().mockResolvedValue(undefined),
@@ -28,25 +31,27 @@ const userPayload = {
   id: USER_ID,
   scope: ScopeType.CAMPAIGN,
   contextId: CAMPAIGN_ID,
-  username: 'spec-pwa-user',
-  email: 'spec-pwa@test.com',
+  username: "spec-pwa-user",
+  email: "spec-pwa@test.com",
 };
 
 const baseCreateDto = {
-  name: 'Spec PWA App',
+  name: "Spec PWA App",
   domainId: DOMAIN_ID_A,
-  lang: 'en',
-  description: 'Test description',
-  tags: [{ text: 'sport' }],
-  terms: [{ text: 'agree' }],
-  comments: [{ author: 'User', text: 'Great app', rating: 5, date: '2024-01-01' }],
-  events: ['reg', 'dep'],
-  geos: ['UA', 'US'],
-  destinationUrl: 'https://dest.example.com',
-  productUrl: 'https://product.example.com',
+  lang: "en",
+  description: "Test description",
+  tags: [{ text: "sport" }],
+  terms: [{ text: "agree" }],
+  comments: [
+    { author: "User", text: "Great app", rating: 5, date: "2024-01-01" },
+  ],
+  events: ["reg", "dep"],
+  geos: ["UA", "US"],
+  destinationUrl: "https://dest.example.com",
+  productUrl: "https://product.example.com",
 };
 
-describe('PwaManagerCoreService — integration', () => {
+describe("PwaManagerCoreService — integration", () => {
   let service: PwaManagerCoreService;
   let prisma: PrismaService;
   let roleId: number;
@@ -70,20 +75,26 @@ describe('PwaManagerCoreService — integration', () => {
     await prisma.organizationUser.deleteMany({ where: { orgId: CAMPAIGN_ID } });
     await prisma.organization.deleteMany({ where: { id: CAMPAIGN_ID } });
     await prisma.userProfile.deleteMany({ where: { id: USER_ID } });
-    await prisma.role.deleteMany({ where: { name: 'Spec PWA Owner', scope: PrismaScopeType.CAMPAIGN } });
+    await prisma.role.deleteMany({
+      where: { name: "Spec PWA Owner", scope: PrismaScopeType.CAMPAIGN },
+    });
 
     const role = await prisma.role.create({
-      data: { name: 'Spec PWA Owner', scope: PrismaScopeType.CAMPAIGN, priority: 10 },
+      data: {
+        name: "Spec PWA Owner",
+        scope: PrismaScopeType.CAMPAIGN,
+        priority: 10,
+      },
     });
     roleId = role.id;
 
     await prisma.userProfile.create({
       data: {
         id: USER_ID,
-        username: 'spec-pwa-user',
-        email: 'spec-pwa@test.com',
+        username: "spec-pwa-user",
+        email: "spec-pwa@test.com",
         scope: PrismaScopeType.CAMPAIGN,
-        status: 'active',
+        status: "active",
       },
     });
 
@@ -110,23 +121,26 @@ describe('PwaManagerCoreService — integration', () => {
 
   // ─── createApp ────────────────────────────────────────────────────────────
 
-  describe('createApp', () => {
-    it('creates a PWA and returns response with id, config and empty domain', async () => {
-      const result = await service.createApp(baseCreateDto as any, userPayload as any);
+  describe("createApp", () => {
+    it("creates a PWA and returns response with id, config and empty domain", async () => {
+      const result = await service.createApp(
+        baseCreateDto as any,
+        userPayload as any,
+      );
 
       expect(result.id).toBeDefined();
-      expect(result.name).toBe('Spec PWA App');
+      expect(result.name).toBe("Spec PWA App");
       expect(result.config).toBeDefined();
       expect(Array.isArray(result.config.translations)).toBe(true);
-      expect(result.config.translations[0].name).toBe('Spec PWA App');
+      expect(result.config.translations[0].name).toBe("Spec PWA App");
       expect(result.config.translations[0].isDefault).toBe(true);
-      expect(result.config.tags).toEqual([{ text: 'sport' }]);
-      expect(result.config.geos).toEqual(['UA', 'US']);
+      expect(result.config.tags).toEqual([{ text: "sport" }]);
+      expect(result.config.geos).toEqual(["UA", "US"]);
 
       createdAppId = result.id;
     });
 
-    it('generates VAPID keys and stores them', async () => {
+    it("generates VAPID keys and stores them", async () => {
       const app = await prisma.pwaApp.findFirst({
         where: { orgId: CAMPAIGN_ID, name: 'Spec PWA App' },
       });
@@ -134,16 +148,18 @@ describe('PwaManagerCoreService — integration', () => {
       expect(app?.vapidPrivateKey).toBeTruthy();
     });
 
-    it('calls startPwaCreationSaga with the app id and domainId', async () => {
-      expect(mockSaga.startPwaCreationSaga).toHaveBeenCalledWith(
-        createdAppId,
-        { domainId: DOMAIN_ID_A },
-      );
+    it("calls startPwaCreationSaga with the app id and domainId", async () => {
+      expect(mockSaga.startPwaCreationSaga).toHaveBeenCalledWith(createdAppId, {
+        domainId: DOMAIN_ID_A,
+      });
     });
 
-    it('throws INVALID_ARGUMENT when domainId is empty', async () => {
+    it("throws INVALID_ARGUMENT when domainId is empty", async () => {
       await expect(
-        service.createApp({ ...baseCreateDto, domainId: '' } as any, userPayload as any),
+        service.createApp(
+          { ...baseCreateDto, domainId: "" } as any,
+          userPayload as any,
+        ),
       ).rejects.toMatchObject({ error: { code: status.INVALID_ARGUMENT } });
     });
 
@@ -157,36 +173,38 @@ describe('PwaManagerCoreService — integration', () => {
 
   // ─── findOne ──────────────────────────────────────────────────────────────
 
-  describe('findOne', () => {
-    it('returns the app by id with full config', async () => {
+  describe("findOne", () => {
+    it("returns the app by id with full config", async () => {
       const result = await service.findOne(createdAppId);
       expect(result.id).toBe(createdAppId);
-      expect(result.config.translations[0].name).toBe('Spec PWA App');
+      expect(result.config.translations[0].name).toBe("Spec PWA App");
     });
 
-    it('throws NotFoundException for unknown id', async () => {
-      await expect(service.findOne('non-existent-id-000')).rejects.toThrow(NotFoundException);
+    it("throws NotFoundException for unknown id", async () => {
+      await expect(service.findOne("non-existent-id-000")).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
   // ─── getStatuses ──────────────────────────────────────────────────────────
 
-  describe('getStatuses', () => {
-    it('returns statuses for known ids', async () => {
+  describe("getStatuses", () => {
+    it("returns statuses for known ids", async () => {
       const result = await service.getStatuses([createdAppId]);
       expect(result.items).toHaveLength(1);
       expect(result.items[0].id).toBe(createdAppId);
       expect(result.items[0].status).toBeDefined();
     });
 
-    it('returns empty array for unknown ids', async () => {
-      const result = await service.getStatuses(['unknown-id-000']);
+    it("returns empty array for unknown ids", async () => {
+      const result = await service.getStatuses(["unknown-id-000"]);
       expect(result.items).toHaveLength(0);
     });
 
-    it('returns multiple statuses', async () => {
+    it("returns multiple statuses", async () => {
       const app2 = await service.createApp(
-        { ...baseCreateDto, name: 'Spec PWA App 2' } as any,
+        { ...baseCreateDto, name: "Spec PWA App 2" } as any,
         userPayload as any,
       );
       const result = await service.getStatuses([createdAppId, app2.id]);
@@ -208,48 +226,62 @@ describe('PwaManagerCoreService — integration', () => {
       expect(result.total).toBeGreaterThanOrEqual(1);
     });
 
-    it('filters by name (case-insensitive)', async () => {
+    it("filters by name (case-insensitive)", async () => {
       const result = await service.getAllApps(
         { limit: 10, offset: 0 },
-        { name: 'spec pwa app' },
+        { name: "spec pwa app" },
         userPayload as any,
       );
-      expect(result.items.every((i: any) => i.name.toLowerCase().includes('spec pwa app'))).toBe(true);
+      expect(
+        result.items.every((i: any) =>
+          i.name.toLowerCase().includes("spec pwa app"),
+        ),
+      ).toBe(true);
     });
 
-    it('filters by status', async () => {
+    it("filters by status", async () => {
       const result = await service.getAllApps(
         { limit: 10, offset: 0 },
-        { status: 'draft' as any },
+        { status: "draft" as any },
         userPayload as any,
       );
-      result.items.forEach((i: any) => expect(i.status).toBe('draft'));
+      result.items.forEach((i: any) => expect(i.status).toBe("draft"));
     });
 
-    it('filters by domain hostname', async () => {
+    it("filters by domain hostname", async () => {
       // Link a domain to the created app so the filter has something to match
       await prisma.domain.create({
         data: {
-          id: 'pwa-spec-domain-linked-001',
-          hostname: 'spec-filter-domain.example.com',
+          id: "pwa-spec-domain-linked-001",
+          hostname: "spec-filter-domain.example.com",
           pwaAppId: createdAppId,
         },
       });
 
       const result = await service.getAllApps(
         { limit: 10, offset: 0 },
-        { domain: 'spec-filter-domain' },
+        { domain: "spec-filter-domain" },
         userPayload as any,
       );
 
       expect(result.items.some((i: any) => i.id === createdAppId)).toBe(true);
 
-      await prisma.domain.delete({ where: { id: 'pwa-spec-domain-linked-001' } });
+      await prisma.domain.delete({
+        where: { id: "pwa-spec-domain-linked-001" },
+      });
     });
 
-    it('paginates correctly', async () => {
-      const page1 = await service.getAllApps({ limit: 1, offset: 0 }, undefined, userPayload as any);
-      const page2 = await service.getAllApps({ limit: 1, offset: 1 }, undefined, userPayload as any);
+    it("paginates correctly", async () => {
+      const page1 = await service.getAllApps(
+        { limit: 1, offset: 0 },
+        undefined,
+        userPayload as any,
+      );
+      const page2 = await service.getAllApps(
+        { limit: 1, offset: 1 },
+        undefined,
+        userPayload as any,
+      );
 
       expect(page1.items).toHaveLength(1);
       if (page1.total > 1) {
@@ -260,63 +292,78 @@ describe('PwaManagerCoreService — integration', () => {
 
   // ─── updateApp ────────────────────────────────────────────────────────────
 
-  describe('updateApp', () => {
-    it('updates app metadata and refreshes router cache when no domain change', async () => {
+  describe("updateApp", () => {
+    it("updates app metadata and refreshes router cache when no domain change", async () => {
       // Same domain → no build step; router cache is refreshed when a hostname is found.
-      const result = await service.updateApp(createdAppId, {
-        name: 'Spec PWA Updated',
-        geos: ['BR'],
-        tags: [{ text: 'updated' }],
-        terms: [],
-        comments: [],
-        events: ['reg'],
-        domainId: DOMAIN_ID_A,
-      } as any);
+      const result = await service.updateApp(
+        createdAppId,
+        {
+          name: "Spec PWA Updated",
+          geos: ["BR"],
+          tags: [{ text: "updated" }],
+          terms: [],
+          comments: [],
+          events: ["reg"],
+          domainId: DOMAIN_ID_A,
+        } as any,
+        userPayload as any,
+      );
 
-      expect(result.name).toBe('Spec PWA Updated');
-      expect(result.config.geos).toEqual(['BR']);
+      expect(result.name).toBe("Spec PWA Updated");
+      expect(result.config.geos).toEqual(["BR"]);
     });
 
-    it('triggers domain swap saga when domainId changes', async () => {
+    it("triggers domain swap saga when domainId changes", async () => {
       jest.clearAllMocks();
 
-      await service.updateApp(createdAppId, {
-        name: 'Spec PWA Updated',
-        domainId: DOMAIN_ID_B,
-        tags: [],
-        terms: [],
-        comments: [],
-        events: ['reg'],
-      } as any);
+      await service.updateApp(
+        createdAppId,
+        {
+          name: "Spec PWA Updated",
+          domainId: DOMAIN_ID_B,
+          tags: [],
+          terms: [],
+          comments: [],
+          events: ["reg"],
+        } as any,
+        userPayload as any,
+      );
 
       expect(mockSaga.releaseDomain).toHaveBeenCalledWith(DOMAIN_ID_A);
-      expect(mockSaga.startPwaCreationSaga).toHaveBeenCalledWith(
-        createdAppId,
-        { domainId: DOMAIN_ID_B },
-      );
+      expect(mockSaga.startPwaCreationSaga).toHaveBeenCalledWith(createdAppId, {
+        domainId: DOMAIN_ID_B,
+      });
     });
 
-    it('throws NotFoundException for unknown id', async () => {
+    it("throws NotFoundException for unknown id", async () => {
       await expect(
-        service.updateApp('non-existent-id', { name: 'X', tags: [], terms: [], comments: [], events: [] } as any),
+        service.updateApp(
+          "non-existent-id",
+          { name: "X", tags: [], terms: [], comments: [], events: [] } as any,
+          userPayload as any,
+        ),
       ).rejects.toThrow(NotFoundException);
     });
   });
 
   // ─── deleteApp ────────────────────────────────────────────────────────────
 
-  describe('deleteApp', () => {
-    it('deletes an app and calls deletion saga', async () => {
+  describe("deleteApp", () => {
+    it("deletes an app and calls deletion saga", async () => {
       const toDelete = await service.createApp(
-        { ...baseCreateDto, name: 'App To Delete', domainId: 'delete-domain-001' } as any,
+        {
+          ...baseCreateDto,
+          name: "App To Delete",
+          domainId: "delete-domain-001",
+        } as any,
         userPayload as any,
       );
 
       // Link a domain so deletion saga is triggered
       await prisma.domain.create({
         data: {
-          id: 'pwa-spec-domain-del-001',
-          hostname: 'spec-delete.example.com',
+          id: "pwa-spec-domain-del-001",
+          hostname: "spec-delete.example.com",
           pwaAppId: toDelete.id,
         },
       });
@@ -329,15 +376,19 @@ describe('PwaManagerCoreService — integration', () => {
       expect(result.id).toBe(toDelete.id);
       expect(mockSaga.startPwaDeletionSaga).toHaveBeenCalledWith(
         toDelete.id,
-        expect.objectContaining({ domain: 'spec-delete.example.com' }),
+        expect.objectContaining({ domain: "spec-delete.example.com" }),
       );
 
-      const gone = await prisma.pwaApp.findUnique({ where: { id: toDelete.id } });
+      const gone = await prisma.pwaApp.findUnique({
+        where: { id: toDelete.id },
+      });
       expect(gone).toBeNull();
     });
 
-    it('throws NotFoundException for unknown id', async () => {
-      await expect(service.deleteApp('non-existent-id-000')).rejects.toThrow(NotFoundException);
+    it("throws NotFoundException for unknown id", async () => {
+      await expect(service.deleteApp("non-existent-id-000")).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 });

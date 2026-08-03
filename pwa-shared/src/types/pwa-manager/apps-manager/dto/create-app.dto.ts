@@ -174,22 +174,41 @@ export class CreateAppDto {
   @IsString()
   pushScenarioId?: string;
 
+  @ApiProperty({
+    required: false,
+    description:
+      "BonusPreset to attach (must belong to the actor's own organization). " +
+      "Empty string explicitly unbinds the preset (mirrors cloakId's `|| null` convention).",
+  })
+  @IsOptional()
+  @IsString()
+  bonusPresetId?: string;
+
   ownerId!: string;
 
   // ── Comment generation config (stored; generation not run here) ──────────────
-  @ApiProperty({ required: false, description: "Number of comments to generate" })
+  @ApiProperty({
+    required: false,
+    description: "Number of comments to generate",
+  })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
   commentGenerationN?: number;
 
-  @ApiProperty({ required: false, description: "Target rating for generated comments" })
+  @ApiProperty({
+    required: false,
+    description: "Target rating for generated comments",
+  })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
   commentGenerationRating?: number;
 
-  @ApiProperty({ required: false, description: "Prompt for comment generation" })
+  @ApiProperty({
+    required: false,
+    description: "Prompt for comment generation",
+  })
   @IsOptional()
   @IsString()
   commentGenerationPrompt?: string;
@@ -201,17 +220,27 @@ export class CreateAppDto {
   lang?: string;
 
   // ── Legacy single-locale fields (optional; superseded by translations[]) ─────
-  @ApiProperty({ required: false, description: "Legacy: app name (use translations)" })
+  @ApiProperty({
+    required: false,
+    description: "Legacy: app name (use translations)",
+  })
   @IsOptional()
   @IsString()
   name?: string;
 
-  @ApiProperty({ required: false, description: "Legacy: description (use translations)" })
+  @ApiProperty({
+    required: false,
+    description: "Legacy: description (use translations)",
+  })
   @IsOptional()
   @IsString()
   description?: string;
 
-  @ApiProperty({ required: false, type: [CommentDto], description: "Legacy: comments (use translations)" })
+  @ApiProperty({
+    required: false,
+    type: [CommentDto],
+    description: "Legacy: comments (use translations)",
+  })
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
@@ -257,7 +286,11 @@ export class CreateAppDto {
   @IsString()
   author?: string;
 
-  @ApiProperty({ required: false, example: 4.7, description: "Star rating (number or string)" })
+  @ApiProperty({
+    required: false,
+    example: 4.7,
+    description: "Star rating (number or string)",
+  })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()

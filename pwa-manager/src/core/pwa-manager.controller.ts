@@ -74,9 +74,12 @@ export class PwaManagerController {
     entityType: "PwaApp",
     entityIdFrom: "arg",
   })
-  async updateApp(@Payload() data: UpdateAppDto & { id: string }) {
+  async updateApp(
+    @Payload() data: UpdateAppDto & { id: string },
+    @GrpcUser() user: UserPayload,
+  ) {
     const { id, ...updateDto } = data;
-    return this.coreService.updateApp(id, updateDto);
+    return this.coreService.updateApp(id, updateDto, user);
   }
 
   @GrpcMethod("PwaAppsManagerService", "DeleteApp")

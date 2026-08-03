@@ -18,6 +18,7 @@ import {
 import { PwaSagaOrchestrator } from "./pwa-saga.orchestrator";
 import { RouterCacheInvalidator } from "./router-cache.invalidator";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
+import { ScopeType } from "../../../pwa-shared/src/types/org/roles/enums/scope.enum";
 
 @Injectable()
 export class PwaManagerCoreService {
@@ -36,6 +37,10 @@ export class PwaManagerCoreService {
         code: status.INVALID_ARGUMENT,
         message: "domainId is required",
       });
+    }
+
+    if (data.bonusPresetId !== undefined && data.bonusPresetId !== "") {
+      await this.assertBonusPresetAssignable(data.bonusPresetId, user);
     }
 
     this.logger.log(`Creating PWA app record: ${data.name}`);
@@ -195,7 +200,7 @@ export class PwaManagerCoreService {
     };
   }
 
-  async updateApp(id: string, dto: UpdateAppDto) {
+  async updateApp(id: string, dto: UpdateAppDto, user: UserPayload) {
     const app = await this.repo.findOne(id);
     if (!app) throw new NotFoundException("App not found");
 
@@ -217,6 +222,10 @@ export class PwaManagerCoreService {
           message: `Domain is already bound to another app`,
         });
       }
+    }
+
+    if (dto.bonusPresetId !== undefined && dto.bonusPresetId !== "") {
+      await this.assertBonusPresetAssignable(dto.bonusPresetId, user);
     }
 
     const updated = await this.repo.update(id, { ...dto });
@@ -248,6 +257,28 @@ export class PwaManagerCoreService {
     }
 
     return this.mapToResponse(updated);
+  }
+
+  private async assertBonusPresetAssignable(
+    bonusPresetId: string,
+    user: UserPayload,
+  ) {
+    const preset = await this.repo.findBonusPresetById(bonusPresetId);
+    if (!preset) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `BonusPreset ${bonusPresetId} not found`,
+      });
+    }
+    if (user.scope !== ScopeType.SYSTEM) {
+      const actorOrgId = user.orgId ?? user.contextId;
+      if (preset.orgId !== actorOrgId) {
+        throw new RpcException({
+          code: status.PERMISSION_DENIED,
+          message: "BonusPreset belongs to another organization",
+        });
+      }
+    }
   }
 
   async deleteApp(id: string) {
@@ -330,6 +361,7 @@ export class PwaManagerCoreService {
       terms: app.terms?.map((t: any) => ({ text: t.text })) || [],
       tags: app.tags?.map((t: any) => ({ text: t.text })) || [],
       events: this.mapProfileToEvents(app.eventsProfile),
+      bonusPresetId: app.bonusPresetId || undefined,
     };
   }
 
