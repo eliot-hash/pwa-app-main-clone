@@ -47,7 +47,7 @@ describe('PixelTokenService', () => {
       update: jest.Mock;
       delete: jest.Mock;
     };
-    orgUser: { findFirst: jest.Mock };
+    organizationUser: { findFirst: jest.Mock };
     teamUser: { findFirst: jest.Mock };
     eventPixel: { count: jest.Mock };
     pwaSession: { count: jest.Mock };
@@ -65,7 +65,7 @@ describe('PixelTokenService', () => {
         update: jest.fn(),
         delete: jest.fn(),
       },
-      orgUser: { findFirst: jest.fn() },
+      organizationUser: { findFirst: jest.fn() },
       teamUser: { findFirst: jest.fn() },
       eventPixel: { count: jest.fn() },
       pwaSession: { count: jest.fn() },
