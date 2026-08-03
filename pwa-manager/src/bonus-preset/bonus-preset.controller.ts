@@ -40,6 +40,21 @@ export class BonusPresetController {
     return parsed;
   }
 
+  // proto3 gives map/repeated fields no presence, so an omitted assetSlots
+  // arrives as {} and an omitted contents as [] — on a partial update that
+  // means "not sent", never "clear it".
+  private dropAbsentCollections(
+    dto: UpdateBonusPresetDto,
+  ): UpdateBonusPresetDto {
+    return {
+      ...dto,
+      ...(dto.assetSlots &&
+        !Object.keys(dto.assetSlots).length && { assetSlots: undefined }),
+      ...(Array.isArray(dto.contents) &&
+        !dto.contents.length && { contents: undefined }),
+    };
+  }
+
   @GrpcMethod("BonusPresetService", "Create")
   @RequireAccess(ResourceType.PWA, ResourceAccessLevel.Own)
   @Audit({ action: "bonus-preset.create", entityType: "BonusPreset" })
@@ -79,7 +94,11 @@ export class BonusPresetController {
     @GrpcUser() user: UserPayload,
   ) {
     const { id, ...rest } = dto;
-    return this.service.update(id, this.parseJsonFields(rest), user);
+    return this.service.update(
+      id,
+      this.dropAbsentCollections(this.parseJsonFields(rest)),
+      user,
+    );
   }
 
   @GrpcMethod("BonusPresetService", "Remove")

@@ -118,28 +118,30 @@ export class BonusPresetRepository {
     },
   ) {
     return this.prisma.$transaction(async (tx) => {
-      if (data.contents !== undefined) {
+      // Length-checked, not just !== undefined: an empty list is what an
+      // omitted field looks like on the wire, and wiping every locale must
+      // never be something a caller can trigger by accident.
+      if (data.contents?.length) {
         await tx.bonusPresetContent.deleteMany({
           where: { bonusPresetId: id },
         });
-        if (data.contents.length) {
-          await tx.bonusPresetContent.createMany({
-            data: data.contents.map((c) => ({
-              bonusPresetId: id,
-              locale: c.locale,
-              isDefault: !!c.isDefault,
-              bonus: (c.bonus ?? null) as Prisma.InputJsonValue,
-            })),
-          });
-        }
+        await tx.bonusPresetContent.createMany({
+          data: data.contents.map((c) => ({
+            bonusPresetId: id,
+            locale: c.locale,
+            isDefault: !!c.isDefault,
+            bonus: (c.bonus ?? null) as Prisma.InputJsonValue,
+          })),
+        });
       }
       await tx.bonusPreset.update({
         where: { id },
         data: {
           ...(data.name !== undefined && { name: data.name }),
-          ...(data.assetSlots !== undefined && {
-            assetSlots: data.assetSlots as Prisma.InputJsonValue,
-          }),
+          ...(data.assetSlots &&
+            Object.keys(data.assetSlots).length > 0 && {
+              assetSlots: data.assetSlots as Prisma.InputJsonValue,
+            }),
           ...(data.config !== undefined && {
             config: (data.config ?? null) as Prisma.InputJsonValue,
           }),
