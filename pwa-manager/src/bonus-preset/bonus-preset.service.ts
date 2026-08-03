@@ -10,7 +10,7 @@ import {
   GameTypeDefinition,
   isKnownGameType,
   buildScopeFilter,
-  buildZodSchemaFromFieldDefs,
+  buildFieldDefsValidator,
   ResourceType,
 } from "../../../pwa-shared/src";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
@@ -44,7 +44,7 @@ export class BonusPresetService {
   }
 
   private assertConfigValid(gameTypeDef: GameTypeDefinition, config: unknown) {
-    const result = buildZodSchemaFromFieldDefs([
+    const result = buildFieldDefsValidator([
       ...gameTypeDef.specificSchema,
       ...gameTypeDef.specificThemeSchema,
     ]).safeParse(config);
@@ -70,7 +70,7 @@ export class BonusPresetService {
       });
     }
     for (const c of contents) {
-      const result = buildZodSchemaFromFieldDefs(
+      const result = buildFieldDefsValidator(
         gameTypeDef.specificContentSchema,
       ).safeParse(c.bonus);
       if (!result.success) {

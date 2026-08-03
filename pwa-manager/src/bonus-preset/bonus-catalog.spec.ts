@@ -1,7 +1,7 @@
 import { CATALOG } from "../../../pwa-prisma/bonus-catalog.data";
 import {
   GAME_TYPE_REGISTRY,
-  buildZodSchemaFromFieldDefs,
+  buildFieldDefsValidator,
 } from "../../../pwa-shared/src";
 
 const entries = CATALOG.map((entry) => [entry.name, entry] as const);
@@ -17,7 +17,7 @@ describe("bonus preset catalog — stays in sync with GAME_TYPE_REGISTRY", () =>
 
   it.each(entries)("%s — config passes the game type validator", (_name, entry) => {
     const definition = GAME_TYPE_REGISTRY[entry.gameType];
-    const result = buildZodSchemaFromFieldDefs([
+    const result = buildFieldDefsValidator([
       ...definition.specificSchema,
       ...definition.specificThemeSchema,
     ]).safeParse(entry.config);
@@ -42,7 +42,7 @@ describe("bonus preset catalog — stays in sync with GAME_TYPE_REGISTRY", () =>
     const definition = GAME_TYPE_REGISTRY[entry.gameType];
 
     for (const content of entry.contents) {
-      const result = buildZodSchemaFromFieldDefs(
+      const result = buildFieldDefsValidator(
         definition.specificContentSchema,
       ).safeParse(content.bonus);
 

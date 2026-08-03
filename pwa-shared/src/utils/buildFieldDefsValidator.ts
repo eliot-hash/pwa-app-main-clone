@@ -10,7 +10,7 @@ export interface FieldDefValidationResult {
   errors: FieldDefValidationIssue[];
 }
 
-export const buildZodSchemaFromFieldDefs = (fields: FieldDef[]) => ({
+export const buildFieldDefsValidator = (fields: FieldDef[]) => ({
   safeParse: (value: unknown): FieldDefValidationResult => {
     const errors: FieldDefValidationIssue[] = [];
     if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -92,8 +92,6 @@ export const buildZodSchemaFromFieldDefs = (fields: FieldDef[]) => ({
     return { success: errors.length === 0, errors };
   },
 });
-
-export type FieldDefValidator = ReturnType<typeof buildZodSchemaFromFieldDefs>;
 
 /** Validates `assetSlots`/`assetOverrides` keys against a game type's allowed slot set. */
 export const validateAssetSlotKeys = (
