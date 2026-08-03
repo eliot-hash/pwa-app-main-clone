@@ -1030,6 +1030,10 @@ model PushRuleVariant {
   id     String @id @default(uuid())
   ruleId String @map("rule_id")
   weight Int    @default(100)
+  // Stable walk order for pickWeighted (the panel's variant index). Unlike the
+  // uuid id — regenerated on every scenario edit — this survives edits, so
+  // subscribers keep their branch as long as the weights don't change.
+  position Int  @default(0)
 
   rule         PushScenarioRule      @relation(fields: [ruleId], references: [id], onDelete: Cascade)
   translations PushRuleTranslation[]
@@ -1076,6 +1080,8 @@ model PushTriggerVariant {
   id        String @id @default(uuid())
   triggerId String @map("trigger_id")
   weight    Int    @default(100)
+  // Same stable-order semantics as PushRuleVariant.position.
+  position  Int    @default(0)
 
   trigger      PushScenarioTrigger      @relation(fields: [triggerId], references: [id], onDelete: Cascade)
   translations PushTriggerTranslation[]
@@ -1323,4 +1329,50 @@ model InstallCostConfig {
 
   @@unique([scopeType, scopeId])
   @@map("install_cost_config")
+}
+
+// AI Platform (pwa-ai-service): Task — довгоживуча ідентичність запиту,
+// Attempt — одна спроба конкретним провайдером. Ідемпотентність API живе
+// в unique(tenant_id, idempotency_key), а не в Redis-вікні BullMQ.
+model AiTask {
+  id             String          @id @default(uuid())
+  tenantId       String          @map("tenant_id")
+  capability     String
+  sla            String
+  idempotencyKey String          @map("idempotency_key")
+  status         String          @default("pending")
+  inputRef       String          @map("input_ref")
+  resultRef      String?         @map("result_ref")
+  errorCode      String?         @map("error_code")
+  errorMessage   String?         @map("error_message")
+  remainingChain Json            @default("[]") @map("remaining_chain")
+  nextAttemptNo  Int             @default(1) @map("next_attempt_no")
+  totalCostUsd   Decimal         @default(0) @map("total_cost_usd") @db.Decimal(18, 8)
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+  attempts       AiTaskAttempt[]
+
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, status, createdAt])
+  @@map("ai_tasks")
+}
+
+model AiTaskAttempt {
+  id           String    @id @default(uuid())
+  taskId       String    @map("task_id")
+  no           Int
+  adapterKey   String    @map("adapter_key")
+  model        String
+  status       String
+  errorCode    String?   @map("error_code")
+  errorMessage String?   @map("error_message")
+  costUsd      Decimal   @default(0) @map("cost_usd") @db.Decimal(18, 8)
+  tokensIn     Int       @default(0) @map("tokens_in")
+  tokensOut    Int       @default(0) @map("tokens_out")
+  startedAt    DateTime  @map("started_at")
+  finishedAt   DateTime? @map("finished_at")
+  task         AiTask    @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, no])
+  @@map("ai_task_attempts")
 }

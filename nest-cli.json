@@ -60,6 +60,15 @@
       "compilerOptions": {
         "tsConfigPath": "pwa-analytics-service/tsconfig.app.json"
       }
+    },
+    "pwa-ai-service": {
+      "type": "application",
+      "root": "pwa-ai-service",
+      "entryFile": "main",
+      "sourceRoot": "pwa-ai-service/src",
+      "compilerOptions": {
+        "tsConfigPath": "pwa-ai-service/tsconfig.app.json"
+      }
     }
   }
 }

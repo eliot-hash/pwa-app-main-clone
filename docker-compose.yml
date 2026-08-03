@@ -178,6 +178,34 @@ services:
           cpus: "0.25"
           memory: "0.5g"
 
+  ai-service:
+    build:
+      context: .
+      dockerfile: pwa-ai-service/Dockerfile
+    container_name: ai-service
+    env_file:
+      - ./.env
+    environment:
+      - PORT=4050
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - N8N_COMMENTS_WEBHOOK_URL=${N8N_COMMENTS_WEBHOOK_URL:-https://s2.n8nbeton.online/webhook/039224f3-437a-478a-939f-6937af6911d7}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      prisma-migrator:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    networks:
+      - pwa-network
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: "0.5g"
+
   analytics-service:
     build:
       context: .

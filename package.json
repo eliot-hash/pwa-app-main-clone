@@ -17,7 +17,8 @@
     "pwa-logger",
     "pwa-cloak-service",
     "pwa-billing-service",
-    "pwa-assets"
+    "pwa-assets",
+    "pwa-ai-service"
   ],
   "scripts": {
     "lint": "eslint \"pwa-*/**/*.ts\"",
