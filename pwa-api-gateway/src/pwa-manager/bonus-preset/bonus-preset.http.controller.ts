@@ -76,19 +76,35 @@ export class BonusPresetHttpController {
   private parseContentsField(dto: Record<string, any>): void {
     if (typeof dto.contents !== "string") return;
     try {
-      const parsed = dto.contents ? JSON.parse(dto.contents) : undefined;
-      dto.contents = Array.isArray(parsed)
-        ? parsed.map((content: any) => ({
-            ...content,
-            bonus:
-              content?.bonus !== undefined
-                ? JSON.stringify(content.bonus)
-                : undefined,
-          }))
-        : parsed;
+      dto.contents = dto.contents ? JSON.parse(dto.contents) : undefined;
     } catch {
       throw new BadRequestException('Invalid JSON in "contents"');
     }
+  }
+
+  private toWirePayload<T extends Record<string, any>>(dto: T): T {
+    const asJson = (value: unknown) =>
+      value === undefined || typeof value === "string"
+        ? value
+        : JSON.stringify(value);
+
+    return {
+      ...dto,
+      ...(dto.config !== undefined && { config: asJson(dto.config) }),
+      ...(dto.assetSlots && {
+        assetSlots: Object.fromEntries(
+          Object.entries(dto.assetSlots as Record<string, unknown>).map(
+            ([slot, url]) => [slot, url == null ? "" : String(url)],
+          ),
+        ),
+      }),
+      ...(Array.isArray(dto.contents) && {
+        contents: dto.contents.map((content: any) => ({
+          ...content,
+          bonus: asJson(content?.bonus),
+        })),
+      }),
+    };
   }
 
   private async buildAssetSlots(
@@ -156,7 +172,10 @@ export class BonusPresetHttpController {
   async create(@Req() req: any) {
     const metadata = buildGrpcMetadata(req);
     if (!req.isMultipart()) {
-      return this.client.create(req.body as CreateBonusPresetDto, metadata);
+      return this.client.create(
+        this.toWirePayload(req.body ?? {}) as CreateBonusPresetDto,
+        metadata,
+      );
     }
 
     const { dto, fileParts } = await this.readMultipart(req);
@@ -165,7 +184,10 @@ export class BonusPresetHttpController {
     }
     this.parseContentsField(dto);
     dto.assetSlots = await this.buildAssetSlots(dto, fileParts, dto.gameType);
-    return this.client.create(dto as CreateBonusPresetDto, metadata);
+    return this.client.create(
+      this.toWirePayload(dto) as CreateBonusPresetDto,
+      metadata,
+    );
   }
 
   @Get()
@@ -221,7 +243,11 @@ export class BonusPresetHttpController {
   async update(@Param("id") id: string, @Req() req: any) {
     const metadata = buildGrpcMetadata(req);
     if (!req.isMultipart()) {
-      return this.client.update(id, req.body as UpdateBonusPresetDto, metadata);
+      return this.client.update(
+        id,
+        this.toWirePayload(req.body ?? {}) as UpdateBonusPresetDto,
+        metadata,
+      );
     }
 
     const { dto, fileParts } = await this.readMultipart(req);
@@ -237,7 +263,11 @@ export class BonusPresetHttpController {
       gameType,
       existing?.assetSlots ?? {},
     );
-    return this.client.update(id, dto as UpdateBonusPresetDto, metadata);
+    return this.client.update(
+      id,
+      this.toWirePayload(dto) as UpdateBonusPresetDto,
+      metadata,
+    );
   }
 
   @Delete(":id")
