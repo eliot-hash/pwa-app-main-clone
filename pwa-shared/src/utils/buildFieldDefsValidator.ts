@@ -53,6 +53,16 @@ export const buildFieldDefsValidator = (fields: FieldDef[]) => ({
         case "number":
           if (typeof raw !== "number" || Number.isNaN(raw)) {
             errors.push({ path: field.name, message: "Expected a number" });
+          } else if (typeof field.min === "number" && raw < field.min) {
+            errors.push({
+              path: field.name,
+              message: `Expected a number greater than or equal to ${field.min}`,
+            });
+          } else if (typeof field.max === "number" && raw > field.max) {
+            errors.push({
+              path: field.name,
+              message: `Expected a number less than or equal to ${field.max}`,
+            });
           }
           break;
         case "boolean": {
