@@ -12,6 +12,9 @@ service PwaAppsManagerService {
     rpc UpdateApp (UpdateAppRequest) returns (PwaAppResponse);
     rpc DeleteApp (DeleteAppRequest) returns (DeleteAppResponse);
     rpc GetStatuses (GetStatusesRequest) returns (GetStatusesResponse);
+    // "AI Create PWA": инферить чернетку лістингу з рекламного банера (bytes).
+    // Синхронно; НЕ персистить — фронт редагує й шле звичайний CreateApp.
+    rpc DraftAppFromImage (DraftAppFromImageRequest) returns (DraftAppFromImageResponse);
 }
 
 
@@ -173,6 +176,44 @@ message UpdateAppRequest {
 
 message DeleteAppRequest {
     string id = 1;
+}
+
+// --- AI Create PWA (image → draft listing) ---
+
+message DraftAppFromImageRequest {
+    bytes banner = 1;              // ad-banner/creative bytes (PNG/JPG)
+    string mime_type = 2;
+    string domain_id = 3;          // user input (form)
+    string destination_url = 4;    // user input (Target URL)
+    string lang = 5;               // locale for generated copy (default "en")
+    optional string push_scenario_id = 6;
+    optional string cloak_config_id = 7;
+}
+
+// Assembled, NOT-yet-persisted listing for the "AI Create PWA" review form.
+// AI-derived fields + echoed user inputs, ready to round-trip into CreateApp.
+message PwaAppDraft {
+    string name = 1;
+    string author = 2;
+    string category = 3;
+    string category_subtitle = 4;
+    string description = 5;
+    string ads_text = 6;
+    string rating = 7;             // string to match CreateApp.rating
+    string reviews_count_label = 8;
+    string install_count_label = 9;
+    repeated string colors = 10;   // theme colors inferred from the banner
+    string domain_id = 11;
+    string destination_url = 12;
+    string lang = 13;
+    optional string push_scenario_id = 14;
+    optional string cloak_config_id = 15;
+}
+
+message DraftAppFromImageResponse {
+    PwaAppDraft draft = 1;
+    // icon/screenshots generation — false while Gemini image billing is off.
+    bool assets_generated = 2;
 }
 
 

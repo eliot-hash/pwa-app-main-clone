@@ -97,11 +97,22 @@ export class N8nCommentsAdapter implements CapabilityAdapter<
           item?.description ?? item?.text ?? item?.comment ?? item?.message;
         if (typeof text !== "string" || !text.trim()) return null;
         const author = item?.full_name ?? item?.author;
+        // публічна відповідь розробника (store reply) — опційна: воркфлоу може
+        // її не віддавати, тоді поле лишається undefined
+        const developerResponse =
+          item?.developer_response ??
+          item?.developerResponse ??
+          item?.reply ??
+          item?.response;
         return {
           text: text.trim(),
           author: typeof author === "string" ? author : undefined,
           rating: typeof item.rating === "number" ? item.rating : undefined,
           date: typeof item.date === "string" ? item.date : undefined,
+          developerResponse:
+            typeof developerResponse === "string" && developerResponse.trim()
+              ? developerResponse.trim()
+              : undefined,
         };
       })
       .filter((c): c is GeneratedComment => c !== null);

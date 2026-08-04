@@ -28,6 +28,18 @@ interface PwaAppsManagerService {
   ): Observable<any>;
   DeleteApp(data: { id: string }, md?: Metadata): Observable<any>;
   GetStatuses(data: { ids: string[] }, md?: Metadata): Observable<any>;
+  DraftAppFromImage(
+    data: {
+      banner: Buffer;
+      mimeType: string;
+      domainId: string;
+      destinationUrl?: string;
+      lang?: string;
+      pushScenarioId?: string;
+      cloakConfigId?: string;
+    },
+    md?: Metadata,
+  ): Observable<any>;
 }
 
 @Injectable()
@@ -403,5 +415,25 @@ export class PwaManagerGrpcClient implements OnModuleInit {
 
   async getStatuses(ids: string[], metadata?: Metadata) {
     return await lastValueFrom(this.svc.GetStatuses({ ids }, metadata));
+  }
+
+  /**
+   * "AI Create PWA": forwards the raw banner bytes + minimal form inputs to
+   * pwa-manager, which calls ai-service (vision.extract) and returns an
+   * assembled, not-yet-persisted draft listing for the review form.
+   */
+  async draftAppFromImage(
+    data: {
+      banner: Buffer;
+      mimeType: string;
+      domainId: string;
+      destinationUrl?: string;
+      lang?: string;
+      pushScenarioId?: string;
+      cloakConfigId?: string;
+    },
+    metadata?: Metadata,
+  ) {
+    return await lastValueFrom(this.svc.DraftAppFromImage(data, metadata));
   }
 }

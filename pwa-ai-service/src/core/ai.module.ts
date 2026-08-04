@@ -23,12 +23,14 @@ import { LoggingUsageRecorder, USAGE_RECORDER } from "./billing/usage.recorder";
 import { AxiosHttpPort } from "./http/http.port";
 import { AiController } from "./ai.controller";
 import { GeminiImageAdapter } from "../providers/gemini/gemini-image.adapter";
+import { GeminiVisionAdapter } from "../providers/gemini/gemini-vision.adapter";
 import { OpenAiTextAdapter } from "../providers/openai/openai-text.adapter";
 import { DeeplTranslateAdapter } from "../providers/deepl/deepl-translate.adapter";
 import { N8nCommentsAdapter } from "../providers/n8n/n8n-comments.adapter";
 import { MediaService } from "../modules/media/media.service";
 import { LocalizationService } from "../modules/localization/localization.service";
 import { CommentsService } from "../modules/comments/comments.service";
+import { VisionService } from "../modules/vision/vision.service";
 
 /**
  * Єдине місце, де providers/* зустрічаються з core/* (composition root).
@@ -43,6 +45,7 @@ import { CommentsService } from "../modules/comments/comments.service";
     MediaService,
     LocalizationService,
     CommentsService,
+    VisionService,
     CapabilityWorkerHost,
     { provide: USAGE_RECORDER, useClass: LoggingUsageRecorder },
     {
@@ -97,6 +100,9 @@ import { CommentsService } from "../modules/comments/comments.service";
             artifacts,
             config.get("GEMINI_API_KEY", ""),
           ),
+        );
+        registry.register(
+          new GeminiVisionAdapter(http, config.get("GEMINI_API_KEY", "")),
         );
         registry.register(
           new OpenAiTextAdapter(http, config.get("OPENAI_API_KEY", "")),

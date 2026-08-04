@@ -37,4 +37,9 @@ export const DEFAULT_ROUTING: RoutingConfig = {
     default: "n8n/comments",
     fallback: [],
   },
+  "vision.extract": {
+    // image→structured-text — тільки Gemini (мультимодальний + structured output)
+    default: "gemini/vision",
+    fallback: [],
+  },
 };

@@ -11,6 +11,9 @@ const CAPABILITY_SUFFIX: Record<CapabilityId, string> = {
   "text.generate": "text",
   "text.translate": "translate",
   "comments.generate": "comments",
+  // vision.extract ходить лише синхронним шляхом (InlineExecutor), черги не
+  // потребує — суфікс тут для повноти мапи CapabilityId
+  "vision.extract": "vision",
 };
 
 export function providerOf(adapterKey: AdapterKey): string {

@@ -1,6 +1,7 @@
 import { Controller, UseInterceptors } from "@nestjs/common";
 import { GrpcMethod, Payload } from "@nestjs/microservices";
 import { PwaManagerCoreService } from "./pwa-manager.core.service";
+import { AiPwaDraftService } from "../ai/ai-pwa-draft.service";
 import {
   CreateAppDto,
   UpdateAppDto,
@@ -21,7 +22,29 @@ import { AllowAnonymous } from "../../../pwa-shared/src/modules/auth/decorators/
 @Controller()
 @UseInterceptors(GrpcAuthInterceptor, AccessInterceptor)
 export class PwaManagerController {
-  constructor(private readonly coreService: PwaManagerCoreService) {}
+  constructor(
+    private readonly coreService: PwaManagerCoreService,
+    private readonly aiDraft: AiPwaDraftService,
+  ) {}
+
+  // "AI Create PWA": банер (bytes) + мінімальний ввід → зібрана чернетка лістингу
+  // (НЕ персист). Фронт показує її на рев'ю, після чого йде звичайний CreateApp.
+  @GrpcMethod("PwaAppsManagerService", "DraftAppFromImage")
+  async draftAppFromImage(
+    @Payload()
+    data: {
+      banner: Buffer | Uint8Array;
+      mimeType: string;
+      domainId: string;
+      destinationUrl?: string;
+      lang?: string;
+      pushScenarioId?: string;
+      cloakConfigId?: string;
+    },
+    @GrpcUser() user: UserPayload,
+  ) {
+    return this.aiDraft.draftFromImage(data, user);
+  }
 
   @GrpcMethod("PwaAppsManagerService", "CreateApp")
   @Audit({ action: "pwa-app.create", entityType: "PwaApp" })

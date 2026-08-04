@@ -22,6 +22,8 @@ import { PwaSagaOrchestrator } from "./pwa-saga.orchestrator";
 import { PwaSagaConsumer } from "./pwa-saga.consumer";
 import { OutboxPollerWorker } from "./outbox-poller.worker";
 import { RouterCacheInvalidator } from "./router-cache.invalidator";
+import { AiServiceClient } from "../ai/ai-service.client";
+import { AiPwaDraftService } from "../ai/ai-pwa-draft.service";
 
 const PROTO_DIR = process.env.PROTO_DIR || process.cwd();
 const AUTH_PROTO_DIR = join(PROTO_DIR, "protos", "auth.proto");
@@ -79,6 +81,8 @@ const AUTH_PROTO_DIR = join(PROTO_DIR, "protos", "auth.proto");
     PwaSagaOrchestrator,
     OutboxPollerWorker,
     RouterCacheInvalidator,
+    AiServiceClient,
+    AiPwaDraftService,
   ],
   exports: [PwaSagaOrchestrator, PwaManagerCoreService, PwaManagerRepository],
 })

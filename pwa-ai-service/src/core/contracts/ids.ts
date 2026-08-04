@@ -7,6 +7,7 @@ export const CAPABILITY_IDS = [
   "text.generate",
   "text.translate",
   "comments.generate",
+  "vision.extract",
 ] as const;
 
 export type CapabilityId = (typeof CAPABILITY_IDS)[number];

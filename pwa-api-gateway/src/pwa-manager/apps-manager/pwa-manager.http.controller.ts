@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Controller,
   HttpCode,
   Post,
@@ -104,6 +105,82 @@ export class PwaManagerHttpController {
     );
 
     return this.client.createApp(finalDto, buildGrpcMetadata(req));
+  }
+
+  @Post("ai/draft-from-image")
+  @HttpCode(200)
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @ApiConsumes("multipart/form-data")
+  @ApiBody({
+    schema: {
+      type: "object",
+      properties: {
+        banner: {
+          type: "string",
+          format: "binary",
+          description: "Ad banner / creative (PNG or JPG) AI derives the listing from",
+        },
+        domainId: { type: "string" },
+        targetUrl: {
+          type: "string",
+          description: "Target/Destination URL for the offer",
+        },
+        lang: { type: "string", example: "en" },
+        pushScenarioId: { type: "string" },
+        cloakConfigId: { type: "string" },
+      },
+      required: ["banner", "domainId"],
+    },
+  })
+  @ApiOperation({
+    summary:
+      "AI Create PWA: upload an ad banner; ai-service infers a draft listing " +
+      "(name/category/description/colors/rating). Returns a NOT-persisted draft " +
+      "to review, then submit via POST app.",
+  })
+  async draftFromImage(@Req() req: any) {
+    if (!req.isMultipart?.()) {
+      throw new BadRequestException("multipart/form-data with a banner is required");
+    }
+
+    let banner: Buffer | undefined;
+    let mimeType = "image/png";
+    const fields: Record<string, string> = {};
+
+    for await (const part of req.parts()) {
+      if (part.file) {
+        if (part.fieldname === "banner") {
+          banner = await part.toBuffer();
+          mimeType = part.mimetype || mimeType;
+        } else {
+          // drain any other file part so the stream advances
+          await part.toBuffer();
+        }
+      } else if (typeof part.value === "string") {
+        fields[part.fieldname] = part.value;
+      }
+    }
+
+    if (!banner || banner.length === 0) {
+      throw new BadRequestException("banner file is required");
+    }
+    if (!fields.domainId?.trim()) {
+      throw new BadRequestException("domainId is required");
+    }
+
+    return this.client.draftAppFromImage(
+      {
+        banner,
+        mimeType,
+        domainId: fields.domainId,
+        destinationUrl: fields.targetUrl || fields.destinationUrl || undefined,
+        lang: fields.lang || undefined,
+        pushScenarioId: fields.pushScenarioId || undefined,
+        cloakConfigId: fields.cloakConfigId || undefined,
+      },
+      buildGrpcMetadata(req),
+    );
   }
 
   @Post("app/:id/clone")

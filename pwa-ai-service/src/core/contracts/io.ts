@@ -94,10 +94,40 @@ export interface GeneratedComment {
   /** ISO-дата "публікації", якщо провайдер її генерує */
   date?: string;
   text: string;
+  /**
+   * Публічна відповідь розробника на відгук (store reply). Опційна: не кожен
+   * провайдер/воркфлоу її повертає — тоді лишається undefined і споживач
+   * просто не показує блок відповіді.
+   */
+  developerResponse?: string;
 }
 
 export interface CommentsGenerateOutput {
   comments: GeneratedComment[];
+  usage: Usage;
+}
+
+/**
+ * ADR-03: image→structured-text — окрема вузька capability, не «image.generate
+ * навпаки». Провайдер отримує зображення (банер/креатив) + JSON-схему очікуваних
+ * полів і повертає нормалізований обʼєкт полів. Тут не «витягуються факти зі
+ * скріна», а інфериться лістинг з креативу (name/category/description/colors…).
+ */
+export interface VisionExtractInput {
+  /** байти зображення у base64 (без data:-префікса) */
+  imageBase64: string;
+  mimeType: string;
+  /** що саме зібрати з банера; збірка промпту живе на платформі (розділ 3.1) */
+  instruction?: string;
+  /** цільова мова згенерованого тексту (напр. "en") */
+  locale?: string;
+  /** structured output: схема, якій має відповідати результат */
+  jsonSchema: object;
+}
+
+export interface VisionExtractOutput {
+  /** нормалізований обʼєкт полів, що відповідає jsonSchema */
+  fields: Record<string, unknown>;
   usage: Usage;
 }
 
@@ -109,7 +139,9 @@ export type CapabilityInput<C extends CapabilityId> = C extends "image.generate"
       ? TextTranslateInput
       : C extends "comments.generate"
         ? CommentsGenerateInput
-        : never;
+        : C extends "vision.extract"
+          ? VisionExtractInput
+          : never;
 
 export type CapabilityOutput<C extends CapabilityId> =
   C extends "image.generate"
@@ -120,4 +152,6 @@ export type CapabilityOutput<C extends CapabilityId> =
         ? TextTranslateOutput
         : C extends "comments.generate"
           ? CommentsGenerateOutput
-          : never;
+          : C extends "vision.extract"
+            ? VisionExtractOutput
+            : never;

@@ -15,6 +15,7 @@ import { TaskService } from "./dispatch/task.service";
 import { MediaService, MediaPreset } from "../modules/media/media.service";
 import { LocalizationService } from "../modules/localization/localization.service";
 import { CommentsService } from "../modules/comments/comments.service";
+import { VisionService } from "../modules/vision/vision.service";
 
 /**
  * ADR-04: операції довші за ~2 с — async job: 202 + task_id, далі поллінг.
@@ -27,6 +28,7 @@ export class AiController {
     private readonly media: MediaService,
     private readonly localization: LocalizationService,
     private readonly comments: CommentsService,
+    private readonly vision: VisionService,
   ) {}
 
   @Post("media/generate")
@@ -91,6 +93,30 @@ export class AiController {
   ) {
     const task = await this.comments.generate(body);
     return this.publicView(task);
+  }
+
+  /**
+   * ADR-04 sync-режим: інференс лістингу PWA з рекламного банера одним запитом,
+   * поля повертаються одразу в тілі (для фронта "AI Create PWA", без 202/поллінгу).
+   * Синхронно, бо результат потрібен інтерактивно і Gemini flash вкладається у <15с.
+   */
+  @Post("vision/extract")
+  @HttpCode(200)
+  async extractVision(
+    @Body()
+    body: {
+      tenantId: string;
+      imageBase64: string;
+      mimeType: string;
+      locale?: string;
+      instruction?: string;
+    },
+  ) {
+    try {
+      return await this.vision.extractListing(body);
+    } catch (e) {
+      throw this.toHttp(e);
+    }
   }
 
   @Get("tasks/:id")

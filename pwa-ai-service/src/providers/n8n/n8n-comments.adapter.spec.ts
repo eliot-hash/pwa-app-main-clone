@@ -85,4 +85,35 @@ describe("n8n/comments normalization", () => {
     });
     expect(out.usage.units).toBe(2);
   });
+
+  it("проносить developer_response як developerResponse, коли воркфлоу його віддає", async () => {
+    const http = new FakeHttpPort();
+    const adapter = new N8nCommentsAdapter(http, WEBHOOK);
+    http.respondWith(() => ({
+      status: 200,
+      data: [
+        {
+          full_name: "James P.",
+          rating: 5,
+          description: "Best casino app — cashed out in minutes!",
+          developer_response: "Thanks James! Glad you enjoyed it.",
+        },
+        {
+          full_name: "Sofia R.",
+          rating: 4,
+          description: "Solid app",
+          // без відповіді розробника — має лишитись undefined
+        },
+      ],
+      headers: {},
+    }));
+    const out = await adapter.execute(
+      { subject: "App", locale: "en", count: 2 },
+      makeCtx(),
+    );
+    expect(out.comments[0].developerResponse).toBe(
+      "Thanks James! Glad you enjoyed it.",
+    );
+    expect(out.comments[1].developerResponse).toBeUndefined();
+  });
 });
