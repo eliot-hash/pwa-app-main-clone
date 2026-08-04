@@ -114,6 +114,26 @@ describe("PwaManagerCoreService — domains held by a split", () => {
     });
   });
 
+  // A PWA inside a split has its Domain row unbound while PwaApp.domainId is
+  // kept as the memory of where it used to live. The response must therefore
+  // report no hostname at all instead of the stale one.
+  describe("a member PWA whose domain was released", () => {
+    it("reports no hostname and no build URL", async () => {
+      repo.findOne.mockResolvedValue({
+        id: "pwa-1",
+        name: "In a split",
+        domainId: "domain-1", // remembered, but no longer bound
+        domains: [], // Domain.pwaAppId was cleared
+      });
+
+      const result: any = await service.findOne("pwa-1");
+
+      expect(result.domain).toBe("");
+      expect(result.buildUrl).toBe("");
+      expect(result.domainId).toBe("domain-1");
+    });
+  });
+
   describe("cloneApp", () => {
     it("refuses cloning onto a domain held by a live split", async () => {
       repo.findActiveSplitForDomain.mockResolvedValue({

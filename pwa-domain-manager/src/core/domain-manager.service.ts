@@ -282,25 +282,11 @@ export class DomainManagerService {
       if (filters?.pwaAppId) where.pwaAppId = filters.pwaAppId;
     }
 
-    // A domain held by a live split is occupied, but nothing records that:
-    // a split fans out to several PWAs, so creating one writes neither
-    // `pwaAppId` nor a status change and the domain keeps reading `active`
-    // ("free & DNS live"). Hide it, or a buyer picks a split's domain and
-    // silently kills the split — the router prefers a direct hostname binding,
-    // so every request would go to the one newly bound PWA instead.
-    // A soft-deleted split does NOT hold its domain: PwaSplit.domainId is
-    // hard-`@unique` while deletes are soft, so the dead row keeps the domain
-    // forever and that domain must stay listable.
-    const notHeldByLiveSplit: Prisma.DomainWhereInput = {
-      OR: [{ pwaSplit: { is: null } }, { pwaSplit: { isDeleted: true } }],
-    };
-
     // SYSTEM sees every domain; everyone else is restricted to the domains
     // their access level allows.
-    where.AND =
-      user.scope === ScopeType.SYSTEM
-        ? [notHeldByLiveSplit]
-        : [await this.buildDomainScopeFilter(user), notHeldByLiveSplit];
+    if (user.scope !== ScopeType.SYSTEM) {
+      where.AND = [await this.buildDomainScopeFilter(user)];
+    }
 
     const take = pagination.limit ?? 10;
     const skip = pagination.offset ?? 0;

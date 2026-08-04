@@ -5,6 +5,7 @@ import { join } from "path";
 import { PrismaModule } from "../../../pwa-prisma/src";
 import { GrpcAuthModule } from "../../../pwa-shared/src/modules/auth/grpc-auth.module";
 import { GrpcAuthInterceptor } from "../../../pwa-shared/src";
+import { RouterCacheInvalidator } from "../core/router-cache.invalidator";
 import { SplitController } from "./split.controller";
 import { SplitCoreService } from "./split.core.service";
 import { SplitRepository } from "./split.repository";
@@ -41,6 +42,10 @@ const AUTH_PROTO_DIR = join(PROTO_DIR, "protos", "auth.proto");
     { provide: APP_INTERCEPTOR, useClass: GrpcAuthInterceptor },
     SplitCoreService,
     SplitRepository,
+    // Provided locally rather than imported from PwaManagerModule: it is a
+    // self-contained Redis client with no injected dependencies, and pulling
+    // in the whole PWA module here would be circular.
+    RouterCacheInvalidator,
   ],
   exports: [SplitCoreService],
 })

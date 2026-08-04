@@ -3,6 +3,7 @@ import { RpcException } from "@nestjs/microservices";
 import { status } from "@grpc/grpc-js";
 import { Prisma } from "../../../pwa-prisma/src";
 import { SplitRepository } from "./split.repository";
+import { RouterCacheInvalidator } from "../core/router-cache.invalidator";
 import { CreateSplitDto, UpdateSplitDto } from "../../../pwa-shared/src";
 import { UserPayload } from "../../../pwa-shared/src/types/auth/dto/user-payload.dto";
 import { ScopeType } from "../../../pwa-shared/src/types/org/roles/enums/scope.enum";
@@ -11,7 +12,19 @@ import { ScopeType } from "../../../pwa-shared/src/types/org/roles/enums/scope.e
 export class SplitCoreService {
   private readonly logger = new Logger(SplitCoreService.name);
 
-  constructor(private readonly repo: SplitRepository) {}
+  constructor(
+    private readonly repo: SplitRepository,
+    private readonly routerCache: RouterCacheInvalidator,
+  ) {}
+
+  // Splitting rewires which PWA a hostname serves, so every host whose binding
+  // moved must lose its cached router config — the split domain itself and the
+  // members' own domains alike.
+  private async invalidateHosts(hosts: string[]) {
+    for (const host of new Set(hosts)) {
+      await this.routerCache.invalidateHost(host);
+    }
+  }
 
   private async assertDomainFree(domainId: string, excludeSplitId?: string) {
     const domain = await this.repo.findDomain(domainId);
@@ -96,7 +109,7 @@ export class SplitCoreService {
     // Safety net for a create/create race on the same domain: both pass
     // assertDomainFree, the loser hits the domain_id unique — surface it as a
     // clean conflict instead of leaking the raw Prisma error to the client.
-    const split = await this.repo
+    const { split, touchedHosts } = await this.repo
       .create(dto, {
         orgId,
         ownerId: dto.ownerId || user?.id,
@@ -113,6 +126,7 @@ export class SplitCoreService {
         }
         throw e;
       });
+    await this.invalidateHosts(touchedHosts);
     this.logger.log(
       `Split ${split.id} created on domain ${split.domain.hostname} with ${split.items.length} variants`,
     );
@@ -158,7 +172,9 @@ export class SplitCoreService {
       // New variants must stay within the split's existing organization.
       await this.resolveVariantsOrganization(dto.variants, existing.orgId);
     }
-    return this.map(await this.repo.update(id, dto));
+    const { split, touchedHosts } = await this.repo.update(id, dto);
+    await this.invalidateHosts(touchedHosts);
+    return this.map(split);
   }
 
   async remove(id: string) {
@@ -169,7 +185,8 @@ export class SplitCoreService {
         message: `Split ${id} not found`,
       });
     }
-    await this.repo.softDelete(id);
+    const { touchedHosts } = await this.repo.softDelete(id);
+    await this.invalidateHosts(touchedHosts);
     return { success: true };
   }
 
