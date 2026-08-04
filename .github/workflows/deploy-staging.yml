@@ -222,6 +222,14 @@ jobs:
           B2_ENDPOINT: ${{ secrets.B2_ENDPOINT }}
           B2_REGION: ${{ secrets.B2_REGION }}
           ASSETS_CDN_BASE_URL: ${{ secrets.ASSETS_CDN_BASE_URL }}
+
+          NAMECHEAP_API_USER: ${{ secrets.NAMECHEAP_API_USER }}
+          NAMECHEAP_API_KEY: ${{ secrets.NAMECHEAP_API_KEY }}
+          NAMECHEAP_CLIENT_IP: ${{ secrets.NAMECHEAP_CLIENT_IP }}
+          NAMECHEAP_ENV: ${{ secrets.NAMECHEAP_ENV }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ORIGIN_IP: ${{ secrets.ORIGIN_IP }}
         run: |
           ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "mkdir -p ~/pwa-app"
           cat > .env <<EOL
@@ -255,6 +263,14 @@ jobs:
           B2_ENDPOINT=${B2_ENDPOINT}
           B2_REGION=${B2_REGION}
           ASSETS_CDN_BASE_URL=${ASSETS_CDN_BASE_URL}
+
+          NAMECHEAP_API_USER=${NAMECHEAP_API_USER}
+          NAMECHEAP_API_KEY=${NAMECHEAP_API_KEY}
+          NAMECHEAP_CLIENT_IP=${NAMECHEAP_CLIENT_IP}
+          NAMECHEAP_ENV=${NAMECHEAP_ENV}
+          CLOUDFLARE_API_TOKEN=${CLOUDFLARE_API_TOKEN}
+          CLOUDFLARE_ACCOUNT_ID=${CLOUDFLARE_ACCOUNT_ID}
+          ORIGIN_IP=${ORIGIN_IP}
           EOL
           # Safety-net: the B2/CDN secrets have shipped without a scheme and with
           # the wrong .site host, which breaks the AWS SDK ("Invalid URL") and

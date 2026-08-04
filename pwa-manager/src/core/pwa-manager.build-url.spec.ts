@@ -1,10 +1,10 @@
 import { PwaManagerCoreService } from "./pwa-manager.core.service";
 
-// Focused unit test for the copyable PWA link (buildUrl): it must carry the
-// bound pixels' NUMERIC pixel ids as a comma-separated `pixel_ids` param, and
-// omit the param entirely when the PWA has no pixels. Runs without a DB — the
-// repo is mocked and only findOne (→ mapToResponse) is exercised.
-describe("PwaManagerCoreService — buildUrl / pixel_ids", () => {
+// Focused unit test for the copyable PWA link (buildUrl): pixels are resolved
+// server-side from the domain's PWA bindings, so the link must stay clean —
+// NO pixel_ids param regardless of how many pixels are bound. Runs without a
+// DB — the repo is mocked and only findOne (→ mapToResponse) is exercised.
+describe("PwaManagerCoreService — buildUrl", () => {
   const makeApp = (pixels: any[]) => ({
     id: "app-1",
     name: "App",
@@ -22,34 +22,32 @@ describe("PwaManagerCoreService — buildUrl / pixel_ids", () => {
     return service.findOne("app-1");
   };
 
-  it("adds pixel_ids with the numeric pixel ids of every bound pixel", async () => {
+  const CLEAN_URL =
+    "https://promo.example.com?utm_source=facebook&sub1=<your-sub>&offer_id=<your-offer-id>";
+
+  it("does not carry pixel_ids even when pixels are bound", async () => {
     const res = await build(
       makeApp([
         { pixelTokenId: "uuid-a", pixelToken: { pixelId: 735211609874332n } },
         { pixelTokenId: "uuid-b", pixelToken: { pixelId: 981234567890123n } },
       ]),
     );
-    expect(res.buildUrl).toBe(
-      "https://promo.example.com?pixel_ids=735211609874332,981234567890123&utm_source=facebook&sub1=<your-sub>&offer_id=<your-offer-id>",
-    );
+    expect(res.buildUrl).toBe(CLEAN_URL);
   });
 
-  it("omits pixel_ids when the PWA has no pixels", async () => {
+  it("builds the same clean link when the PWA has no pixels", async () => {
     const res = await build(makeApp([]));
-    expect(res.buildUrl).toBe(
-      "https://promo.example.com?utm_source=facebook&sub1=<your-sub>&offer_id=<your-offer-id>",
-    );
+    expect(res.buildUrl).toBe(CLEAN_URL);
   });
 
-  it("skips pixels whose token has no numeric pixelId", async () => {
+  it("still exposes the bound pixels in the response for the panel", async () => {
     const res = await build(
       makeApp([
         { pixelTokenId: "uuid-a", pixelToken: { pixelId: 111n } },
         { pixelTokenId: "uuid-b", pixelToken: { pixelId: null } },
       ]),
     );
-    expect(res.buildUrl).toBe(
-      "https://promo.example.com?pixel_ids=111&utm_source=facebook&sub1=<your-sub>&offer_id=<your-offer-id>",
-    );
+    expect(res.pixelIds).toEqual(["uuid-a", "uuid-b"]);
+    expect(res.pixels.map((p: any) => p.pixelId)).toEqual(["111", null]);
   });
 });

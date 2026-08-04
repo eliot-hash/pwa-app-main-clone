@@ -120,6 +120,27 @@ export class PwaManagerCoreService {
       });
     }
 
+    // Pixel bindings only survive the clone when the token belongs to the org
+    // the clone is created in (the caller's org). createApp re-resolves
+    // pixelIds against that org and hard-fails on anything else, which would
+    // kill the whole clone over tokens from another org or with no org at all.
+    const targetOrgId = await this.repo.resolveOrgIdForUser(
+      user.id,
+      user.scope,
+    );
+    const sourcePixels = source.pixels ?? [];
+    const clonablePixels = sourcePixels.filter(
+      (p: any) => p.pixelToken?.orgId && p.pixelToken.orgId === targetOrgId,
+    );
+    if (clonablePixels.length < sourcePixels.length) {
+      const dropped = sourcePixels
+        .filter((p: any) => !clonablePixels.includes(p))
+        .map((p: any) => p.pixelTokenId);
+      this.logger.warn(
+        `Clone of PWA ${data.id}: dropping ${dropped.length} pixel binding(s) outside org ${targetOrgId}: ${dropped.join(", ")}`,
+      );
+    }
+
     // Per-locale content straight from the source rows (keeps comment dates,
     // which mapContentsToTranslations drops for the panel round-trip).
     const translations = (source.contents ?? []).map((c: any) => ({
@@ -169,7 +190,7 @@ export class PwaManagerCoreService {
       commentGenerationRating: source.commentGenerationRating ?? undefined,
       commentGenerationPrompt: source.commentGenerationPrompt ?? undefined,
       // Internal pixel-token uuids resolve as-is in resolvePixelTokenIds.
-      pixelIds: (source.pixels ?? []).map((p: any) => p.pixelTokenId),
+      pixelIds: clonablePixels.map((p: any) => p.pixelTokenId),
     } as unknown as CreateAppDto;
 
     this.logger.log(
@@ -396,24 +417,13 @@ export class PwaManagerCoreService {
     };
   }
 
-  // Numeric Facebook pixel ids (not the internal uuids) of the pixels bound to
-  // this PWA, in binding order. These go into the copyable link as `pixel_ids`.
-  private numericPixelIds(app: any): string[] {
-    return (app.pixels ?? [])
-      .map((p: any) => p.pixelToken?.pixelId)
-      .filter((id: any) => id != null)
-      .map((id: any) => id.toString());
-  }
-
-  // The copyable PWA link. Carries `pixel_ids` (comma-separated numeric pixel
-  // ids) when the PWA has pixels bound, so a buyer can paste it as-is.
+  // The copyable PWA link. Pixels are NOT carried in the URL — the store/event
+  // pipeline resolves them server-side from the domain's PWA bindings
+  // (pwa_pixels), so the link stays clean and the bindings are the single
+  // source of truth.
   private buildPwaUrl(hostname: string, app: any): string {
     if (!hostname) return "";
-    const pixelIds = this.numericPixelIds(app);
-    const pixelParam = pixelIds.length
-      ? `pixel_ids=${pixelIds.join(",")}&`
-      : "";
-    return `https://${hostname}?${pixelParam}utm_source=facebook&sub1=<your-sub>&offer_id=<your-offer-id>`;
+    return `https://${hostname}?utm_source=facebook&sub1=<your-sub>&offer_id=<your-offer-id>`;
   }
 
   private mapToResponse(app: any) {

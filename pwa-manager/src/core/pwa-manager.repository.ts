@@ -140,6 +140,28 @@ export class PwaManagerRepository {
     return [...new Set(resolved)];
   }
 
+  /**
+   * The org a create/clone by this user will land in — same resolution
+   * createApp does (team's org for TEAM scope, the user's org otherwise).
+   */
+  async resolveOrgIdForUser(
+    userProfileId: string,
+    scope: ScopeType,
+  ): Promise<string | null> {
+    if (scope === ScopeType.TEAM) {
+      const teamUser = await this.prisma.teamUser.findUnique({
+        where: { userProfileId },
+        include: { team: { select: { orgId: true } } },
+      });
+      return teamUser?.team.orgId ?? null;
+    }
+    const orgUser = await this.prisma.organizationUser.findUnique({
+      where: { userProfileId },
+      select: { orgId: true },
+    });
+    return orgUser?.orgId ?? null;
+  }
+
   async createApp(data: CreateAppDto, scope: ScopeType) {
     const eventsConfig = this.mapEventsToProfile(data.events);
 
