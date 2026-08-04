@@ -25,9 +25,9 @@ services:
       context: .
       dockerfile: pwa-prisma/Dockerfile
       cache_from:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:prisma-migrator
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:prisma-migrator
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:prisma-migrator,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:prisma-migrator,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     environment:
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
     depends_on:
@@ -41,9 +41,9 @@ services:
       context: .
       dockerfile: pwa-auth-service/Dockerfile.test
       cache_from:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:auth-tests
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:auth-tests
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:auth-tests,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:auth-tests,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     environment:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
@@ -60,9 +60,9 @@ services:
       context: .
       dockerfile: pwa-event-handler/Dockerfile.test
       cache_from:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:event-handler-tests
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:event-handler-tests
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:event-handler-tests,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:event-handler-tests,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     environment:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
@@ -79,9 +79,9 @@ services:
       context: .
       dockerfile: pwa-org-service/Dockerfile.test
       cache_from:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:org-service-tests
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:org-service-tests
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:org-service-tests,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:org-service-tests,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     environment:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
@@ -101,9 +101,9 @@ services:
       context: .
       dockerfile: pwa-auth-service/Dockerfile
       cache_from:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:auth-service-grpc
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:auth-service-grpc
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:auth-service-grpc,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:auth-service-grpc,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     environment:
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
       REDIS_HOST: redis-test
@@ -131,9 +131,9 @@ services:
       context: .
       dockerfile: pwa-analytics-service/Dockerfile.test
       cache_from:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:analytics-tests
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:analytics-tests
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:analytics-tests,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:analytics-tests,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     environment:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
@@ -146,9 +146,9 @@ services:
       context: .
       dockerfile: pwa-telegram-service/Dockerfile.test
       cache_from:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:telegram-tests
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:telegram-tests
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:telegram-tests,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:telegram-tests,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     environment:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
@@ -167,9 +167,9 @@ services:
       context: .
       dockerfile: pwa-manager/Dockerfile.test
       cache_from:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:pwa-manager-tests
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:pwa-manager-tests
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:pwa-manager-tests,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:pwa-manager-tests,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     environment:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
@@ -186,9 +186,9 @@ services:
       context: .
       dockerfile: pwa-push-service/Dockerfile.test
       cache_from:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:push-service-tests
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:push-service-tests
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:push-service-tests,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:push-service-tests,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     environment:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
@@ -266,9 +266,9 @@ services:
       context: .
       dockerfile: pwa-auth-service/Dockerfile
       cache_from:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:auth-service-api
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:auth-service-api
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:auth-service-api,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:auth-service-api,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     environment:
       PORT: 4040
       AUTH_SERVICE_GRPC_URL: 0.0.0.0:50051
@@ -306,9 +306,9 @@ services:
       context: .
       dockerfile: pwa-org-service/Dockerfile
       cache_from:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:org-service-api
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:org-service-api
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:org-service-api,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:org-service-api,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     environment:
       PWA_ORG_SERVICE_GRPC_URL: org-service-api:50056
       AUTH_SERVICE_GRPC_URL: auth-service-api:50051
@@ -333,9 +333,9 @@ services:
       context: .
       dockerfile: pwa-manager/Dockerfile
       cache_from:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:pwa-manager-api
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:pwa-manager-api
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:pwa-manager-api,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:pwa-manager-api,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     # Self-heal a transient cold-start crash (Kafka topic metadata not yet
     # propagated → UNKNOWN_TOPIC_OR_PARTITION → fatal). Restarts boot cleanly
     # once the broker has settled.
@@ -365,9 +365,9 @@ services:
       context: .
       dockerfile: pwa-domain-manager/Dockerfile
       cache_from:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:domain-manager-api
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:domain-manager-api
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:domain-manager-api,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:domain-manager-api,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     # Same cold-start Kafka self-heal as pwa-manager-api.
     restart: on-failure
     environment:
@@ -395,9 +395,9 @@ services:
       context: .
       dockerfile: pwa-analytics-service/Dockerfile
       cache_from:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:analytics-service-api
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:analytics-service-api
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:analytics-service-api,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:analytics-service-api,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     environment:
       ANALYTICS_SERVICE_GRPC_URL: analytics-service-api:50059
       AUTH_SERVICE_GRPC_URL: auth-service-api:50051
@@ -417,9 +417,9 @@ services:
       context: .
       dockerfile: pwa-api-gateway/Dockerfile
       cache_from:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:api-gateway-api
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:api-gateway-api
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:api-gateway-api,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/ci-cache:api-gateway-api,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     environment:
       PORT: 3000
       AUTH_SERVICE_GRPC_URL: auth-service-api:50051
