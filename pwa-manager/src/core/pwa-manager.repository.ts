@@ -535,9 +535,11 @@ export class PwaManagerRepository {
         ...(defined(data.iconUrl) && { iconUrl: data.iconUrl }),
         ...(defined(galleryUrls) && { galleryUrls }),
         ...(defined(data.geos) && { geos: data.geos }),
-        // cloakConfigId is chosen at create time and intentionally not
-        // updatable here — an update must not silently repoint a live PWA's
-        // geo gate.
+        // Empty string unbinds the config (turns cloaking off), mirroring the
+        // bonusPresetId convention.
+        ...(data.cloakConfigId !== undefined && {
+          cloakConfigId: data.cloakConfigId || null,
+        }),
         ...(data.pushScenarioId !== undefined && {
           pushConfigId: data.pushScenarioId || null,
         }),

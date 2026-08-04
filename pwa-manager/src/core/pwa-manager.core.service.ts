@@ -231,6 +231,10 @@ export class PwaManagerCoreService {
       await this.assertBonusPresetAssignable(dto.bonusPresetId, user);
     }
 
+    if (dto.cloakConfigId !== undefined && dto.cloakConfigId !== "") {
+      await this.assertCloakConfigAssignable(dto.cloakConfigId, user);
+    }
+
     const updated = await this.repo.update(id, { ...dto });
 
     if (newDomainId) {

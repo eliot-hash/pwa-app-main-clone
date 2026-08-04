@@ -45,8 +45,7 @@ export class PwaManagerHttpController {
         domainId: { type: "string" },
         cloakConfigId: {
           type: "string",
-          description:
-            "Cloak config (geo cloaking) for this PWA — chosen here at create time only",
+          description: "Cloak config (geo cloaking) for this PWA",
         },
         status: { type: "string", enum: Object.values(PwaAppStatus) },
         description: { type: "string" },
@@ -150,6 +149,11 @@ export class PwaManagerHttpController {
       properties: {
         name: { type: "string" },
         domainId: { type: "string" },
+        cloakConfigId: {
+          type: "string",
+          description:
+            "Cloak config (geo cloaking); empty string turns cloaking off",
+        },
         status: { type: "string", enum: Object.values(PwaAppStatus) },
         description: { type: "string" },
         comments: { type: "string" },

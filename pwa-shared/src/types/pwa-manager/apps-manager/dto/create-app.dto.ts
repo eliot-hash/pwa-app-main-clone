@@ -155,8 +155,8 @@ export class CreateAppDto {
   @ApiProperty({
     required: false,
     description:
-      "Cloak config (geo cloaking) statically selected for this PWA at create time. " +
-      "Not updatable afterwards — ignored on update.",
+      "Cloak config (geo cloaking) selected for this PWA. On update, an empty " +
+      "string unbinds it (cloaking off); omitting it keeps the current binding.",
   })
   @IsOptional()
   @IsString()
