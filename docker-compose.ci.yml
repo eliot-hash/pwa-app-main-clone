@@ -27,7 +27,7 @@ services:
       cache_from:
         - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:prisma-migrator
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:prisma-migrator,mode=min,image-manifest=true,oci-mediatypes=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:prisma-migrator,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     environment:
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
     depends_on:
@@ -43,7 +43,7 @@ services:
       cache_from:
         - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:auth-tests
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:auth-tests,mode=min,image-manifest=true,oci-mediatypes=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:auth-tests,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     environment:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
@@ -62,7 +62,7 @@ services:
       cache_from:
         - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:event-handler-tests
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:event-handler-tests,mode=min,image-manifest=true,oci-mediatypes=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:event-handler-tests,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     environment:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
@@ -81,7 +81,7 @@ services:
       cache_from:
         - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:org-service-tests
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:org-service-tests,mode=min,image-manifest=true,oci-mediatypes=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:org-service-tests,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     environment:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
@@ -103,7 +103,7 @@ services:
       cache_from:
         - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:auth-service-grpc
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:auth-service-grpc,mode=min,image-manifest=true,oci-mediatypes=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:auth-service-grpc,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     environment:
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
       REDIS_HOST: redis-test
@@ -133,7 +133,7 @@ services:
       cache_from:
         - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:analytics-tests
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:analytics-tests,mode=min,image-manifest=true,oci-mediatypes=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:analytics-tests,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     environment:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
@@ -148,7 +148,7 @@ services:
       cache_from:
         - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:telegram-tests
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:telegram-tests,mode=min,image-manifest=true,oci-mediatypes=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:telegram-tests,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     environment:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
@@ -169,7 +169,7 @@ services:
       cache_from:
         - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:pwa-manager-tests
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:pwa-manager-tests,mode=min,image-manifest=true,oci-mediatypes=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:pwa-manager-tests,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     environment:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
@@ -188,7 +188,7 @@ services:
       cache_from:
         - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:push-service-tests
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:push-service-tests,mode=min,image-manifest=true,oci-mediatypes=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:push-service-tests,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     environment:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@postgres-test:5432/pwa_test?schema=public
@@ -268,7 +268,7 @@ services:
       cache_from:
         - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:auth-service-api
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:auth-service-api,mode=min,image-manifest=true,oci-mediatypes=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:auth-service-api,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     environment:
       PORT: 4040
       AUTH_SERVICE_GRPC_URL: 0.0.0.0:50051
@@ -308,7 +308,7 @@ services:
       cache_from:
         - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:org-service-api
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:org-service-api,mode=min,image-manifest=true,oci-mediatypes=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:org-service-api,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     environment:
       PWA_ORG_SERVICE_GRPC_URL: org-service-api:50056
       AUTH_SERVICE_GRPC_URL: auth-service-api:50051
@@ -335,7 +335,7 @@ services:
       cache_from:
         - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:pwa-manager-api
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:pwa-manager-api,mode=min,image-manifest=true,oci-mediatypes=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:pwa-manager-api,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     # Self-heal a transient cold-start crash (Kafka topic metadata not yet
     # propagated → UNKNOWN_TOPIC_OR_PARTITION → fatal). Restarts boot cleanly
     # once the broker has settled.
@@ -367,7 +367,7 @@ services:
       cache_from:
         - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:domain-manager-api
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:domain-manager-api,mode=min,image-manifest=true,oci-mediatypes=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:domain-manager-api,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     # Same cold-start Kafka self-heal as pwa-manager-api.
     restart: on-failure
     environment:
@@ -397,7 +397,7 @@ services:
       cache_from:
         - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:analytics-service-api
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:analytics-service-api,mode=min,image-manifest=true,oci-mediatypes=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:analytics-service-api,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     environment:
       ANALYTICS_SERVICE_GRPC_URL: analytics-service-api:50059
       AUTH_SERVICE_GRPC_URL: auth-service-api:50051
@@ -419,7 +419,7 @@ services:
       cache_from:
         - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:api-gateway-api
       cache_to:
-        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:api-gateway-api,mode=min,image-manifest=true,oci-mediatypes=true
+        - type=registry,ref=ghcr.io/${GITHUB_REPOSITORY}/cache:api-gateway-api,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
     environment:
       PORT: 3000
       AUTH_SERVICE_GRPC_URL: auth-service-api:50051
