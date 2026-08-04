@@ -165,7 +165,10 @@ export class PwaManagerCoreService {
     }));
 
     const cloneDto = {
-      name: data.name?.trim() || source.name,
+      name: await this.uniqueCloneName(
+        data.name?.trim() || source.name,
+        targetOrgId,
+      ),
       lang: source.mainLocale || "en",
       domainId: data.domainId,
       destinationUrl: source.destinationUrl || "",
@@ -200,6 +203,28 @@ export class PwaManagerCoreService {
       `Cloning PWA ${data.id} → domain ${data.domainId} (${targetDomain.hostname})`,
     );
     return this.createApp(cloneDto, user);
+  }
+
+  /**
+   * "Name" → "Name (1)" → "Name (2)": if the requested name is already taken
+   * in the org the clone lands in, append the first free numeric suffix so two
+   * apps never share a name after cloning. A trailing " (N)" on the requested
+   * name is treated as the counter, not part of the base.
+   */
+  private async uniqueCloneName(
+    requested: string,
+    orgId: string | null,
+  ): Promise<string> {
+    const m = requested.match(/^(.*?)\s*\((\d+)\)$/);
+    const base = m ? m[1] : requested;
+    const existing = new Set(
+      await this.repo.findAppNamesByPrefix(orgId, base),
+    );
+    if (!existing.has(requested)) return requested;
+    for (let n = 1; ; n++) {
+      const candidate = `${base} (${n})`;
+      if (!existing.has(candidate)) return candidate;
+    }
   }
 
   async findOne(id: string) {

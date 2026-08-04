@@ -162,6 +162,21 @@ export class PwaManagerRepository {
     return orgUser?.orgId ?? null;
   }
 
+  /** App names in the org starting with `prefix` — for clone-name dedup. */
+  async findAppNamesByPrefix(
+    orgId: string | null,
+    prefix: string,
+  ): Promise<string[]> {
+    const apps = await this.prisma.pwaApp.findMany({
+      where: {
+        ...(orgId ? { orgId } : {}),
+        name: { startsWith: prefix },
+      },
+      select: { name: true },
+    });
+    return apps.map((a) => a.name);
+  }
+
   async createApp(data: CreateAppDto, scope: ScopeType) {
     const eventsConfig = this.mapEventsToProfile(data.events);
 
