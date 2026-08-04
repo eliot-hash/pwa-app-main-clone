@@ -9,6 +9,7 @@ import { ValidationPipe } from "@nestjs/common";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import multipart from "@fastify/multipart";
 import { GrpcErrorInterceptor } from "./common/interceptors/grpc-error.interceptor";
+import { WsAdapter } from "@nestjs/platform-ws";
 
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -54,6 +55,11 @@ async function bootstrap() {
     credentials: false,
   });
   app.enableShutdownHooks();
+
+  if (process.env.PWA_WS_DEBUG === "true") {
+    // Staging-only: /ws/debug-console sink for store-page console output.
+    app.useWebSocketAdapter(new WsAdapter(app));
+  }
 
   await app.listen(3000, "0.0.0.0");
   console.log("🚀 Gateway on http://localhost:3000");

@@ -260,6 +260,15 @@ services:
       - ASSETS_SERVICE_GRPC_URL=pwa-assets:50062
       - AUTH_JWKS_URL=http://auth-service:4040/.well-known/jwks.json
       - AUTH_AUDIENCE=api
+      # WS debug sink for store-page console logs; on only where PWA_WS_DEBUG=true
+      # (staging), the gateway then needs direct DB access to store them.
+      - PWA_WS_DEBUG=${PWA_WS_DEBUG:-false}
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+    depends_on:
+      postgres:
+        condition: service_healthy
+      prisma-migrator:
+        condition: service_completed_successfully
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.api-gateway.rule=Host(`${DNS}`)"
@@ -318,6 +327,7 @@ services:
       - REDIS_PORT=6379
       - PWA_MANAGER_GRPC_URL=pwa-manager:50055
       - AUTH_SERVICE_GRPC_URL=auth-service:50051
+      - AI_SERVICE_URL=http://ai-service:4050
       - QUEUE_NAME=BUILD_QUEUE
       - QUEUE_PREFIX=pwa
       - AUTH_AUDIENCE=api

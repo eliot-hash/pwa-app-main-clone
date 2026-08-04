@@ -149,6 +149,7 @@ jobs:
 
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PWA_WS_DEBUG: ${{ secrets.PWA_WS_DEBUG }}
         run: |
           echo "*********** Uploading .env file to remote server ***********"
           ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "mkdir -p ~/pwa-app"
@@ -193,6 +194,7 @@ jobs:
 
           CLOUDFLARE_ACCOUNT_ID=${CLOUDFLARE_ACCOUNT_ID}
           CLOUDFLARE_ACCOUNT_ID=${CLOUDFLARE_ACCOUNT_ID}
+          PWA_WS_DEBUG=${PWA_WS_DEBUG:-false}
           EOL
 
           scp -o StrictHostKeyChecking=no .env $DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/pwa-app/.env

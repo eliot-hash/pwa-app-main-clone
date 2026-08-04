@@ -58,9 +58,15 @@ import { BillingGrpcClient } from './billing/billing.grpc.client'
 import { BillingHttpController } from './billing/billing.http.controller'
 import { BillingWebhookController } from './billing/billing.webhook.controller'
 import { AssetsGrpcClient } from './assets/assets.grpc.client'
+import { DebugConsoleModule } from './debug-console/debug-console.module'
+
+// Staging-only browser-console sink over WS; PWA_WS_DEBUG comes from GH secrets
+// and must stay off in prod.
+const wsDebugEnabled = process.env.PWA_WS_DEBUG === 'true'
 
 @Module({
   imports: [
+    ...(wsDebugEnabled ? [DebugConsoleModule] : []),
     ClientsModule.register([
       authClient,
       eventHandlerClient,
