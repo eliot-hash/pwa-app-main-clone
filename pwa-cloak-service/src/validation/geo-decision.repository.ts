@@ -6,17 +6,29 @@ export class GeoDecisionRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * The PWA's allowed target geos for a host (ISO country codes). Returns null
-   * when no live PWA is bound to the host — the caller then does NOT geo-block
-   * (unknown host = let the template serve its default). An empty array means
-   * the PWA has no geo restriction (allow every country).
+   * The allowed geos (ISO country codes) of the CloakConfig selected for the
+   * host's PWA at create time. This is the ONLY geo source for the cloak
+   * decision — PwaApp.geos is store-listing metadata and must not gate
+   * traffic. Returns null when no live PWA is bound to the host — the caller
+   * then does NOT geo-block (unknown host = let the template serve its
+   * default). An empty array means no cloak config (or a config with no geos):
+   * allow every country.
    */
   async allowedGeosForHost(host: string): Promise<string[] | null> {
     const domain = await this.prisma.domain.findUnique({
       where: { hostname: host },
-      select: { pwaApp: { select: { geos: true, isDeleted: true } } },
+      select: {
+        pwaApp: {
+          select: {
+            isDeleted: true,
+            cloakConfig: { select: { allowedGeos: true, isDeleted: true } },
+          },
+        },
+      },
     });
     if (!domain?.pwaApp || domain.pwaApp.isDeleted) return null;
-    return (domain.pwaApp.geos ?? []).map((g) => g.toUpperCase());
+    const config = domain.pwaApp.cloakConfig;
+    if (!config || config.isDeleted) return [];
+    return (config.allowedGeos ?? []).map((g) => g.toUpperCase());
   }
 }

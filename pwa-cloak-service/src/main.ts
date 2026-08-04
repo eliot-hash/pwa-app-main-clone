@@ -20,11 +20,8 @@ async function bootstrap() {
   app.connectMicroservice<MicroserviceOptions>({
     transport: Transport.GRPC,
     options: {
-      package: ["cloak.v1", "cloak_config.v1"],
-      protoPath: [
-        join(PROTO_DIR, "cloak.proto"),
-        join(PROTO_DIR, "cloak_config.proto"),
-      ],
+      package: "cloak_config.v1",
+      protoPath: join(PROTO_DIR, "cloak_config.proto"),
       url: grpcUrl,
       loader: {
         includeDirs: [PROTO_DIR],

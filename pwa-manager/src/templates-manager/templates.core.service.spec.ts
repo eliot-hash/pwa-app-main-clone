@@ -142,7 +142,7 @@ describe("TemplatesCoreService — unit", () => {
           destinationUrl: "https://dest.example.com",
           productUrl: "https://offer.example.com",
           pushScenarioId: "push-1",
-          cloakId: "cloak-1",
+          cloakConfigId: "cloak-config-1",
         },
         orgUser,
       );
@@ -156,7 +156,7 @@ describe("TemplatesCoreService — unit", () => {
       expect(appDto.destinationUrl).toBe("https://dest.example.com");
       expect(appDto.productUrl).toBe("https://offer.example.com");
       expect(appDto.pushScenarioId).toBe("push-1");
-      expect(appDto.cloakId).toBe("cloak-1");
+      expect(appDto.cloakConfigId).toBe("cloak-config-1");
       // listing is inherited from the template config
       expect(appDto.translations).toEqual(templateConfig.translations);
       expect(appDto.tags).toEqual(templateConfig.tags);

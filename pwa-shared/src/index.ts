@@ -43,7 +43,6 @@ export * from "./constants/game-type-registry";
 export * from "./constants/bonus-catalog";
 export * from "./constants/wheel-theme";
 export * from "./utils/buildFieldDefsValidator";
-export * from "./types/cloak-manager";
 export * from "./types/pwa-manager/pixel-token-manager/dto/create-pixel-token.dto";
 export * from "./types/pwa-manager/pixel-token-manager/dto/update-pixel-token.dto";
 export * from "./types/pwa-manager/pixel-token-manager/dto/filters-query.dto";

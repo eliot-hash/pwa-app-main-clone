@@ -21,7 +21,7 @@ service PwaTemplatesService {
 }
 
 // Everything from CreateAppRequest EXCEPT the per-PWA fields
-// (domain_id, destination_url, product_url, push_scenario_id, cloak_id).
+// (domain_id, destination_url, product_url, push_scenario_id, cloak_config_id).
 message TemplateConfig {
     repeated pwa_apps_manager.v1.TranslationContent translations = 1;
     repeated pwa_apps_manager.v1.PwaTag tags = 2;
@@ -112,6 +112,7 @@ message CreatePwaFromTemplateRequest {
     string destination_url = 3;
     string product_url = 4;
     optional string push_scenario_id = 5;
-    optional string cloak_id = 6;
+    reserved 6; // was cloak_id
     repeated string geos = 7; // optional override of the template's geos
+    optional string cloak_config_id = 8;
 }

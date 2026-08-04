@@ -80,7 +80,7 @@ export class TemplatesHttpController {
       destinationUrl: _destinationUrl,
       productUrl: _productUrl,
       pushScenarioId: _pushScenarioId,
-      cloakId: _cloakId,
+      cloakConfigId: _cloakConfigId,
       // legacy top-level media — merged into the default translation below
       iconUrl,
       galleryUrls,
@@ -220,7 +220,7 @@ export class TemplatesHttpController {
   @HttpCode(201)
   @ApiOperation({
     summary:
-      "Create a PWA from a template — only domain/URLs/push/cloak are supplied here",
+      "Create a PWA from a template — only domain/URLs/push/cloak config are supplied here",
   })
   @ApiBody({ type: CreatePwaFromTemplateBodyDto })
   async createPwaFromTemplate(

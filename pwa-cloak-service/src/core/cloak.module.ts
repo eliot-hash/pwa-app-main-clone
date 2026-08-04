@@ -1,9 +1,6 @@
 import { Module } from "@nestjs/common";
 import { APP_INTERCEPTOR } from "@nestjs/core";
 import { ConfigModule } from "@nestjs/config";
-import { CloakController } from "./cloak.controller";
-import { CloakService } from "./cloak.service";
-import { CloakRepository } from "./cloak.repository";
 import { CloakConfigController } from "./cloak-config.controller";
 import { CloakConfigService } from "./cloak-config.service";
 import { CloakConfigRepository } from "./cloak-config.repository";
@@ -44,14 +41,11 @@ const INCLUDE_DIR = join(BASE_DIR, "protos");
       },
     ]),
   ],
-  controllers: [CloakController, CloakConfigController],
+  controllers: [CloakConfigController],
   providers: [
-    CloakService,
-    CloakRepository,
     CloakConfigService,
     CloakConfigRepository,
     { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
   ],
-  exports: [CloakService],
 })
 export class CloakModule {}

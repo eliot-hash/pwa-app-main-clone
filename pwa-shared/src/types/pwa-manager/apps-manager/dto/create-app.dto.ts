@@ -152,15 +152,11 @@ export class CreateAppDto {
   @IsNotEmpty()
   domainId!: string;
 
-  @ApiProperty({ required: false })
-  @IsOptional()
-  @IsString()
-  cloakId?: string;
-
   @ApiProperty({
     required: false,
     description:
-      "Cloak config (geo cloaking) statically selected for this PWA at create time.",
+      "Cloak config (geo cloaking) statically selected for this PWA at create time. " +
+      "Not updatable afterwards — ignored on update.",
   })
   @IsOptional()
   @IsString()
@@ -178,7 +174,7 @@ export class CreateAppDto {
     required: false,
     description:
       "BonusPreset to attach (must belong to the actor's own organization). " +
-      "Empty string explicitly unbinds the preset (mirrors cloakId's `|| null` convention).",
+      "Empty string explicitly unbinds the preset (the usual `|| null` convention).",
   })
   @IsOptional()
   @IsString()

@@ -43,7 +43,11 @@ export class PwaManagerHttpController {
       properties: {
         name: { type: "string" },
         domainId: { type: "string" },
-        cloakId: { type: "string" },
+        cloakConfigId: {
+          type: "string",
+          description:
+            "Cloak config (geo cloaking) for this PWA — chosen here at create time only",
+        },
         status: { type: "string", enum: Object.values(PwaAppStatus) },
         description: { type: "string" },
         comments: { type: "string", example: "[]" },
@@ -125,7 +129,7 @@ export class PwaManagerHttpController {
   })
   @ApiOperation({
     summary:
-      "Clone a PWA: full copy (content, tags, terms, events, pixels, cloak/push refs) onto a new domain. The clone starts as DRAFT with fresh VAPID keys and goes through the regular domain-bind flow.",
+      "Clone a PWA: full copy (content, tags, terms, events, pixels, cloak config/push refs) onto a new domain. The clone starts as DRAFT with fresh VAPID keys and goes through the regular domain-bind flow.",
   })
   async cloneApp(
     @Param("id") id: string,
@@ -146,7 +150,6 @@ export class PwaManagerHttpController {
       properties: {
         name: { type: "string" },
         domainId: { type: "string" },
-        cloakId: { type: "string" },
         status: { type: "string", enum: Object.values(PwaAppStatus) },
         description: { type: "string" },
         comments: { type: "string" },

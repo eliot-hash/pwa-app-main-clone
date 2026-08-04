@@ -18,7 +18,7 @@ import {
 /**
  * The reusable store-listing part of a PWA — everything from CreateAppDto
  * EXCEPT the per-PWA fields (domainId, destinationUrl, productUrl,
- * pushScenarioId, cloakId, ownerId). Stored verbatim as PwaTemplate.config,
+ * pushScenarioId, cloakConfigId, ownerId). Stored verbatim as PwaTemplate.config,
  * so "create a PWA from a template" is a spread of this object plus the
  * per-PWA fields into CreateAppDto.
  */

@@ -19,8 +19,9 @@ export class CloakConfigService {
     dto: CreateCloakConfigDto & { ownerId?: string },
     user?: UserPayload,
   ) {
+    const ctx = await this.repo.resolveCreatorContext(user?.id, user?.scope);
     const config = await this.repo.create(dto, {
-      orgId: user?.orgId ?? null,
+      ...ctx,
       ownerId: dto.ownerId || user?.id || null,
     });
     this.logger.log(
@@ -33,11 +34,15 @@ export class CloakConfigService {
     filter: { orgId?: string; ownerId?: string },
     user?: UserPayload,
   ) {
-    // Non-SYSTEM callers are confined to their organization.
-    const orgId =
-      user && user.scope !== ScopeType.SYSTEM
-        ? user.orgId
-        : filter.orgId || undefined;
+    // Non-SYSTEM callers are confined to their organization, resolved the same
+    // way as on create so a caller always sees what they just created.
+    let orgId: string | undefined;
+    if (user && user.scope !== ScopeType.SYSTEM) {
+      const ctx = await this.repo.resolveCreatorContext(user.id, user.scope);
+      orgId = ctx.orgId ?? undefined;
+    } else {
+      orgId = filter.orgId || undefined;
+    }
     const items = await this.repo.findAll({
       ...(orgId ? { orgId } : {}),
       ...(filter.ownerId ? { ownerId: filter.ownerId } : {}),

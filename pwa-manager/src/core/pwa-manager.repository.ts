@@ -43,12 +43,8 @@ const appInclude = {
   },
   domains: true,
   pixels: { include: { pixelToken: true } },
-  selectedCloak: {
-    include: {
-      segments: {
-        include: { branches: true },
-      },
-    },
+  cloakConfig: {
+    select: { id: true, name: true, allowedGeos: true },
   },
 } satisfies Prisma.PwaAppInclude;
 
@@ -232,7 +228,6 @@ export class PwaManagerRepository {
 
           ownerId: data.ownerId,
           orgId: orgId,
-          cloakId: data.cloakId || null,
           bonusPresetId: data.bonusPresetId || null,
           cloakConfigId: data.cloakConfigId || null,
           pushConfigId:
@@ -362,6 +357,12 @@ export class PwaManagerRepository {
 
   findBonusPresetById(id: string) {
     return this.prisma.bonusPreset.findFirst({
+      where: { id, isDeleted: false },
+    });
+  }
+
+  findCloakConfigById(id: string) {
+    return this.prisma.cloakConfig.findFirst({
       where: { id, isDeleted: false },
     });
   }
@@ -534,10 +535,9 @@ export class PwaManagerRepository {
         ...(defined(data.iconUrl) && { iconUrl: data.iconUrl }),
         ...(defined(galleryUrls) && { galleryUrls }),
         ...(defined(data.geos) && { geos: data.geos }),
-        ...(data.cloakId !== undefined && { cloakId: data.cloakId || null }),
-        ...(data.cloakConfigId !== undefined && {
-          cloakConfigId: data.cloakConfigId || null,
-        }),
+        // cloakConfigId is chosen at create time and intentionally not
+        // updatable here — an update must not silently repoint a live PWA's
+        // geo gate.
         ...(data.pushScenarioId !== undefined && {
           pushConfigId: data.pushScenarioId || null,
         }),

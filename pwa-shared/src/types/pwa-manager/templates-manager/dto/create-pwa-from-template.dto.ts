@@ -35,10 +35,12 @@ export class CreatePwaFromTemplateDto {
   @IsString()
   pushScenarioId?: string;
 
-  @ApiPropertyOptional({ description: "Cloak configuration for this PWA" })
+  @ApiPropertyOptional({
+    description: "Cloak config (geo cloaking) selected for this PWA at create time",
+  })
   @IsOptional()
   @IsString()
-  cloakId?: string;
+  cloakConfigId?: string;
 
   @ApiPropertyOptional({ type: [String], description: "Override template geos" })
   @IsOptional()

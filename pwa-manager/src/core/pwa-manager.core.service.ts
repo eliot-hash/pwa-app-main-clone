@@ -43,6 +43,10 @@ export class PwaManagerCoreService {
       await this.assertBonusPresetAssignable(data.bonusPresetId, user);
     }
 
+    if (data.cloakConfigId !== undefined && data.cloakConfigId !== "") {
+      await this.assertCloakConfigAssignable(data.cloakConfigId, user);
+    }
+
     this.logger.log(`Creating PWA app record: ${data.name}`);
 
     const vapidKeys = webpush.generateVAPIDKeys();
@@ -159,7 +163,6 @@ export class PwaManagerCoreService {
       tags: (source.tags ?? []).map((t: any) => ({ text: t.text })),
       terms: (source.terms ?? []).map((t: any) => ({ text: t.text })),
       events: this.mapProfileToEvents(source.eventsProfile),
-      cloakId: source.cloakId || undefined,
       cloakConfigId: source.cloakConfigId || undefined,
       pushScenarioId: source.pushConfigId || undefined,
       commentGenerationN: source.commentGenerationN ?? undefined,
@@ -281,6 +284,30 @@ export class PwaManagerCoreService {
     }
   }
 
+  // The cloak config is the PWA's geo gate at runtime, so it must belong to the
+  // actor's own organization — same rule as the bonus preset.
+  private async assertCloakConfigAssignable(
+    cloakConfigId: string,
+    user: UserPayload,
+  ) {
+    const config = await this.repo.findCloakConfigById(cloakConfigId);
+    if (!config) {
+      throw new RpcException({
+        code: status.NOT_FOUND,
+        message: `CloakConfig ${cloakConfigId} not found`,
+      });
+    }
+    if (user.scope !== ScopeType.SYSTEM) {
+      const actorOrgId = user.orgId ?? user.contextId;
+      if (config.orgId !== actorOrgId) {
+        throw new RpcException({
+          code: status.PERMISSION_DENIED,
+          message: "CloakConfig belongs to another organization",
+        });
+      }
+    }
+  }
+
   async deleteApp(id: string) {
     const app = await this.repo.findOne(id);
     if (!app) throw new NotFoundException("App not found");
@@ -365,42 +392,6 @@ export class PwaManagerCoreService {
     };
   }
 
-  public mapCloakToConfig(cloak: any) {
-    if (!cloak) return null;
-    return {
-      id: cloak.id,
-      name: cloak.name,
-      segments:
-        cloak.segments?.map((s: any) => {
-          const geo =
-            typeof s.geo === "string" ? s.geo : s.conditions?.geo || "";
-
-          const segment: any = {
-            name: s.name,
-            geo: geo,
-          };
-
-          if (s.branches && s.branches.length > 0) {
-            segment.branches = s.branches.map((b: any) => ({
-              platform: b.platform,
-              direction: b.direction,
-              redirectType: b.redirectType,
-              pwaId: b.pwaId,
-              finalUrl: b.finalUrl,
-              prelanderId: b.prelanderId,
-              internalLander: b.internalLander,
-              split: b.split,
-              sticky: b.sticky,
-              paramsTemplate: b.paramsTemplate,
-              carryUtms: b.carryUtms,
-            }));
-          }
-
-          return segment;
-        }) || [],
-    };
-  }
-
   // Numeric Facebook pixel ids (not the internal uuids) of the pixels bound to
   // this PWA, in binding order. These go into the copyable link as `pixel_ids`.
   private numericPixelIds(app: any): string[] {
@@ -447,7 +438,14 @@ export class PwaManagerCoreService {
         app.creatorCampaign?.profile?.username ||
         app.creatorTeam?.profile?.username ||
         "",
-      cloakId: app.cloakId,
+      cloakConfigId: app.cloakConfigId || null,
+      cloakConfig: app.cloakConfig
+        ? {
+            id: app.cloakConfig.id,
+            name: app.cloakConfig.name,
+            allowedGeos: app.cloakConfig.allowedGeos ?? [],
+          }
+        : null,
       pushScenarioId: app.pushConfigId || null,
       geos: app.geos || [],
       // Advanced → Tracking Events: the pixels this PWA fires CAPI events to.

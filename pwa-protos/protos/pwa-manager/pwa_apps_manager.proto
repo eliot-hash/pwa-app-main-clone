@@ -73,7 +73,7 @@ message CreateAppRequest {
     string rating = 24;
     string destination_url = 27;
     string product_url = 28;
-    optional string cloak_id = 29;
+    reserved 29; // was cloak_id (segments/branches engine, removed)
     repeated string geos = 30;
 
     optional string push_scenario_id = 31;
@@ -84,6 +84,9 @@ message CreateAppRequest {
     // Advanced → Tracking Events: PixelToken ids (uuid) this PWA fires to.
     repeated string pixel_ids = 36;
     optional string bonus_preset_id = 37;
+    // Geo cloaking for this PWA. Selected here, at create time only — there is
+    // no equivalent field on UpdateAppRequest by design.
+    optional string cloak_config_id = 38;
 }
 
 // Full copy of an existing PWA onto a new (free) domain. The clone starts as
@@ -146,7 +149,9 @@ message UpdateAppRequest {
     repeated string gallery_urls = 25;
     string destination_url = 26;
     string product_url = 27;
-    optional string cloak_id = 28;
+    // 28 was cloak_id. The cloak config is create-time only and deliberately
+    // has no update field — an update must not repoint a live PWA's geo gate.
+    reserved 28;
     repeated string geos = 29;
 
     // Per-locale content on update (mirrors CreateAppRequest). When present, the
@@ -211,12 +216,22 @@ message PwaAppResponse {
     string owner_id = 13;
     string owner_name = 14;
     string domain_id = 15;
-    optional string cloak_id = 16;
+    reserved 16; // was cloak_id
     repeated string geos = 17;
     optional string working_object_id = 18;
     // Advanced → Tracking Events: the pixels this PWA fires to.
     repeated string pixel_ids = 19;
     repeated PwaPixelInfo pixels = 20;
+    // The geo cloak config bound to this PWA (chosen at create time), so the
+    // panel can show the name + geos without a second call.
+    optional string cloak_config_id = 21;
+    optional PwaCloakConfigInfo cloak_config = 22;
+}
+
+message PwaCloakConfigInfo {
+    string id = 1;
+    string name = 2;
+    repeated string allowed_geos = 3;
 }
 
 message PwaPixelInfo {

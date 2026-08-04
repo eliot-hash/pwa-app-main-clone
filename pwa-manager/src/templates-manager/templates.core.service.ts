@@ -165,7 +165,7 @@ export class TemplatesCoreService {
       destinationUrl: dto.destinationUrl,
       productUrl: dto.productUrl,
       pushScenarioId: dto.pushScenarioId,
-      cloakId: dto.cloakId,
+      cloakConfigId: dto.cloakConfigId,
       ...(dto.geos?.length ? { geos: dto.geos } : {}),
     } as unknown as CreateAppDto;
 
