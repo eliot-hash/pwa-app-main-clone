@@ -10,8 +10,14 @@ import {
 } from "../../core/contracts";
 import { HttpPort } from "../../core/http/http.port";
 
-const DEEPL_URL = "https://api.deepl.com/v2/translate";
+const DEEPL_PRO_URL = "https://api.deepl.com/v2/translate";
+const DEEPL_FREE_URL = "https://api-free.deepl.com/v2/translate";
 const PRICE_PER_1M_CHARS_USD = 25.0;
+
+/** Free-ключі мають суфікс ":fx" і ходять на окремий хост (api-free). */
+function deeplEndpoint(apiKey: string): string {
+  return apiKey.endsWith(":fx") ? DEEPL_FREE_URL : DEEPL_PRO_URL;
+}
 
 export class DeeplTranslateAdapter implements CapabilityAdapter<
   TextTranslateInput,
@@ -41,7 +47,7 @@ export class DeeplTranslateAdapter implements CapabilityAdapter<
     });
 
     const res = await this.http.post(
-      DEEPL_URL,
+      deeplEndpoint(this.apiKey),
       {
         text: req.items.map((i) => i.text),
         source_lang: req.sourceLocale.toUpperCase(),

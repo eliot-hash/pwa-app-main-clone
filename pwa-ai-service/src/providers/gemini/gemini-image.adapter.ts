@@ -24,7 +24,7 @@ export class GeminiImageAdapter implements CapabilityAdapter<
   readonly key = "gemini/image";
   readonly capabilityId = "image.generate" as const;
   // запінена версія, не аліас: підміна моделі провайдером = тиха зміна постумов
-  readonly model = "gemini-2.5-flash-image-001";
+  readonly model = "gemini-2.5-flash-image";
   readonly caps: CapabilityFlags = {
     seed: false,
     aspectRatios: ["1:1", "16:9", "9:16", "4:3", "3:4"],

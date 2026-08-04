@@ -9,6 +9,7 @@ import {
   InMemoryTaskRepository,
 } from "./dispatch/task.repository";
 import { PrismaTaskRepository } from "./dispatch/prisma-task.repository";
+import { InlineExecutor } from "./dispatch/inline-executor";
 import { InMemoryArtifactStore } from "./artifacts/artifact.store";
 import { JOB_QUEUE, BullJobQueue } from "./queue/job-queue.port";
 import {
@@ -38,6 +39,7 @@ import { CommentsService } from "../modules/comments/comments.service";
   providers: [
     CapabilityRouter,
     TaskService,
+    InlineExecutor,
     MediaService,
     LocalizationService,
     CommentsService,

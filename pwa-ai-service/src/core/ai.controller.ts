@@ -1,13 +1,16 @@
 import {
+  BadGatewayException,
   Body,
   Controller,
   Get,
   HttpCode,
+  HttpException,
+  HttpStatus,
   NotFoundException,
   Param,
   Post,
 } from "@nestjs/common";
-import { AiTaskEntity } from "./contracts";
+import { AiError, AiTaskEntity } from "./contracts";
 import { TaskService } from "./dispatch/task.service";
 import { MediaService, MediaPreset } from "../modules/media/media.service";
 import { LocalizationService } from "../modules/localization/localization.service";
@@ -51,6 +54,29 @@ export class AiController {
     return this.publicView(task);
   }
 
+  /**
+   * ADR-04 sync-режим: переклад набору полів одним запитом, результат — одразу
+   * у відповіді (для фронта, без 202/поллінгу). Придатно, бо DeepL швидкий (<2с).
+   */
+  @Post("localization/translate-sync")
+  @HttpCode(200)
+  async translateSync(
+    @Body()
+    body: {
+      tenantId: string;
+      data: Record<string, string>;
+      sourceLocale: string;
+      targetLocale: string;
+      glossaryVersion?: string;
+    },
+  ) {
+    try {
+      return await this.localization.translateSync(body);
+    } catch (e) {
+      throw this.toHttp(e);
+    }
+  }
+
   @Post("comments/generate")
   @HttpCode(202)
   async generateComments(
@@ -74,6 +100,27 @@ export class AiController {
     } catch {
       throw new NotFoundException();
     }
+  }
+
+  /** Класифікована AiError → відповідний HTTP-статус (sync-шлях). */
+  private toHttp(e: unknown): HttpException {
+    if (e instanceof HttpException) return e;
+    if (e instanceof AiError) {
+      switch (e.code) {
+        case "RATE_LIMITED":
+          return new HttpException(e.message, HttpStatus.TOO_MANY_REQUESTS);
+        case "INVALID_INPUT":
+        case "CAPABILITY_UNSUPPORTED":
+          return new HttpException(e.message, HttpStatus.UNPROCESSABLE_ENTITY);
+        case "CONTENT_BLOCKED":
+          return new HttpException(e.message, HttpStatus.UNPROCESSABLE_ENTITY);
+        case "BUDGET_EXCEEDED":
+          return new HttpException(e.message, HttpStatus.PAYMENT_REQUIRED);
+        default:
+          return new BadGatewayException(e.message);
+      }
+    }
+    return new BadGatewayException("translation failed");
   }
 
   private publicView(task: AiTaskEntity) {
