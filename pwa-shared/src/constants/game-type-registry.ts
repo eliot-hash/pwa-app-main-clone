@@ -25,6 +25,8 @@ export interface FieldDef {
   repeat?: number;
   defaultValue?: string | number | boolean;
   legacyDefaultValue?: string | number | boolean;
+  min?: number;
+  max?: number;
   visibleWhen?: {
     field: string;
     equals: string | number | boolean;
