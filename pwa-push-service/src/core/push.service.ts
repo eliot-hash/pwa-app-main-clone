@@ -124,11 +124,14 @@ export class PushService {
         triggerId: trigger.id,
         conditionType: trigger.conditionType,
       };
+      // removeOnComplete/removeOnFail must be true (not a count): BullMQ dedups
+      // add() against a jobId existing in ANY state, so a retained completed job
+      // would block every future fire of this (pwa, trigger) pair forever.
       await this.eventQueue.add("event-trigger", payload, {
         delay: trigger.delayMinutes * 60_000,
         jobId: `${pwaAppId}:${trigger.id}`,
-        removeOnComplete: 200,
-        removeOnFail: 100,
+        removeOnComplete: true,
+        removeOnFail: true,
       });
     }
   }

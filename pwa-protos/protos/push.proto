@@ -57,9 +57,12 @@ message UpdateSubscriberLocaleRequest {
 
 message UpdateSubscriberStateRequest {
   string pwaAppId         = 2;
-  bool   hasInstall       = 3;
-  bool   hasRegistration  = 4;
-  bool   hasDeposit       = 5;
+  // optional => presence: the handler only touches flags that were actually
+  // sent; a Dep event no longer resets hasInstall/hasRegistration to false
+  // for every subscriber of the PWA.
+  optional bool hasInstall      = 3;
+  optional bool hasRegistration = 4;
+  optional bool hasDeposit      = 5;
 }
 
 message TrackPushEventRequest {
@@ -113,7 +116,9 @@ message ScenarioRuleProto {
   string id            = 1;
   string conditionType = 2;
   string timeLocal     = 3;
-  bool   isActive      = 4;
+  // optional => field presence: an omitted flag reaches the service as
+  // undefined (server defaults it to true), not as proto3's synthetic false.
+  optional bool isActive = 4;
   // Deprecated: legacy single-branch shape; treated as one variant, weight 100.
   repeated PushTranslationProto translations = 5;
   repeated ScenarioVariantProto variants     = 6;
@@ -122,7 +127,7 @@ message ScenarioRuleProto {
 message ScenarioSlotProto {
   string id        = 1;
   int32  dayOfWeek = 2;
-  bool   isActive  = 3;
+  optional bool isActive = 3;
   repeated ScenarioRuleProto rules = 4;
 }
 
@@ -130,7 +135,7 @@ message ScenarioTriggerProto {
   string id            = 1;
   string conditionType = 2;
   int32  delayMinutes  = 3;
-  bool   isActive      = 4;
+  optional bool isActive = 4;
   // Deprecated: legacy single-branch shape; treated as one variant, weight 100.
   repeated PushTranslationProto translations = 5;
   repeated ScenarioVariantProto variants     = 6;
@@ -150,14 +155,14 @@ message PushScope {
 message CreateScenarioRequest {
   string name         = 1;
   reserved 2;
-  bool   isActive     = 3;
+  optional bool isActive = 3;
   string userId       = 4;
   repeated ScenarioSlotProto    slots    = 5;
   repeated ScenarioTriggerProto triggers = 6;
   string orgId   = 7;
   string teamId       = 8;
-  bool   scheduleEnabled = 9;
-  bool   eventEnabled    = 10;
+  optional bool scheduleEnabled = 9;
+  optional bool eventEnabled    = 10;
 }
 
 message GetScenariosRequest {
@@ -169,13 +174,13 @@ message UpsertScenarioRequest {
   string id           = 1;
   string name         = 2;
   reserved 3;
-  bool   isActive     = 4;
+  optional bool isActive = 4;
   string userId       = 5;
   repeated ScenarioSlotProto    slots    = 6;
   repeated ScenarioTriggerProto triggers = 7;
   PushScope scope     = 8;
-  bool   scheduleEnabled = 9;
-  bool   eventEnabled    = 10;
+  optional bool scheduleEnabled = 9;
+  optional bool eventEnabled    = 10;
 }
 
 message GetScenarioRequest {
