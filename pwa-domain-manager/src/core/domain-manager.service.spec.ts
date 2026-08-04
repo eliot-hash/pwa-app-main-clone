@@ -25,6 +25,12 @@ const makeUser = (
     ...overrides,
   }) as UserPayload;
 
+// Every listing carries this clause: a domain whose split is alive is occupied
+// and must not be offered, while a soft-deleted split must not hide its domain.
+const NOT_HELD_BY_LIVE_SPLIT = {
+  OR: [{ pwaSplit: { is: null } }, { pwaSplit: { isDeleted: true } }],
+};
+
 describe("DomainManagerService.purchaseDomain", () => {
   let service: DomainManagerService;
   let repo: jest.Mocked<DomainManagerRepository>;
@@ -421,7 +427,10 @@ describe("DomainManagerService.purchaseDomain", () => {
 
       await service.findAll({} as any, {} as any, user);
 
-      expect(captureWhere().AND).toEqual([{ ownerId: "user-1" }]);
+      expect(captureWhere().AND).toEqual([
+        { ownerId: "user-1" },
+        NOT_HELD_BY_LIVE_SPLIT,
+      ]);
     });
 
     it("Team level matches the user's team OR owned domains (no teammates resolved)", async () => {
@@ -433,6 +442,7 @@ describe("DomainManagerService.purchaseDomain", () => {
 
       expect(captureWhere().AND).toEqual([
         { OR: [{ teamId: "team-1" }, { ownerId: { in: ["user-1"] } }] },
+        NOT_HELD_BY_LIVE_SPLIT,
       ]);
     });
 
@@ -455,6 +465,7 @@ describe("DomainManagerService.purchaseDomain", () => {
             { ownerId: { in: ["user-1", "teammate-2"] } },
           ],
         },
+        NOT_HELD_BY_LIVE_SPLIT,
       ]);
     });
 
@@ -472,6 +483,7 @@ describe("DomainManagerService.purchaseDomain", () => {
             { teamId: null, ownerId: { in: ["user-1"] } },
           ],
         },
+        NOT_HELD_BY_LIVE_SPLIT,
       ]);
     });
 
@@ -494,6 +506,7 @@ describe("DomainManagerService.purchaseDomain", () => {
             { teamId: null, ownerId: { in: ["user-1", "mate-2"] } },
           ],
         },
+        NOT_HELD_BY_LIVE_SPLIT,
       ]);
     });
 
@@ -516,6 +529,7 @@ describe("DomainManagerService.purchaseDomain", () => {
             { teamId: null, ownerId: { in: ["user-1"] } },
           ],
         },
+        NOT_HELD_BY_LIVE_SPLIT,
       ]);
     });
 
@@ -528,12 +542,12 @@ describe("DomainManagerService.purchaseDomain", () => {
       expect(repo.findAll).not.toHaveBeenCalled();
     });
 
-    it("SYSTEM scope applies no scope filter", async () => {
+    it("SYSTEM scope applies no scope filter, only the split exclusion", async () => {
       const user = makeUser(ScopeType.SYSTEM, ResourceAccessLevel.None);
 
       await service.findAll({} as any, {} as any, user);
 
-      expect(captureWhere().AND).toBeUndefined();
+      expect(captureWhere().AND).toEqual([NOT_HELD_BY_LIVE_SPLIT]);
     });
   });
 
@@ -561,6 +575,71 @@ describe("DomainManagerService.purchaseDomain", () => {
       await service.findAll({} as any, { pwaAppId: "app-1" } as any, user);
 
       expect(captureWhere().pwaAppId).toBe("app-1");
+    });
+  });
+
+  describe("findAll split exclusion", () => {
+    const captureWhere = () => {
+      const call = (repo.findAll as jest.Mock).mock.calls[0][0];
+      return call.where;
+    };
+
+    // Evaluates the generated `pwaSplit` clause the way Prisma would, so the
+    // three cases below assert behaviour and not just the literal shape.
+    const listsDomain = (
+      clause: any,
+      split: { isDeleted: boolean } | null,
+    ): boolean =>
+      clause.OR.some((branch: any) =>
+        "is" in branch.pwaSplit
+          ? branch.pwaSplit.is === null && split === null
+          : split !== null && split.isDeleted === branch.pwaSplit.isDeleted,
+      );
+
+    beforeEach(() => {
+      repo.findAll.mockResolvedValue({ items: [], total: 0 } as any);
+    });
+
+    it("hides a domain held by a live split", async () => {
+      const user = makeUser(ScopeType.SYSTEM, ResourceAccessLevel.None);
+
+      await service.findAll({} as any, {} as any, user);
+
+      const clause = captureWhere().AND.find((c: any) => c.OR?.[0]?.pwaSplit);
+      expect(clause).toBeDefined();
+      expect(listsDomain(clause, { isDeleted: false })).toBe(false);
+    });
+
+    it("still lists a domain whose split was soft-deleted", async () => {
+      // PwaSplit.domainId is hard-`@unique` while deletes are soft, so a
+      // deleted split keeps its row forever — its domain must stay available
+      // instead of disappearing from the listing for good.
+      const user = makeUser(ScopeType.SYSTEM, ResourceAccessLevel.None);
+
+      await service.findAll({} as any, {} as any, user);
+
+      const clause = captureWhere().AND.find((c: any) => c.OR?.[0]?.pwaSplit);
+      expect(listsDomain(clause, { isDeleted: true })).toBe(true);
+    });
+
+    it("leaves a domain with no split untouched", async () => {
+      const user = makeUser(ScopeType.SYSTEM, ResourceAccessLevel.None);
+
+      await service.findAll({} as any, {} as any, user);
+
+      const clause = captureWhere().AND.find((c: any) => c.OR?.[0]?.pwaSplit);
+      expect(listsDomain(clause, null)).toBe(true);
+    });
+
+    it("keeps the scope filter alongside the split exclusion", async () => {
+      const user = makeUser(ScopeType.TEAM, ResourceAccessLevel.Own);
+
+      await service.findAll({} as any, {} as any, user);
+
+      expect(captureWhere().AND).toEqual([
+        { ownerId: "user-1" },
+        NOT_HELD_BY_LIVE_SPLIT,
+      ]);
     });
   });
 

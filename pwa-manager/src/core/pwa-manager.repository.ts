@@ -801,6 +801,15 @@ export class PwaManagerRepository {
     return this.prisma.domain.findUnique({ where: { id: domainId } });
   }
 
+  // The split that currently holds this domain, if any. Deletes are soft while
+  // PwaSplit.domainId is hard-`@unique`, so a deleted split keeps its row
+  // forever — only a non-deleted one actually occupies the domain.
+  async findActiveSplitForDomain(domainId: string) {
+    return this.prisma.pwaSplit.findFirst({
+      where: { domainId, isDeleted: false },
+    });
+  }
+
   async setDomainActive(domainId: string) {
     return this.prisma.domain.update({
       where: { id: domainId },

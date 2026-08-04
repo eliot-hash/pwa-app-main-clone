@@ -44,7 +44,11 @@ const rpcErrorOf = async (run: () => Promise<unknown>) => {
 };
 
 describe("PwaManagerCoreService — assigning a bonus preset to an app", () => {
-  let repo: { findBonusPresetById: jest.Mock; createApp: jest.Mock };
+  let repo: {
+    findBonusPresetById: jest.Mock;
+    createApp: jest.Mock;
+    findActiveSplitForDomain: jest.Mock;
+  };
   let service: PwaManagerCoreService;
 
   const givenPresetOwnedBy = (orgId: string) =>
@@ -54,6 +58,9 @@ describe("PwaManagerCoreService — assigning a bonus preset to an app", () => {
     repo = {
       findBonusPresetById: jest.fn(),
       createApp: jest.fn().mockRejectedValue(new Error(REACHED_CREATE)),
+      // createApp also refuses a domain held by a live split; this spec is
+      // about presets, so the domain is always free here.
+      findActiveSplitForDomain: jest.fn().mockResolvedValue(null),
     };
 
     service = new PwaManagerCoreService(

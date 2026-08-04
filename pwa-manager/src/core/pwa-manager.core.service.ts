@@ -39,6 +39,8 @@ export class PwaManagerCoreService {
       });
     }
 
+    await this.assertDomainNotHeldBySplit(data.domainId);
+
     if (data.bonusPresetId !== undefined && data.bonusPresetId !== "") {
       await this.assertBonusPresetAssignable(data.bonusPresetId, user);
     }
@@ -119,6 +121,7 @@ export class PwaManagerCoreService {
         message: "Domain is already bound to another app",
       });
     }
+    await this.assertDomainNotHeldBySplit(data.domainId);
 
     // Pixel bindings only survive the clone when the token belongs to the org
     // the clone is created in (the caller's org). createApp re-resolves
@@ -246,6 +249,7 @@ export class PwaManagerCoreService {
           message: `Domain is already bound to another app`,
         });
       }
+      await this.assertDomainNotHeldBySplit(newDomainId);
     }
 
     if (dto.bonusPresetId !== undefined && dto.bonusPresetId !== "") {
@@ -285,6 +289,22 @@ export class PwaManagerCoreService {
     }
 
     return this.mapToResponse(updated);
+  }
+
+  // A domain held by a live split is occupied, but nothing on the domain row
+  // says so: a split fans out to several PWAs, so it writes neither `pwaAppId`
+  // nor a status change and the domain still reads `active` ("free"). Binding a
+  // PWA to it would silently kill the split — the router resolves a direct
+  // hostname binding first and only falls back to the split, so 100% of the
+  // traffic would land on this one PWA with no error raised anywhere.
+  private async assertDomainNotHeldBySplit(domainId: string) {
+    const split = await this.repo.findActiveSplitForDomain(domainId);
+    if (split) {
+      throw new RpcException({
+        code: status.FAILED_PRECONDITION,
+        message: "Domain is already used by a split — delete the split first",
+      });
+    }
   }
 
   private async assertBonusPresetAssignable(
