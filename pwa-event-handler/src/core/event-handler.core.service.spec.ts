@@ -318,9 +318,20 @@ describe("EventHandlerCoreService", () => {
       mockRepo.isSessionEventLogExists.mockResolvedValueOnce(true);
 
       await expect(
-        service.event(FbEventEnum.Dep, makeDto()),
+        service.event(FbEventEnum.Reg, makeDto()),
       ).rejects.toBeInstanceOf(RpcException);
       expect(mockedAxios.post).not.toHaveBeenCalled();
+    });
+
+    it("processes a repeat Dep as a redep Purchase instead of rejecting", async () => {
+      mockRepo.isSessionEventLogExists.mockResolvedValueOnce(true);
+
+      const result = await service.event(FbEventEnum.Dep, makeDto());
+
+      expect(result.success).toBe(true);
+      expect(mockedAxios.post).toHaveBeenCalledTimes(2);
+      const logArg = logs.createLog.mock.calls[0][0];
+      expect(logArg.eventType).toBe("Purchase");
     });
   });
 });

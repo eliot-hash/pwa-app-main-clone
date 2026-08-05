@@ -218,11 +218,19 @@ export class EventHandlerCoreService implements OnModuleInit {
         eventMap.get(event)!,
       );
       if (exists) {
-        this.eventsCounter.labels(event, "duplicate").inc();
-        throw new RpcException({
-          code: status.INVALID_ARGUMENT,
-          message: "You can not use this session for this type of event",
-        });
+        // A repeat `dep` is still a real deposit — trackers often send `dep`
+        // for every deposit instead of `redep`. Reclassify instead of 400-ing
+        // so the Purchase still reaches CAPI.
+        if (event === FbEventEnum.Dep) {
+          this.eventsCounter.labels(event, "dep_as_redep").inc();
+          event = FbEventEnum.Redep;
+        } else {
+          this.eventsCounter.labels(event, "duplicate").inc();
+          throw new RpcException({
+            code: status.INVALID_ARGUMENT,
+            message: "You can not use this session for this type of event",
+          });
+        }
       }
     }
 
