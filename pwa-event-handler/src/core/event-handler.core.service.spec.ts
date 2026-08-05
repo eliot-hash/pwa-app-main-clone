@@ -192,15 +192,32 @@ describe("EventHandlerCoreService", () => {
         data: {
           sessionId,
           pixelId: testPixelId,
+          eventType: EventType.CompleteRegistration,
+          eventId: "test-event-reg",
+          status: LogStatus.success,
+        },
+      });
+
+      await expect(service.event(FbEventEnum.Reg, dto)).rejects.toBeInstanceOf(
+        RpcException,
+      );
+    });
+
+    it("processes a repeat Dep as a redep Purchase instead of rejecting", async () => {
+      const dto = makeDto();
+      await prisma.eventLog.create({
+        data: {
+          sessionId,
+          pixelId: testPixelId,
           eventType: EventType.Purchase,
           eventId: "test-event",
           status: LogStatus.success,
         },
       });
 
-      await expect(service.event(FbEventEnum.Dep, dto)).rejects.toBeInstanceOf(
-        RpcException,
-      );
+      const result = await service.event(FbEventEnum.Dep, dto);
+
+      expect(result.success).toBe(true);
     });
   });
 
