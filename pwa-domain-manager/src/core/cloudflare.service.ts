@@ -51,11 +51,28 @@ export class CloudflareService {
 
   async createZone(domain: string): Promise<{ id: string; name_servers: string[] }> {
     this.logger.log(`Creating Cloudflare zone for ${domain}...`);
-    return this.request('POST', '/zones', {
-      name: domain,
-      account: { id: this.accountId },
-      jump_start: true,
-    });
+    try {
+      return await this.request('POST', '/zones', {
+        name: domain,
+        account: { id: this.accountId },
+        jump_start: true,
+      });
+    } catch (error) {
+      // A zone left over from a previously failed purchase makes Cloudflare
+      // reject the create with 1061 "already exists" — reuse that zone so a
+      // retry can proceed instead of dying here.
+      const existing = await this.getZone(domain).catch(() => null);
+      if (existing) {
+        this.logger.warn(`Zone for ${domain} already exists, reusing it`);
+        return existing;
+      }
+      throw error;
+    }
+  }
+
+  async getZone(domain: string): Promise<{ id: string; name_servers: string[] } | null> {
+    const zones = await this.request('GET', `/zones?name=${domain}`);
+    return zones?.[0] ?? null;
   }
 
   async createDnsRecord(zoneId: string, data: { type: string; name: string; content: string; proxied?: boolean }): Promise<any> {

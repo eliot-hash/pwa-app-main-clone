@@ -95,49 +95,40 @@ export class NamecheapService {
   }
 
 
+  /**
+   * Namecheap requires a full WHOIS contact for each of the four roles
+   * (Registrant / Tech / Admin / AuxBilling); we use the same person for all.
+   * Values come from NAMECHEAP_CONTACT_* env vars (GitHub secrets → .env).
+   */
+  private buildContact(): Record<string, string> {
+    const cfg = (key: string, fallback: string) =>
+      this.configService.get<string>(`NAMECHEAP_CONTACT_${key}`, fallback);
+    return {
+      FirstName: cfg('FIRST_NAME', 'm1ran'),
+      LastName: cfg('LAST_NAME', 'bow'),
+      Address1: cfg('ADDRESS1', 'Kiev'),
+      City: cfg('CITY', 'Kyiv'),
+      StateProvince: cfg('STATE_PROVINCE', 'Kyiv'),
+      PostalCode: cfg('POSTAL_CODE', '02000'),
+      Country: cfg('COUNTRY', 'UA'),
+      Phone: cfg('PHONE', '+380.738773747'),
+      EmailAddress: cfg('EMAIL', 'm1ran@beton.win'),
+    };
+  }
+
   async purchaseDomain(hostname: string, nameservers?: string[]): Promise<void> {
     const years = '1';
 
+    const contact = this.buildContact();
     const params: any = {
       DomainName: hostname,
       Years: years,
-      RegistrantFirstName: 'm1ran',
-      RegistrantLastName: 'bow',
-      RegistrantAddress1: 'Kiev',
-      RegistrantCity: 'Kyiv',
-      RegistrantStateProvince: 'Kyiv',
-      RegistrantPostalCode: '02000',
-      RegistrantCountry: 'UA',
-      RegistrantPhone: '+380.738773747',
-      RegistrantEmailAddress: 'm1ran@beton.win',
-      TechFirstName: 'm1ran',
-      TechLastName: 'bow',
-      TechAddress1: 'Kiev',
-      TechCity: 'Kyiv',
-      TechStateProvince: 'Kyiv',
-      TechPostalCode: '02000',
-      TechCountry: 'UA',
-      TechPhone: '+380.738773747',
-      TechEmailAddress: 'm1ran@beton.win',
-      AdminFirstName: 'm1ran',
-      AdminLastName: 'bow',
-      AdminAddress1: 'Kiev',
-      AdminCity: 'Kyiv',
-      AdminStateProvince: 'Kyiv',
-      AdminPostalCode: '02000',
-      AdminCountry: 'UA',
-      AdminPhone: '+380.738773747',
-      AdminEmailAddress: 'm1ran@beton.win',
-      AuxBillingFirstName: 'm1ran',
-      AuxBillingLastName: 'bow',
-      AuxBillingAddress1: 'Kiev',
-      AuxBillingCity: 'Kyiv',
-      AuxBillingStateProvince: 'Kyiv',
-      AuxBillingPostalCode: '02000',
-      AuxBillingCountry: 'UA',
-      AuxBillingPhone: '+380.738773747',
-      AuxBillingEmailAddress: 'm1ran@beton.win',
     };
+    for (const role of ['Registrant', 'Tech', 'Admin', 'AuxBilling']) {
+      for (const [field, value] of Object.entries(contact)) {
+        params[`${role}${field}`] = value;
+      }
+    }
 
     if (nameservers && nameservers.length > 0) {
       params.Nameservers = nameservers.join(',');

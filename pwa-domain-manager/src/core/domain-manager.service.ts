@@ -58,9 +58,10 @@ export class DomainManagerService {
     // 1. Get actual price from Namecheap (source of truth)
     const check = await this.namecheapService.checkDomain(dto.hostname);
 
-    // 2. Check upfront whether the hostname is genuinely taken. A prior failed
-    //    purchase can leave an inactive, unbound row; that one gets reused
-    //    below so a retry doesn't hit the hostname unique constraint.
+    // 2. Check upfront whether the hostname is genuinely taken. Failed
+    //    purchases now roll their row back, but rows left by older versions
+    //    (inactive, unbound) may still exist; reuse such a row so the retry
+    //    doesn't hit the hostname unique constraint.
     const existing = await this.repository.findOneByHostname(dto.hostname);
     if (existing) {
       const taken =
@@ -98,7 +99,9 @@ export class DomainManagerService {
 
     // 4. Create (or reuse the leftover) inactive domain record now that funds
     //    are secured.
-    let domain: Domain;
+    let domain: Domain | undefined;
+    let purchased = false;
+    let charged = false;
     try {
       if (existing) {
         domain = await this.repository.update(existing.id, {
@@ -123,6 +126,7 @@ export class DomainManagerService {
 
       // 6. Purchase domain via Namecheap (original order: before DNS records)
       await this.namecheapService.purchaseDomain(dto.hostname, nameservers);
+      purchased = true;
 
       try {
         await this.namecheapService.setCustomNameservers(
@@ -173,6 +177,7 @@ export class DomainManagerService {
             reservation.reservationId,
           );
         }
+        charged = true;
       }
 
       // 8. Fetch the registrar expiry date so the local record reflects the
@@ -198,7 +203,37 @@ export class DomainManagerService {
 
       return this.repository.findOneByHostname(dto.hostname);
     } catch (error) {
-      // Refund reservation on any failure after reservation
+      if (purchased) {
+        // The registrar purchase went through — the money is spent and the
+        // domain is owned, so there is nothing to roll back. Keep the row
+        // (inactive) for recovery and make sure the client is charged.
+        if (reservation && !charged) {
+          try {
+            if (isOrganizationReservation) {
+              await this.billingClient.confirmOrganizationDomainCharge(
+                reservation.reservationId,
+              );
+            } else {
+              await this.billingClient.confirmDomainCharge(
+                reservation.reservationId,
+              );
+            }
+          } catch (confirmErr) {
+            this.logger.error(
+              `Failed to confirm charge ${reservation.reservationId} for purchased domain ${dto.hostname}`,
+              confirmErr,
+            );
+          }
+        }
+        this.logger.error(
+          `Domain ${dto.hostname} was purchased at the registrar but post-purchase setup failed; row kept for recovery`,
+          error instanceof Error ? error.stack : String(error),
+        );
+        throw error;
+      }
+
+      // Purchase never happened → full rollback: refund the reservation and
+      // remove the domain row so a failed attempt leaves no trace behind.
       if (reservation) {
         try {
           if (isOrganizationReservation) {
@@ -214,6 +249,16 @@ export class DomainManagerService {
           this.logger.error(
             `Failed to refund reservation ${reservation.reservationId} for domain ${dto.hostname}`,
             refundErr,
+          );
+        }
+      }
+      if (domain) {
+        try {
+          await this.repository.remove(domain.id);
+        } catch (removeErr) {
+          this.logger.error(
+            `Failed to roll back domain row ${domain.id} (${dto.hostname}) after failed purchase`,
+            removeErr,
           );
         }
       }
